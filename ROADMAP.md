@@ -13,8 +13,12 @@ funcionalidade de negócio ainda.
 - [x] TASK-003: Instalar e configurar Sanctum (login/logout/me)
 - [x] TASK-004: Instalar Spatie Permission + seed dos papéis (admin, enfermeiro, cuidador, familiar)
 - [x] TASK-005: CRUD de instituição (Facility) e usuário (User) vinculado a papel
-- [ ] TASK-006: Middleware/Policy base + tela de login no Vue
-- [ ] TASK-007: CI (GitHub Actions): lint + Pest + Vitest
+- [x] TASK-006: Middleware/Policy base + tela de login no Vue
+  - Backend: BasePolicy, AuthServiceProvider, Handler 401/403, rate limit throttle:6,1, 45 Pest tests passing
+  - Frontend: Login flow, usePermission composable, route guards, AppLayout header (build-compatible)
+- [x] TASK-007: CI (GitHub Actions): lint + Pest + Vitest
+  - .github/workflows/backend.yml e frontend.yml com path optimization
+  - Badges no README.md, documentação de proteção de branch
 
 ## Fase 1 — Residentes e Prontuário básico
 - [ ] TASK-101: Model + migration `Resident`
