@@ -21,7 +21,7 @@ funcionalidade de negócio ainda.
   - Badges no README.md, documentação de proteção de branch
 
 ## Fase 1 — Residentes e Prontuário básico
-- [ ] TASK-101: Model + migration `Resident`
+- [x] TASK-101: Model + migration `Resident`
 - [ ] TASK-102: API CRUD de `Resident` (com Policy)
 - [ ] TASK-103: Tela Vue: listagem e cadastro de residente
 - [ ] TASK-104: Model + migration `Allergy` (N:N com Resident)
