@@ -8,9 +8,9 @@ os agentes trabalhando sobre uma base estável.
 Objetivo: repositório rodável, autenticação e RBAC funcionando, sem nenhuma
 funcionalidade de negócio ainda.
 
-- [ ] TASK-001: Scaffold do projeto Laravel (`api/`) + Docker Compose (mysql, redis)
-- [ ] TASK-002: Scaffold do projeto Vue 3 + Vite (`web/`) com router e Pinia
-- [ ] TASK-003: Instalar e configurar Sanctum (login/logout/me)
+- [x] TASK-001: Scaffold do projeto Laravel (`api/`) + Docker Compose (mysql, redis)
+- [x] TASK-002: Scaffold do projeto Vue 3 + Vite (`web/`) com router e Pinia
+- [x] TASK-003: Instalar e configurar Sanctum (login/logout/me)
 - [ ] TASK-004: Instalar Spatie Permission + seed dos papéis (admin, enfermeiro, cuidador, familiar)
 - [ ] TASK-005: CRUD de instituição (Facility) e usuário (User) vinculado a papel
 - [ ] TASK-006: Middleware/Policy base + tela de login no Vue
