@@ -11,8 +11,8 @@ funcionalidade de negócio ainda.
 - [x] TASK-001: Scaffold do projeto Laravel (`api/`) + Docker Compose (mysql, redis)
 - [x] TASK-002: Scaffold do projeto Vue 3 + Vite (`web/`) com router e Pinia
 - [x] TASK-003: Instalar e configurar Sanctum (login/logout/me)
-- [ ] TASK-004: Instalar Spatie Permission + seed dos papéis (admin, enfermeiro, cuidador, familiar)
-- [ ] TASK-005: CRUD de instituição (Facility) e usuário (User) vinculado a papel
+- [x] TASK-004: Instalar Spatie Permission + seed dos papéis (admin, enfermeiro, cuidador, familiar)
+- [x] TASK-005: CRUD de instituição (Facility) e usuário (User) vinculado a papel
 - [ ] TASK-006: Middleware/Policy base + tela de login no Vue
 - [ ] TASK-007: CI (GitHub Actions): lint + Pest + Vitest
 

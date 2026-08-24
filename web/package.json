@@ -7,9 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "eslint . --ext .vue,.ts,.js"
+    "lint": "eslint . --ext .vue,.ts,.js",
+    "test": "vitest run"
   },
   "dependencies": {
+    "axios": "^1.19.0",
     "vue": "^3.5.40"
   },
   "devDependencies": {
@@ -18,14 +20,17 @@
     "@typescript-eslint/eslint-plugin": "^8.67.0",
     "@typescript-eslint/parser": "^8.67.0",
     "@vitejs/plugin-vue": "^6.0.8",
+    "@vue/test-utils": "^2.4.11",
     "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.9.0",
     "eslint-plugin-prettier": "^5.5.6",
     "eslint-plugin-vue": "^10.10.0",
+    "jsdom": "^30.0.1",
     "pinia": "^4.0.3",
     "prettier": "^3.9.6",
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
+    "vitest": "^4.1.11",
     "vue-router": "^5.2.0",
     "vue-tsc": "^3.3.8"
   }

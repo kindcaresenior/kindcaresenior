@@ -61,7 +61,7 @@ class AuthTest extends TestCase
 
         $data = $response->json();
 
-        $this->assertArrayHasKey('email', $data);
-        $this->assertEquals($user->email, $data['email']);
+        $this->assertArrayHasKey('email', $data['data']);
+        $this->assertEquals($user->email, $data['data']['email']);
     }
 }

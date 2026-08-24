@@ -17,7 +17,7 @@ class AuthenticatedSessionController extends Controller
 
         $credentials = $request->only('email', 'password');
 
-        if (!Auth::attempt($credentials, $request->filled('remember'))) {
+        if (! Auth::attempt($credentials, $request->filled('remember'))) {
             return response()->json([
                 'message' => 'The provided credentials are incorrect.',
             ], 422);

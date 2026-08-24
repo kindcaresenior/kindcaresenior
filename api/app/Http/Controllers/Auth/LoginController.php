@@ -3,42 +3,56 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\UserResource;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
-    public function store(Request $request)
+    public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'email' => 'required|email',
-            'password' => 'required',
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
-        if (!Auth::attempt($request->only('email', 'password'))) {
+        if (! Auth::attempt($credentials)) {
             return response()->json([
                 'message' => 'The provided credentials are incorrect.',
             ], 422);
         }
 
-        $request->session()->regenerate();
+        if ($request->hasSession()) {
+            $request->session()->regenerate();
+        }
 
         return response()->json([
             'message' => 'Login successful.',
+            'user' => new UserResource(Auth::user()->load('roles')),
         ]);
     }
 
-    public function destroy(Request $request)
+    public function destroy(Request $request): JsonResponse
     {
-        // For Sanctum, we'll invalidate the token / clear the session
-        Auth::logout();
+        if ($user = $request->user()) {
+            $user->currentAccessToken()?->delete();
+        }
 
-        $request->session()->invalidate();
+        Auth::guard('web')->logout();
 
-        $request->session()->regenerateToken();
+        if ($request->hasSession()) {
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
 
         return response()->json([
             'message' => 'Logout successful.',
         ]);
+    }
+
+    public function me(Request $request): UserResource
+    {
+        return UserResource::make($request->user()->load('roles'));
     }
 }
