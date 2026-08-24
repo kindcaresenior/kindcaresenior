@@ -11,8 +11,18 @@
 // User global after login
 let storedUser = null;
 
-// Derived state
-export const isAuthenticated = !!storedUser;
+// Derived state - exported as function for testing
+export const isAuthenticated = () => !!storedUser;
+
+// useAuthStore - Pinia store exported for use in Vue components
+// Oxc/Vite compatible: exported as function that returns store state
+export const useAuthStore = () => ({
+  storedUser,
+  isAuthenticated: isAuthenticated(),
+  login: (credentials: { email: string; password: string }) => login(credentials),
+  logout: () => logout(),
+  fetchMe: () => fetchMe(),
+});
 
 // Funções de ação
 export const login = async (credentials: { email: string; password: string }) => {

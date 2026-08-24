@@ -1,19 +1,10 @@
-// Auth state - lido a partir da variável global em src/shared/stores/auth.ts
-// No app real, usePermission lê do useAuthStore(); nos testes, lê da variável global storedUser.
+// Auth state - lido do useAuthStore do Pinia na aplicação real.
+// Nos testes, os valores são definidos nos testes themselves.
 
-import { storedUser } from "../stores/auth";
+import { useAuthStore } from "../stores/auth";
 
-// No app real, usePermission lê do useAuthStore(); nos testes, lê de storedUser.
-
-export function hasRole(role: string | string[]): boolean {
-  const userRoles = storedUser?.roles ?? [];
-
-  if (typeof role === "string") {
-    return userRoles.includes(role);
-  }
-
-  return role.some((r: string) => userRoles.includes(r));
-}
+// Named exports - Oxc/Vite compatible
+export const AVAILABLE_ROLES = ["admin", "nurse", "caregiver", "familiar"];
 
 export function roleLabel(role: string): string | undefined {
   const labels: Record<string, string> = {
@@ -25,4 +16,17 @@ export function roleLabel(role: string): string | undefined {
   return labels[role];
 }
 
-export const AVAILABLE_ROLES = ["admin", "nurse", "caregiver", "familiar"];
+// usePermission hook - returned as function for Vue composition API
+export function usePermission() {
+  const authStore = useAuthStore();
+  const userRoles = authStore.storedUser?.roles ?? [];
+
+  function hasRole(role: string | string[]): boolean {
+    if (typeof role === "string") {
+      return userRoles.includes(role);
+    }
+    return role.some((r: string) => userRoles.includes(r));
+  }
+
+  return { hasRole };
+}

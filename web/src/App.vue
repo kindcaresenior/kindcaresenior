@@ -10,6 +10,11 @@ const { user, logout } = useAuthStore();
 const { hasRole } = usePermission();
 const router = useRouter();
 const showAdminMenu = computed(() => isAuthenticated.value && hasRole("admin"));
+
+const handleLogout = async () => {
+  await logout();
+  router.push("/login");
+};
 </script>
 
 <template>
@@ -27,14 +32,3 @@ const showAdminMenu = computed(() => isAuthenticated.value && hasRole("admin"));
     Logado como {{ user?.name }}
   </p>
 </template>
-
-<script>
-export default {
-  methods: {
-    async handleLogout() {
-      await logout();
-      router.push("/login");
-    },
-  },
-};
-</script>
