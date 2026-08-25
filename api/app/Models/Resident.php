@@ -6,6 +6,7 @@ use App\Enums\ResidentStatus;
 use App\Models\Facility;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -41,7 +42,14 @@ class Resident extends Model
         return $this->belongsTo(Facility::class);
     }
 
-    // TODO: allergies() — TASK-104
+    public function allergies(): BelongsToMany
+    {
+        return $this->belongsToMany(Allergy::class)
+            ->withPivot(['severity', 'notes'])
+            ->withTimestamps()
+            ->using(AllergyResident::class);
+    }
+
     // TODO: healthRecords() — TASK-105
     // TODO: nursingNotes() — TASK-106
 }

@@ -109,11 +109,11 @@ vários residentes — por isso a relação é N:N, com dados extras no pivot
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam, incluindo a asserção de
-      que os eventos são disparados
-- [ ] Constraint de unicidade `(resident_id, allergy_id)` funciona
-- [ ] Nenhum listener foi criado nesta tarefa — apenas os eventos e seus
-      disparos (o listener é escopo de TASK-107)
+- [x] `php artisan test` — todos os testes passam, incluindo a asserção de
+       que os eventos são disparados
+- [x] Constraint de unicidade `(resident_id, allergy_id)` funciona
+- [x] Nenhum listener foi criado nesta tarefa — apenas os eventos e seus
+       disparos (o listener é escopo de TASK-107)
 
 ### O que NÃO fazer nesta tarefa
 

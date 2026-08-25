@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\AllergyController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,4 +20,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('facilities', FacilityController::class);
     Route::apiResource('users', UserController::class);
     Route::apiResource('residents', ResidentController::class);
+
+    Route::get('/residents/{resident}/allergies', [AllergyController::class, 'index']);
+    Route::post('/residents/{resident}/allergies', [AllergyController::class, 'store']);
+    Route::delete('/residents/{resident}/allergies/{allergy}', [AllergyController::class, 'destroy']);
 });

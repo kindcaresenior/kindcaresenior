@@ -1,0 +1,160 @@
+<?php
+
+use App\Events\RecordAccessed;
+use App\Events\RecordModified;
+use App\Models\Allergy;
+use App\Models\Facility;
+use App\Models\Resident;
+use App\Models\User;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Tests\TestCase;
+
+beforeEach(function () {
+    $this->seed(PermissionSeeder::class);
+
+    $this->facilityA = Facility::factory()->create();
+    $this->facilityB = Facility::factory()->create();
+
+    $this->adminA = User::factory()->withRole('admin')->create(['facility_id' => $this->facilityA->id]);
+    $this->nurseA = User::factory()->withRole('nurse')->create(['facility_id' => $this->facilityA->id]);
+    $this->caregiverA = User::factory()->withRole('caregiver')->create(['facility_id' => $this->facilityA->id]);
+    $this->familiar = User::factory()->withRole('familiar')->create(['facility_id' => $this->facilityA->id]);
+
+    $this->residentA = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
+    $this->residentB = Resident::factory()->create(['facility_id' => $this->facilityB->id]);
+
+    $this->allergy = Allergy::factory()->create();
+});
+
+it('associa alergia a residente com sucesso incluindo severidade', function () {
+    $payload = [
+        'allergy_id' => $this->allergy->id,
+        'severity' => 'grave',
+        'notes' => 'anafilaxia',
+    ];
+
+    $response = $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/allergies", $payload);
+
+    $response->assertStatus(201)
+        ->assertJsonFragment(['name' => $this->allergy->name])
+        ->assertJsonPath('data.severity', 'grave');
+
+    $this->assertDatabaseHas('allergy_resident', [
+        'resident_id' => $this->residentA->id,
+        'allergy_id' => $this->allergy->id,
+        'severity' => 'grave',
+        'notes' => 'anafilaxia',
+    ]);
+});
+
+it('rejeita alergia duplicada para o mesmo residente', function () {
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+
+    $response = $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/allergies", [
+            'allergy_id' => $this->allergy->id,
+            'severity' => 'moderada',
+        ]);
+
+    $response->assertStatus(422);
+});
+
+it('cuidador pode listar mas nao escrever', function () {
+    $list = $this->actingAs($this->caregiverA)
+        ->getJson("/api/residents/{$this->residentA->id}/allergies");
+    $list->assertStatus(200);
+
+    $create = $this->actingAs($this->caregiverA)
+        ->postJson("/api/residents/{$this->residentA->id}/allergies", [
+            'allergy_id' => $this->allergy->id,
+            'severity' => 'leve',
+        ]);
+    $create->assertStatus(403);
+});
+
+it('familiar nao acessa alergias', function () {
+    $response = $this->actingAs($this->familiar)
+        ->getJson("/api/residents/{$this->residentA->id}/allergies");
+
+    $response->assertStatus(403);
+});
+
+it('admin respeita isolamento por facility', function () {
+    $response = $this->actingAs($this->adminA)
+        ->getJson("/api/residents/{$this->residentB->id}/allergies");
+
+    $response->assertStatus(403);
+});
+
+it('enfermeiro pode remover associacao', function () {
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+
+    $response = $this->actingAs($this->nurseA)
+        ->deleteJson("/api/residents/{$this->residentA->id}/allergies/{$this->allergy->id}");
+
+    $response->assertStatus(200);
+
+    $this->assertDatabaseMissing('allergy_resident', [
+        'resident_id' => $this->residentA->id,
+        'allergy_id' => $this->allergy->id,
+    ]);
+});
+
+it('dispara RecordAccessed na listagem', function () {
+    Event::fake();
+
+    $this->actingAs($this->nurseA)
+        ->getJson("/api/residents/{$this->residentA->id}/allergies");
+
+    Event::assertDispatched(RecordAccessed::class, function (RecordAccessed $event) {
+        return $event->modelClass === Allergy::class
+            && $event->action === 'view'
+            && $event->residentId == $this->residentA->id;
+    });
+});
+
+it('dispara RecordModified create na associacao', function () {
+    Event::fake();
+
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/allergies", [
+            'allergy_id' => $this->allergy->id,
+            'severity' => 'leve',
+        ]);
+
+    Event::assertDispatched(RecordModified::class, function (RecordModified $event) {
+        return $event->action === 'create'
+            && $event->modelId == $this->allergy->id;
+    });
+});
+
+it('dispara RecordModified delete na remocao', function () {
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+    Event::fake();
+
+    $this->actingAs($this->nurseA)
+        ->deleteJson("/api/residents/{$this->residentA->id}/allergies/{$this->allergy->id}");
+
+    Event::assertDispatched(RecordModified::class, function (RecordModified $event) {
+        return $event->action === 'delete'
+            && $event->modelId == $this->allergy->id;
+    });
+});
+
+it('constraint de unicidade no banco', function () {
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+
+    $this->expectException(QueryException::class);
+
+    DB::table('allergy_resident')->insert([
+        'resident_id' => $this->residentA->id,
+        'allergy_id' => $this->allergy->id,
+        'severity' => 'moderada',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+});
