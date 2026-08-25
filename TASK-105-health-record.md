@@ -83,9 +83,9 @@ atualizado com menos frequência).
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam
-- [ ] `author_id` nunca aceito do payload do cliente
-- [ ] Eventos de auditoria disparados em toda leitura/escrita
+- [x] `php artisan test` — todos os testes passam
+- [x] `author_id` nunca aceito do payload do cliente
+- [x] Eventos de auditoria disparados em toda leitura/escrita
 
 ### O que NÃO fazer nesta tarefa
 

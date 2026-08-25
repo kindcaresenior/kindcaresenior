@@ -7,6 +7,7 @@ use App\Models\Facility;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -50,6 +51,10 @@ class Resident extends Model
             ->using(AllergyResident::class);
     }
 
-    // TODO: healthRecords() — TASK-105
+    public function healthRecords(): HasMany
+    {
+        return $this->hasMany(HealthRecord::class);
+    }
+
     // TODO: nursingNotes() — TASK-106
 }

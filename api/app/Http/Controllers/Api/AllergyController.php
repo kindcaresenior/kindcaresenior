@@ -9,6 +9,7 @@ use App\Http\Requests\StoreAllergyRequest;
 use App\Http\Resources\AllergyResource;
 use App\Models\Allergy;
 use App\Models\Resident;
+use App\Models\User;
 use App\Policies\AllergyPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class AllergyController extends Controller
 {
     public function index(Request $request, Resident $resident): JsonResponse
     {
-        $this->authorizeResident('view', $resident);
+        $this->authorizeResident('view', $resident, $request->user());
 
         $allergies = $resident->allergies()
             ->withPivot(['severity', 'notes'])
@@ -36,7 +37,7 @@ class AllergyController extends Controller
 
     public function store(StoreAllergyRequest $request, Resident $resident): JsonResponse
     {
-        $this->authorizeResident('create', $resident);
+        $this->authorizeResident('create', $resident, $request->user());
 
         $validated = $request->validated();
 
@@ -81,7 +82,7 @@ class AllergyController extends Controller
 
     public function destroy(Request $request, Resident $resident, Allergy $allergy): JsonResponse
     {
-        $this->authorizeResident('delete', $resident);
+        $this->authorizeResident('delete', $resident, $request->user());
 
         $detached = $resident->allergies()->detach($allergy->id);
 
@@ -100,9 +101,9 @@ class AllergyController extends Controller
         return response()->json(['message' => 'Allergy association removed.'], 200);
     }
 
-    protected function authorizeResident(string $ability, Resident $resident): void
+    protected function authorizeResident(string $ability, Resident $resident, User $user): void
     {
-        if (! app(AllergyPolicy::class)->{$ability}(request()->user(), $resident)) {
+        if (! app(AllergyPolicy::class)->{$ability}($user, $resident)) {
             abort(403);
         }
     }
