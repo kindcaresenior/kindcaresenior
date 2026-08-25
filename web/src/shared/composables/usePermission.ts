@@ -1,6 +1,7 @@
 // Auth state - lido do useAuthStore do Pinia na aplicação real.
 // Nos testes, os valores são definidos nos testes themselves.
 
+import { computed } from "vue";
 import { useAuthStore } from "../stores/auth";
 
 // Named exports - Oxc/Vite compatible
@@ -19,7 +20,7 @@ export function roleLabel(role: string): string | undefined {
 // usePermission hook - returned as function for Vue composition API
 export function usePermission() {
   const authStore = useAuthStore();
-  const userRoles = authStore.storedUser?.roles ?? [];
+  const userRoles = authStore.user?.roles ?? [];
 
   function hasRole(role: string | string[]): boolean {
     if (typeof role === "string") {
@@ -28,5 +29,7 @@ export function usePermission() {
     return role.some((r: string) => userRoles.includes(r));
   }
 
-  return { hasRole };
+  const isAdmin = computed(() => hasRole("admin"));
+
+  return { hasRole, isAdmin };
 }

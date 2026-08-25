@@ -1,0 +1,24 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Enums\ResidentStatus;
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateResidentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'name' => ['sometimes', 'required', 'string', 'max:255'],
+            'birth_date' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
+            'cpf' => ['sometimes', 'string', 'max:14'],
+            'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
+        ];
+    }
+}

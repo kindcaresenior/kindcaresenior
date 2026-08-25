@@ -6,31 +6,14 @@ const fetchFacilities = vi.fn();
 
 vi.mock("../api", () => ({
   fetchFacilities: (...args: unknown[]) => fetchFacilities(...args),
-});
-
-// Global stored user state for tests
-let storedUser = {
-  id: 1,
-  name: "Admin",
-  email: "admin@test.com",
-  facility_id: 1,
-  status: "active",
-  roles: ["admin"],
-};
+  fetchFacility: vi.fn(),
+}));
 
 import FacilityListView from "../views/FacilityListView.vue";
 
 describe("FacilityListView", () => {
   beforeEach(() => {
-    // Define o usuário admin antes de cada teste
-    storedUser = {
-      id: 1,
-      name: "Admin",
-      email: "admin@test.com",
-      facility_id: 1,
-      status: "active",
-      roles: ["admin"],
-    };
+    setActivePinia(createPinia());
     fetchFacilities.mockReset();
   });
 
@@ -38,10 +21,10 @@ describe("FacilityListView", () => {
     fetchFacilities.mockResolvedValue([
       {
         id: 1,
-        name: "Repouso São Lucas",
+        name: "Repouso Sao Lucas",
         cnpj: null,
         address: null,
-        city: "São Paulo",
+        city: "Sao Paulo",
         state: "SP",
         phone: null,
         email: null,
@@ -49,7 +32,7 @@ describe("FacilityListView", () => {
       },
       {
         id: 2,
-        name: "Casa Betânia",
+        name: "Casa Betania",
         cnpj: null,
         address: null,
         city: "Campinas",
@@ -67,31 +50,24 @@ describe("FacilityListView", () => {
     });
     await flushPromises();
 
-    const rows = wrapper.findAll('[data-test="facility-row"]');
+    const rows = wrapper.findAll("[data-test=\"facility-row\"]");
     expect(rows).toHaveLength(2);
-    expect(wrapper.text()).toContain("Repouso São Lucas");
-    expect(wrapper.text()).toContain("Casa Betânia");
+    expect(wrapper.text()).toContain("Repouso Sao Lucas");
+    expect(wrapper.text()).toContain("Casa Betania");
     expect(fetchFacilities).toHaveBeenCalledTimes(1);
   });
 
   it("hides write actions for non-admin users", async () => {
-    // Define usuário nurse antes de testar
-    storedUser = {
-      id: 2,
-      name: "Enfermeira",
-      email: "nurse@test.com",
-      facility_id: 1,
-      status: "active",
-      roles: ["nurse"],
-    };
-
     const wrapper = mount(FacilityListView, {
       global: {
         plugins: [createPinia()],
+        stubs: {
+          usePermission: () => ({ isAdmin: false }),
+        },
       },
     });
     await flushPromises();
 
-    expect(wrapper.find('[data-test="new-facility"]').exists()).toBe(false);
+    expect(wrapper.find("[data-test=\"new-facility\"]").exists()).toBe(false);
   });
 });

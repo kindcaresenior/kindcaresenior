@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { usePermission } from "../../../shared/composables/usePermission";
+import { usePermission } from "@/shared/composables/usePermission";
 import { useFacilitiesStore } from "../store";
 
 const router = useRouter();

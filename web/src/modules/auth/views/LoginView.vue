@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useAuthStore } from "../../../shared/stores/auth";
-import { login, fetchMe } from "../../../modules/auth/api";
-import { usePermission } from "../../../shared/composables/usePermission";
+import { useAuthStore } from "@/shared/stores/auth";
+import { fetchMe } from "@/modules/auth/api";
 
 const router = useRouter();
 const authStore = useAuthStore();
-const { hasRole } = usePermission();
 const isLoading = ref(false);
 const error = ref<string | null>(null);
 

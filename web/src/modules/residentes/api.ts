@@ -1,0 +1,53 @@
+import api from "../../shared/http";
+
+export interface Resident {
+  id: number;
+  name: string;
+  birth_date: string;
+  cpf: string | null;
+  admission_date: string;
+  discharge_date: string | null;
+  room: string | null;
+  status: "active" | "discharged" | "transferred";
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+}
+
+export type ResidentPayload = Omit<Resident, "id">;
+
+export async function listResidents(page: number = 1): Promise<{
+  data: Resident[];
+  total: number;
+  per_page: number;
+  last_page: number;
+}> {
+  const { data } = await api.get<{
+    data: Resident[];
+    total: number;
+    per_page: number;
+    last_page: number;
+  }>(`/residents?page=${page}`);
+  return data;
+}
+
+export async function createResident(payload: ResidentPayload): Promise<Resident> {
+  const { data } = await api.post<{ data: Resident }>("/residents", payload);
+  return data.data;
+}
+
+export async function updateResident(
+  id: number,
+  payload: ResidentPayload
+): Promise<Resident> {
+  const { data } = await api.put<{ data: Resident }>(`/residents/${id}`, payload);
+  return data.data;
+}
+
+export async function getResident(id: number): Promise<Resident> {
+  const { data } = await api.get<{ data: Resident }>(`/residents/${id}`);
+  return data.data;
+}
+
+export async function deleteResident(id: number): Promise<void> {
+  await api.delete(`/residents/${id}`);
+}

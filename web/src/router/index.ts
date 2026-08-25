@@ -1,8 +1,8 @@
-import { createRouter, createWebHistory } from "vue-router";
-import HomeView from "../modules/Home.vue";
-import { useAuthStore } from "../shared/stores/auth";
-import { usePermission } from "../shared/composables/usePermission";
-import LoginView from "../modules/auth/views/LoginView.vue";
+import { createRouter, createWebHistory, type RouteLocationNormalized, type RouteLocationNormalizedLoaded } from "vue-router";
+import HomeView from "@/modules/home/views/Home.vue";
+import { useAuthStore } from "@/shared/stores/auth";
+import { usePermission } from "@/shared/composables/usePermission";
+import LoginView from "@/modules/auth/views/LoginView.vue";
 
 const routes = [
   {
@@ -19,38 +19,56 @@ const routes = [
   {
     path: "/instituicoes",
     name: "facilities",
-    component: () => import("../modules/facilities/views/FacilityListView.vue"),
+    component: () => import("@/modules/facilities/views/FacilityListView.vue"),
     meta: { requiresAdmin: true },
   },
   {
     path: "/instituicoes/nova",
     name: "facilities-new",
-    component: () => import("../modules/facilities/views/FacilityFormView.vue"),
+    component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
     meta: { requiresAdmin: true },
   },
   {
     path: "/instituicoes/:id/editar",
     name: "facilities-edit",
-    component: () => import("../modules/facilities/views/FacilityFormView.vue"),
+    component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
     meta: { requiresAdmin: true },
   },
   {
     path: "/usuarios",
     name: "users",
-    component: () => import("../modules/users/views/UserListView.vue"),
+    component: () => import("@/modules/users/views/UserListView.vue"),
     meta: { requiresAdmin: true },
   },
   {
     path: "/usuarios/novo",
     name: "users-new",
-    component: () => import("../modules/users/views/UserFormView.vue"),
+    component: () => import("@/modules/users/views/UserFormView.vue"),
     meta: { requiresAdmin: true },
   },
   {
     path: "/usuarios/:id/editar",
     name: "users-edit",
-    component: () => import("../modules/users/views/UserFormView.vue"),
+    component: () => import("@/modules/users/views/UserFormView.vue"),
     meta: { requiresAdmin: true },
+  },
+  {
+    path: "/residentes",
+    name: "resident-list",
+    component: () => import("@/modules/residentes/views/ResidentListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "enfermeiro", "cuidador"] },
+  },
+  {
+    path: "/residentes/novo",
+    name: "resident-new",
+    component: () => import("@/modules/residentes/views/ResidentFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "enfermeiro"] },
+  },
+  {
+    path: "/residentes/:id/editar",
+    name: "resident-edit",
+    component: () => import("@/modules/residentes/views/ResidentFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "enfermeiro"] },
   },
 ];
 
@@ -59,33 +77,46 @@ const router = createRouter({
   routes,
 });
 
-router.beforeEach(async (to, from, next) => {
-  const authStore = useAuthStore();
-  const { hasRole } = usePermission();
+router.beforeEach(
+  async (
+    to: RouteLocationNormalized,
+    _from: RouteLocationNormalizedLoaded,
+  ) => {
+    const authStore = useAuthStore();
+    const { hasRole } = usePermission();
 
-  // Se já estiver autenticado e tentar acessar login, redireciona para home
-  if (authStore.isLoggedIn && to.name === "login") {
-    return next("/");
-  }
-
-  // Se a rota requer autenticação
-  if (to.meta.requiresAuth) {
-    if (!authStore.isLoggedIn) {
-      return next({ name: "login", query: { redirect: to.path } });
+    // Se já estiver autenticado e tentar acessar login,
+    // redireciona para home
+    if (authStore.isAuthenticated && to.name === "login") {
+      return "/";
     }
 
-    // Verificar papel necessário (se especificado na meta)
-    if (to.meta.roles) {
-      const hasPerm = hasRole(to.meta.roles);
-      if (!hasPerm) {
-        return next("/"); // ou redirecionar para tela de "acesso negado"
+    // Se a rota requer autenticação
+    if (to.meta.requiresAuth) {
+      if (!authStore.isAuthenticated) {
+        return {
+          name: "login",
+          query: {
+            redirect: to.path,
+          },
+        };
+      }
+
+      if (to.meta.roles && !hasRole(to.meta.roles)) {
+        return "/";
       }
     }
-  }
 
-  next();
-});
+    // Se a rota não requer autenticação
+    if (!to.meta.requiresAuth && authStore.isAuthenticated) {
+      return "/";
+    }
 
-export default router;
+    // Permite a navegação
+    return true;
+  },
+);
 
 export const useRouter = router;
+
+export default router;

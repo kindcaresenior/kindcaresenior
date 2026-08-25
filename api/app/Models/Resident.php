@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ResidentStatus;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -24,15 +24,13 @@ class Resident extends Model
         'emergency_contact_phone',
     ];
 
-    protected $casts = [
-        'birth_date' => 'date',
-        'admission_date' => 'date',
-        'discharge_date' => 'date',
-    ];
-
-    protected $dates = [
-        'birth_date',
-        'admission_date',
-        'discharge_date',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'birth_date' => 'date',
+            'admission_date' => 'date',
+            'discharge_date' => 'date',
+            'status' => ResidentStatus::class,
+        ];
+    }
 }

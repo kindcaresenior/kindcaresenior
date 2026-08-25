@@ -1,10 +1,10 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, type Ref } from "vue";
 
 export const useStore = defineStore("main", () => {
-  const title = ref("Repouso Care");
+  const title: Ref<string> = ref("Repouso Care");
 
-  const setTitle = (newTitle) => {
+  const setTitle = (newTitle: string) => {
     title.value = newTitle;
   };
 

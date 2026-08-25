@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AVAILABLE_ROLES, roleLabel } from "../../../shared/composables/usePermission";
+import { AVAILABLE_ROLES, roleLabel } from "@/shared/composables/usePermission";
 import { createUser, fetchUser, updateUser, type UserPayload } from "../api";
 
 const route = useRoute();

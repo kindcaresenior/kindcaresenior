@@ -1,4 +1,4 @@
-import api from "../../shared/http";
+import api from "@/shared/http";
 
 export interface Facility {
   id: number;

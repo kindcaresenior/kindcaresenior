@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Auth\LoginController;
@@ -17,4 +18,5 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('facilities', FacilityController::class);
     Route::apiResource('users', UserController::class);
+    Route::apiResource('residents', ResidentController::class);
 });

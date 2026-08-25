@@ -1,10 +1,10 @@
 import { createApp } from "vue";
 import { createPinia } from "pinia";
-import App from "./App.vue";
-import router from "./router";
-import api from "./shared/http";
-import { useAuthStore } from "./shared/stores/auth";
-import { useStore } from "./shared/stores/main";
+import App from "@/App.vue";
+import router from "@/router";
+import api from "@/shared/http";
+import { useAuthStore } from "@/shared/stores/auth";
+import { useStore } from "@/shared/stores/main";
 
 const app = createApp(App);
 
