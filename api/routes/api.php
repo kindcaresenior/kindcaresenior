@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AllergyController;
 use App\Http\Controllers\Api\HealthRecordController;
+use App\Http\Controllers\Api\NursingNoteController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -30,4 +31,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/residents/{resident}/health-records', [HealthRecordController::class, 'store']);
     Route::match(['put', 'patch'], '/residents/{resident}/health-records/{healthRecord}', [HealthRecordController::class, 'update']);
     Route::delete('/residents/{resident}/health-records/{healthRecord}', [HealthRecordController::class, 'destroy']);
+
+    Route::get('/residents/{resident}/nursing-notes', [NursingNoteController::class, 'index']);
+    Route::post('/residents/{resident}/nursing-notes', [NursingNoteController::class, 'store']);
+    Route::match(['put', 'patch'], '/residents/{resident}/nursing-notes/{nursingNote}', [NursingNoteController::class, 'update']);
+    Route::delete('/residents/{resident}/nursing-notes/{nursingNote}', [NursingNoteController::class, 'destroy']);
 });

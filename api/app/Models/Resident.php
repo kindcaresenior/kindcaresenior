@@ -56,5 +56,8 @@ class Resident extends Model
         return $this->hasMany(HealthRecord::class);
     }
 
-    // TODO: nursingNotes() — TASK-106
+    public function nursingNotes(): HasMany
+    {
+        return $this->hasMany(NursingNote::class);
+    }
 }

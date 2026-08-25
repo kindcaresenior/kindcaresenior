@@ -95,11 +95,11 @@ dia, por residente).
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam
-- [ ] `cuidador` consegue criar mas não editar/excluir nota (coberto por
+- [x] `php artisan test` — todos os testes passam
+- [x] `cuidador` consegue criar mas não editar/excluir nota (coberto por
       teste explícito, não apenas implícito na matriz genérica)
-- [ ] `author_id` nunca aceito do payload do cliente
-- [ ] Eventos de auditoria disparados em toda leitura/escrita
+- [x] `author_id` nunca aceito do payload do cliente
+- [x] Eventos de auditoria disparados em toda leitura/escrita
 
 ### O que NÃO fazer nesta tarefa
 
