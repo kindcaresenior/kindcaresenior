@@ -92,13 +92,13 @@ para que essa consulta futura seja performática).
 
 ### Critérios de aceite
 
-- [ ] `php artisan migrate` roda sem erro
-- [ ] `php artisan test` — todos os testes passam, incluindo o teste de
-      integração que dispara o evento por uma chamada real de API
-- [ ] Nenhum controller de TASK-104/105/106 precisou ser alterado
-- [ ] Listener é `ShouldQueue`
-- [ ] Não existe nenhuma rota de escrita/edição para `audit_logs` — é
-      somente-gravação via listener, somente-leitura para consultas futuras
+- [x] `php artisan migrate` roda sem erro
+- [x] `php artisan test` — todos os testes passam, incluindo o teste de
+       integração que dispara o evento por uma chamada real de API
+- [x] Nenhum controller de TASK-104/105/106 precisou ser alterado
+- [x] Listener é `ShouldQueue`
+- [x] Não existe nenhuma rota de escrita/edição para `audit_logs` — é
+       somente-gravação via listener, somente-leitura para consultas futuras
 
 ### O que NÃO fazer nesta tarefa
 
