@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ResidentStatus;
+use App\Models\Facility;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -33,4 +35,13 @@ class Resident extends Model
             'status' => ResidentStatus::class,
         ];
     }
+
+    public function facility(): BelongsTo
+    {
+        return $this->belongsTo(Facility::class);
+    }
+
+    // TODO: allergies() — TASK-104
+    // TODO: healthRecords() — TASK-105
+    // TODO: nursingNotes() — TASK-106
 }

@@ -97,7 +97,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from "vue";
+import { computed, onMounted, watch } from "vue";
+import { storeToRefs } from "pinia";
 import { useResidentsStore } from "../store";
 import { usePermission } from "../../../shared/composables/usePermission";
 
@@ -106,13 +107,14 @@ import { formatDate, statusLabel, statusClass } from "../../../shared/utils";
 const { hasRole } = usePermission();
 const store = useResidentsStore();
 
+onMounted(() => {
+  store.loadAll();
+});
+
 const canCreate = computed(() => hasRole(["admin", "enfermeiro"]));
 const canEdit = computed(() => hasRole(["admin", "enfermeiro"]));
 
-const pagination = store.pagination;
-const residents = store.residents;
-const loading = store.loading;
-const error = store.error;
+const { residents, pagination, loading, error } = storeToRefs(store);
 
 const deleteResident = async (id: number) => {
   const confirmed = window.confirm(
@@ -129,7 +131,7 @@ const deleteResident = async (id: number) => {
 
 // Watch for error changes
 watch(
-  () => error,
+  () => error.value,
   (newError) => {
     if (newError) {
       const event = new CustomEvent("error-shown", { detail: { message: newError } });

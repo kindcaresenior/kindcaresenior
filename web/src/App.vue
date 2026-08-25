@@ -28,6 +28,7 @@ const handleLogout = async () => {
     </a>
     <RouterLink to="/instituicoes" data-test="nav-instituicoes">Instituições</RouterLink>
     <RouterLink to="/usuarios" data-test="nav-usuarios">Usuários</RouterLink>
+    <RouterLink to="/residentes" data-test="nav-residentes">Residentes</RouterLink>
   </nav>
 
   <nav v-else-if="showResidentMenu" class="main-nav">

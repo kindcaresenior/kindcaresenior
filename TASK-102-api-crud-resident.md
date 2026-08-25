@@ -76,11 +76,11 @@ editar residente de outra facility, independentemente do papel).
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam, incluindo a matriz de
-      permissão e o isolamento entre facilities
-- [ ] `index` é paginado
-- [ ] `facility_id` nunca é aceito diretamente do payload do cliente
-- [ ] Papel `familiar` recebe 403 em toda ação deste endpoint
+- [x] `php artisan test` — todos os testes passam, incluindo a matriz de
+       permissão e o isolamento entre facilities
+- [x] `index` é paginado
+- [x] `facility_id` nunca é aceito diretamente do payload do cliente
+- [x] Papel `familiar` recebe 403 em toda ação deste endpoint
 
 ### O que NÃO fazer nesta tarefa
 

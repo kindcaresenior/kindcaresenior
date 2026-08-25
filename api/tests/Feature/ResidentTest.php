@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ResidentStatus;
 use App\Models\Facility;
 use App\Models\Resident;
 use Illuminate\Database\QueryException;
@@ -10,12 +11,22 @@ beforeEach(function () {
 });
 
 it('cria um residente válido', function () {
-    $resident = Resident::factory()->create();
+    $facility = Facility::factory()->create();
+    $resident = Resident::factory()->create(['facility_id' => $facility->id]);
 
     expect($resident->id)->not()->toBeNull();
     expect($resident->name)->not()->toBeNull();
     expect($resident->cpf)->not()->toBeNull();
-    expect($resident->status)->toBe('active');
+    expect($resident->status)->toBe(ResidentStatus::Active);
+    expect($resident->facility_id)->toBe($facility->id);
+});
+
+it('residente está vinculado à facility correta', function () {
+    $facility = Facility::factory()->create();
+    $resident = Resident::factory()->create(['facility_id' => $facility->id]);
+
+    expect($resident->facility)->not()->toBeNull();
+    expect($resident->facility->id)->toBe($facility->id);
 });
 
 it('rejeita CPF duplicado no banco', function () {

@@ -1,0 +1,131 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { mount, flushPromises } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { setUser } from "../../../shared/stores/auth";
+
+const createResident = vi.fn();
+const updateResident = vi.fn();
+const getResident = vi.fn();
+
+const push = vi.fn();
+
+vi.mock("../api", () => ({
+  listResidents: vi.fn(),
+  createResident: (...args: unknown[]) => createResident(...args),
+  updateResident: (...args: unknown[]) => updateResident(...args),
+  getResident: (...args: unknown[]) => getResident(...args),
+  deleteResident: vi.fn(),
+}));
+
+vi.mock("vue-router", () => ({
+  useRouter: () => ({ push }),
+  useRoute: () => ({ params: routeParams }),
+}));
+
+const routeParams: { id?: string } = {};
+
+import ResidentFormView from "../views/ResidentFormView.vue";
+
+describe("ResidentFormView", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    routeParams.id = undefined;
+  });
+
+  it("calls create with the expected payload and redirects on success", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    createResident.mockResolvedValue({ id: 1, name: "Maria" });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [createPinia()] },
+    });
+
+    await wrapper.find("#nome").setValue("Maria Costa");
+    await wrapper.find("#data-nascimento").setValue("1985-08-20");
+    await wrapper.find("#data-admissao").setValue("2020-01-01");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createResident).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Maria Costa", status: "active" }),
+    );
+    expect(push).toHaveBeenCalledWith({ name: "resident-list" });
+  });
+
+  it("shows the API validation error when the request fails", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    createResident.mockRejectedValue({
+      response: {
+        data: { message: "Erro ao salvar", errors: { name: ["O nome é obrigatório"] } },
+      },
+    });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [createPinia()] },
+    });
+
+    await wrapper.find("#nome").setValue("Maria Costa");
+    await wrapper.find("#data-nascimento").setValue("1985-08-20");
+    await wrapper.find("#data-admissao").setValue("2020-01-01");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("O nome é obrigatório");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("calls update with the expected payload when editing", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    routeParams.id = "1";
+    getResident.mockResolvedValue({
+      id: 1,
+      name: "Antigo",
+      birth_date: "1970-01-01",
+      cpf: null,
+      admission_date: "2000-01-01",
+      discharge_date: null,
+      room: "1",
+      status: "active",
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+    });
+    updateResident.mockResolvedValue({ id: 1, name: "Novo" });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [createPinia()] },
+    });
+    await flushPromises();
+
+    await wrapper.find("#nome").setValue("Novo Nome");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateResident).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ name: "Novo Nome" }),
+    );
+    expect(push).toHaveBeenCalledWith({ name: "resident-list" });
+  });
+});

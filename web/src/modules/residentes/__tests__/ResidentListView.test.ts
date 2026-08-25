@@ -1,0 +1,108 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { mount, flushPromises } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { setUser } from "../../../shared/stores/auth";
+
+const listResidents = vi.fn();
+const deleteResident = vi.fn();
+
+vi.mock("../api", () => ({
+  listResidents: (...args: unknown[]) => listResidents(...args),
+  deleteResident: (...args: unknown[]) => deleteResident(...args),
+}));
+
+import ResidentListView from "../views/ResidentListView.vue";
+
+const sampleResident = {
+  id: 1,
+  name: "João Silva",
+  birth_date: "2000-01-01",
+  cpf: null,
+  admission_date: "2020-01-01",
+  discharge_date: null,
+  room: "101",
+  status: "active",
+  emergency_contact_name: null,
+  emergency_contact_phone: null,
+};
+
+describe("ResidentListView", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    listResidents.mockReset();
+    deleteResident.mockReset();
+  });
+
+  it("renders the list from mocked store data", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    listResidents.mockResolvedValue({
+      data: [sampleResident],
+      total: 1,
+      per_page: 20,
+      last_page: 1,
+    });
+
+    const wrapper = mount(ResidentListView, {
+      global: { plugins: [createPinia()] },
+    });
+    await flushPromises();
+
+    expect(wrapper.findAll("tbody tr")).toHaveLength(1);
+    expect(wrapper.text()).toContain("João Silva");
+  });
+
+  it("shows the \"Novo residente\" button for admin", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    listResidents.mockResolvedValue({
+      data: [],
+      total: 0,
+      per_page: 20,
+      last_page: 1,
+    });
+
+    const wrapper = mount(ResidentListView, {
+      global: { plugins: [createPinia()] },
+    });
+    await flushPromises();
+
+    expect(wrapper.find("[data-test=\"btn-new-resident\"]").exists()).toBe(true);
+  });
+
+  it("hides the \"Novo residente\" button for cuidador", async () => {
+    setUser({
+      id: 2,
+      name: "Cuidador",
+      email: "cuidador@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["cuidador"],
+    });
+    listResidents.mockResolvedValue({
+      data: [],
+      total: 0,
+      per_page: 20,
+      last_page: 1,
+    });
+
+    const wrapper = mount(ResidentListView, {
+      global: { plugins: [createPinia()] },
+    });
+    await flushPromises();
+
+    expect(wrapper.find("[data-test=\"btn-new-resident\"]").exists()).toBe(false);
+  });
+});

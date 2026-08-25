@@ -25,19 +25,19 @@ beforeEach(function () {
 it('admin de facility A lista residentes da facility A', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents');
 
-    $response->assertStatus(200)->assertSee($this->residentA->name);
+    $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
 it('enfermeiro de facility A lista residentes da facility A', function () {
     $response = $this->actingAs($this->nurseA)->getJson('/api/residents');
 
-    $response->assertStatus(200)->assertSee($this->residentA->name);
+    $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
 it('cuidador de facility A lista residentes da facility A', function () {
     $response = $this->actingAs($this->caregiverA)->getJson('/api/residents');
 
-    $response->assertStatus(200)->assertSee($this->residentA->name);
+    $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
 it('familiar de facility A NÃO lista residentes (403)', function () {
@@ -46,10 +46,10 @@ it('familiar de facility A NÃO lista residentes (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO lista residentes da facility B (403)', function () {
+it('admin de facility A NÃO lista residentes da facility B (isolamento no index)', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents');
 
-    $response->assertStatus(403);
+    $response->assertStatus(200)->assertDontSee($this->residentB->name);
 });
 
 it('admin de facility A cria residente na facility A', function () {
@@ -122,7 +122,7 @@ it('campos obrigatórios ausentes retornam 422', function () {
 it('admin de facility A vê residente da facility A', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents/' . $this->residentA->id);
 
-    $response->assertStatus(200)->assertSee($this->residentA->name);
+    $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
 it('enfermeiro de facility A vê residente da facility A', function () {
@@ -208,7 +208,7 @@ it('admin de facility A soft delete de residente da facility A', function () {
 
     $response = $this->actingAs($this->adminA)->getJson('/api/residents?withTrashed=true');
 
-    $response->assertSee($this->residentA->name);
+    $response->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
 it('enfermeiro NÃO pode soft delete (403)', function () {

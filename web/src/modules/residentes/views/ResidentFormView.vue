@@ -151,7 +151,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { useResidentsStore } from "../store";
 import { type Resident } from "../api";
 import { useRoute, useRouter } from "vue-router";
@@ -181,11 +181,27 @@ const formData = reactive({
 });
 
 // Current resident when editing
-const currentResident = computed(() => {
-  if (isEditing && store.residents.length > 0) {
-    return store.residents.find((r: Resident) => r.id === Number(route.params.id)) || null;
+const currentResident = computed(() => store.currentResident);
+
+onMounted(async () => {
+  if (isEditing.value) {
+    loading.value = true;
+    try {
+      const resident = await store.loadOne(Number(route.params.id));
+      if (resident) {
+        formData.name = resident.name;
+        formData.birth_date = resident.birth_date;
+        formData.cpf = resident.cpf ?? "";
+        formData.admission_date = resident.admission_date;
+        formData.room = resident.room ?? "";
+        formData.status = resident.status;
+        formData.emergency_contact_name = resident.emergency_contact_name ?? "";
+        formData.emergency_contact_phone = resident.emergency_contact_phone ?? "";
+      }
+    } finally {
+      loading.value = false;
+    }
   }
-  return null;
 });
 
 // Derived

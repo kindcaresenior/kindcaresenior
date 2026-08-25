@@ -17,7 +17,7 @@ class UpdateResidentRequest extends FormRequest
         return [
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'birth_date' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
-            'cpf' => ['sometimes', 'string', 'max:14'],
+            'cpf' => ['sometimes', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
         ];
     }

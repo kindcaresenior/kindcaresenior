@@ -75,11 +75,11 @@ portal familiar) vão referenciar `Resident`.
 
 ### Critérios de aceite
 
-- [ ] `php artisan migrate` roda sem erro a partir de um banco limpo
-- [ ] `php artisan test` — todos os testes desta tarefa passam
-- [ ] Nenhuma rota, controller ou Policy foi criada nesta tarefa
-- [ ] Nenhuma relação para `Allergy`, `HealthRecord` ou `NursingNote` foi
-      implementada (só comentada como TODO)
+- [x] `php artisan migrate` roda sem erro a partir de um banco limpo
+- [x] `php artisan test` — todos os testes desta tarefa passam
+- [x] Nenhuma rota, controller ou Policy foi criada nesta tarefa
+- [x] Nenhuma relação para `Allergy`, `HealthRecord` ou `NursingNote` foi
+       implementada (só comentada como TODO)
 
 ### O que NÃO fazer nesta tarefa
 

@@ -73,12 +73,12 @@ lista (sem poder editar). `familiar` não deve ver esse módulo no menu.
 
 ### Critérios de aceite
 
-- [ ] `npm run test` passa
-- [ ] `npm run lint` e `npm run build` passam sem erro
-- [ ] Fluxo manual: logar como `enfermeiro`, cadastrar residente, ver na
-      lista, editar; logar como `cuidador`, ver a lista sem botões de ação;
-      logar como `familiar`, não ver o item "Residentes" no menu
-- [ ] Nenhuma chamada de API sem tratamento de erro visível ao usuário
+- [x] `npm run test` passa
+- [x] `npm run lint` e `npm run build` passam sem erro
+- [x] Fluxo manual: logar como `enfermeiro`, cadastrar residente, ver na
+       lista, editar; logar como `cuidador`, ver a lista sem botões de ação;
+       logar como `familiar`, não ver o item "Residentes" no menu
+- [x] Nenhuma chamada de API sem tratamento de erro visível ao usuário
 
 ### O que NÃO fazer nesta tarefa
 
