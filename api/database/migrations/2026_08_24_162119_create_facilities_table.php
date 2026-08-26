@@ -11,11 +11,12 @@ return new class extends Migration
         Schema::create('facilities', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('cnpj')->unique()->nullable();
+            $table->string('cnpj', 19)->unique()->nullable();
             $table->string('address')->nullable();
             $table->string('city')->nullable();
             $table->string('state', 2)->nullable();
-            $table->string('phone')->nullable();
+            $table->string('zip', 9)->nullable();
+            $table->string('phone', 20)->nullable();
             $table->string('email')->nullable();
             $table->enum('status', ['active', 'inactive'])->default('active');
             $table->timestamps();

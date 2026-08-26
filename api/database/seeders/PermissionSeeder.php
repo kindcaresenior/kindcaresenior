@@ -11,7 +11,17 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         foreach (UserRole::cases() as $role) {
-            Role::findOrCreate($role->value, 'web');
+            Role::create(['name' => $role->value]);
         }
+
+        /*
+
+         Role::create(['name' => 'admin']);
+        Role::create(['name' => 'nurse']);
+        Role::create(['name' => 'caregiver']);
+        Role::create(['name' => 'familiar']);
+
+        */
+
     }
 }

@@ -20,6 +20,7 @@ class FacilityFactory extends Factory
             'city' => fake()->city(),
             'state' => fake()->randomElement(['SP', 'RJ', 'MG', 'RS']),
             'phone' => fake()->phoneNumber(),
+            'zip' => fake()->postcode(),
             'email' => fake()->unique()->safeEmail(),
             'status' => Status::Active,
         ];

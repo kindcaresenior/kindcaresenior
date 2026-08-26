@@ -23,13 +23,18 @@ class LoginController extends Controller
             ], 422);
         }
 
+        $user = $request->user();
+
         if ($request->hasSession()) {
             $request->session()->regenerate();
         }
 
+        $token = $user->createToken('web')->plainTextToken;
+
         return response()->json([
             'message' => 'Login successful.',
-            'user' => new UserResource(Auth::user()->load('roles')),
+            'token' => $token,
+            'user' => new UserResource($user->load('roles')),
         ]);
     }
 

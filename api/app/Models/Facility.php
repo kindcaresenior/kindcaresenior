@@ -20,6 +20,7 @@ class Facility extends Model
         'address',
         'city',
         'state',
+        'zip',
         'phone',
         'email',
         'status',
