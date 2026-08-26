@@ -15,13 +15,14 @@ export interface LoginCredentials {
 }
 
 export interface LoginResponse {
-  user: AuthUser;
   message: string;
+  token: string;
+  user: AuthUser;
 }
 
 export async function login(credentials: LoginCredentials): Promise<LoginResponse> {
-  const { data } = await api.post<{ data: LoginResponse }>("/api/login", credentials);
-  return data.data;
+  const { data } = await api.post<LoginResponse>("/api/login", credentials);
+  return data;
 }
 
 export async function logout(): Promise<void> {

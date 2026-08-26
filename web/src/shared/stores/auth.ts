@@ -1,68 +1,83 @@
 // Auth state management
-// In the real application, this is integrated with Pinia (useAuthStore).
-// For testing, the exported variables below can be set directly.
+// Integrado com a API real (Laravel + Sanctum). O token é persistido em
+// localStorage e enviado pelo interceptor de requisição em shared/http.ts.
 
-// State global - integrado com Pinia na aplicação real.
-// Nos testes, estes valores são definidos diretamente antes de montar os componentes.
+import { reactive } from "vue";
+import type { AuthUser, LoginCredentials } from "@/modules/auth/api";
+import {
+  login as apiLogin,
+  logout as apiLogout,
+  fetchMe as apiFetchMe,
+} from "@/modules/auth/api";
 
-// Uso na aplicação: const { user, isAuthenticated } = useAuthStore()
-// Nos testes: define as variáveis abaixo antes de montar os componentes
-
-// User global after login
-
-interface AuthUser {
-  id: number;
-  name: string;
-  email: string;
-  facility_id: number | null;
-  status: string;
-  roles: string[];
+interface AuthError {
+  response?: { data?: { message?: string } };
 }
 
-let storedUser: AuthUser | null = null;
+let state: ReturnType<typeof createAuthState>;
 
-// Derived state - exported as function for testing
-export const isAuthenticated = () => !!storedUser;
+function createAuthState() {
+  return reactive({
+    user: null as AuthUser | null,
+    isAuthenticated: !!localStorage.getItem("token"),
 
-// Funções de ação
-export const login = async (_credentials: { email: string; password: string }) => {
-  return new Promise<{ success: boolean; message: string; user: AuthUser | null }>(
-    (resolve) => {
-      setTimeout(() => {
-        storedUser = {
-          id: 1,
-          name: "Admin",
-          email: "admin@test.com",
-          facility_id: 1,
-          status: "active",
-          roles: ["admin"],
-        };
-        resolve({ success: true, message: "", user: storedUser });
-      }, 100);
+    async login(credentials: LoginCredentials) {
+      try {
+        const { token, user, message } = await apiLogin(credentials);
+        localStorage.setItem("token", token);
+        state.user = user;
+        state.isAuthenticated = true;
+        return { success: true as const, message, user };
+      } catch (err) {
+        const message =
+          (err as AuthError)?.response?.data?.message ??
+          "Não foi possível entrar. Verifique seus dados.";
+        return { success: false as const, message, user: null };
+      }
     },
-  );
+
+    async logout() {
+      try {
+        await apiLogout();
+      } catch {
+        // ignora falhas de rede no logout
+      }
+      localStorage.removeItem("token");
+      state.user = null;
+      state.isAuthenticated = false;
+    },
+
+    async fetchMe() {
+      try {
+        const user = await apiFetchMe();
+        state.user = user;
+        state.isAuthenticated = true;
+        return user;
+      } catch {
+        return null;
+      }
+    },
+
+    setUser(user: AuthUser | null) {
+      state.user = user;
+    },
+  });
+}
+
+state = createAuthState();
+
+export const isAuthenticated = () => state.isAuthenticated;
+
+// Helpers utilizados pelos testes (não disparam chamadas de rede).
+export const setUser = (user: AuthUser | null) => {
+  state.user = user;
+  state.isAuthenticated = !!user;
 };
 
-export const setUser = (user: AuthUser) => {
-  storedUser = user;
-};
-
-export const logout = async () => {
+export const logout = () => {
   localStorage.removeItem("token");
-  storedUser = null;
+  state.user = null;
+  state.isAuthenticated = false;
 };
 
-export const fetchMe = async () => {
-  return storedUser;
-};
-
-// useAuthStore - Pinia store exported for use in Vue components
-// Oxc/Vite compatible: exported as function that returns store state
-export const useAuthStore = () => ({
-  isAuthenticated: isAuthenticated(),
-  login: (credentials: { email: string; password: string }) => login(credentials),
-  logout: () => logout(),
-  setUser: (user: AuthUser) => setUser(user),
-  fetchMe: () => fetchMe(),
-  user: storedUser,
-});
+export const useAuthStore = () => state;

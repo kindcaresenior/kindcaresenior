@@ -8,8 +8,7 @@ import "./style.css";
 
 const route = useRoute();
 const authStore = useAuthStore();
-const isAuthenticated = computed(() => authStore. isAuthenticated);
-const { user, logout } = useAuthStore();
+const isAuthenticated = computed(() => authStore.isAuthenticated);
 const { hasRole } = usePermission();
 const showAdminMenu = computed(() => isAuthenticated.value && hasRole("admin"));
 const showResidentMenu = computed(() =>
@@ -20,7 +19,7 @@ const showResidentMenu = computed(() =>
 const isLanding = computed(() => route.name === "landing");
 
 const handleLogout = async () => {
-  await logout();
+  await authStore.logout();
   router.push("/login");
 };
 </script>
@@ -54,7 +53,7 @@ const handleLogout = async () => {
     </nav>
 
     <p v-if="isAuthenticated && !showAdminMenu" class="user-info body-md text-on-surface-variant">
-      Logado como {{ user?.name }}
+      Logado como {{ authStore.user?.name }}
     </p>
   </template>
 

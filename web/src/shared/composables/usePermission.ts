@@ -20,13 +20,14 @@ export function roleLabel(role: string): string | undefined {
 // usePermission hook - returned as function for Vue composition API
 export function usePermission() {
   const authStore = useAuthStore();
-  const userRoles = authStore.user?.roles ?? [];
+  const userRoles = computed(() => authStore.user?.roles ?? []);
 
   function hasRole(role: string | string[]): boolean {
+    const roles = userRoles.value;
     if (typeof role === "string") {
-      return userRoles.includes(role);
+      return roles.includes(role);
     }
-    return role.some((r: string) => userRoles.includes(r));
+    return role.some((r: string) => roles.includes(r));
   }
 
   const isAdmin = computed(() => hasRole("admin"));
