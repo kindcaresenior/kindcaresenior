@@ -15,6 +15,7 @@
     "vue": "^3.5.40"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
     "@types/axios": "^0.9.36",
     "@types/node": "^24.13.3",
     "@typescript-eslint/eslint-plugin": "^8.67.0",
@@ -28,6 +29,7 @@
     "jsdom": "^30.0.1",
     "pinia": "^4.0.3",
     "prettier": "^3.9.6",
+    "tailwindcss": "^4.3.3",
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
     "vitest": "^4.1.11",

@@ -3,12 +3,20 @@ import HomeView from "@/modules/home/views/Home.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
 import LoginView from "@/modules/auth/views/LoginView.vue";
+import LandingView from "@/modules/landing/views/LandingView.vue";
 
 const routes = [
   {
     path: "/",
-    name: "home",
+    name: "landing",
+    component: LandingView,
+    meta: { requiresAuth: false },
+  },
+  {
+    path: "/dashboard",
+    name: "dashboard",
     component: HomeView,
+    meta: { requiresAuth: true },
   },
   {
     path: "/login",
@@ -20,37 +28,37 @@ const routes = [
     path: "/instituicoes",
     name: "facilities",
     component: () => import("@/modules/facilities/views/FacilityListView.vue"),
-    meta: { requiresAdmin: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/instituicoes/nova",
     name: "facilities-new",
     component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
-    meta: { requiresAdmin: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/instituicoes/:id/editar",
     name: "facilities-edit",
     component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
-    meta: { requiresAdmin: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/usuarios",
     name: "users",
     component: () => import("@/modules/users/views/UserListView.vue"),
-    meta: { requiresAdmin: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/usuarios/novo",
     name: "users-new",
     component: () => import("@/modules/users/views/UserFormView.vue"),
-    meta: { requiresAdmin: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/usuarios/:id/editar",
     name: "users-edit",
     component: () => import("@/modules/users/views/UserFormView.vue"),
-    meta: { requiresAdmin: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/residentes",
@@ -86,9 +94,9 @@ router.beforeEach(
     const { hasRole } = usePermission();
 
     // Se já estiver autenticado e tentar acessar login,
-    // redireciona para home
+    // redireciona para o dashboard
     if (authStore.isAuthenticated && to.name === "login") {
-      return "/";
+      return "/dashboard";
     }
 
     // Se a rota requer autenticação
@@ -103,13 +111,13 @@ router.beforeEach(
       }
 
       if (to.meta.roles && !hasRole(to.meta.roles)) {
-        return "/";
+        return "/dashboard";
       }
     }
 
     // Se a rota não requer autenticação
     if (!to.meta.requiresAuth && authStore.isAuthenticated) {
-      return "/";
+      return "/dashboard";
     }
 
     // Permite a navegação

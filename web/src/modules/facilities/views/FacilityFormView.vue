@@ -36,49 +36,51 @@ const submit = async () => {
 };
 </script>
 
-<template>
-  <section class="facility-form">
-    <h1>{{ isEdit ? "Editar instituição" : "Nova instituição" }}</h1>
+  <template>
+    <section class="facility-form max-w-2xl mx-auto px-6 py-10">
+      <h1 class="headline-md text-on-surface mb-6">{{ isEdit ? "Editar instituição" : "Nova instituição" }}</h1>
 
-    <form data-test="facility-form" @submit.prevent="submit">
-      <label>
-        Nome
-        <input v-model="form.name" name="name" required />
-      </label>
-      <label>
-        CNPJ
-        <input v-model="form.cnpj" name="cnpj" />
-      </label>
-      <label>
-        Endereço
-        <input v-model="form.address" name="address" />
-      </label>
-      <label>
-        Cidade
-        <input v-model="form.city" name="city" />
-      </label>
-      <label>
-        UF
-        <input v-model="form.state" name="state" maxlength="2" />
-      </label>
-      <label>
-        Telefone
-        <input v-model="form.phone" name="phone" />
-      </label>
-      <label>
-        E-mail
-        <input v-model="form.email" name="email" type="email" />
-      </label>
-      <label>
-        Status
-        <select v-model="form.status" name="status">
-          <option value="active">Ativa</option>
-          <option value="inactive">Inativa</option>
-        </select>
-      </label>
+      <form data-test="facility-form" @submit.prevent="submit" class="space-y-4">
+        <div class="form-group">
+          <label class="field-label" for="name">Nome</label>
+          <input id="name" v-model="form.name" name="name" class="field" required />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="cnpj">CNPJ</label>
+          <input id="cnpj" v-model="form.cnpj" name="cnpj" class="field" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="address">Endereço</label>
+          <input id="address" v-model="form.address" name="address" class="field" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="city">Cidade</label>
+          <input id="city" v-model="form.city" name="city" class="field" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="state">UF</label>
+          <input id="state" v-model="form.state" name="state" class="field" maxlength="2" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="phone">Telefone</label>
+          <input id="phone" v-model="form.phone" name="phone" class="field" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="email">E-mail</label>
+          <input id="email" v-model="form.email" name="email" type="email" class="field" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="status">Status</label>
+          <select id="status" v-model="form.status" name="status" class="field">
+            <option value="active">Ativa</option>
+            <option value="inactive">Inativa</option>
+          </select>
+        </div>
 
-      <button type="submit" data-test="submit-facility">Salvar</button>
-      <button type="button" @click="router.push('/instituicoes')">Cancelar</button>
-    </form>
-  </section>
-</template>
+        <div class="flex gap-3 justify-end pt-4">
+          <button type="submit" class="btn-primary" data-test="submit-facility">Salvar</button>
+          <button type="button" class="btn-secondary" @click="router.push('/instituicoes')">Cancelar</button>
+        </div>
+      </form>
+    </section>
+  </template>
