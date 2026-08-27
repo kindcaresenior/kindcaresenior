@@ -87,10 +87,10 @@ são compartilhados entre facilities.
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam
-- [ ] `stock_quantity` e `minimum_stock_threshold` nunca aceitam valor
+- [x] `php artisan test` — todos os testes passam
+- [x] `stock_quantity` e `minimum_stock_threshold` nunca aceitam valor
       negativo
-- [ ] `index` paginado e escopado à facility do usuário
+- [x] `index` paginado e escopado à facility do usuário
 
 ### O que NÃO fazer nesta tarefa
 

@@ -100,11 +100,11 @@ frequência, via de administração, período de vigência. É a partir da
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam
-- [ ] Prescrição cruzando facilities diferentes (residente de uma,
+- [x] `php artisan test` — todos os testes passam
+- [x] Prescrição cruzando facilities diferentes (residente de uma,
       medicamento de outra) é sempre rejeitada com 422
-- [ ] `author_id` nunca aceito do payload do cliente
-- [ ] Eventos de auditoria disparados em toda leitura/escrita
+- [x] `author_id` nunca aceito do payload do cliente
+- [x] Eventos de auditoria disparados em toda leitura/escrita
 
 ### O que NÃO fazer nesta tarefa
 
