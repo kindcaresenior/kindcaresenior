@@ -21,15 +21,15 @@ export interface LoginResponse {
 }
 
 export async function login(credentials: LoginCredentials): Promise<LoginResponse> {
-  const { data } = await api.post<LoginResponse>("/api/login", credentials);
+  const { data } = await api.post<LoginResponse>("/login", credentials);
   return data;
 }
 
 export async function logout(): Promise<void> {
-  await api.post("/api/logout");
+  await api.post("/logout");
 }
 
 export async function fetchMe(): Promise<AuthUser> {
-  const { data } = await api.get<{ data: AuthUser }>("/api/me");
+  const { data } = await api.get<{ data: AuthUser }>("/me");
   return data.data;
 }

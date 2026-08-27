@@ -1,4 +1,4 @@
-import api from "../../shared/http";
+import api from "@/shared/http";
 
 export interface Resident {
   id: number;
@@ -44,7 +44,7 @@ export async function listResidents(
   }
 
   const { data } = await api.get<ResidentListResponse>(
-    `/api/residents?${params.toString()}`,
+    `/residents?${params.toString()}`,
   );
 
   return {
@@ -56,7 +56,7 @@ export async function listResidents(
 }
 
 export async function createResident(payload: ResidentPayload): Promise<Resident> {
-  const { data } = await api.post<{ data: Resident }>("/api/residents", payload);
+  const { data } = await api.post<{ data: Resident }>("/residents", payload);
   return data.data;
 }
 
@@ -64,15 +64,15 @@ export async function updateResident(
   id: number,
   payload: ResidentPayload
 ): Promise<Resident> {
-  const { data } = await api.put<{ data: Resident }>(`/api/residents/${id}`, payload);
+  const { data } = await api.put<{ data: Resident }>(`/residents/${id}`, payload);
   return data.data;
 }
 
 export async function getResident(id: number): Promise<Resident> {
-  const { data } = await api.get<{ data: Resident }>(`/api/residents/${id}`);
+  const { data } = await api.get<{ data: Resident }>(`/residents/${id}`);
   return data.data;
 }
 
 export async function deleteResident(id: number): Promise<void> {
-  await api.delete(`/api/residents/${id}`);
+  await api.delete(`/residents/${id}`);
 }

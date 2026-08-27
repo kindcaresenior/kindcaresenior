@@ -81,6 +81,11 @@ router.beforeEach(
     const authStore = useAuthStore();
     const { hasRole } = usePermission();
 
+    // Aguarda hidratação antes de qualquer decisão de navegação.
+    // Se o token existir, valida via /me; caso contrário resolve
+    // imediatamente. Idempotente — não duplica chamadas.
+    await authStore.hydrate();
+
     // Se já estiver autenticado e tentar acessar login,
     // redireciona para o dashboard
     if (authStore.isAuthenticated && to.name === "login") {

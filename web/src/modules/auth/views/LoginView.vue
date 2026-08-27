@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 
@@ -14,23 +14,17 @@ const credentials = ref({
   password: "",
 });
 
-// Se já estiver logado, restaura dados do usuário e redireciona para o dashboard
-onMounted(async () => {
-  if (authStore.isAuthenticated) {
-    await authStore.fetchMe();
-    router.push("/dashboard");
-  }
-});
+// Redirecionamento de autenticado → /dashboard é tratado pelo router guard.
+// Não duplicar aqui.
 
 const handleSubmit = async (e: Event) => {
   e.preventDefault();
   isLoading.value = true;
   error.value = null;
 
-  const { success, message, user } = await authStore.login(credentials.value);
+  const { success, message } = await authStore.login(credentials.value);
 
-  if (success && user) {
-    authStore.user = user;
+  if (success) {
     router.push("/dashboard");
   } else {
     error.value = message || "Credenciais inválidas";

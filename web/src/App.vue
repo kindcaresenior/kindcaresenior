@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import AppSidebar from "@/components/AppSidebar.vue";
@@ -9,23 +9,23 @@ import AppToastContainer from "@/shared/components/AppToastContainer.vue";
 const route = useRoute();
 const authStore = useAuthStore();
 
-// Restaura dados do usuário (incluindo roles) ao recarregar a página.
-// O token fica em localStorage, mas state.user precisa ser buscado via /me.
-onMounted(async () => {
-  if (authStore.isAuthenticated && !authStore.user) {
-    await authStore.fetchMe();
-  }
-});
-
 // A homepage pública (landing) e rotas de usuários não autenticados
 // (ex.: login) não usam o shell do app — apenas o conteúdo da rota.
 const showShell = computed(
   () => route.name !== "landing" && authStore.isAuthenticated,
 );
+
+// Aguarda hidratação do token antes de renderizar as rotas protegidas.
+const ready = computed(() => !authStore.hydrating);
 </script>
 
 <template>
-  <template v-if="!showShell">
+  <!-- Loading: aguarda validação do token no startup -->
+  <div v-if="!ready" class="flex items-center justify-center min-h-screen bg-background">
+    <span class="material-symbols-outlined text-primary text-4xl animate-spin">progress_activity</span>
+  </div>
+
+  <template v-else-if="!showShell">
     <router-view />
   </template>
   <template v-else>
