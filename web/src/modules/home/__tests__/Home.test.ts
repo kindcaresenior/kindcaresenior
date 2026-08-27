@@ -28,7 +28,7 @@ const authedUser = {
   email: "maria@test.com",
   facility_id: 1,
   status: "active",
-  roles: ["enfermeiro"],
+  roles: ["nurse"],
 };
 
 describe("Dashboard (HomeView)", () => {

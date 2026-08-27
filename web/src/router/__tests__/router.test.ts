@@ -30,8 +30,8 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("login");
   });
 
-  it("permite navegação de cuidador (não-admin) para /instituicoes", async () => {
-    loginAs(["cuidador"]);
+  it("permite navegação de caregiver (não-admin) para /instituicoes", async () => {
+    loginAs(["caregiver"]);
     await router.push("/instituicoes");
     expect(router.currentRoute.value.name).toBe("facilities");
   });

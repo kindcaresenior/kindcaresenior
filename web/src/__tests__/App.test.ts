@@ -56,7 +56,7 @@ describe("App + router-view", () => {
       email: "ana@test.com",
       facility_id: 1,
       status: "active",
-      roles: ["enfermeiro"],
+      roles: ["nurse"],
     });
     const r = buildRouter();
     const wrapper = mount(App, {

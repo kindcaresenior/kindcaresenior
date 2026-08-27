@@ -82,14 +82,14 @@ describe("ResidentListView", () => {
     expect(wrapper.find("[data-test=\"btn-new-resident\"]").exists()).toBe(true);
   });
 
-  it("hides the \"Novo residente\" button for cuidador", async () => {
+  it("hides the \"Novo residente\" button for caregiver", async () => {
     setUser({
       id: 2,
-      name: "Cuidador",
-      email: "cuidador@test.com",
+      name: "Caregiver",
+      email: "caregiver@test.com",
       facility_id: 1,
       status: "active",
-      roles: ["cuidador"],
+      roles: ["caregiver"],
     });
     listResidents.mockResolvedValue({
       data: [],

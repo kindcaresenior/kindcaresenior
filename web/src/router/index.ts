@@ -52,19 +52,19 @@ const routes = [
     path: "/residentes",
     name: "resident-list",
     component: () => import("@/modules/residentes/views/ResidentListView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "enfermeiro", "cuidador"] },
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
   },
   {
     path: "/residentes/novo",
     name: "resident-new",
     component: () => import("@/modules/residentes/views/ResidentFormView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "enfermeiro"] },
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
   {
     path: "/residentes/:id/editar",
     name: "resident-edit",
     component: () => import("@/modules/residentes/views/ResidentFormView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "enfermeiro"] },
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
 ];
 

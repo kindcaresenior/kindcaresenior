@@ -165,7 +165,7 @@ const { hasRole } = usePermission();
 const store = useResidentsStore();
 
 const isEditing = computed(() => route.params.id !== undefined);
-const canEdit = computed(() => hasRole(["admin", "enfermeiro"]));
+const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
 const loading = ref(false);
 const error = ref<string | null>(null);

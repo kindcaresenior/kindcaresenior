@@ -100,8 +100,8 @@ onMounted(() => {
   store.loadAll();
 });
 
-const canCreate = computed(() => hasRole(["admin", "enfermeiro"]));
-const canEdit = computed(() => hasRole(["admin", "enfermeiro"]));
+const canCreate = computed(() => hasRole(["admin", "nurse"]));
+const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
 const { residents, pagination, loading, error } = storeToRefs(store);
 
