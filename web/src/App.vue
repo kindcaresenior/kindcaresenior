@@ -1,96 +1,43 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { usePermission } from "@/shared/composables/usePermission";
-import { useRouter as router } from "@/router";
-import "./style.css";
+import AppSidebar from "@/components/AppSidebar.vue";
+import AppTopbar from "@/components/AppTopbar.vue";
+import AppToastContainer from "@/shared/components/AppToastContainer.vue";
 
 const route = useRoute();
 const authStore = useAuthStore();
-const isAuthenticated = computed(() => authStore.isAuthenticated);
-const { hasRole } = usePermission();
-const showAdminMenu = computed(() => isAuthenticated.value && hasRole("admin"));
-const showResidentMenu = computed(() =>
-  isAuthenticated.value && hasRole(["admin", "enfermeiro", "cuidador"])
+
+// Restaura dados do usuário (incluindo roles) ao recarregar a página.
+// O token fica em localStorage, mas state.user precisa ser buscado via /me.
+onMounted(async () => {
+  if (authStore.isAuthenticated && !authStore.user) {
+    await authStore.fetchMe();
+  }
+});
+
+// A homepage pública (landing) e rotas de usuários não autenticados
+// (ex.: login) não usam o shell do app — apenas o conteúdo da rota.
+const showShell = computed(
+  () => route.name !== "landing" && authStore.isAuthenticated,
 );
-
-// A homepage pública (landing) renderiza sozinha, com sua própria navegação.
-const isLanding = computed(() => route.name === "landing");
-
-const handleLogout = async () => {
-  await authStore.logout();
-  router.push("/login");
-};
 </script>
 
 <template>
-  <template v-if="!isLanding">
-    <nav v-if="showAdminMenu" class="main-nav">
-      <a href="#" @click.prevent="handleLogout" class="nav-link" data-test="logout-btn">
-        Sair
-      </a>
-      <RouterLink to="/instituicoes" class="nav-link" data-test="nav-instituicoes">Instituições</RouterLink>
-      <RouterLink to="/usuarios" class="nav-link" data-test="nav-usuarios">Usuários</RouterLink>
-      <RouterLink to="/residentes" class="nav-link" data-test="nav-residentes">Residentes</RouterLink>
-    </nav>
-
-    <nav v-else-if="showResidentMenu" class="main-nav">
-      <a href="#" @click.prevent="handleLogout" class="nav-link" data-test="logout-btn">
-        Sair
-      </a>
-      <RouterLink to="/instituicoes" class="nav-link" data-test="nav-instituicoes">Instituições</RouterLink>
-      <RouterLink to="/usuarios" class="nav-link" data-test="nav-usuarios">Usuários</RouterLink>
-      <RouterLink to="/residentes" class="nav-link" data-test="nav-residentes">Residentes</RouterLink>
-    </nav>
-
-    <nav v-else class="main-nav">
-      <a href="#" @click.prevent="handleLogout" class="nav-link" data-test="logout-btn">
-        Sair
-      </a>
-      <RouterLink to="/instituicoes" class="nav-link" data-test="nav-instituicoes">Instituições</RouterLink>
-      <RouterLink to="/usuarios" class="nav-link" data-test="nav-usuarios">Usuários</RouterLink>
-    </nav>
-
-    <p v-if="isAuthenticated && !showAdminMenu" class="user-info body-md text-on-surface-variant">
-      Logado como {{ authStore.user?.name }}
-    </p>
+  <template v-if="!showShell">
+    <router-view />
   </template>
-
-  <router-view />
+  <template v-else>
+    <div class="app-shell flex min-h-screen bg-background">
+      <AppSidebar />
+      <div class="app-main flex-1 flex flex-col min-h-0">
+        <AppTopbar />
+        <main class="flex-1">
+          <router-view />
+        </main>
+      </div>
+    </div>
+    <AppToastContainer />
+  </template>
 </template>
-
-<style scoped>
-.main-nav {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--color-surface-container-highest);
-  border-bottom: 1px solid var(--color-outline-variant);
-  padding: 0.75rem 1.5rem;
-  flex-wrap: wrap;
-}
-
-.nav-link {
-  color: var(--color-on-surface-variant);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.875rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-md);
-  transition: color 0.2s ease, background-color 0.2s ease;
-}
-
-.nav-link:hover {
-  color: var(--color-primary);
-  background: var(--color-surface-container-low);
-}
-
-.nav-link.router-link-exact-active {
-  color: var(--color-primary);
-}
-
-.user-info {
-  padding: 1rem 1.5rem;
-}
-</style>

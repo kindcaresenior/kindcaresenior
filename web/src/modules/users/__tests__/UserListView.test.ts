@@ -1,0 +1,116 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { mount, flushPromises } from "@vue/test-utils";
+import { createPinia } from "pinia";
+
+const fetchUsers = vi.fn();
+const updateUser = vi.fn();
+const createUser = vi.fn();
+const fetchUser = vi.fn();
+
+vi.mock("../api", () => ({
+  fetchUsers: (...args: unknown[]) => fetchUsers(...args),
+  updateUser: (...args: unknown[]) => updateUser(...args),
+  createUser: (...args: unknown[]) => createUser(...args),
+  fetchUser: (...args: unknown[]) => fetchUser(...args),
+}));
+
+import UserListView from "../views/UserListView.vue";
+import { setUser } from "@/shared/stores/auth";
+
+const makeUsers = (count: number) =>
+  Array.from({ length: count }, (_, i) => ({
+    id: i + 1,
+    name: `Usuário ${i + 1}`,
+    email: `user${i + 1}@test.com`,
+    facility_id: 1,
+    status: i % 3 === 0 ? "inactive" : "active",
+    roles: ["caregiver"],
+  }));
+
+describe("UserListView", () => {
+  beforeEach(() => {
+    fetchUsers.mockReset();
+    updateUser.mockReset();
+    createUser.mockReset();
+    fetchUser.mockReset();
+    updateUser.mockResolvedValue({
+      id: 2,
+      name: "Usuário 2",
+      email: "user2@test.com",
+      facility_id: 1,
+      status: "inactive",
+      roles: ["caregiver"],
+    });
+  });
+
+  async function mountPage(users: unknown[] = makeUsers(10)) {
+    fetchUsers.mockResolvedValue(users);
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    const wrapper = mount(UserListView, {
+      global: { plugins: [createPinia()] },
+    });
+    await flushPromises();
+    return wrapper;
+  }
+
+  it("loads and lists users from the real API", async () => {
+    const wrapper = await mountPage();
+    expect(fetchUsers).toHaveBeenCalledTimes(1);
+    expect(wrapper.find("[data-test='user-table']").exists()).toBe(true);
+    // PAGE_SIZE = 8 → primeira página mostra 8 de 10
+    expect(wrapper.findAll("[data-test='user-row']").length).toBe(8);
+    expect(wrapper.find("[data-test='pagination-info']").text()).toContain("de 10 usuários");
+  });
+
+  it("renders the page header and new-user button", async () => {
+    const wrapper = await mountPage();
+    expect(wrapper.text()).toContain("Usuários");
+    expect(wrapper.text()).toContain("Gerencie os acessos e perfis da equipe.");
+    expect(wrapper.find("[data-test='new-user']").exists()).toBe(true);
+  });
+
+  it("filters users via the search input (client-side, debounced)", async () => {
+    const users = [
+      { id: 1, name: "Carlos Silva", email: "carlos@test.com", facility_id: 1, status: "active", roles: ["admin"] },
+      { id: 2, name: "Ana Paula", email: "ana@test.com", facility_id: 1, status: "active", roles: ["nurse"] },
+      { id: 3, name: "Beto Lima", email: "beto@test.com", facility_id: 1, status: "inactive", roles: ["caregiver"] },
+    ];
+    const wrapper = await mountPage(users);
+
+    await wrapper.find("[data-test='search-input']").setValue("Carlos");
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-test='user-row']").length).toBe(1);
+    expect(wrapper.text()).toContain("Carlos Silva");
+  });
+
+  it("deactivates a user only after confirmation", async () => {
+    const wrapper = await mountPage();
+
+    // Usuário 2 (ativo) → botão de desativar
+    await wrapper.find("[data-test='deactivate-user-2']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Desativar usuário?");
+    expect(wrapper.text()).toContain("O usuário não poderá mais acessar o sistema.");
+
+    await wrapper.find("[data-test='confirm-action']").trigger("click");
+    await flushPromises();
+
+    expect(updateUser).toHaveBeenCalledWith(2, { status: "inactive" });
+  });
+
+  it("disables the previous button on the first page", async () => {
+    const wrapper = await mountPage();
+    const prev = wrapper.find("[data-test='prev-page']");
+    expect((prev.element as HTMLButtonElement).disabled).toBe(true);
+  });
+});

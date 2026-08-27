@@ -1,11 +1,25 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
+import { createPinia } from "pinia";
 import App from "@/App.vue";
-import { logout } from "@/shared/stores/auth";
+import { logout, setUser } from "@/shared/stores/auth";
 
 vi.mock("@/modules/facilities/views/FacilityListView.vue", () => ({
   default: { template: "<div>facilities</div>" },
+}));
+
+vi.mock("@/modules/residentes/api", () => ({
+  listResidents: vi.fn().mockResolvedValue({
+    data: [],
+    total: 0,
+    per_page: 20,
+    last_page: 1,
+  }),
+  createResident: vi.fn(),
+  updateResident: vi.fn(),
+  getResident: vi.fn(),
+  deleteResident: vi.fn(),
 }));
 
 import router from "@/router";
@@ -22,28 +36,49 @@ describe("App + router-view", () => {
     logout();
   });
 
-  it("renderiza a LandingView ao acessar / (sem navbar do app)", async () => {
+  it("renderiza a LandingView ao acessar / (sem shell do app)", async () => {
     const r = buildRouter();
     const wrapper = mount(App, {
-      global: { plugins: [r] },
+      global: { plugins: [r, createPinia()] },
     });
     await r.push("/");
     await r.isReady();
     await wrapper.vm.$nextTick();
 
     expect(wrapper.text()).toContain("Cuidado humano");
-    expect(wrapper.find(".main-nav").exists()).toBe(false);
+    expect(wrapper.find(".app-sidebar").exists()).toBe(false);
   });
 
-  it("renderiza a navbar do app em rotas autenticadas (ex.: /dashboard)", async () => {
+  it("renderiza o shell do app (sidebar + topbar) em rotas autenticadas (ex.: /dashboard)", async () => {
+    setUser({
+      id: 1,
+      name: "Ana Souza",
+      email: "ana@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["enfermeiro"],
+    });
     const r = buildRouter();
     const wrapper = mount(App, {
-      global: { plugins: [r] },
+      global: { plugins: [r, createPinia()] },
     });
     await r.push("/dashboard");
     await r.isReady();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.find(".main-nav").exists()).toBe(true);
+    expect(wrapper.find(".app-shell").exists()).toBe(true);
+    expect(wrapper.find(".app-sidebar").exists()).toBe(true);
+  });
+
+  it("oculta o shell quando o usuário não está autenticado (ex.: /login)", async () => {
+    const r = buildRouter();
+    const wrapper = mount(App, {
+      global: { plugins: [r, createPinia()] },
+    });
+    await r.push("/login");
+    await r.isReady();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find(".app-shell").exists()).toBe(false);
   });
 });

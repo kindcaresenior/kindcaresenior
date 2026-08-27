@@ -15,23 +15,48 @@ export interface Resident {
 
 export type ResidentPayload = Omit<Resident, "id">;
 
-export async function listResidents(page: number = 1): Promise<{
+interface ResidentListResponse {
+  data: Resident[];
+  // A resposta paginada do Laravel traz o total em `meta.total`, mas os
+  // testes (e versões anteriores) podem expor `total` no nível raiz.
+  total?: number;
+  per_page?: number;
+  last_page?: number;
+  meta?: {
+    total?: number;
+    per_page?: number;
+    last_page?: number;
+  };
+}
+
+export async function listResidents(
+  page: number = 1,
+  status?: string,
+): Promise<{
   data: Resident[];
   total: number;
   per_page: number;
   last_page: number;
 }> {
-  const { data } = await api.get<{
-    data: Resident[];
-    total: number;
-    per_page: number;
-    last_page: number;
-  }>(`/residents?page=${page}`);
-  return data;
+  const params = new URLSearchParams({ page: String(page) });
+  if (status) {
+    params.append("status", status);
+  }
+
+  const { data } = await api.get<ResidentListResponse>(
+    `/api/residents?${params.toString()}`,
+  );
+
+  return {
+    data: data.data,
+    total: data.total ?? data.meta?.total ?? 0,
+    per_page: data.per_page ?? data.meta?.per_page ?? 20,
+    last_page: data.last_page ?? data.meta?.last_page ?? 1,
+  };
 }
 
 export async function createResident(payload: ResidentPayload): Promise<Resident> {
-  const { data } = await api.post<{ data: Resident }>("/residents", payload);
+  const { data } = await api.post<{ data: Resident }>("/api/residents", payload);
   return data.data;
 }
 
@@ -39,15 +64,15 @@ export async function updateResident(
   id: number,
   payload: ResidentPayload
 ): Promise<Resident> {
-  const { data } = await api.put<{ data: Resident }>(`/residents/${id}`, payload);
+  const { data } = await api.put<{ data: Resident }>(`/api/residents/${id}`, payload);
   return data.data;
 }
 
 export async function getResident(id: number): Promise<Resident> {
-  const { data } = await api.get<{ data: Resident }>(`/residents/${id}`);
+  const { data } = await api.get<{ data: Resident }>(`/api/residents/${id}`);
   return data.data;
 }
 
 export async function deleteResident(id: number): Promise<void> {
-  await api.delete(`/residents/${id}`);
+  await api.delete(`/api/residents/${id}`);
 }

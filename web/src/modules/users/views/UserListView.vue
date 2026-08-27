@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
-import { useRouter } from "vue-router";
-import { roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { AVAILABLE_ROLES, roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
+import AppModal from "@/shared/components/AppModal.vue";
+import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
+import UserFormModal from "../components/UserFormModal.vue";
 
-const router = useRouter();
 const store = useUsersStore();
 const { isAdmin } = usePermission();
+const { push } = useToast();
+
+const PAGE_SIZE = 8;
 
 onMounted(() => {
   if (isAdmin.value) {
@@ -14,60 +19,439 @@ onMounted(() => {
   }
 });
 
-const primaryRole = (roles: string[]) => (roles.length > 0 ? roles[0] : "");
+/* ---------- Search (client-side, debounced) ---------- */
+const searchInput = ref("");
+const search = ref("");
 
-const editUser = (id: number) => {
-  router.push(`/usuarios/${id}/editar`);
-};
+let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+watch(searchInput, (value) => {
+  if (debounceTimer) clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    search.value = value;
+    page.value = 1;
+  }, 300);
+});
 
-const removeUser = async (id: number) => {
-  await store.remove(id);
-};
+/* ---------- Filters (client-side) ---------- */
+const showFilters = ref(false);
+const filters = reactive<{ status: string; role: string }>({ status: "", role: "" });
+
+watch(filters, () => {
+  page.value = 1;
+}, { deep: true });
+
+function clearFilters() {
+  filters.status = "";
+  filters.role = "";
+  searchInput.value = "";
+  search.value = "";
+  page.value = 1;
+}
+
+const hasActiveFilters = computed(
+  () => !!search.value.trim() || !!filters.status || !!filters.role,
+);
+
+/* ---------- Derived list + pagination ---------- */
+const page = ref(1);
+
+const filtered = computed(() => {
+  let list = store.items;
+  const query = search.value.trim().toLowerCase();
+  if (query) {
+    list = list.filter(
+      (user) =>
+        user.name.toLowerCase().includes(query) ||
+        user.email.toLowerCase().includes(query),
+    );
+  }
+  if (filters.status) {
+    list = list.filter((user) => user.status === filters.status);
+  }
+  if (filters.role) {
+    list = list.filter((user) => (user.roles[0] ?? "") === filters.role);
+  }
+  return [...list].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
+});
+
+const total = computed(() => filtered.value.length);
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
+
+watch(totalPages, (value) => {
+  if (page.value > value) page.value = value;
+});
+
+const paged = computed(() => {
+  const start = (page.value - 1) * PAGE_SIZE;
+  return filtered.value.slice(start, start + PAGE_SIZE);
+});
+
+const rangeStart = computed(() => (total.value === 0 ? 0 : (page.value - 1) * PAGE_SIZE + 1));
+const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
+
+/* ---------- Helpers ---------- */
+function primaryRole(roles: string[] | undefined): string {
+  return roles && roles.length > 0 ? roles[0] : "";
+}
+
+function initials(name: string | undefined): string {
+  const safe = (name ?? "").trim();
+  return (
+    safe
+      .split(/\s+/)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .slice(0, 2)
+      .join("") || "?"
+  );
+}
+
+function roleBadgeClass(role: string): string {
+  switch (role) {
+    case "admin":
+      return "badge badge-danger";
+    case "nurse":
+      return "badge badge-success";
+    case "caregiver":
+      return "badge badge-warning";
+    default:
+      return "badge badge-muted";
+  }
+}
+
+function statusBadgeClass(status: string): string {
+  return status === "active" ? "badge badge-success" : "badge badge-muted";
+}
+
+/* ---------- Create / Edit modal ---------- */
+const modalOpen = ref(false);
+const editingUserId = ref<number | null>(null);
+
+function openCreate() {
+  editingUserId.value = null;
+  modalOpen.value = true;
+}
+
+function openEdit(id: number) {
+  editingUserId.value = id;
+  modalOpen.value = true;
+}
+
+function closeModal() {
+  modalOpen.value = false;
+  editingUserId.value = null;
+}
+
+/* ---------- Activate / Deactivate confirmation ---------- */
+const confirm = reactive<{ open: boolean; userId: number | null; mode: "deactivate" | "reactivate" }>({
+  open: false,
+  userId: null,
+  mode: "deactivate",
+});
+
+const confirmTitle = computed(() =>
+  confirm.mode === "deactivate" ? "Desativar usuário?" : "Reativar usuário?",
+);
+const confirmMessage = computed(() =>
+  confirm.mode === "deactivate"
+    ? "O usuário não poderá mais acessar o sistema."
+    : "O usuário voltará a ter acesso ao sistema.",
+);
+
+function askDeactivate(id: number) {
+  confirm.userId = id;
+  confirm.mode = "deactivate";
+  confirm.open = true;
+}
+
+function askReactivate(id: number) {
+  confirm.userId = id;
+  confirm.mode = "reactivate";
+  confirm.open = true;
+}
+
+function closeConfirm() {
+  confirm.open = false;
+  confirm.userId = null;
+}
+
+async function confirmStatusChange() {
+  const id = confirm.userId;
+  const mode = confirm.mode;
+  closeConfirm();
+  if (id === null) return;
+
+  const status = mode === "deactivate" ? "inactive" : "active";
+  try {
+    await store.setStatus(id, status);
+    push(
+      status === "inactive"
+        ? "Usuário desativado com sucesso."
+        : "Usuário reativado com sucesso.",
+      "success",
+    );
+  } catch {
+    push("Não foi possível atualizar o status do usuário.", "error");
+  }
+}
 </script>
 
-  <template>
-    <section class="user-list px-6 py-10" v-if="isAdmin">
-      <div class="flex items-center justify-between mb-6">
+<template>
+  <section class="w-full max-w-6xl mx-auto px-4 sm:px-6 py-10">
+
+    <!-- Access denied for non-admin -->
+    <div v-if="!isAdmin" class="flex flex-col items-center justify-center py-24 text-center">
+      <span class="material-symbols-outlined text-6xl text-outline mb-4">lock</span>
+      <h1 class="headline-md text-on-surface">Sem permissão</h1>
+      <p class="body-md text-on-surface-variant mt-2">
+        Você não tem acesso a esta página. Entre em contato com o administrador.
+      </p>
+    </div>
+
+    <template v-else>
+    <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+      <div>
         <h1 class="headline-md text-on-surface">Usuários</h1>
-        <button class="btn-primary" data-test="new-user" @click="router.push('/usuarios/novo')">
-          Novo usuário
+        <p class="body-md text-on-surface-variant mt-1">
+          Gerencie os acessos e perfis da equipe.
+        </p>
+      </div>
+      <button class="btn-primary" data-test="new-user" @click="openCreate">
+        <span class="material-symbols-outlined">add</span> Novo usuário
+      </button>
+    </header>
+
+    <!-- Toolbar -->
+    <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
+      <div class="relative flex-1">
+        <span
+          class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
+          >search</span
+        >
+        <input
+          v-model="searchInput"
+          type="search"
+          data-test="search-input"
+          aria-label="Buscar por nome ou email"
+          placeholder="Buscar por nome ou email..."
+          class="field pl-10"
+        />
+      </div>
+      <button class="btn-secondary" data-test="filter-btn" @click="showFilters = !showFilters">
+        <span class="material-symbols-outlined">filter_list</span> Filtros
+      </button>
+    </div>
+
+    <!-- Filter panel -->
+    <div
+      v-if="showFilters"
+      class="mt-3 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-4 flex flex-wrap gap-4 items-end"
+    >
+      <div>
+        <label class="field-label" for="filter-status">Status</label>
+        <select id="filter-status" v-model="filters.status" class="field" data-test="filter-status">
+          <option value="">Todos</option>
+          <option value="active">Ativo</option>
+          <option value="inactive">Inativo</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label" for="filter-role">Função</label>
+        <select id="filter-role" v-model="filters.role" class="field" data-test="filter-role">
+          <option value="">Todas</option>
+          <option v-for="role in AVAILABLE_ROLES" :key="role" :value="role">
+            {{ roleLabel(role) }}
+          </option>
+        </select>
+      </div>
+      <button class="btn-tertiary" data-test="clear-filters" @click="clearFilters">
+        Limpar filtros
+      </button>
+    </div>
+
+    <!-- Error state -->
+    <div
+      v-if="store.error"
+      class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-10 text-center"
+    >
+      <span class="material-symbols-outlined text-error text-4xl">error</span>
+      <p class="mt-2 body-md text-on-surface-variant">
+        Não foi possível carregar os usuários.
+      </p>
+      <button class="btn-primary mx-auto mt-4" data-test="retry" @click="store.loadAll()">
+        Tentar novamente
+      </button>
+    </div>
+
+    <!-- Loading state -->
+    <div
+      v-else-if="store.loading"
+      class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] overflow-hidden"
+    >
+      <div class="divide-y divide-outline-variant/40">
+        <div v-for="n in 6" :key="n" class="flex items-center gap-4 px-4 py-4">
+          <div class="w-10 h-10 rounded-full bg-surface-container-high animate-pulse"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 w-40 bg-surface-container-high animate-pulse rounded"></div>
+            <div class="h-3 w-56 bg-surface-container-high animate-pulse rounded"></div>
+          </div>
+          <div class="h-6 w-20 bg-surface-container-high animate-pulse rounded-full"></div>
+          <div class="h-6 w-16 bg-surface-container-high animate-pulse rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div
+      v-else-if="paged.length === 0"
+      class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-10 text-center"
+    >
+      <span class="material-symbols-outlined text-on-surface-variant text-4xl">group_off</span>
+      <p class="mt-2 body-md text-on-surface-variant">Nenhum usuário encontrado</p>
+      <button
+        v-if="hasActiveFilters"
+        class="btn-secondary mx-auto mt-4"
+        data-test="clear-filters-empty"
+        @click="clearFilters"
+      >
+        Limpar filtros
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div
+      v-else
+      class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] overflow-x-auto"
+    >
+      <table data-test="user-table" class="w-full text-left border-collapse">
+        <thead>
+          <tr class="text-on-surface-variant body-sm uppercase">
+            <th class="px-4 py-3 font-semibold">Nome</th>
+            <th class="px-4 py-3 font-semibold">E-mail</th>
+            <th class="px-4 py-3 font-semibold">Função</th>
+            <th class="px-4 py-3 font-semibold">Status</th>
+            <th class="px-4 py-3 font-semibold text-right">Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="user in paged"
+            :key="user.id"
+            data-test="user-row"
+            class="border-t border-outline-variant/40"
+          >
+            <td class="px-4 py-4">
+              <div class="flex items-center gap-3">
+                <div
+                  class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
+                  aria-hidden="true"
+                >
+                  {{ initials(user.name) }}
+                </div>
+                <span class="body-md text-on-surface truncate">{{ user.name }}</span>
+              </div>
+            </td>
+            <td class="px-4 py-4 body-md text-on-surface-variant max-w-[16rem] truncate">
+              {{ user.email }}
+            </td>
+            <td class="px-4 py-4 body-md">
+              <span :class="roleBadgeClass(primaryRole(user.roles))">
+                {{ roleLabel(primaryRole(user.roles)) }}
+              </span>
+            </td>
+            <td class="px-4 py-4 body-md">
+              <span :class="statusBadgeClass(user.status)">
+                <span
+                  class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
+                  :class="user.status === 'active' ? 'bg-primary' : 'bg-outline'"
+                ></span>
+                {{ user.status === "active" ? "Ativo" : "Inativo" }}
+              </span>
+            </td>
+            <td class="px-4 py-4 text-right whitespace-nowrap">
+              <button
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                :aria-label="`Editar ${user.name}`"
+                :data-test="`edit-user-${user.id}`"
+                @click="openEdit(user.id)"
+              >
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button
+                v-if="user.status === 'active'"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors"
+                :aria-label="`Desativar ${user.name}`"
+                :data-test="`deactivate-user-${user.id}`"
+                @click="askDeactivate(user.id)"
+              >
+                <span class="material-symbols-outlined">block</span>
+              </button>
+              <button
+                v-else
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                :aria-label="`Reativar ${user.name}`"
+                :data-test="`reactivate-user-${user.id}`"
+                @click="askReactivate(user.id)"
+              >
+                <span class="material-symbols-outlined">settings_backup_restore</span>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div
+      v-if="!store.loading && !store.error && paged.length > 0"
+      class="mt-4 flex items-center justify-between"
+    >
+      <p data-test="pagination-info" class="body-sm text-on-surface-variant">
+        Mostrando {{ rangeStart }} a {{ rangeEnd }} de {{ total }} usuários
+      </p>
+      <div class="flex gap-2">
+        <button
+          class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-variant disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          data-test="prev-page"
+          aria-label="Página anterior"
+          :disabled="page <= 1"
+          @click="page--"
+        >
+          <span class="material-symbols-outlined">chevron_left</span>
+        </button>
+        <button
+          class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-variant disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+          data-test="next-page"
+          aria-label="Próxima página"
+          :disabled="page >= totalPages"
+          @click="page++"
+        >
+          <span class="material-symbols-outlined">chevron_right</span>
         </button>
       </div>
+    </div>
 
-      <p v-if="store.loading" class="body-md text-on-surface-variant">Carregando...</p>
+    <!-- Create / Edit modal -->
+    <AppModal
+      :open="modalOpen"
+      :title="editingUserId ? 'Editar usuário' : 'Novo usuário'"
+      @close="closeModal"
+    >
+      <UserFormModal
+        :open="modalOpen"
+        :user-id="editingUserId"
+        @close="closeModal"
+      />
+    </AppModal>
 
-      <div v-else class="card overflow-x-auto">
-        <table data-test="user-table" class="w-full text-left border-collapse">
-          <thead>
-            <tr class="text-on-surface-variant body-sm uppercase">
-              <th class="px-4 py-3 font-semibold">Nome</th>
-              <th class="px-4 py-3 font-semibold">E-mail</th>
-              <th class="px-4 py-3 font-semibold">Papel</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 font-semibold text-right">Ações</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="user in store.items" :key="user.id" data-test="user-row" class="border-t border-outline-variant">
-              <td class="px-4 py-4 body-md text-on-surface">{{ user.name }}</td>
-              <td class="px-4 py-4 body-md text-on-surface-variant">{{ user.email }}</td>
-              <td class="px-4 py-4 body-md text-on-surface-variant">{{ roleLabel(primaryRole(user.roles)) }}</td>
-              <td class="px-4 py-4 body-md">
-                <span :class="user.status === 'active' ? 'badge badge-success' : 'badge badge-muted'">
-                  {{ user.status === "active" ? "Ativo" : "Inativo" }}
-                </span>
-              </td>
-              <td class="px-4 py-4 text-right whitespace-nowrap">
-                <button :data-test="`edit-user-${user.id}`" class="btn-secondary !min-h-0 !py-2 !px-3 text-sm" @click="editUser(user.id)">
-                  Editar
-                </button>
-                <button :data-test="`delete-user-${user.id}`" class="btn-tertiary !min-h-0 !py-2 !px-3 text-sm" @click="removeUser(user.id)">
-                  Excluir
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-  </template>
+    <!-- Activate / Deactivate confirmation -->
+    <AppConfirmDialog
+      :open="confirm.open"
+      :title="confirmTitle"
+      :message="confirmMessage"
+      :confirm-text="confirm.mode === 'deactivate' ? 'Desativar' : 'Reativar'"
+      @confirm="confirmStatusChange"
+      @close="closeConfirm"
+    />
+    </template>
+  </section>
+</template>

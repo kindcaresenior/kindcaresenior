@@ -22,6 +22,26 @@ export const useResidentsStore = defineStore("residents", () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
+  // Contagem de residentes ativos (card do dashboard) — dado real da API.
+  const activeCount = ref<number | null>(null);
+  const activeCountLoading = ref(false);
+  const activeCountError = ref<string | null>(null);
+
+  const fetchActiveCount = async () => {
+    activeCountLoading.value = true;
+    activeCountError.value = null;
+    try {
+      const result = await listResidents(1, "active");
+      activeCount.value = result.total;
+    } catch (e: any) {
+      activeCountError.value =
+        e.response?.data?.message || "Erro ao carregar contagem de residentes";
+      activeCount.value = null;
+    } finally {
+      activeCountLoading.value = false;
+    }
+  };
+
   const loadAll = async (page: number = 1) => {
     loading.value = true;
     error.value = null;
@@ -121,6 +141,10 @@ export const useResidentsStore = defineStore("residents", () => {
     pagination,
     loading,
     error,
+    activeCount,
+    activeCountLoading,
+    activeCountError,
+    fetchActiveCount,
     loadAll,
     loadOne,
     create,

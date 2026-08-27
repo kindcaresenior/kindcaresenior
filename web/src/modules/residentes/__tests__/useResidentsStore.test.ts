@@ -129,4 +129,32 @@ describe("useResidentsStore", () => {
     expect(resident?.id).toBe(1);
     expect(store.currentResident?.id).toBe(1);
   });
+
+  it("fetchActiveCount populates activeCount from total (status=active)", async () => {
+    listResidents.mockResolvedValue({
+      data: [sampleResident],
+      total: 9,
+      per_page: 20,
+      last_page: 1,
+    });
+
+    const store = useResidentsStore();
+    await store.fetchActiveCount();
+
+    expect(listResidents).toHaveBeenCalledWith(1, "active");
+    expect(store.activeCount).toBe(9);
+    expect(store.activeCountLoading).toBe(false);
+    expect(store.activeCountError).toBeNull();
+  });
+
+  it("fetchActiveCount handles API failure", async () => {
+    listResidents.mockRejectedValue(new Error("boom"));
+
+    const store = useResidentsStore();
+    await store.fetchActiveCount();
+
+    expect(store.activeCount).toBeNull();
+    expect(store.activeCountError).toBeTruthy();
+    expect(store.activeCountLoading).toBe(false);
+  });
 });

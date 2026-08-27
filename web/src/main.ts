@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 import App from "@/App.vue";
 import router from "@/router";
 import api from "@/shared/http";
+import "./style.css";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useStore } from "@/shared/stores/main";
 

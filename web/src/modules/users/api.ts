@@ -18,25 +18,25 @@ export type UserPayload = {
 };
 
 export async function fetchUsers(): Promise<User[]> {
-  const { data } = await api.get<{ data: User[] }>("/users");
+  const { data } = await api.get<{ data: User[] }>("/api/users");
   return data.data;
 }
 
 export async function fetchUser(id: number): Promise<User> {
-  const { data } = await api.get<{ data: User }>(`/users/${id}`);
+  const { data } = await api.get<{ data: User }>(`/api/users/${id}`);
   return data.data;
 }
 
 export async function createUser(payload: UserPayload): Promise<User> {
-  const { data } = await api.post<{ data: User }>("/users", payload);
+  const { data } = await api.post<{ data: User }>("/api/users", payload);
   return data.data;
 }
 
 export async function updateUser(id: number, payload: Partial<UserPayload>): Promise<User> {
-  const { data } = await api.put<{ data: User }>(`/users/${id}`, payload);
+  const { data } = await api.put<{ data: User }>(`/api/users/${id}`, payload);
   return data.data;
 }
 
 export async function deleteUser(id: number): Promise<void> {
-  await api.delete(`/users/${id}`);
+  await api.delete(`/api/users/${id}`);
 }

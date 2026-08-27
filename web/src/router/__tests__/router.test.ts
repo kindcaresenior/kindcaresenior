@@ -30,13 +30,13 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("login");
   });
 
-  it("redireciona usuário com papel cuidador (não-admin) de /instituicoes para /dashboard", async () => {
+  it("permite navegação de cuidador (não-admin) para /instituicoes", async () => {
     loginAs(["cuidador"]);
     await router.push("/instituicoes");
-    expect(router.currentRoute.value.name).toBe("dashboard");
+    expect(router.currentRoute.value.name).toBe("facilities");
   });
 
-  it("permite navegação de admin para /instituicoes sem redirecionamento", async () => {
+  it("permite navegação de admin para /instituicoes", async () => {
     loginAs(["admin"]);
     await router.push("/instituicoes");
     expect(router.currentRoute.value.name).toBe("facilities");

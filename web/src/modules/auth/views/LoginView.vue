@@ -2,7 +2,6 @@
 import { onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { fetchMe } from "@/modules/auth/api";
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -15,10 +14,10 @@ const credentials = ref({
   password: "",
 });
 
-// Se já estiver logado, redireciona para o dashboard
+// Se já estiver logado, restaura dados do usuário e redireciona para o dashboard
 onMounted(async () => {
   if (authStore.isAuthenticated) {
-    await fetchMe();
+    await authStore.fetchMe();
     router.push("/dashboard");
   }
 });
