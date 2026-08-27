@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Enums\MedicationForm;
+use App\Enums\MedicationStatus;
+use App\Events\RecordAccessed;
+use App\Events\RecordModified;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreMedicationRequest;
+use App\Http\Requests\UpdateMedicationRequest;
+use App\Http\Resources\MedicationResource;
+use App\Models\Medication;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class MedicationController extends Controller
+{
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $user = $request->user();
+
+        $this->authorize('viewAny', Medication::class);
+
+        $query = Medication::query()
+            ->where('facility_id', $user->facility_id)
+            ->when($request->filled('status'), function ($q) use ($request) {
+                $q->where('status', $request->input('status'));
+            })
+            ->latest();
+
+        $medications = $query->paginate(20);
+
+        RecordAccessed::dispatch(
+            Medication::class,
+            null,
+            null,
+            $user->id,
+            'view'
+        );
+
+        return MedicationResource::collection($medications);
+    }
+
+    public function store(StoreMedicationRequest $request): JsonResponse
+    {
+        $this->authorize('create', Medication::class);
+
+        $validated = $request->validated();
+
+        $validated['facility_id'] = $request->user()->facility_id;
+        $validated['stock_quantity'] = $validated['stock_quantity'] ?? 0;
+        $validated['stock_unit'] = $validated['stock_unit'] ?? 'unidade';
+        $validated['minimum_stock_threshold'] = $validated['minimum_stock_threshold'] ?? 0;
+        $validated['form'] = $validated['form'] ?? MedicationForm::Oral->value;
+        $validated['status'] = $validated['status'] ?? MedicationStatus::Ativo->value;
+
+        $medication = Medication::create($validated);
+
+        RecordModified::dispatch(
+            Medication::class,
+            $medication->id,
+            null,
+            $request->user()->id,
+            'create'
+        );
+
+        return (new MedicationResource($medication))->response()->setStatusCode(201);
+    }
+
+    public function show(Medication $medication): MedicationResource
+    {
+        $this->authorize('view', $medication);
+
+        RecordAccessed::dispatch(
+            Medication::class,
+            $medication->id,
+            null,
+            request()->user()->id,
+            'view'
+        );
+
+        return new MedicationResource($medication);
+    }
+
+    public function update(UpdateMedicationRequest $request, Medication $medication): MedicationResource
+    {
+        $this->authorize('update', $medication);
+
+        $validated = $request->validated();
+
+        $medication->update($validated);
+
+        RecordModified::dispatch(
+            Medication::class,
+            $medication->id,
+            null,
+            $request->user()->id,
+            'update'
+        );
+
+        return new MedicationResource($medication);
+    }
+
+    public function destroy(Medication $medication): JsonResponse
+    {
+        $this->authorize('delete', $medication);
+
+        $medication->delete();
+
+        RecordModified::dispatch(
+            Medication::class,
+            $medication->id,
+            null,
+            request()->user()->id,
+            'delete'
+        );
+
+        return response()->json([
+            'message' => 'Medication soft deleted.',
+            'id' => $medication->id,
+        ]);
+    }
+}

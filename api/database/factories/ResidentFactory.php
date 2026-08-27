@@ -21,7 +21,7 @@ class ResidentFactory extends Factory
         $faker = \Faker\Factory::create('pt_BR');
 
         return [
-            'facility_id' => DB::table('facilities')->value('id') ?? 1,
+            'facility_id' => DB::table('facilities')->value('id') ?? null,
             'name' => $faker->name,
             'birth_date' => $faker->date('Y-m-d', 'now'),
             'cpf' => $faker->cpf(false),

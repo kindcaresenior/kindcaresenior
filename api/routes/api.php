@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AllergyController;
 use App\Http\Controllers\Api\HealthRecordController;
 use App\Http\Controllers\Api\NursingNoteController;
+use App\Http\Controllers\Api\MedicationController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('facilities', FacilityController::class);
     Route::apiResource('users', UserController::class);
     Route::apiResource('residents', ResidentController::class);
+    Route::apiResource('medications', MedicationController::class);
 
     Route::get('/residents/{resident}/allergies', [AllergyController::class, 'index']);
     Route::post('/residents/{resident}/allergies', [AllergyController::class, 'store']);
