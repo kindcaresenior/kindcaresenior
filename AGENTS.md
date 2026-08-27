@@ -1,4 +1,4 @@
-# AGENTS.md — Repouso Care
+# AGENTS.md — KindCareSenior
 
 ## Quickstart
 
@@ -12,9 +12,18 @@ curl -i http://localhost:8000/api/health
 
 # 3. Run migrations inside the API container
 docker compose exec api php artisan migrate
+
+# 4. Frontend (separate from Docker Compose — runs on host)
+cd web
+cp .env.example .env
+npm install
+npm run dev
+# Expected: http://localhost:5173, public landing page at "/"
 ```
 
 ## Commands
+
+### Backend (`api/`)
 
 | Action | Command |
 |---|---|
@@ -23,31 +32,123 @@ docker compose exec api php artisan migrate
 | Generate Laravel key | `docker compose exec api php artisan key:generate --show` |
 | Create migration | `docker compose exec api php artisan make:migration` |
 | Seed database | `docker compose exec api php artisan db:seed` |
+| Generate today's medication schedule (manual) | `docker compose exec api php artisan medications:generate-schedule` |
+| Lint (Pint, PSR-12) | `docker compose exec api ./vendor/bin/pint --test` |
+
+### Frontend (`web/`)
+
+| Action | Command |
+|---|---|
+| Dev server | `npm run dev` (from `web/`) |
+| Unit tests (Vitest) | `npm run test` |
+| Lint | `npm run lint` |
+| Production build | `npm run build` |
 
 ## Monorepo boundaries
 
-- `api/` — Laravel 12 API backend (PHP 8.3, MySQL, Redis, Sanctum, Spatie Permissions)
-- No `web/` directory exists yet; frontend (Vue 3 + Vite) is planned per ROADMAP.md
-- Task files at root: `TASK-XXX-*.md` — each is a self-contained IA agent sprint
+- `api/` — Laravel **13** API backend (PHP 8.3, MySQL, Redis, Sanctum, Spatie
+  Permissions). **Correction: this project runs Laravel 13, not 12 —
+  double-check any scaffolding/syntax choices against Laravel 13 docs,
+  since some conventions (task scheduling registration, service provider
+  boilerplate) may differ from earlier versions referenced in older task
+  files.**
+- `web/` — Vue 3 + Vite + TypeScript + Pinia + Vue Router SPA, **already
+  scaffolded and in active development** (this is no longer a "planned"
+  directory — see Frontend routing below before touching `web/src/router`)
+- Styling: **Tailwind CSS**, adopted to match the approved Google Stitch
+  designs. Design tokens (colors, typography, spacing, border-radius) are
+  defined inline in `web/tailwind.config.js` — never invent new values ad hoc.
+- Task files: `TASK-XXX.md` in project root — each is a self-contained AI
+  agent prompt with context, scope, acceptance criteria, and explicit "do
+  not do" boundaries.
+
+## Frontend routing (read before touching `web/src/router`)
+
+The router has two route classes — **do not blur this boundary**:
+
+- **Public routes** (no auth required): `/` (`name: "landing"` — the
+  institutional homepage, no sidebar, own top nav) and `/login`
+  (`name: "login"`)
+- **Authenticated routes** (behind `AppLayout` with sidebar): `/dashboard`
+  (`name: "dashboard"` — this used to be `/`, it was renamed; if you see any
+  code or task file still referencing route name `"home"` for the
+  dashboard, that's stale, it should say `"dashboard"`), plus
+  `/residentes*`, `/instituicoes*`, `/usuarios*`
+
+**Role names in `meta.roles` must match the backend enum exactly** —
+the API returns English values: `admin`, `nurse`, `caregiver`, `familiar`
+(from `UserRole` enum). Do **not** use Portuguese labels (`enfermeiro`,
+`cuidador`) in route meta — they will never match. Example:
+```ts
+meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
+```
+
+`router.beforeEach` logic:
+- Authenticated user hitting a public-only route (`login`, or any route
+  without `meta.requiresAuth`) → redirected to `/dashboard`, not `/`
+- Unauthenticated user hitting an authenticated route → redirected to
+  `/login?redirect=<path>`
+- Admin-only routes (`/instituicoes*`, `/usuarios*`) use
+  `meta: { requiresAuth: true, roles: ["admin"] }` — **do not use
+  `meta.requiresAdmin`**, that key was a bug (the guard never read it,
+  leaving those routes unprotected) and has been fully removed from the
+  codebase. If you see `requiresAdmin` anywhere, it's a regression.
 
 ## Testing quirks
 
 - All PHP tests use **Pest** (not PHPUnit directly)
 - Tests must run inside the API container via `docker compose exec api php artisan test`
-- Tasks touching `HealthRecord`, `Allergy`, `NursingNote`, or `Medication*` **must** include Policy tests and audit event verification — this is a acceptance criterion, not optional
-- No global `.env` — each agent session should start with `docker compose up -d --build` to get fresh services
+- Tasks touching `HealthRecord`, `Allergy`, `NursingNote`, or `Medication*`
+  **must** include Policy tests and audit event verification (`RecordAccessed`/
+  `RecordModified`, dispatched via `Event::fake()` + `assertDispatched`) —
+  this is an acceptance criterion, not optional. The listener that
+  persists these into `audit_logs` already exists (TASK-107) — new modules
+  only need to dispatch the existing events, never create new event classes
+  for auditing.
+- `MedicationSchedule` status transitions are one-directional for terminal
+  states (`administrado`/`cancelado` cannot be reverted to `pendente` via
+  the update endpoint) — tests for any new medication-related feature
+  should respect this, not work around it.
+- No global `.env` — each agent session should start with
+  `docker compose up -d --build` to get fresh services
+- Cross-facility isolation is a first-class test requirement on every
+  model with `facility_id` (directly or via a related model, e.g.
+  `Prescription` through `Resident`) — every list/read/write endpoint needs
+  a test proving a user from Facility A cannot access Facility B's data
 
 ## Architecture reminders (from ARCHITECTURE.md)
 
 - Controllers/Api: thin — orchestrate Request → Service → Resource only
 - Http/Requests: FormRequest per endpoint for validation
-- Policies: one per sensitive model — never check roles manually in controllers
+- Policies: one per sensitive model, extending `BasePolicy` — never check
+  roles manually in controllers
 - Resources: format JSON responses — never leak internal model fields
-- Auditoria: `HealthRecord`/`Allergy`/`NursingNote`/`Medication*` writes trigger `RecordAccessed`/`RecordModified` events asynchronously
+  (especially `password` on `User`)
+- `facility_id` on write endpoints is **always** derived from the
+  authenticated user's facility, never accepted from client payload —
+  this applies to every model scoped by facility (`Resident`, `Medication`,
+  `Prescription`, etc.)
+- Auditoria: `HealthRecord`/`Allergy`/`NursingNote`/`Medication*` writes
+  trigger `RecordAccessed`/`RecordModified` events asynchronously, consumed
+  by the listener created in TASK-107
 
 ## Constraints from CONTRIBUTING.md
 
-- One task = one PR; scope must be reviewable in few minutes
-- No new dependencies outside what ARCHITECTURE.md describes without justifying in PR
+- One task = one PR; scope must be reviewable in a few minutes
+- No new dependencies outside what ARCHITECTURE.md describes without
+  justifying in the PR
 - Conventional Commits: `feat:`, `fix:`, `docs:`, `test:` prefixes
-- Tasks involving auth/permission (Sanctum + Spatie) must test both login flow and RBAC
+- Tasks involving auth/permission (Sanctum + Spatie) must test both the
+  login flow and RBAC
+
+## Design system notes
+
+- Visual reference approved via Google Stitch; exported HTML/Tailwind
+  snippets for approved screens are embedded directly in the relevant
+  `TASK-XXX.md` files in the project root — treat them as the visual
+  source of truth for that screen, not a literal file to copy verbatim
+  (recreate as idiomatic Vue components)
+- Sidebar/navigation structure is centralized in
+  `AppSidebar.vue`/`AppHeader.vue`/`AppLayout.vue` — no page should
+  hardcode its own nav or declare which sidebar item is "active"; it's
+  derived automatically from the current route
