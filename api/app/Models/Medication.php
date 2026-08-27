@@ -4,11 +4,11 @@ namespace App\Models;
 
 use App\Enums\MedicationForm;
 use App\Enums\MedicationStatus;
-use App\Models\Facility;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Medication extends Model
 {
@@ -40,5 +40,8 @@ class Medication extends Model
         return $this->belongsTo(Facility::class);
     }
 
-    // TODO: hasMany(Prescription::class) — adicionado na TASK-202.
+    public function prescriptions(): HasMany
+    {
+        return $this->hasMany(Prescription::class);
+    }
 }

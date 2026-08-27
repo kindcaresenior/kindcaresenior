@@ -1,12 +1,13 @@
 <?php
 
-use App\Http\Controllers\Api\ResidentController;
-use App\Http\Controllers\Api\FacilityController;
-use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\AllergyController;
+use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\HealthRecordController;
-use App\Http\Controllers\Api\NursingNoteController;
 use App\Http\Controllers\Api\MedicationController;
+use App\Http\Controllers\Api\NursingNoteController;
+use App\Http\Controllers\Api\PrescriptionController;
+use App\Http\Controllers\Api\ResidentController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,4 +39,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/residents/{resident}/nursing-notes', [NursingNoteController::class, 'store']);
     Route::match(['put', 'patch'], '/residents/{resident}/nursing-notes/{nursingNote}', [NursingNoteController::class, 'update']);
     Route::delete('/residents/{resident}/nursing-notes/{nursingNote}', [NursingNoteController::class, 'destroy']);
+
+    Route::get('/residents/{resident}/prescriptions', [PrescriptionController::class, 'index']);
+    Route::post('/residents/{resident}/prescriptions', [PrescriptionController::class, 'store']);
+    Route::match(['put', 'patch'], '/residents/{resident}/prescriptions/{prescription}', [PrescriptionController::class, 'update']);
+    Route::delete('/residents/{resident}/prescriptions/{prescription}', [PrescriptionController::class, 'destroy']);
 });
