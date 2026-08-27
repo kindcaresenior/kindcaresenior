@@ -28,6 +28,9 @@ class ResidentController extends Controller
             ->when(!$user->hasRole('admin'), function ($query) {
                 $query->where('status', ResidentStatus::Active->value);
             })
+            ->when($request->filled('status'), function ($q) use ($request) {
+                $q->where('status', $request->input('status'));
+            })
             ->latest('admission_date');
 
         $residents = $query->paginate(20);

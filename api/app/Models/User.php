@@ -43,4 +43,22 @@ class User extends Authenticatable
             'status' => Status::class,
         ];
     }
+
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            if ($user->roles()->count() === 0) {
+                logger()->warning("User [{$user->id}] {$user->email} created without any role.", [
+                    'user_id' => $user->id,
+                    'facility_id' => $user->facility_id,
+                ]);
+
+                if (app()->environment('production')) {
+                    throw new \RuntimeException(
+                        "User [{$user->email}] was created without a role. Assign a role before saving."
+                    );
+                }
+            }
+        });
+    }
 }
