@@ -42,7 +42,14 @@
         </thead>
         <tbody>
           <tr v-for="resident in residents" :key="resident.id" class="border-t border-outline-variant">
-            <td class="px-4 py-4 body-md text-on-surface">{{ resident.name }}</td>
+            <td class="px-4 py-4 body-md text-on-surface">
+              <router-link
+                :to="{ name: 'resident-detail', params: { id: resident.id } }"
+                class="hover:underline"
+              >
+                {{ resident.name }}
+              </router-link>
+            </td>
             <td class="px-4 py-4 body-md text-on-surface-variant">{{ formatDate(resident.birth_date) }}</td>
             <td class="px-4 py-4 body-md text-on-surface-variant">{{ resident.room || "—" }}</td>
             <td class="px-4 py-4 body-md">

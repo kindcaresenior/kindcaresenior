@@ -73,10 +73,10 @@ tela que enfermeiros e cuidadores vão usar no dia a dia.
 
 ### Critérios de aceite
 
-- [ ] `npm run test` passa, incluindo o teste explícito da diferença de
+- [x] `npm run test` passa, incluindo o teste explícito da diferença de
       permissão de `cuidador` na aba de evoluções
-- [ ] `npm run lint` e `npm run build` passam sem erro
-- [ ] Fluxo manual: logar como `enfermeiro`, abrir a ficha de um residente,
+- [x] `npm run lint` e `npm run build` passam sem erro
+- [x] Fluxo manual: logar como `enfermeiro`, abrir a ficha de um residente,
       adicionar uma alergia, adicionar um registro de histórico, adicionar
       uma evolução, editar a evolução; logar como `cuidador`, abrir a mesma
       ficha, adicionar uma evolução, confirmar que não há botão de
