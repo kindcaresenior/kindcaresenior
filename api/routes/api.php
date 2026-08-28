@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\AllergyController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\HealthRecordController;
 use App\Http\Controllers\Api\MedicationController;
+use App\Http\Controllers\Api\MedicationScheduleController;
+use App\Http\Controllers\Api\MedicationStockAlertController;
 use App\Http\Controllers\Api\NursingNoteController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\ResidentController;
@@ -24,7 +26,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('facilities', FacilityController::class);
     Route::apiResource('users', UserController::class);
     Route::apiResource('residents', ResidentController::class);
+
+    Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);
     Route::apiResource('medications', MedicationController::class);
+
+    Route::get('/medication-schedules', [MedicationScheduleController::class, 'index']);
+    Route::patch('/medication-schedules/{medicationSchedule}', [MedicationScheduleController::class, 'update']);
 
     Route::get('/residents/{resident}/allergies', [AllergyController::class, 'index']);
     Route::post('/residents/{resident}/allergies', [AllergyController::class, 'store']);
