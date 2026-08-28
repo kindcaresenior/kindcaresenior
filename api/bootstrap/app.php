@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\MarkOverdueMedicationSchedulesJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,4 +29,5 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('medications:generate-schedule')->dailyAt('00:00');
+        $schedule->job(new MarkOverdueMedicationSchedulesJob)->everyFiveMinutes();
     })->create();

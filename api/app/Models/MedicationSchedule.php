@@ -31,9 +31,6 @@ class MedicationSchedule extends Model
         ];
     }
 
-    // TODO: automatic "late" status update will be implemented in TASK-205
-    // (periodic job that updates "pending" records whose scheduled_at has passed)
-
     public function prescription(): BelongsTo
     {
         return $this->belongsTo(Prescription::class);

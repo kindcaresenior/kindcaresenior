@@ -12,7 +12,7 @@ final class RecordModified
         public string $modelClass,
         public ?string $modelId,
         public ?string $residentId,
-        public string $userId,
+        public ?string $userId,
         public string $action
     ) {}
 }
