@@ -106,7 +106,7 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
   only need to dispatch the existing events, never create new event classes
   for auditing.
 - `MedicationSchedule` status transitions are one-directional for terminal
-  states (`administrado`/`cancelado` cannot be reverted to `pendente` via
+  states (`administered`/`cancelled` cannot be reverted to `pending` via
   the update endpoint) — tests for any new medication-related feature
   should respect this, not work around it.
 - No global `.env` — each agent session should start with
@@ -131,6 +131,12 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 - Auditoria: `HealthRecord`/`Allergy`/`NursingNote`/`Medication*` writes
   trigger `RecordAccessed`/`RecordModified` events asynchronously, consumed
   by the listener created in TASK-107
+- **English-only in API code**: all enum values, validation rules, error
+  messages, response messages, and code comments in `api/` must be written
+  in English. This includes DB enum columns (use English values in
+  migrations), FormRequest validation messages, controller error responses,
+  and model/service logic. The API is the single source of truth for data
+  values — frontend localizes as needed.
 
 ## Constraints from CONTRIBUTING.md
 
