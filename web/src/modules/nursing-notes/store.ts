@@ -8,16 +8,7 @@ import {
   type NursingNote,
   type NursingNotePayload,
 } from "./api";
-
-function extractError(e: unknown, fallback: string): string {
-  const err = e as {
-    response?: { data?: { errors?: Record<string, string[]>; message?: string } };
-  };
-  if (err.response?.data?.errors) {
-    return Object.values(err.response.data.errors).flat(Infinity).join(", ");
-  }
-  return err.response?.data?.message || fallback;
-}
+import { extractApiError } from "@/shared/errors";
 
 export const useNursingNotesStore = defineStore("nursingNotes", () => {
   const notes = ref<NursingNote[]>([]);
@@ -30,7 +21,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     try {
       notes.value = await listNursingNotes(residentId);
     } catch (e) {
-      error.value = extractError(e, "Erro ao carregar evoluções de enfermagem");
+      error.value = extractApiError(e, "Erro ao carregar evoluções de enfermagem");
     } finally {
       loading.value = false;
     }
@@ -44,7 +35,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       notes.value.unshift(note);
       return note;
     } catch (e) {
-      error.value = extractError(e, "Erro ao criar evolução de enfermagem");
+      error.value = extractApiError(e, "Erro ao criar evolução de enfermagem");
       throw e;
     } finally {
       loading.value = false;
@@ -66,7 +57,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       }
       return note;
     } catch (e) {
-      error.value = extractError(e, "Erro ao atualizar evolução de enfermagem");
+      error.value = extractApiError(e, "Erro ao atualizar evolução de enfermagem");
       throw e;
     } finally {
       loading.value = false;
@@ -80,7 +71,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       await deleteNursingNote(residentId, noteId);
       notes.value = notes.value.filter((n) => n.id !== noteId);
     } catch (e) {
-      error.value = extractError(e, "Erro ao excluir evolução de enfermagem");
+      error.value = extractApiError(e, "Erro ao excluir evolução de enfermagem");
       throw e;
     } finally {
       loading.value = false;

@@ -52,9 +52,9 @@
         <div class="form-group">
           <label class="field-label" for="allergy-severity">Severidade</label>
           <select id="allergy-severity" v-model="form.severity" class="field" required>
-            <option value="leve">Leve</option>
-            <option value="moderada">Moderada</option>
-            <option value="grave">Grave</option>
+            <option value="mild">Leve</option>
+            <option value="moderate">Moderada</option>
+            <option value="severe">Grave</option>
           </select>
         </div>
 
@@ -118,7 +118,7 @@ const { allergies, loading, error } = storeToRefs(store);
 const canWrite = computed(() => hasRole(["admin", "nurse"]));
 
 const showForm = ref(false);
-const form = reactive({ name: "", severity: "leve", notes: "" });
+const form = reactive({ name: "", severity: "mild", notes: "" });
 
 const catalog = [
   "Dipirona",
@@ -133,11 +133,11 @@ const catalog = [
 
 const severityLabel = (severity: string | null) => {
   switch (severity) {
-    case "leve":
+    case "mild":
       return "Leve";
-    case "moderada":
+    case "moderate":
       return "Moderada";
-    case "grave":
+    case "severe":
       return "Grave";
     default:
       return "—";
@@ -157,7 +157,7 @@ const onSubmit = async () => {
     });
     form.name = "";
     form.notes = "";
-    form.severity = "leve";
+    form.severity = "mild";
     showForm.value = false;
   } catch {
     // erro refletido em error

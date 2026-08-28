@@ -32,7 +32,7 @@ describe("useNursingNotesStore", () => {
         resident_id: 1,
         author_id: 1,
         note: "Paciente estável",
-        shift: "manhã",
+        shift: "morning",
         recorded_at: "2024-01-15T08:00:00Z",
         created_at: "2024-01-15T08:00:00Z",
         updated_at: "2024-01-15T08:00:00Z",
@@ -52,13 +52,13 @@ describe("useNursingNotesStore", () => {
       resident_id: 1,
       author_id: 1,
       note: "Paciente com febre",
-      shift: "tarde",
+      shift: "afternoon",
       recorded_at: "2024-01-15T14:00:00Z",
       created_at: "2024-01-15T14:00:00Z",
       updated_at: "2024-01-15T14:00:00Z",
     });
 
-    await store.create(1, { note: "Paciente com febre", shift: "tarde", recorded_at: "2024-01-15T14:00:00Z" });
+    await store.create(1, { note: "Paciente com febre", shift: "afternoon", recorded_at: "2024-01-15T14:00:00Z" });
     expect(store.notes).toHaveLength(1);
     expect(store.notes[0].note).toBe("Paciente com febre");
   });
@@ -66,27 +66,27 @@ describe("useNursingNotesStore", () => {
   it("update replaces note in state", async () => {
     const store = useNursingNotesStore();
     store.notes = [
-      { id: 1, resident_id: 1, author_id: 1, note: "Antiga", shift: "manhã", recorded_at: "2024-01-15T08:00:00Z", created_at: "", updated_at: "" },
+      { id: 1, resident_id: 1, author_id: 1, note: "Antiga", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", created_at: "", updated_at: "" },
     ];
     updateNursingNote.mockResolvedValue({
       id: 1,
       resident_id: 1,
       author_id: 1,
       note: "Atualizada",
-      shift: "manhã",
+      shift: "morning",
       recorded_at: "2024-01-15T08:00:00Z",
       created_at: "2024-01-15T08:00:00Z",
       updated_at: "2024-01-15T09:00:00Z",
     });
 
-    await store.update(1, 1, { note: "Atualizada", shift: "manhã", recorded_at: "2024-01-15T08:00:00Z" });
+    await store.update(1, 1, { note: "Atualizada", shift: "morning", recorded_at: "2024-01-15T08:00:00Z" });
     expect(store.notes[0].note).toBe("Atualizada");
   });
 
   it("remove filters out the note", async () => {
     const store = useNursingNotesStore();
     store.notes = [
-      { id: 1, resident_id: 1, author_id: 1, note: "Paciente estável", shift: "manhã", recorded_at: "2024-01-15T08:00:00Z", created_at: "", updated_at: "" },
+      { id: 1, resident_id: 1, author_id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", created_at: "", updated_at: "" },
     ];
     deleteNursingNote.mockResolvedValue(undefined);
 

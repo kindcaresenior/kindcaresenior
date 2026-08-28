@@ -7,16 +7,7 @@ import {
   type Allergy,
   type AllergyPayload,
 } from "./api";
-
-function extractError(e: unknown, fallback: string): string {
-  const err = e as {
-    response?: { data?: { errors?: Record<string, string[]>; message?: string } };
-  };
-  if (err.response?.data?.errors) {
-    return Object.values(err.response.data.errors).flat(Infinity).join(", ");
-  }
-  return err.response?.data?.message || fallback;
-}
+import { extractApiError } from "@/shared/errors";
 
 export const useAllergiesStore = defineStore("allergies", () => {
   const allergies = ref<Allergy[]>([]);
@@ -29,7 +20,7 @@ export const useAllergiesStore = defineStore("allergies", () => {
     try {
       allergies.value = await listAllergies(residentId);
     } catch (e) {
-      error.value = extractError(e, "Erro ao carregar alergias");
+      error.value = extractApiError(e, "Erro ao carregar alergias");
     } finally {
       loading.value = false;
     }
@@ -43,7 +34,7 @@ export const useAllergiesStore = defineStore("allergies", () => {
       allergies.value.push(allergy);
       return allergy;
     } catch (e) {
-      error.value = extractError(e, "Erro ao adicionar alergia");
+      error.value = extractApiError(e, "Erro ao adicionar alergia");
       throw e;
     } finally {
       loading.value = false;
@@ -57,7 +48,7 @@ export const useAllergiesStore = defineStore("allergies", () => {
       await removeAllergy(residentId, allergyId);
       allergies.value = allergies.value.filter((a) => a.id !== allergyId);
     } catch (e) {
-      error.value = extractError(e, "Erro ao remover alergia");
+      error.value = extractApiError(e, "Erro ao remover alergia");
       throw e;
     } finally {
       loading.value = false;

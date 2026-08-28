@@ -47,9 +47,9 @@
         <div class="form-group">
           <label class="field-label" for="note-shift">Turno</label>
           <select id="note-shift" v-model="form.shift" class="field" required>
-            <option value="manhã">Manhã</option>
-            <option value="tarde">Tarde</option>
-            <option value="noite">Noite</option>
+            <option value="morning">Manhã</option>
+            <option value="afternoon">Tarde</option>
+            <option value="night">Noite</option>
           </select>
         </div>
 
@@ -135,17 +135,17 @@ const editing = ref(false);
 const editingId = ref<number | null>(null);
 const form = reactive({
   note: "",
-  shift: "manhã",
+  shift: "morning",
   recorded_at: "",
 });
 
 const shiftLabel = (shift: string) => {
   switch (shift) {
-    case "manhã":
+    case "morning":
       return "Manhã";
-    case "tarde":
+    case "afternoon":
       return "Tarde";
-    case "noite":
+    case "night":
       return "Noite";
     default:
       return shift;
@@ -159,7 +159,7 @@ onMounted(() => {
 const openCreate = () => {
   editingId.value = null;
   form.note = "";
-  form.shift = "manhã";
+  form.shift = "morning";
   form.recorded_at = nowLocal();
   editing.value = true;
 };

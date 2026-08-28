@@ -8,16 +8,7 @@ import {
   type HealthRecord,
   type HealthRecordPayload,
 } from "./api";
-
-function extractError(e: unknown, fallback: string): string {
-  const err = e as {
-    response?: { data?: { errors?: Record<string, string[]>; message?: string } };
-  };
-  if (err.response?.data?.errors) {
-    return Object.values(err.response.data.errors).flat(Infinity).join(", ");
-  }
-  return err.response?.data?.message || fallback;
-}
+import { extractApiError } from "@/shared/errors";
 
 export const useHealthRecordsStore = defineStore("healthRecords", () => {
   const records = ref<HealthRecord[]>([]);
@@ -30,7 +21,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
     try {
       records.value = await listHealthRecords(residentId);
     } catch (e) {
-      error.value = extractError(e, "Erro ao carregar histórico de saúde");
+      error.value = extractApiError(e, "Erro ao carregar histórico de saúde");
     } finally {
       loading.value = false;
     }
@@ -44,7 +35,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
       records.value.unshift(record);
       return record;
     } catch (e) {
-      error.value = extractError(e, "Erro ao criar registro de saúde");
+      error.value = extractApiError(e, "Erro ao criar registro de saúde");
       throw e;
     } finally {
       loading.value = false;
@@ -66,7 +57,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
       }
       return record;
     } catch (e) {
-      error.value = extractError(e, "Erro ao atualizar registro de saúde");
+      error.value = extractApiError(e, "Erro ao atualizar registro de saúde");
       throw e;
     } finally {
       loading.value = false;
@@ -80,7 +71,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
       await deleteHealthRecord(residentId, recordId);
       records.value = records.value.filter((r) => r.id !== recordId);
     } catch (e) {
-      error.value = extractError(e, "Erro ao excluir registro de saúde");
+      error.value = extractApiError(e, "Erro ao excluir registro de saúde");
       throw e;
     } finally {
       loading.value = false;

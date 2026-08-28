@@ -112,13 +112,13 @@ describe("ResidentDetailView", () => {
     const { wrapper } = mountWithRouter(["admin"]);
 
     mockAllergies.value = [
-      { id: 1, name: "Dipirona", category: "Medicamento", severity: "leve", notes: null },
+      { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null },
     ];
     mockHealthRecords.value = [
-      { id: 1, condition: "Hipertensão", status: "ativo", diagnosed_at: "2023-01-15", description: null, resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
+      { id: 1, condition: "Hipertensão", status: "active", diagnosed_at: "2023-01-15", description: null, resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
     ];
     mockNursingNotes.value = [
-      { id: 1, note: "Paciente estável", shift: "manhã", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
+      { id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
     ];
 
     await flushPromises();
@@ -158,7 +158,7 @@ describe("ResidentDetailView", () => {
   it("shows edit/remove buttons for nursing note for admin/nurse but NOT for caregiver", async () => {
     // Admin user - should see edit/remove buttons
     mockNursingNotes.value = [
-      { id: 1, note: "Paciente estável", shift: "manhã", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
+      { id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
     ];
     let { wrapper } = mountWithRouter(["admin"]);
 
@@ -169,7 +169,7 @@ describe("ResidentDetailView", () => {
 
     // Caregiver user - should NOT see edit/remove buttons
     mockNursingNotes.value = [
-      { id: 1, note: "Paciente estável", shift: "manhã", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
+      { id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
     ];
     const { wrapper: wrapper2 } = mountWithRouter(["caregiver"]);
 

@@ -51,9 +51,9 @@
         <div class="form-group">
           <label class="field-label" for="health-status">Status</label>
           <select id="health-status" v-model="form.status" class="field">
-            <option value="ativo">Ativo</option>
-            <option value="resolvido">Resolvido</option>
-            <option value="em acompanhamento">Em acompanhamento</option>
+            <option value="active">Ativo</option>
+            <option value="resolved">Resolvido</option>
+            <option value="in_monitoring">Em acompanhamento</option>
           </select>
         </div>
 
@@ -127,16 +127,16 @@ const form = reactive({
   condition: "",
   description: "",
   diagnosed_at: "",
-  status: "ativo",
+  status: "active",
 });
 
 const recordStatusLabel = (status: string | null) => {
   switch (status) {
-    case "ativo":
+    case "active":
       return "Ativo";
-    case "resolvido":
+    case "resolved":
       return "Resolvido";
-    case "em acompanhamento":
+    case "in_monitoring":
       return "Em acompanhamento";
     default:
       return "—";
@@ -152,7 +152,7 @@ const openCreate = () => {
   form.condition = "";
   form.description = "";
   form.diagnosed_at = "";
-  form.status = "ativo";
+  form.status = "active";
   editing.value = true;
 };
 
@@ -161,7 +161,7 @@ const openEdit = (record: HealthRecord) => {
   form.condition = record.condition;
   form.description = record.description ?? "";
   form.diagnosed_at = record.diagnosed_at ?? "";
-  form.status = record.status ?? "ativo";
+  form.status = record.status ?? "active";
   editing.value = true;
 };
 

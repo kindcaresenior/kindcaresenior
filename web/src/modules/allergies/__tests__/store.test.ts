@@ -24,7 +24,7 @@ describe("useAllergiesStore", () => {
   it("loadAll populates allergies from API", async () => {
     const store = useAllergiesStore();
     listAllergies.mockResolvedValue([
-      { id: 1, name: "Dipirona", category: "Medicamento", severity: "leve", notes: null },
+      { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null },
     ]);
 
     await store.loadAll(1);
@@ -39,11 +39,11 @@ describe("useAllergiesStore", () => {
       id: 2,
       name: "Amendoim",
       category: "Alimento",
-      severity: "grave",
+      severity: "severe",
       notes: "Risco anafilático",
     });
 
-    await store.add(1, { name: "Amendoim", severity: "grave", notes: "Risco anafilático" });
+    await store.add(1, { name: "Amendoim", severity: "severe", notes: "Risco anafilático" });
     expect(store.allergies).toHaveLength(1);
     expect(store.allergies[0].name).toBe("Amendoim");
   });
@@ -51,7 +51,7 @@ describe("useAllergiesStore", () => {
   it("remove filters out the allergy", async () => {
     const store = useAllergiesStore();
     store.allergies = [
-      { id: 1, name: "Dipirona", category: "Medicamento", severity: "leve", notes: null },
+      { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null },
     ];
     removeAllergy.mockResolvedValue(undefined);
 

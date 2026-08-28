@@ -9,6 +9,7 @@
 
 import { reactive } from "vue";
 import type { AuthUser, LoginCredentials } from "@/modules/auth/api";
+import { localizeApiMessage } from "@/shared/errors";
 import {
   login as apiLogin,
   logout as apiLogout,
@@ -45,7 +46,7 @@ function createAuthState() {
         return { success: true as const, message, user };
       } catch (err) {
         const message =
-          (err as AuthError)?.response?.data?.message ??
+          localizeApiMessage((err as AuthError)?.response?.data?.message) ||
           "Não foi possível entrar. Verifique seus dados.";
         return { success: false as const, message, user: null };
       }

@@ -34,7 +34,7 @@ describe("useHealthRecordsStore", () => {
         condition: "Hipertensão",
         description: "Controlada com medicação",
         diagnosed_at: "2023-01-15",
-        status: "ativo",
+        status: "active",
         created_at: "2023-01-15T10:00:00Z",
         updated_at: "2023-01-15T10:00:00Z",
       },
@@ -55,12 +55,12 @@ describe("useHealthRecordsStore", () => {
       condition: "Diabetes",
       description: null,
       diagnosed_at: "2023-06-01",
-      status: "ativo",
+      status: "active",
       created_at: "2023-06-01T10:00:00Z",
       updated_at: "2023-06-01T10:00:00Z",
     });
 
-    await store.create(1, { condition: "Diabetes", description: null, diagnosed_at: "2023-06-01", status: "ativo" });
+    await store.create(1, { condition: "Diabetes", description: null, diagnosed_at: "2023-06-01", status: "active" });
     expect(store.records).toHaveLength(1);
     expect(store.records[0].condition).toBe("Diabetes");
   });
@@ -68,7 +68,7 @@ describe("useHealthRecordsStore", () => {
   it("update replaces record in state", async () => {
     const store = useHealthRecordsStore();
     store.records = [
-      { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Antiga", diagnosed_at: "2023-01-15", status: "ativo", created_at: "", updated_at: "" },
+      { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Antiga", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
     ];
     updateHealthRecord.mockResolvedValue({
       id: 1,
@@ -77,20 +77,20 @@ describe("useHealthRecordsStore", () => {
       condition: "Hipertensão",
       description: "Atualizada",
       diagnosed_at: "2023-01-15",
-      status: "resolvido",
+      status: "resolved",
       created_at: "2023-01-15T10:00:00Z",
       updated_at: "2023-06-15T10:00:00Z",
     });
 
-    await store.update(1, 1, { condition: "Hipertensão", description: "Atualizada", diagnosed_at: "2023-01-15", status: "resolvido" });
+    await store.update(1, 1, { condition: "Hipertensão", description: "Atualizada", diagnosed_at: "2023-01-15", status: "resolved" });
     expect(store.records[0].description).toBe("Atualizada");
-    expect(store.records[0].status).toBe("resolvido");
+    expect(store.records[0].status).toBe("resolved");
   });
 
   it("remove filters out the record", async () => {
     const store = useHealthRecordsStore();
     store.records = [
-      { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Controlada", diagnosed_at: "2023-01-15", status: "ativo", created_at: "", updated_at: "" },
+      { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Controlada", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
     ];
     deleteHealthRecord.mockResolvedValue(undefined);
 
