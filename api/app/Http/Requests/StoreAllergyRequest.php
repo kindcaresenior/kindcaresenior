@@ -17,7 +17,7 @@ class StoreAllergyRequest extends FormRequest
             'allergy_id' => ['required_without:name', 'integer', 'exists:allergies,id'],
             'name' => ['required_without:allergy_id', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:255'],
-            'severity' => ['required', 'in:leve,moderada,grave'],
+            'severity' => ['required', 'in:mild,moderate,severe'],
             'notes' => ['nullable', 'string'],
         ];
     }

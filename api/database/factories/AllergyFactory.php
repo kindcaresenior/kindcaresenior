@@ -13,7 +13,7 @@ class AllergyFactory extends Factory
     {
         return [
             'name' => fake()->unique()->word(),
-            'category' => fake()->randomElement(['medicamento', 'alimento', 'outro']),
+            'category' => fake()->randomElement(['medication', 'food', 'other']),
         ];
     }
 }

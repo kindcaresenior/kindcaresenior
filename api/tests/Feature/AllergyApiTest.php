@@ -10,7 +10,6 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
-use Tests\TestCase;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -32,7 +31,7 @@ beforeEach(function () {
 it('associa alergia a residente com sucesso incluindo severidade', function () {
     $payload = [
         'allergy_id' => $this->allergy->id,
-        'severity' => 'grave',
+        'severity' => 'severe',
         'notes' => 'anafilaxia',
     ];
 
@@ -41,23 +40,23 @@ it('associa alergia a residente com sucesso incluindo severidade', function () {
 
     $response->assertStatus(201)
         ->assertJsonFragment(['name' => $this->allergy->name])
-        ->assertJsonPath('data.severity', 'grave');
+        ->assertJsonPath('data.severity', 'severe');
 
     $this->assertDatabaseHas('allergy_resident', [
         'resident_id' => $this->residentA->id,
         'allergy_id' => $this->allergy->id,
-        'severity' => 'grave',
+        'severity' => 'severe',
         'notes' => 'anafilaxia',
     ]);
 });
 
 it('rejeita alergia duplicada para o mesmo residente', function () {
-    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
 
     $response = $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/allergies", [
             'allergy_id' => $this->allergy->id,
-            'severity' => 'moderada',
+            'severity' => 'moderate',
         ]);
 
     $response->assertStatus(422);
@@ -71,7 +70,7 @@ it('cuidador pode listar mas nao escrever', function () {
     $create = $this->actingAs($this->caregiverA)
         ->postJson("/api/residents/{$this->residentA->id}/allergies", [
             'allergy_id' => $this->allergy->id,
-            'severity' => 'leve',
+            'severity' => 'mild',
         ]);
     $create->assertStatus(403);
 });
@@ -91,7 +90,7 @@ it('admin respeita isolamento por facility', function () {
 });
 
 it('enfermeiro pode remover associacao', function () {
-    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
 
     $response = $this->actingAs($this->nurseA)
         ->deleteJson("/api/residents/{$this->residentA->id}/allergies/{$this->allergy->id}");
@@ -123,7 +122,7 @@ it('dispara RecordModified create na associacao', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/allergies", [
             'allergy_id' => $this->allergy->id,
-            'severity' => 'leve',
+            'severity' => 'mild',
         ]);
 
     Event::assertDispatched(RecordModified::class, function (RecordModified $event) {
@@ -133,7 +132,7 @@ it('dispara RecordModified create na associacao', function () {
 });
 
 it('dispara RecordModified delete na remocao', function () {
-    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -146,14 +145,14 @@ it('dispara RecordModified delete na remocao', function () {
 });
 
 it('constraint de unicidade no banco', function () {
-    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'leve']);
+    $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
 
     $this->expectException(QueryException::class);
 
     DB::table('allergy_resident')->insert([
         'resident_id' => $this->residentA->id,
         'allergy_id' => $this->allergy->id,
-        'severity' => 'moderada',
+        'severity' => 'moderate',
         'created_at' => now(),
         'updated_at' => now(),
     ]);

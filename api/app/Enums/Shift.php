@@ -4,7 +4,12 @@ namespace App\Enums;
 
 enum Shift: string
 {
-    case Morning = 'manhã';
-    case Afternoon = 'tarde';
-    case Night = 'noite';
+    case Morning = 'morning';
+    case Afternoon = 'afternoon';
+    case Night = 'night';
+
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
 }

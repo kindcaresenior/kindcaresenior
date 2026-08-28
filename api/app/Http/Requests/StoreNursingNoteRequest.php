@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Shift;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreNursingNoteRequest extends FormRequest
@@ -15,7 +16,7 @@ class StoreNursingNoteRequest extends FormRequest
     {
         return [
             'note' => ['required', 'string', 'max:65535'],
-            'shift' => ['required', 'in:manhã,tarde,noite'],
+            'shift' => ['required', 'in:'.implode(',', Shift::values())],
             'recorded_at' => ['required', 'date', 'before_or_equal:today'],
         ];
     }

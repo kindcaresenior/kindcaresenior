@@ -5,9 +5,9 @@ namespace App\Enums;
 enum MedicationForm: string
 {
     case Oral = 'oral';
-    case Injetavel = 'injetável';
-    case Topico = 'tópico';
-    case Outro = 'outro';
+    case Injetavel = 'injectable';
+    case Topico = 'topical';
+    case Outro = 'other';
 
     public static function values(): array
     {

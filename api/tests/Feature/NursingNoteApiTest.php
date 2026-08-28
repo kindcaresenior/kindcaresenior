@@ -2,16 +2,14 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Shift;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Models\Facility;
-use App\Models\User;
 use App\Models\NursingNote;
 use App\Models\Resident;
+use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Event;
-use Tests\TestCase;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -42,20 +40,20 @@ it('enfermeiro pode criar nota', function () {
     $response = $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Teste de nota',
-            'shift' => 'manhã',
+            'shift' => 'morning',
             'recorded_at' => now()->toDateString(),
         ]);
 
     $response->assertStatus(201)
         ->assertJsonPath('data.note', 'Teste de nota')
-        ->assertJsonPath('data.shift', 'manhã');
+        ->assertJsonPath('data.shift', 'morning');
 });
 
 it('cuidador pode criar mas nao editar ou excluir', function () {
     $this->actingAs($this->caregiverA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Nota de cuidador',
-            'shift' => 'tarde',
+            'shift' => 'afternoon',
             'recorded_at' => now()->toDateString(),
         ])
         ->assertStatus(201);
@@ -82,7 +80,7 @@ it('admin pode editar e excluir nota', function () {
     $this->actingAs($this->nurseA)
         ->putJson("/api/residents/{$this->residentA->id}/nursing-notes/{$note->id}", [
             'note' => 'Nota editada por admin',
-            'shift' => 'noite',
+            'shift' => 'night',
             'recorded_at' => now()->toDateString(),
         ])
         ->assertStatus(200)
@@ -103,7 +101,7 @@ it('familiar sem acesso a nursing notes', function () {
     $this->actingAs($this->familiarA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Sem acesso',
-            'shift' => 'manhã',
+            'shift' => 'morning',
             'recorded_at' => now()->toDateString(),
         ])
         ->assertStatus(403);
@@ -113,7 +111,7 @@ it('author_id sempre o usuario autenticado', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Forçando author_id',
-            'shift' => 'manhã',
+            'shift' => 'morning',
             'recorded_at' => now()->toDateString(),
             'author_id' => $this->caregiverA->id,
         ])
@@ -129,7 +127,7 @@ it('eventos dispatch corretos na criacao', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Eventos teste',
-            'shift' => 'tarde',
+            'shift' => 'afternoon',
             'recorded_at' => now()->toDateString(),
         ]);
 
@@ -148,7 +146,7 @@ it('eventos dispatch corretos atualizacao', function () {
     $this->actingAs($this->nurseA)
         ->patchJson("/api/residents/{$this->residentA->id}/nursing-notes/{$note->id}", [
             'note' => 'Atualizacao de evento',
-            'shift' => 'noite',
+            'shift' => 'night',
             'recorded_at' => now()->toDateString(),
         ]);
 
@@ -204,7 +202,7 @@ it('recorded_at nao pode ser futuro', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Data futura',
-            'shift' => 'manhã',
+            'shift' => 'morning',
             'recorded_at' => now()->addDay()->toDateString(),
         ])
         ->assertStatus(422);
@@ -241,7 +239,7 @@ it('nota soft-deleted nao pode ser atualizada pelo fluxo normal', function () {
     $this->actingAs($this->nurseA)
         ->patchJson("/api/residents/{$this->residentA->id}/nursing-notes/{$note->id}", [
             'note' => 'Tentativa apos soft delete',
-            'shift' => 'noite',
+            'shift' => 'night',
             'recorded_at' => now()->toDateString(),
         ])
         ->assertStatus(404);

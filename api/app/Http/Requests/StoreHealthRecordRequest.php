@@ -17,7 +17,7 @@ class StoreHealthRecordRequest extends FormRequest
             'condition' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'diagnosed_at' => ['nullable', 'date', 'before_or_equal:today'],
-            'status' => ['nullable', 'in:ativo,resolvido,em acompanhamento'],
+            'status' => ['nullable', 'in:active,resolved,in_monitoring'],
         ];
     }
 }

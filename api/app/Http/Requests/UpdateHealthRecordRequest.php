@@ -17,7 +17,7 @@ class UpdateHealthRecordRequest extends FormRequest
             'condition' => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string'],
             'diagnosed_at' => ['sometimes', 'nullable', 'date', 'before_or_equal:today'],
-            'status' => ['sometimes', 'in:ativo,resolvido,em acompanhamento'],
+            'status' => ['sometimes', 'in:active,resolved,in_monitoring'],
         ];
     }
 }

@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Models\NursingNote;
+use App\Enums\Shift;
 use App\Models\Resident;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -14,7 +14,7 @@ class NursingNoteFactory extends Factory
             'resident_id' => Resident::factory(),
             'author_id' => null,
             'note' => 'Observação de exemplo',
-            'shift' => 'manhã',
+            'shift' => fake()->randomElement(Shift::values()),
             'recorded_at' => now(),
         ];
     }

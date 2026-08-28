@@ -104,7 +104,7 @@ class NursingNoteController extends Controller
             'delete'
         );
 
-        return response()->json(['message' => 'Nota de enfermagem excluída.'], 200);
+        return response()->json(['message' => 'Nursing note deleted.'], 200);
     }
 
     protected function assertOwned(Resident $resident, NursingNote $nursingNote): void

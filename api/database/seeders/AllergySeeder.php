@@ -10,18 +10,18 @@ class AllergySeeder extends Seeder
     public function run(): void
     {
         $allergies = [
-            ['name' => 'Dipirona', 'category' => 'medicamento'],
-            ['name' => 'Penicilina', 'category' => 'medicamento'],
-            ['name' => 'Amendoim', 'category' => 'alimento'],
-            ['name' => 'Látex', 'category' => 'outro'],
-            ['name' => 'Frutos do mar', 'category' => 'alimento'],
-            ['name' => 'Aspirina', 'category' => 'medicamento'],
-            ['name' => 'Glúten', 'category' => 'alimento'],
-            ['name' => 'Lactose', 'category' => 'alimento'],
-            ['name' => 'Polen', 'category' => 'outro'],
-            ['name' => 'Picada de inseto', 'category' => 'outro'],
-            ['name' => 'Iodo', 'category' => 'medicamento'],
-            ['name' => 'Sulfa', 'category' => 'medicamento'],
+            ['name' => 'Dipirona', 'category' => 'medication'],
+            ['name' => 'Penicilina', 'category' => 'medication'],
+            ['name' => 'Amendoim', 'category' => 'food'],
+            ['name' => 'Látex', 'category' => 'other'],
+            ['name' => 'Frutos do mar', 'category' => 'food'],
+            ['name' => 'Aspirina', 'category' => 'medication'],
+            ['name' => 'Glúten', 'category' => 'food'],
+            ['name' => 'Lactose', 'category' => 'food'],
+            ['name' => 'Polen', 'category' => 'other'],
+            ['name' => 'Picada de inseto', 'category' => 'other'],
+            ['name' => 'Iodo', 'category' => 'medication'],
+            ['name' => 'Sulfa', 'category' => 'medication'],
         ];
 
         foreach ($allergies as $allergy) {

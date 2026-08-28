@@ -1,6 +1,5 @@
 <?php
 
-use App\Enums\HealthRecordStatus;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Models\Facility;
@@ -9,7 +8,6 @@ use App\Models\Resident;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Event;
-use Tests\TestCase;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -34,7 +32,7 @@ it('CRUD completo de health record', function () {
             'condition' => 'Hipertensão',
             'description' => 'Controlada com medicamento',
             'diagnosed_at' => '2020-01-01',
-            'status' => 'ativo',
+            'status' => 'active',
         ]);
     $create->assertStatus(201)->assertJsonPath('data.condition', 'Hipertensão');
 
@@ -47,14 +45,14 @@ it('CRUD completo de health record', function () {
     $update = $this->actingAs($this->nurseA)
         ->putJson("/api/residents/{$this->residentA->id}/health-records/{$id}", [
             'condition' => 'Hipertensão estágio 2',
-            'status' => 'em acompanhamento',
+            'status' => 'in_monitoring',
         ]);
     $update->assertStatus(200)->assertJsonPath('data.condition', 'Hipertensão estágio 2');
 
     $this->assertDatabaseHas('health_records', [
         'id' => $id,
         'condition' => 'Hipertensão estágio 2',
-        'status' => 'em acompanhamento',
+        'status' => 'in_monitoring',
     ]);
 
     $delete = $this->actingAs($this->nurseA)

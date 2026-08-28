@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\HealthRecordStatus;
 use App\Models\HealthRecord;
 use App\Models\Resident;
 use App\Models\User;
@@ -24,7 +25,7 @@ class HealthRecordFactory extends Factory
             ]),
             'description' => fake()->sentence(),
             'diagnosed_at' => fake()->dateTimeBetween('-5 years', 'now')->format('Y-m-d'),
-            'status' => fake()->randomElement(['ativo', 'resolvido', 'em acompanhamento']),
+            'status' => fake()->randomElement(HealthRecordStatus::values()),
         ];
     }
 }
