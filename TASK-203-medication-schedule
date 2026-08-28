@@ -123,11 +123,11 @@ consulta mais comum vai ser "tudo de hoje, agrupado por status".
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam, incluindo idempotência
+- [x] `php artisan test` — todos os testes passam, incluindo idempotência
       da geração
-- [ ] `administered_at`/`administered_by` nunca aceitos diretamente do
+- [x] `administered_at`/`administered_by` nunca aceitos diretamente do
       payload do cliente
-- [ ] Transição de estado final (`administrado`/`cancelado`) de volta para
+- [x] Transição de estado final (`administrado`/`cancelado`) de volta para
       `pendente` é bloqueada
 
 ### O que NÃO fazer nesta tarefa

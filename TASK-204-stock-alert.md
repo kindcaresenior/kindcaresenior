@@ -89,11 +89,11 @@ mantenha o existente.
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam, incluindo idempotência e
+- [x] `php artisan test` — todos os testes passam, incluindo idempotência e
       resolução automática do alerta
-- [ ] Nunca existe mais de um alerta `ativo` simultâneo para o mesmo
+- [x] Nunca existe mais de um alerta `ativo` simultâneo para o mesmo
       medicamento
-- [ ] Job implementa `ShouldQueue`
+- [x] Job implementa `ShouldQueue`
 
 ### O que NÃO fazer nesta tarefa
 
