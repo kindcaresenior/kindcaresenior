@@ -75,10 +75,10 @@ já passou além de uma tolerância, e notificar a equipe responsável.
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam
-- [ ] Tolerância vem de `config/medications.php`, não hardcoded no job
-- [ ] Job processa em lote, não um job por registro
-- [ ] `MedicationScheduleOverdue` não é disparado repetidamente para o
+- [x] `php artisan test` — todos os testes passam
+- [x] Tolerância vem de `config/medications.php`, não hardcoded no job
+- [x] Job processa em lote, não um job por registro
+- [x] `MedicationScheduleOverdue` não é disparado repetidamente para o
       mesmo registro em execuções subsequentes do job
 
 ### O que NÃO fazer nesta tarefa
