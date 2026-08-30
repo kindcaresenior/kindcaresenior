@@ -11,6 +11,8 @@ class MedicationScheduleGenerator
 {
     public function generateForDate(Carbon $date): int
     {
+        $this->closeExpired($date);
+
         $dateString = $date->toDateString();
 
         $prescriptions = Prescription::where('status', 'active')
@@ -55,5 +57,17 @@ class MedicationScheduleGenerator
         }
 
         return $created;
+    }
+
+    public function closeExpired(Carbon $date): int
+    {
+        $dateString = $date->toDateString();
+
+        $closed = Prescription::where('status', 'active')
+            ->whereNotNull('end_date')
+            ->whereDate('end_date', '<', $dateString)
+            ->update(['status' => 'closed']);
+
+        return (int) $closed;
     }
 }
