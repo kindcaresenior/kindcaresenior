@@ -47,7 +47,7 @@ describe("useResidentsStore", () => {
     const store = useResidentsStore();
     await store.loadAll(1);
 
-    expect(listResidents).toHaveBeenCalledWith(1);
+    expect(listResidents).toHaveBeenCalledWith(1, { search: undefined });
     expect(store.residents).toHaveLength(1);
     expect(store.residents[0].name).toBe("João Silva");
     expect(store.pagination.total).toBe(1);
@@ -141,7 +141,7 @@ describe("useResidentsStore", () => {
     const store = useResidentsStore();
     await store.fetchActiveCount();
 
-    expect(listResidents).toHaveBeenCalledWith(1, "active");
+    expect(listResidents).toHaveBeenCalledWith(1, { status: "active" });
     expect(store.activeCount).toBe(9);
     expect(store.activeCountLoading).toBe(false);
     expect(store.activeCountError).toBeNull();

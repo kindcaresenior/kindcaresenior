@@ -4,11 +4,9 @@ import { createPinia, setActivePinia } from "pinia";
 import { setUser } from "../../../shared/stores/auth";
 
 const listResidents = vi.fn();
-const deleteResident = vi.fn();
 
 vi.mock("../api", () => ({
   listResidents: (...args: unknown[]) => listResidents(...args),
-  deleteResident: (...args: unknown[]) => deleteResident(...args),
 }));
 
 import ResidentListView from "../views/ResidentListView.vue";
@@ -26,11 +24,25 @@ const sampleResident = {
   emergency_contact_phone: null,
 };
 
+const mountView = () =>
+  mount(ResidentListView, {
+    global: {
+      plugins: [createPinia()],
+      stubs: {
+        RouterLink: {
+          props: ["to"],
+          template: "<a :href=\"typeof to === 'string' ? to : String(to.name)\"><slot /></a>",
+        },
+        ResidentCard: true,
+        ResidentEmptyState: true,
+      },
+    },
+  });
+
 describe("ResidentListView", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     listResidents.mockReset();
-    deleteResident.mockReset();
   });
 
   it("renders the list from mocked store data", async () => {
@@ -49,16 +61,13 @@ describe("ResidentListView", () => {
       last_page: 1,
     });
 
-    const wrapper = mount(ResidentListView, {
-      global: { plugins: [createPinia()] },
-    });
+    const wrapper = mountView();
     await flushPromises();
 
-    expect(wrapper.findAll("tbody tr")).toHaveLength(1);
-    expect(wrapper.text()).toContain("João Silva");
+    expect(wrapper.findAllComponents({ name: "ResidentCard" })).toHaveLength(1);
   });
 
-  it("shows the \"Novo residente\" button for admin", async () => {
+  it("shows the \"Adicionar Residente\" button for admin", async () => {
     setUser({
       id: 1,
       name: "Admin",
@@ -68,21 +77,19 @@ describe("ResidentListView", () => {
       roles: ["admin"],
     });
     listResidents.mockResolvedValue({
-      data: [],
-      total: 0,
+      data: [sampleResident],
+      total: 1,
       per_page: 20,
       last_page: 1,
     });
 
-    const wrapper = mount(ResidentListView, {
-      global: { plugins: [createPinia()] },
-    });
+    const wrapper = mountView();
     await flushPromises();
 
     expect(wrapper.find("[data-test=\"btn-new-resident\"]").exists()).toBe(true);
   });
 
-  it("hides the \"Novo residente\" button for caregiver", async () => {
+  it("hides the \"Adicionar Residente\" button for caregiver", async () => {
     setUser({
       id: 2,
       name: "Caregiver",
@@ -92,15 +99,13 @@ describe("ResidentListView", () => {
       roles: ["caregiver"],
     });
     listResidents.mockResolvedValue({
-      data: [],
-      total: 0,
+      data: [sampleResident],
+      total: 1,
       per_page: 20,
       last_page: 1,
     });
 
-    const wrapper = mount(ResidentListView, {
-      global: { plugins: [createPinia()] },
-    });
+    const wrapper = mountView();
     await flushPromises();
 
     expect(wrapper.find("[data-test=\"btn-new-resident\"]").exists()).toBe(false);

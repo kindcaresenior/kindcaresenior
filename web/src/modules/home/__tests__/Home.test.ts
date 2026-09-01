@@ -59,7 +59,7 @@ describe("Dashboard (HomeView)", () => {
     });
     await flushPromises();
 
-    expect(listResidents).toHaveBeenCalledWith(1, "active");
+    expect(listResidents).toHaveBeenCalledWith(1, { status: "active" });
     expect(wrapper.find("[data-test=active-count]").text()).toContain("12");
   });
 

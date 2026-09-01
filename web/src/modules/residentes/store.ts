@@ -31,7 +31,7 @@ export const useResidentsStore = defineStore("residents", () => {
     activeCountLoading.value = true;
     activeCountError.value = null;
     try {
-      const result = await listResidents(1, "active");
+      const result = await listResidents(1, { status: "active" });
       activeCount.value = result.total;
     } catch (e: any) {
       activeCountError.value =
@@ -42,11 +42,11 @@ export const useResidentsStore = defineStore("residents", () => {
     }
   };
 
-  const loadAll = async (page: number = 1) => {
+  const loadAll = async (page: number = 1, search?: string) => {
     loading.value = true;
     error.value = null;
     try {
-      const result = await listResidents(page);
+      const result = await listResidents(page, { search });
       residents.value = result.data;
       pagination.value = {
         page: result.per_page || page,

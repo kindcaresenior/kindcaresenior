@@ -31,7 +31,7 @@ interface ResidentListResponse {
 
 export async function listResidents(
   page: number = 1,
-  status?: string,
+  options?: { status?: string; search?: string },
 ): Promise<{
   data: Resident[];
   total: number;
@@ -39,8 +39,11 @@ export async function listResidents(
   last_page: number;
 }> {
   const params = new URLSearchParams({ page: String(page) });
-  if (status) {
-    params.append("status", status);
+  if (options?.status) {
+    params.append("status", options.status);
+  }
+  if (options?.search) {
+    params.append("search", options.search);
   }
 
   const { data } = await api.get<ResidentListResponse>(
