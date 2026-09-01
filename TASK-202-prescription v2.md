@@ -175,11 +175,11 @@ ver TASK-203) e SOS/PRN (sem horário fixo, registrado sob demanda).
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam
-- [ ] `frequency_times` nunca é aceito diretamente do payload do cliente,
+- [x] `php artisan test` — todos os testes passam
+- [x] `frequency_times` nunca é aceito diretamente do payload do cliente,
       em nenhum cenário — sempre calculado ou forçado a `null`
-- [ ] `administer-prn` só funciona para prescrições `sos` ativas
-- [ ] `cuidador` consegue registrar dose SOS mas não criar/editar prescrição
+- [x] `administer-prn` só funciona para prescrições `sos` ativas
+- [x] `cuidador` consegue registrar dose SOS mas não criar/editar prescrição
 
 ### O que NÃO fazer nesta tarefa
 
