@@ -2,10 +2,11 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionRoute;
 use App\Enums\PrescriptionStatus;
 use App\Models\Medication;
-use App\Models\Resident;
+use App\Models\Prescription;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -21,15 +22,30 @@ class UpdatePrescriptionRequest extends FormRequest
         return [
             'resident_id' => ['prohibited'],
             'medication_id' => ['sometimes', 'integer', Rule::exists('medications', 'id')],
+            'author_id' => ['prohibited'],
             'prescribing_doctor' => ['nullable', 'string', 'max:255'],
             'dosage' => ['sometimes', 'string', 'max:100'],
             'route' => ['sometimes', 'in:'.implode(',', PrescriptionRoute::values())],
-            'frequency_times' => ['sometimes', 'array', 'min:1'],
-            'frequency_times.*' => ['sometimes', 'string', 'regex:/^([01]\d|2[0-3]):([0-5]\d)$/'],
+            'frequency_times' => ['prohibited'],
+            'frequency_type' => ['sometimes', 'in:'.implode(',', PrescriptionFrequencyType::values())],
+            'interval_hours' => ['nullable', 'integer', Rule::in([4, 6, 8, 12, 24]), 'prohibited_if:frequency_type,sos', 'required_if:frequency_type,fixed'],
+            'first_dose_time' => ['nullable', 'date_format:H:i', 'prohibited_if:frequency_type,sos', 'required_if:frequency_type,fixed'],
             'start_date' => ['sometimes', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'instructions' => ['nullable', 'string'],
             'status' => ['sometimes', 'in:'.implode(',', PrescriptionStatus::values())],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'interval_hours.in' => 'The interval hours must be one of: 4, 6, 8, 12, 24.',
+            'interval_hours.required_if' => 'The interval hours field is required when frequency type is fixed.',
+            'interval_hours.prohibited_if' => 'The interval hours field must be empty when frequency type is sos.',
+            'first_dose_time.required_if' => 'The first dose time field is required when frequency type is fixed.',
+            'first_dose_time.prohibited_if' => 'The first dose time field must be empty when frequency type is sos.',
+            'frequency_times.prohibited' => 'The frequency times are calculated by the system and must not be sent.',
         ];
     }
 
@@ -39,8 +55,7 @@ class UpdatePrescriptionRequest extends FormRequest
             $prescription = $this->route('prescription');
             $medicationId = $this->input('medication_id');
 
-            // If medication_id is being updated, validate against the prescription's resident
-            if ($medicationId && $prescription) {
+            if ($medicationId && $prescription instanceof Prescription) {
                 $medication = Medication::find($medicationId);
                 if ($medication && $prescription->resident->facility_id !== $medication->facility_id) {
                     $validator->errors()->add(

@@ -49,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/residents/{resident}/prescriptions', [PrescriptionController::class, 'index']);
     Route::post('/residents/{resident}/prescriptions', [PrescriptionController::class, 'store']);
+    Route::post('/residents/{resident}/prescriptions/{prescription}/administer-prn', [PrescriptionController::class, 'administerPrn']);
     Route::match(['put', 'patch'], '/residents/{resident}/prescriptions/{prescription}', [PrescriptionController::class, 'update']);
     Route::delete('/residents/{resident}/prescriptions/{prescription}', [PrescriptionController::class, 'destroy']);
 });

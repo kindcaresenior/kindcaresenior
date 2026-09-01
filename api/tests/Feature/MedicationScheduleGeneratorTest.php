@@ -108,3 +108,17 @@ it('does not generate records for a non-active prescription', function () {
     expect($count)->toBe(0);
     expect(MedicationSchedule::count())->toBe(0);
 });
+
+it('does not generate records for SOS prescriptions', function () {
+    Prescription::factory()->sos()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $this->medication->id,
+        'start_date' => now()->subDays(5)->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $count = $this->generator->generateForDate(Carbon::today());
+
+    expect($count)->toBe(0);
+    expect(MedicationSchedule::count())->toBe(0);
+});

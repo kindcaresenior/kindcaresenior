@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\MedicationScheduleStatus;
+use App\Enums\PrescriptionFrequencyType;
+use App\Enums\PrescriptionStatus;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use Carbon\Carbon;
@@ -13,7 +15,8 @@ class MedicationScheduleGenerator
     {
         $dateString = $date->toDateString();
 
-        $prescriptions = Prescription::where('status', 'active')
+        $prescriptions = Prescription::where('status', PrescriptionStatus::Active->value)
+            ->where('frequency_type', '!=', PrescriptionFrequencyType::Sos->value)
             ->whereDate('start_date', '<=', $dateString)
             ->where(function ($query) use ($dateString) {
                 $query->whereNull('end_date')

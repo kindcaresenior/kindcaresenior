@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionRoute;
 use App\Enums\PrescriptionStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,7 +21,9 @@ class Prescription extends Model
         'prescribing_doctor',
         'dosage',
         'route',
-        'frequency_times',
+        'frequency_type',
+        'interval_hours',
+        'first_dose_time',
         'start_date',
         'end_date',
         'instructions',
@@ -31,6 +34,8 @@ class Prescription extends Model
     {
         return [
             'frequency_times' => 'array',
+            'frequency_type' => PrescriptionFrequencyType::class,
+            'interval_hours' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
             'route' => PrescriptionRoute::class,

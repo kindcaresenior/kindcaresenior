@@ -40,6 +40,12 @@ class PrescriptionPolicy extends BasePolicy
             && $resident->facility_id === $user->facility_id;
     }
 
+    public function administerPrn(User $user, Resident $resident): bool
+    {
+        return $this->hasRole($user, self::READ_ROLES)
+            && $resident->facility_id === $user->facility_id;
+    }
+
     public function forceDelete(User $user, Resident $resident): bool
     {
         return $this->delete($user, $resident);

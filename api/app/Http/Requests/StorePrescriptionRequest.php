@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionRoute;
 use App\Enums\PrescriptionStatus;
 use App\Models\Medication;
@@ -19,15 +20,31 @@ class StorePrescriptionRequest extends FormRequest
     {
         return [
             'medication_id' => ['required', 'integer', Rule::exists('medications', 'id')],
+            'author_id' => ['prohibited'],
             'prescribing_doctor' => ['nullable', 'string', 'max:255'],
             'dosage' => ['required', 'string', 'max:100'],
             'route' => ['required', 'in:'.implode(',', PrescriptionRoute::values())],
-            'frequency_times' => ['required', 'array', 'min:1'],
-            'frequency_times.*' => ['required', 'string', 'regex:/^([01]\d|2[0-3]):([0-5]\d)$/'],
+            'frequency_times' => ['prohibited'],
+            'frequency_type' => ['required', 'in:'.implode(',', PrescriptionFrequencyType::values())],
+            'interval_hours' => ['nullable', 'integer', Rule::in([4, 6, 8, 12, 24]), 'prohibited_if:frequency_type,sos', 'required_if:frequency_type,fixed'],
+            'first_dose_time' => ['nullable', 'date_format:H:i', 'prohibited_if:frequency_type,sos', 'required_if:frequency_type,fixed'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
             'instructions' => ['nullable', 'string'],
             'status' => ['sometimes', 'in:'.implode(',', PrescriptionStatus::values())],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'frequency_type.in' => 'The frequency type must be one of: fixed, sos.',
+            'interval_hours.in' => 'The interval hours must be one of: 4, 6, 8, 12, 24.',
+            'interval_hours.required_if' => 'The interval hours field is required when frequency type is fixed.',
+            'interval_hours.prohibited_if' => 'The interval hours field must be empty when frequency type is sos.',
+            'first_dose_time.required_if' => 'The first dose time field is required when frequency type is fixed.',
+            'first_dose_time.prohibited_if' => 'The first dose time field must be empty when frequency type is sos.',
+            'frequency_times.prohibited' => 'The frequency times are calculated by the system and must not be sent.',
         ];
     }
 
