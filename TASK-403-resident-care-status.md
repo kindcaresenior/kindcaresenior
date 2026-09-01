@@ -90,10 +90,10 @@ seguindo a taxonomia de MVP definida:
 
 ### Critérios de aceite
 
-- [ ] `php artisan test` — todos os testes passam
-- [ ] `care_status` nunca aceita valor fora do enum
-- [ ] Nenhuma mudança foi feita no campo `status` (vínculo) existente
-- [ ] Nenhuma Policy nova foi criada
+- [x] `php artisan test` — todos os testes passam
+- [x] `care_status` nunca aceita valor fora do enum
+- [x] Nenhuma mudança foi feita no campo `status` (vínculo) existente
+- [x] Nenhuma Policy nova foi criada
 
 ### O que NÃO fazer nesta tarefa
 
