@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ResidentCareStatus;
 use App\Enums\ResidentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -23,6 +24,7 @@ class Resident extends Model
         'discharge_date',
         'room',
         'status',
+        'care_status',
         'emergency_contact_name',
         'emergency_contact_phone',
     ];
@@ -34,6 +36,7 @@ class Resident extends Model
             'admission_date' => 'date',
             'discharge_date' => 'date',
             'status' => ResidentStatus::class,
+            'care_status' => ResidentCareStatus::class,
         ];
     }
 

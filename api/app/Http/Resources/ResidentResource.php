@@ -19,6 +19,7 @@ class ResidentResource extends JsonResource
             'cpf' => $this->cpf,
             'room' => $this->room,
             'status' => $this->status?->value,
+            'care_status' => $this->care_status?->value,
             'emergency_contact_name' => $this->emergency_contact_name,
             'emergency_contact_phone' => $this->emergency_contact_phone,
             'created_at' => $this->created_at?->toISO8601String(),

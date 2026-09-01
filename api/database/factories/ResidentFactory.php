@@ -29,6 +29,7 @@ class ResidentFactory extends Factory
             'discharge_date' => $faker->optional()->date('Y-m-d'),
             'room' => $faker->optional()->randomElement(['101', '102', '103', '104', '105', '201', '202', '203']),
             'status' => 'active',
+            'care_status' => 'stable',
             'emergency_contact_name' => $faker->name,
             'emergency_contact_phone' => $faker->phoneNumber,
         ];

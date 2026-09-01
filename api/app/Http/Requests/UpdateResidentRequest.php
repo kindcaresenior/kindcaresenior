@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\ResidentCareStatus;
 use App\Enums\ResidentStatus;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -19,6 +20,7 @@ class UpdateResidentRequest extends FormRequest
             'birth_date' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
             'cpf' => ['sometimes', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
+            'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
         ];
     }
 }
