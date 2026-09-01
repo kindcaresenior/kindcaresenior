@@ -194,3 +194,71 @@ it('soft deletes a user instead of hard deleting', function () {
         ->and(User::withTrashed()->find($target->id))->not->toBeNull()
         ->and(User::onlyTrashed()->pluck('id'))->toContain($target->id);
 });
+
+it('creates a user without photo_url and persists null', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/users', userPayload());
+
+    $response->assertStatus(201);
+    expect($response->json('data.photo_url'))->toBeNull();
+    $created = User::where('email', 'maria@saolucas.com.br')->first();
+    expect($created->photo_url)->toBeNull();
+});
+
+it('creates a user with a valid photo_url', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/users', [
+        ...userPayload(),
+        'photo_url' => 'https://example.com/photos/usuario.jpg',
+    ]);
+
+    $response->assertStatus(201);
+    expect($response->json('data.photo_url'))->toBe('https://example.com/photos/usuario.jpg');
+});
+
+it('updates a user with a valid photo_url', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $target = User::factory()->withRole('caregiver')->create(['facility_id' => $admin->facility_id]);
+
+    $response = $this->actingAs($admin)->putJson("/api/users/{$target->id}", [
+        'photo_url' => 'https://example.com/photos/atualizada.jpg',
+    ]);
+
+    $response->assertStatus(200);
+    expect($target->refresh()->photo_url)->toBe('https://example.com/photos/atualizada.jpg');
+});
+
+it('rejects an invalid photo_url on create (422)', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/users', [
+        ...userPayload(),
+        'photo_url' => 'nao-e-url',
+    ]);
+
+    $response->assertStatus(422);
+});
+
+it('rejects an invalid photo_url on update (422)', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $target = User::factory()->withRole('caregiver')->create(['facility_id' => $admin->facility_id]);
+
+    $response = $this->actingAs($admin)->putJson("/api/users/{$target->id}", [
+        'photo_url' => 'nao-e-url',
+    ]);
+
+    $response->assertStatus(422);
+});
+
+it('returns photo_url in the resource even when null and never returns password', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->getJson('/api/users');
+
+    foreach ($response->json('data') as $item) {
+        expect($item)->toHaveKey('photo_url')
+            ->and($item)->not->toHaveKey('password');
+    }
+});

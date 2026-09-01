@@ -23,6 +23,7 @@ class User extends Authenticatable
         'password',
         'facility_id',
         'status',
+        'photo_url',
     ];
 
     protected $hidden = [

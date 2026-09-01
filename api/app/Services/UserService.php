@@ -16,6 +16,7 @@ class UserService
                 'password' => $data['password'],
                 'facility_id' => $actor->facility_id,
                 'status' => $data['status'] ?? 'active',
+                'photo_url' => $data['photo_url'] ?? null,
             ]);
 
             $user->assignRole($data['role']);

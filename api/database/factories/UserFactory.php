@@ -26,6 +26,7 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
             'facility_id' => Facility::factory(),
             'status' => Status::Active,
+            'photo_url' => null,
         ];
     }
 

@@ -30,6 +30,7 @@ class ResidentFactory extends Factory
             'room' => $faker->optional()->randomElement(['101', '102', '103', '104', '105', '201', '202', '203']),
             'status' => 'active',
             'care_status' => 'stable',
+            'photo_url' => null,
             'emergency_contact_name' => $faker->name,
             'emergency_contact_phone' => $faker->phoneNumber,
         ];

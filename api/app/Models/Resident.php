@@ -25,6 +25,7 @@ class Resident extends Model
         'room',
         'status',
         'care_status',
+        'photo_url',
         'emergency_contact_name',
         'emergency_contact_phone',
     ];

@@ -24,6 +24,7 @@ class UpdateUserRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8'],
             'role' => ['sometimes', Rule::in($this->validRoles())],
             'status' => ['sometimes', 'in:'.implode(',', Status::values())],
+            'photo_url' => ['sometimes', 'nullable', 'url', 'max:2048'],
         ];
     }
 

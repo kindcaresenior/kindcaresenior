@@ -4,7 +4,6 @@ use App\Enums\ResidentStatus;
 use App\Models\Facility;
 use App\Models\Resident;
 use Illuminate\Database\QueryException;
-use Tests\TestCase;
 
 beforeEach(function () {
     Facility::factory()->create();
@@ -55,4 +54,16 @@ it('soft delete funciona - registro continua no banco', function () {
     expect(Resident::withTrashed()->find($resident->id))->not()->toBeNull();
     expect(Resident::withTrashed()->find($resident->id)->deleted_at)->not()->toBeNull();
     expect(Resident::all()->count())->toBe(0);
+});
+
+it('cria residente sem photo_url persiste como null', function () {
+    $resident = Resident::factory()->create();
+
+    expect($resident->photo_url)->toBeNull();
+});
+
+it('cria residente com photo_url explícita persiste corretamente', function () {
+    $resident = Resident::factory()->create(['photo_url' => 'https://example.com/photos/foto.jpg']);
+
+    expect($resident->photo_url)->toBe('https://example.com/photos/foto.jpg');
 });

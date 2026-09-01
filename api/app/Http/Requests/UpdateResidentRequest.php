@@ -21,6 +21,7 @@ class UpdateResidentRequest extends FormRequest
             'cpf' => ['sometimes', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
             'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
+            'photo_url' => ['sometimes', 'nullable', 'url', 'max:2048'],
         ];
     }
 }

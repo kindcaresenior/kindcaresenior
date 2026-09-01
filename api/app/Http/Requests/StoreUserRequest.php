@@ -22,6 +22,7 @@ class StoreUserRequest extends FormRequest
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', Rule::in($this->validRoles())],
             'status' => ['sometimes', 'in:'.implode(',', Status::values())],
+            'photo_url' => ['sometimes', 'nullable', 'url', 'max:2048'],
         ];
     }
 

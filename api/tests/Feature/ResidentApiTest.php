@@ -4,8 +4,6 @@ use App\Models\Facility;
 use App\Models\Resident;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
-use Illuminate\Database\QueryException;
-use Tests\TestCase;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -120,31 +118,31 @@ it('campos obrigatórios ausentes retornam 422', function () {
 });
 
 it('admin de facility A vê residente da facility A', function () {
-    $response = $this->actingAs($this->adminA)->getJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->adminA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
 it('enfermeiro de facility A vê residente da facility A', function () {
-    $response = $this->actingAs($this->nurseA)->getJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->nurseA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200);
 });
 
 it('cuidador de facility A vê residente da facility A', function () {
-    $response = $this->actingAs($this->caregiverA)->getJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->caregiverA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200);
 });
 
 it('familiar NÃO vê residente (403)', function () {
-    $response = $this->actingAs($this->familiar)->getJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->familiar)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
 
 it('admin de facility A NÃO vê residente da facility B (403)', function () {
-    $response = $this->actingAs($this->adminA)->getJson('/api/residents/' . $this->residentB->id);
+    $response = $this->actingAs($this->adminA)->getJson('/api/residents/'.$this->residentB->id);
 
     $response->assertStatus(403);
 });
@@ -155,7 +153,7 @@ it('admin de facility A atualiza residente da facility A', function () {
         'status' => 'discharged',
     ];
 
-    $response = $this->actingAs($this->adminA)->putJson('/api/residents/' . $this->residentA->id, $payload);
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, $payload);
 
     $response->assertStatus(200)->assertJsonFragment(['name' => 'João Silva Atualizado', 'status' => 'discharged']);
 });
@@ -165,7 +163,7 @@ it('enfermeiro de facility A atualiza residente da facility A', function () {
         'name' => 'Maria Costa Atualizada',
     ];
 
-    $response = $this->actingAs($this->nurseA)->putJson('/api/residents/' . $this->residentA->id, $payload);
+    $response = $this->actingAs($this->nurseA)->putJson('/api/residents/'.$this->residentA->id, $payload);
 
     $response->assertStatus(200)->assertJsonFragment(['name' => 'Maria Costa Atualizada']);
 });
@@ -173,7 +171,7 @@ it('enfermeiro de facility A atualiza residente da facility A', function () {
 it('admin de facility A NÃO atualiza residente da facility B (403)', function () {
     $payload = ['name' => 'Pedro Hackeado'];
 
-    $response = $this->actingAs($this->adminA)->putJson('/api/residents/' . $this->residentB->id, $payload);
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentB->id, $payload);
 
     $response->assertStatus(403);
 });
@@ -181,7 +179,7 @@ it('admin de facility A NÃO atualiza residente da facility B (403)', function (
 it('familiar NÃO atualiza residente (403)', function () {
     $payload = ['name' => 'João da Silva'];
 
-    $response = $this->actingAs($this->familiar)->putJson('/api/residents/' . $this->residentA->id, $payload);
+    $response = $this->actingAs($this->familiar)->putJson('/api/residents/'.$this->residentA->id, $payload);
 
     $response->assertStatus(403);
 });
@@ -192,13 +190,13 @@ it('envio de facility_id no payload de update é IGNORADO', function () {
         'facility_id' => $this->facilityB->id,
     ];
 
-    $response = $this->actingAs($this->adminA)->putJson('/api/residents/' . $this->residentA->id, $payload);
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, $payload);
 
     $response->assertStatus(200)->assertJsonFragment(['facility_id' => $this->residentA->facility_id]);
 });
 
 it('admin de facility A soft delete de residente da facility A', function () {
-    $response = $this->actingAs($this->adminA)->deleteJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200);
 
@@ -212,19 +210,19 @@ it('admin de facility A soft delete de residente da facility A', function () {
 });
 
 it('enfermeiro NÃO pode soft delete (403)', function () {
-    $response = $this->actingAs($this->nurseA)->deleteJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->nurseA)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
 
 it('cuidador NÃO pode soft delete (403)', function () {
-    $response = $this->actingAs($this->caregiverA)->deleteJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->caregiverA)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
 
 it('familiar NÃO pode soft delete (403)', function () {
-    $response = $this->actingAs($this->familiar)->deleteJson('/api/residents/' . $this->residentA->id);
+    $response = $this->actingAs($this->familiar)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
@@ -232,13 +230,69 @@ it('familiar NÃO pode soft delete (403)', function () {
 it('admin de facility A NÃO edita residente da facility B (403)', function () {
     $payload = ['name' => 'Hacked'];
 
-    $response = $this->actingAs($this->adminA)->putJson('/api/residents/' . $this->residentB->id, $payload);
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentB->id, $payload);
 
     $response->assertStatus(403);
 });
 
 it('admin de facility A NÃO exclui residente da facility B (403)', function () {
-    $response = $this->actingAs($this->adminA)->deleteJson('/api/residents/' . $this->residentB->id);
+    $response = $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentB->id);
 
     $response->assertStatus(403);
+});
+
+it('Resource retorna photo_url null quando residente não tem foto', function () {
+    $response = $this->actingAs($this->adminA)->getJson('/api/residents/'.$this->residentA->id);
+
+    $response->assertStatus(200)
+        ->assertJsonPath('data.photo_url', null);
+});
+
+it('cria residente com photo_url válida persiste corretamente', function () {
+    $payload = [
+        'name' => 'João Foto',
+        'birth_date' => '1980-05-15',
+        'photo_url' => 'https://example.com/photos/residente.jpg',
+    ];
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/residents', $payload);
+
+    $response->assertStatus(201)
+        ->assertJsonFragment(['photo_url' => 'https://example.com/photos/residente.jpg']);
+    expect(Resident::where('name', 'João Foto')->first()->photo_url)
+        ->toBe('https://example.com/photos/residente.jpg');
+});
+
+it('atualiza residente com photo_url válida persiste corretamente', function () {
+    $payload = [
+        'photo_url' => 'https://example.com/photos/atualizada.jpg',
+    ];
+
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, $payload);
+
+    $response->assertStatus(200)
+        ->assertJsonFragment(['photo_url' => 'https://example.com/photos/atualizada.jpg']);
+    expect($this->residentA->refresh()->photo_url)->toBe('https://example.com/photos/atualizada.jpg');
+});
+
+it('rejeita photo_url que não é uma URL válida ao criar (422)', function () {
+    $payload = [
+        'name' => 'João Sem URL',
+        'birth_date' => '1980-05-15',
+        'photo_url' => 'nao-e-url',
+    ];
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/residents', $payload);
+
+    $response->assertStatus(422);
+});
+
+it('rejeita photo_url que não é uma URL válida ao atualizar (422)', function () {
+    $payload = [
+        'photo_url' => 'nao-e-url',
+    ];
+
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, $payload);
+
+    $response->assertStatus(422);
 });
