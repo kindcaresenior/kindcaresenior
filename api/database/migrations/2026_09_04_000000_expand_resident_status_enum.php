@@ -21,7 +21,7 @@ return new class extends Migration
         if (DB::getDriverName() === 'mysql') {
             $this->revertMysql();
         } else {
-            $this->rebuildSqlite();
+            $this->rebuildSqlite(true);
         }
     }
 
@@ -42,13 +42,23 @@ return new class extends Migration
 
     private function revertMysql(): void
     {
+        DB::table('residents')
+            ->whereNotIn('status', ['active', 'discharged'])
+            ->update(['status' => 'active']);
+
         Schema::table('residents', function (Blueprint $table) {
             $table->enum('status', ['active', 'discharged'])->default('active')->change();
         });
     }
 
-    private function rebuildSqlite(): void
+    private function rebuildSqlite(bool $isDown = false): void
     {
+        if ($isDown) {
+            DB::table('residents')
+                ->whereNotIn('status', ['active', 'discharged'])
+                ->update(['status' => 'active']);
+        }
+
         $tmp = 'status_new';
 
         DB::statement('ALTER TABLE residents ADD COLUMN '.$tmp.' TEXT');

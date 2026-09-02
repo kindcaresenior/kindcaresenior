@@ -53,7 +53,7 @@ export const useResidentsStore = defineStore("residents", () => {
       const result = await listResidents(page, { search, ...filters });
       residents.value = result.data;
       pagination.value = {
-        page,
+        page: result.current_page ?? page,
         total: result.total || 0,
         per_page: result.per_page || 20,
         last_page: result.last_page || 1,

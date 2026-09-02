@@ -38,10 +38,12 @@ interface ResidentListResponse {
   total?: number;
   per_page?: number;
   last_page?: number;
+  current_page?: number;
   meta?: {
     total?: number;
     per_page?: number;
     last_page?: number;
+    current_page?: number;
   };
 }
 
@@ -53,6 +55,7 @@ export async function listResidents(
   total: number;
   per_page: number;
   last_page: number;
+  current_page: number;
 }> {
   const params = new URLSearchParams({ page: String(page) });
   if (options?.status) {
@@ -74,6 +77,7 @@ export async function listResidents(
     total: data.total ?? data.meta?.total ?? 0,
     per_page: data.per_page ?? data.meta?.per_page ?? 20,
     last_page: data.last_page ?? data.meta?.last_page ?? 1,
+    current_page: data.current_page ?? data.meta?.current_page ?? page,
   };
 }
 

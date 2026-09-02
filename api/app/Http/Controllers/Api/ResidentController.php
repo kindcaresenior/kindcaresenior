@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\ResidentCareStatus;
 use App\Enums\ResidentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreResidentRequest;
@@ -20,12 +21,19 @@ class ResidentController extends Controller
 
         $this->authorize('viewAny', Resident::class);
 
+        $request->validate([
+            'status' => ['sometimes', 'string', 'in:'.implode(',', ResidentStatus::values())],
+            'care_status' => ['sometimes', 'string', 'in:'.implode(',', ResidentCareStatus::values())],
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'withTrashed' => ['sometimes', 'boolean'],
+        ]);
+
         $query = Resident::query()
             ->where('facility_id', $user->facility_id)
             ->when($request->boolean('withTrashed'), function ($q) {
                 $q->withTrashed();
             })
-            ->when(! $user->hasRole('admin') && ! $request->filled('status'), function ($query) {
+            ->when(! $user->hasRole('admin'), function ($query) {
                 $query->where('status', ResidentStatus::Active->value);
             })
             ->when($request->filled('status'), function ($q) use ($request) {
@@ -36,7 +44,8 @@ class ResidentController extends Controller
             })
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = $request->input('search');
-                $q->where('name', 'like', "%{$search}%");
+                $escaped = addcslashes($search, '%_\\');
+                $q->where('name', 'like', "%{$escaped}%");
             })
             ->latest('admission_date');
 

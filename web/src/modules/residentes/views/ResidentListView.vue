@@ -18,6 +18,13 @@ const careStatusFilter = ref("");
 const showFilters = ref(false);
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 
+const hasTopbarTarget = ref(false);
+const hasTopbarMobileTarget = ref(false);
+const checkTopbarTargets = () => {
+  hasTopbarTarget.value = !!document.getElementById("topbar-search-target");
+  hasTopbarMobileTarget.value = !!document.getElementById("topbar-search-target-mobile");
+};
+
 const canAddResident = computed(() => hasRole(["admin", "nurse"]));
 
 // Calcula a quantidade de filtros ativos para exibir na badge
@@ -41,6 +48,7 @@ const applyFilters = (page = 1) => {
 };
 
 onMounted(() => {
+  checkTopbarTargets();
   store.loadAll();
 });
 
@@ -60,7 +68,7 @@ watch([statusFilter, careStatusFilter], () => {
 
 <template>
   <!-- Teleport para Desktop -->
-  <Teleport to="#topbar-search-target">
+  <Teleport :disabled="!hasTopbarTarget" to="#topbar-search-target">
     <div class="relative group w-full">
       <span
         class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors pointer-events-none"
@@ -86,7 +94,7 @@ watch([statusFilter, careStatusFilter], () => {
   </Teleport>
 
   <!-- Teleport para Mobile -->
-  <Teleport to="#topbar-search-target-mobile">
+  <Teleport :disabled="!hasTopbarMobileTarget" to="#topbar-search-target-mobile">
     <div class="relative group w-full">
       <span
         class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors pointer-events-none"

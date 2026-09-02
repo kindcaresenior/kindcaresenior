@@ -19,6 +19,8 @@ class UpdateResidentRequest extends FormRequest
             'name' => ['sometimes', 'required', 'string', 'max:255'],
             'birth_date' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
             'cpf' => ['sometimes', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
+            'admission_date' => ['sometimes', 'date', 'before_or_equal:today'],
+            'discharge_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:admission_date'],
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
             'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
             'photo_url' => ['sometimes', 'nullable', 'url', 'max:2048'],

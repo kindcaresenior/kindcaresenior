@@ -365,7 +365,7 @@ const onSubmit = async (e: Event) => {
   };
 
   try {
-    if (isEditing && currentResident.value?.id) {
+    if (isEditing.value && currentResident.value?.id) {
       await store.update(currentResident.value.id, payload);
     } else {
       await store.create(payload);

@@ -199,4 +199,22 @@ describe("ResidentDetailView", () => {
     await wrapper.find("[data-test='tab-notes']").trigger("click");
     expect(wrapper.find("[data-test='section-notes']").exists()).toBe(true);
   });
+
+  it("renders ResidentDetailHeader with resident info and edit button for admin", async () => {
+    const { wrapper } = mountWithRouter(["admin"]);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("João Silva");
+    expect(wrapper.find("[data-test='resident-room']").text()).toContain("Quarto 101");
+    expect(wrapper.find("[data-test='resident-status']").text()).toContain("Ativo");
+    expect(wrapper.text()).toContain("Editar Perfil");
+  });
+
+  it("hides edit profile button on header for caregiver", async () => {
+    const { wrapper } = mountWithRouter(["caregiver"]);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("João Silva");
+    expect(wrapper.text()).not.toContain("Editar Perfil");
+  });
 });
