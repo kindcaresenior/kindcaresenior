@@ -21,10 +21,13 @@ const allergiesStore = useAllergiesStore();
 const { hasRole } = usePermission();
 
 const {
-  currentResident: resident,
   loading: residentLoading,
   error: residentError,
 } = storeToRefs(residentsStore);
+const resident = computed(() => {
+  const cur = (residentsStore as any).currentResident;
+  return cur && typeof cur === "object" && "value" in cur ? cur.value : cur;
+});
 const { allergies } = storeToRefs(allergiesStore);
 
 const residentId = computed(() => Number(route.params.id));
@@ -62,7 +65,7 @@ const formatAdmissionDate = (dateStr?: string | null): string | undefined => {
 };
 
 const headerResident = computed<ResidentHeaderData | null>(() => {
-  if (!resident.value) return null;
+  if (!resident?.value) return null;
   return {
     id: resident.value.id,
     name: resident.value.name,
@@ -76,7 +79,7 @@ const headerResident = computed<ResidentHeaderData | null>(() => {
     careStatusLabel: resident.value.care_status
       ? careStatusMap[resident.value.care_status] || resident.value.care_status
       : undefined,
-    allergies: allergies.value?.map((a) => a.name) || [],
+    allergies: allergies?.value?.map((a) => a.name) || [],
   };
 });
 

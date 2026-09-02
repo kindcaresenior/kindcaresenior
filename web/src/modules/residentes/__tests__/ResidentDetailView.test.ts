@@ -112,7 +112,7 @@ describe("ResidentDetailView", () => {
     const { wrapper } = mountWithRouter(["admin"]);
 
     mockAllergies.value = [
-      { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null },
+      { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null, identified_at: null },
     ];
     mockHealthRecords.value = [
       { id: 1, condition: "Hipertensão", status: "active", diagnosed_at: "2023-01-15", description: null, resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
@@ -191,6 +191,7 @@ describe("ResidentDetailView", () => {
     await flushPromises();
 
     // Alergias carregou sem erro
+    await wrapper.find("[data-test='tab-allergies']").trigger("click");
     expect(wrapper.find("[data-test='section-allergies']").exists()).toBe(true);
     // Saúde mostra erro
     await wrapper.find("[data-test='tab-health']").trigger("click");

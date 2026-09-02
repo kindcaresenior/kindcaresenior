@@ -51,7 +51,7 @@ describe("useAllergiesStore", () => {
   it("remove filters out the allergy", async () => {
     const store = useAllergiesStore();
     store.allergies = [
-      { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null },
+      { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null, identified_at: null },
     ];
     removeAllergy.mockResolvedValue(undefined);
 
