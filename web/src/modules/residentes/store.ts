@@ -42,14 +42,18 @@ export const useResidentsStore = defineStore("residents", () => {
     }
   };
 
-  const loadAll = async (page: number = 1, search?: string) => {
+  const loadAll = async (
+    page: number = 1,
+    search?: string,
+    filters?: { status?: string; care_status?: string },
+  ) => {
     loading.value = true;
     error.value = null;
     try {
-      const result = await listResidents(page, { search });
+      const result = await listResidents(page, { search, ...filters });
       residents.value = result.data;
       pagination.value = {
-        page: result.per_page || page,
+        page,
         total: result.total || 0,
         per_page: result.per_page || 20,
         last_page: result.last_page || 1,
@@ -118,6 +122,10 @@ export const useResidentsStore = defineStore("residents", () => {
     }
   };
 
+  const clearCurrent = () => {
+    currentResident.value = null;
+  };
+
   const remove = async (id: number) => {
     loading.value = true;
     error.value = null;
@@ -150,5 +158,6 @@ export const useResidentsStore = defineStore("residents", () => {
     create,
     update,
     remove,
+    clearCurrent,
   };
 });

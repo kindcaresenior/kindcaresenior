@@ -33,6 +33,7 @@ const mountView = () =>
           props: ["to"],
           template: "<a :href=\"typeof to === 'string' ? to : String(to.name)\"><slot /></a>",
         },
+        teleport: true,
         ResidentCard: true,
         ResidentEmptyState: true,
       },

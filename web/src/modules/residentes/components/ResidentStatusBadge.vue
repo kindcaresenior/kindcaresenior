@@ -6,8 +6,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-
-type ResidentStatus = "active" | "discharged" | "transferred"
+import type { ResidentStatus } from "../api"
 
 interface Props {
   status: ResidentStatus
@@ -19,8 +18,12 @@ const props = withDefaults(defineProps<Props>(), {
 
 const statusMap: Record<ResidentStatus, { pt: string; badge: string }> = {
   active: { pt: "Ativo", badge: "badge-success" },
-  discharged: { pt: "Desligado", badge: "badge-muted" },
+  leave: { pt: "Ausente", badge: "badge-muted" },
+  hospitalized: { pt: "Hospitalizado", badge: "badge-warning" },
+  pre_admission: { pt: "Pré-admissão", badge: "badge-muted" },
+  discharged: { pt: "Alta", badge: "badge-muted" },
   transferred: { pt: "Transferido", badge: "badge-warning" },
+  deceased: { pt: "Óbito", badge: "badge-danger" },
 }
 
 const translatedStatus = computed(() => statusMap[props.status]?.pt ?? "—")

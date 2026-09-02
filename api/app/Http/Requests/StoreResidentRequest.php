@@ -22,6 +22,9 @@ class StoreResidentRequest extends FormRequest
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
             'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
             'photo_url' => ['sometimes', 'nullable', 'url', 'max:2048'],
+            'room' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'emergency_contact_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'emergency_contact_phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ];
     }
 }

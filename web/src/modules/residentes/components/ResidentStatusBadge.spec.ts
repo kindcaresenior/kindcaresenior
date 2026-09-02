@@ -14,11 +14,23 @@ describe("ResidentStatusBadge", () => {
     expect(wrapper.classes()).toContain("badge-success");
   });
 
-  it("translates discharged to Desligado with badge-muted", () => {
+  it("translates discharged to Alta with badge-muted", () => {
     const wrapper = mount(ResidentStatusBadge, {
       props: { status: "discharged" },
     });
-    expect(wrapper.text()).toContain("Desligado");
+    expect(wrapper.text()).toContain("Alta");
     expect(wrapper.classes()).toContain("badge-muted");
+  });
+
+  it.each([
+    ["leave", "Ausente", "badge-muted"],
+    ["hospitalized", "Hospitalizado", "badge-warning"],
+    ["pre_admission", "Pré-admissão", "badge-muted"],
+    ["transferred", "Transferido", "badge-warning"],
+    ["deceased", "Óbito", "badge-danger"],
+  ] as const)("translates %s to %s with %s", (status, label, badge) => {
+    const wrapper = mount(ResidentStatusBadge, { props: { status } });
+    expect(wrapper.text()).toContain(label);
+    expect(wrapper.classes()).toContain(badge);
   });
 });

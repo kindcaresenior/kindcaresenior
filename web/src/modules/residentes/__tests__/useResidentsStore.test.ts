@@ -26,6 +26,8 @@ const sampleResident = {
   discharge_date: null,
   room: "101",
   status: "active",
+  care_status: "stable",
+  photo_url: null,
   emergency_contact_name: null,
   emergency_contact_phone: null,
 };

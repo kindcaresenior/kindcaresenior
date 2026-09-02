@@ -1,5 +1,16 @@
 import api from "@/shared/http";
 
+export type ResidentStatus =
+  | "active"
+  | "leave"
+  | "hospitalized"
+  | "pre_admission"
+  | "discharged"
+  | "transferred"
+  | "deceased";
+
+export type ResidentCareStatus = "stable" | "under_observation" | "special_care";
+
 export interface Resident {
   id: number;
   name: string;
@@ -8,12 +19,17 @@ export interface Resident {
   admission_date: string;
   discharge_date: string | null;
   room: string | null;
-  status: "active" | "discharged" | "transferred";
+  status: ResidentStatus;
+  care_status: ResidentCareStatus;
+  photo_url: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
 }
 
-export type ResidentPayload = Omit<Resident, "id">;
+export type ResidentPayload = Omit<Resident, "id" | "photo_url" | "care_status"> & {
+  care_status?: ResidentCareStatus;
+  photo_url?: string | null;
+};
 
 interface ResidentListResponse {
   data: Resident[];
@@ -31,7 +47,7 @@ interface ResidentListResponse {
 
 export async function listResidents(
   page: number = 1,
-  options?: { status?: string; search?: string },
+  options?: { status?: string; care_status?: string; search?: string },
 ): Promise<{
   data: Resident[];
   total: number;
@@ -41,6 +57,9 @@ export async function listResidents(
   const params = new URLSearchParams({ page: String(page) });
   if (options?.status) {
     params.append("status", options.status);
+  }
+  if (options?.care_status) {
+    params.append("care_status", options.care_status);
   }
   if (options?.search) {
     params.append("search", options.search);

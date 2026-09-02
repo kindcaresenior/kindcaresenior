@@ -9,10 +9,18 @@ export function statusLabel(status: string | null | undefined): string {
   switch (status) {
     case "active":
       return "Ativo";
+    case "leave":
+      return "Ausente / Licença";
+    case "hospitalized":
+      return "Hospitalizado";
+    case "pre_admission":
+      return "Pré-admissão";
     case "discharged":
-      return "Desligado";
+      return "Alta / Demitido";
     case "transferred":
       return "Transferido";
+    case "deceased":
+      return "Óbito";
     default:
       return "—";
   }
@@ -22,10 +30,11 @@ export function statusClass(status: string | null | undefined): string {
   switch (status) {
     case "active":
       return "badge badge-success";
-    case "discharged":
-      return "badge badge-muted";
+    case "hospitalized":
     case "transferred":
       return "badge badge-warning";
+    case "deceased":
+      return "badge badge-danger";
     default:
       return "badge badge-muted";
   }

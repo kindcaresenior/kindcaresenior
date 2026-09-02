@@ -1,8 +1,40 @@
 <template>
-  <div class="resident-form-view px-6 py-10">
-    <header class="flex items-center justify-between mb-6">
-      <h1 v-if="isEditing" class="headline-md text-on-surface">Editar residente</h1>
-      <h1 v-else class="headline-md text-on-surface">Novo residente</h1>
+  <div class="resident-form-view p-4 md:p-6">
+    <!-- Cabeçalho com trilha de navegação -->
+    <header class="mb-8">
+      <nav class="flex text-body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+        <ol class="flex items-center gap-2">
+          <li>
+            <router-link :to="{ name: 'resident-list' }" class="hover:text-primary transition-colors">
+              Residentes
+            </router-link>
+          </li>
+          <li>
+            <span class="material-symbols-outlined text-sm">chevron_right</span>
+          </li>
+          <li class="text-primary font-semibold">
+            {{ isEditing ? "Editar" : "Cadastro" }}
+          </li>
+        </ol>
+      </nav>
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h2 class="display-lg font-bold text-on-surface font-headline">
+            {{ isEditing ? "Editar Residente" : "Novo Residente" }}
+          </h2>
+          <p class="text-body-md text-on-surface-variant mt-1">
+            Preencha as informações para {{ isEditing ? "atualizar o" : "registrar um novo" }} residente no sistema.
+          </p>
+        </div>
+        <div
+          class="bg-primary/10 text-primary px-3 py-1 rounded-full flex items-center gap-2 border border-primary/20"
+        >
+          <span class="w-2 h-2 bg-primary rounded-full"></span>
+          <span class="font-bold label-md">
+            {{ isEditing ? "Editar" : "Novo" }}
+          </span>
+        </div>
+      </div>
     </header>
 
     <section v-if="loading" aria-busy="true">
@@ -19,115 +51,176 @@
       {{ error }}
     </section>
 
-    <form v-else @submit.prevent="onSubmit" class="form-container card max-w-2xl mx-auto space-y-4" novalidate>
+    <form v-else @submit.prevent="onSubmit" class="max-w-4xl mx-auto space-y-6" novalidate>
       <template v-if="isEditing">
         <input type="hidden" name="id" :value="currentResident?.id" />
       </template>
 
-      <div class="form-group">
-        <label class="field-label" for="nome">Nome <span class="text-error">*</span></label>
-        <input
-          id="nome"
-          v-model="formData.name"
-          type="text"
-          class="field"
-          required
-          :disabled="!canEdit"
-          autocomplete="name"
-          autofocus
-        />
-      </div>
+      <!-- Seção 1: Identificação -->
+      <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
+        <h3 class="headline-md font-headline font-semibold text-primary mb-6 flex items-center gap-2">
+          <span class="material-symbols-outlined">badge</span>Identificação
+        </h3>
 
-      <div class="form-group">
-        <label class="field-label" for="data-nascimento">Data de nascimento <span class="text-error">*</span></label>
-        <input
-          id="data-nascimento"
-          v-model="formData.birth_date"
-          type="date"
-          class="field"
-          required
-          :disabled="!canEdit"
-        />
-        <p v-if="birthDateError" class="text-error body-sm mt-1">
-          Data de nascimento não pode ser futura
-        </p>
-      </div>
+        <div class="flex flex-col md:flex-row gap-8">
+          <!-- Foto (placeholder visual — upload em tarefa futura) -->
+          <div class="flex flex-col items-center gap-2 shrink-0">
+            <div
+              class="w-32 h-32 rounded-full bg-surface-container border-2 border-dashed border-outline-variant flex flex-col items-center justify-center text-on-surface-variant transition-colors"
+            >
+              <span class="material-symbols-outlined text-[32px]">add_a_photo</span>
+              <span class="label-md">Upload</span>
+            </div>
+            <p class="text-body-sm text-on-surface-variant">Foto de Perfil</p>
+          </div>
 
-      <div class="form-group">
-        <label class="field-label" for="cpf">CPF</label>
-        <input
-          id="cpf"
-          v-model="formData.cpf"
-          type="text"
-          class="field"
-          placeholder="000.000.000-00"
-          autocomplete="cc-number"
-          @input="formatCpf"
-        />
-      </div>
+          <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="form-group md:col-span-2">
+              <label class="field-label" for="nome">Nome <span class="text-error">*</span></label>
+              <input
+                id="nome"
+                v-model="formData.name"
+                type="text"
+                class="field"
+                required
+                :disabled="!canEdit"
+                autocomplete="name"
+                autofocus
+              />
+            </div>
 
-      <div class="form-group">
-        <label class="field-label" for="data-admissao">Data de admissão <span class="text-error">*</span></label>
-        <input
-          id="data-admissao"
-          v-model="formData.admission_date"
-          type="date"
-          class="field"
-          required
-          :disabled="!canEdit"
-        />
-      </div>
+            <div class="form-group">
+              <label class="field-label" for="data-nascimento">Data de nascimento <span class="text-error">*</span></label>
+              <input
+                id="data-nascimento"
+                v-model="formData.birth_date"
+                type="date"
+                class="field"
+                required
+                :disabled="!canEdit"
+              />
+              <p v-if="birthDateError" class="text-error body-sm mt-1">
+                Data de nascimento não pode ser futura
+              </p>
+            </div>
 
-      <div class="form-group">
-        <label class="field-label" for="quarto">Quarto</label>
-        <input
-          id="quarto"
-          v-model="formData.room"
-          type="text"
-          class="field"
-          autocomplete="room-number"
-        />
-      </div>
+            <div class="form-group">
+              <label class="field-label" for="cpf">CPF</label>
+              <input
+                id="cpf"
+                v-model="formData.cpf"
+                type="text"
+                class="field"
+                placeholder="000.000.000-00"
+                autocomplete="cc-number"
+                @input="formatCpf"
+              />
+            </div>
 
-      <div class="form-group">
-        <label class="field-label" for="status">Status <span class="text-error">*</span></label>
-        <select
-          id="status"
-          v-model="formData.status"
-          class="field"
-          required
-          :disabled="!canEdit"
+            <div class="form-group">
+              <label class="field-label" for="data-admissao">Data de admissão <span class="text-error">*</span></label>
+              <input
+                id="data-admissao"
+                v-model="formData.admission_date"
+                type="date"
+                class="field"
+                required
+                :disabled="!canEdit"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="quarto">Quarto</label>
+              <input
+                id="quarto"
+                v-model="formData.room"
+                type="text"
+                class="field"
+                autocomplete="room-number"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="status">Status do Cadastro<span class="text-error">*</span></label>
+              <select
+                id="status"
+                v-model="formData.status"
+                class="field appearance-none"
+                required
+                :disabled="!canEdit"
+              >
+                <option value="active">Ativo</option>
+                <option value="leave">Ausente / Licença</option>
+                <option value="hospitalized">Hospitalizado</option>
+                <option value="pre_admission">Pré-admissão</option>
+                <option value="discharged">Alta / Demitido</option>
+                <option value="transferred">Transferido</option>
+                <option value="deceased">Óbito</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="care_status">Condição/Alerta Clínico</label>
+              <select
+                id="care_status"
+                v-model="formData.care_status"
+                class="field appearance-none"
+                :disabled="!canEdit"
+              >
+                <option value="stable">Estável</option>
+                <option value="under_observation">Em observação</option>
+                <option value="special_care">Cuidados especiais</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção 2: Contatos de Emergência -->
+      <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
+        <h3 class="headline-md font-headline font-semibold text-primary mb-6 flex items-center gap-2">
+          <span class="material-symbols-outlined">contact_phone</span>Contatos de Emergência
+        </h3>
+
+        <div class="space-y-6">
+          <div class="form-group">
+            <label class="field-label" for="contato-nome">Contato de emergência - Nome</label>
+            <input
+              id="contato-nome"
+              v-model="formData.emergency_contact_name"
+              type="text"
+              class="field"
+              autocomplete="name"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="contato-telefone">Contato de emergência - Telefone</label>
+            <input
+              id="contato-telefone"
+              v-model="formData.emergency_contact_phone"
+              type="tel"
+              class="field"
+              placeholder="(00) 00000-0000"
+              autocomplete="telephone"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Barra de ações -->
+      <footer
+        class="flex justify-end gap-4 pt-6 border-t border-surface-variant"
+      >
+        <button
+          type="button"
+          @click="goBack"
+          :disabled="loading"
+          class="btn-secondary"
+          title="Cancelar"
         >
-          <option value="active">Ativo</option>
-          <option value="discharged">Demitido</option>
-          <option value="transferred">Transferido</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label class="field-label" for="contato-nome">Contato de emergência - Nome</label>
-        <input
-          id="contato-nome"
-          v-model="formData.emergency_contact_name"
-          type="text"
-          class="field"
-          autocomplete="name"
-        />
-      </div>
-
-      <div class="form-group">
-        <label class="field-label" for="contato-telefone">Contato de emergência - Telefone</label>
-        <input
-          id="contato-telefone"
-          v-model="formData.emergency_contact_phone"
-          type="text"
-          class="field"
-          placeholder="(00) 00000-0000"
-          autocomplete="telephone"
-        />
-      </div>
-
-      <footer class="form-actions flex gap-3 justify-end pt-4">
+          Cancelar
+        </button>
         <button
           type="submit"
           :disabled="!canEdit || loading"
@@ -137,25 +230,15 @@
           <template v-if="loading">Salvando...</template>
           <template v-else>Salvar</template>
         </button>
-
-        <button
-          type="button"
-          @click="goBack"
-          :disabled="loading"
-          class="btn-secondary"
-          :title="'Cancelar'"
-        >
-          Cancelar
-        </button>
       </footer>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useResidentsStore } from "../store";
-import { type Resident } from "../api";
+import { type Resident, type ResidentCareStatus } from "../api";
 import { useRoute, useRouter } from "vue-router";
 import { usePermission } from "../../../shared/composables/usePermission";
 
@@ -170,41 +253,82 @@ const canEdit = computed(() => hasRole(["admin", "nurse"]));
 const loading = ref(false);
 const error = ref<string | null>(null);
 
-// Form state
-const formData = reactive({
+// Estado padrão do formulário
+const emptyForm = () => ({
   name: "",
   birth_date: "",
   cpf: "",
   admission_date: "",
   room: "",
   status: "active" as Resident["status"],
+  care_status: "stable" as ResidentCareStatus,
   emergency_contact_name: "",
   emergency_contact_phone: "",
 });
 
+// Form state
+const formData = reactive(emptyForm());
+
 // Current resident when editing
 const currentResident = computed(() => store.currentResident);
 
-onMounted(async () => {
-  if (isEditing.value) {
-    loading.value = true;
-    try {
-      const resident = await store.loadOne(Number(route.params.id));
-      if (resident) {
-        formData.name = resident.name;
-        formData.birth_date = resident.birth_date;
-        formData.cpf = resident.cpf ?? "";
-        formData.admission_date = resident.admission_date;
-        formData.room = resident.room ?? "";
-        formData.status = resident.status;
-        formData.emergency_contact_name = resident.emergency_contact_name ?? "";
-        formData.emergency_contact_phone = resident.emergency_contact_phone ?? "";
-      }
-    } finally {
-      loading.value = false;
+// Converte data ISO ("2026-09-04T00:00:00.000000Z") para o formato YYYY-MM-DD,
+// exigido pelo <input type="date"> do HTML.
+const toDateInputValue = (value: string | null | undefined): string => {
+  if (!value) return "";
+  // Pega apenas a parte da data (antes do 'T').
+  const match = value.match(/^\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : "";
+};
+
+const resetForm = () => {
+  Object.assign(formData, emptyForm());
+  store.clearCurrent();
+};
+
+const loadResident = async (id: number) => {
+  loading.value = true;
+  error.value = null;
+  try {
+    const resident = await store.loadOne(id);
+    if (resident) {
+      formData.name = resident.name;
+      formData.birth_date = toDateInputValue(resident.birth_date);
+      formData.cpf = resident.cpf ?? "";
+      formData.admission_date = toDateInputValue(resident.admission_date);
+      formData.room = resident.room ?? "";
+      formData.status = resident.status;
+      formData.care_status = resident.care_status;
+      formData.emergency_contact_name = resident.emergency_contact_name ?? "";
+      formData.emergency_contact_phone = resident.emergency_contact_phone ?? "";
     }
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  if (isEditing.value) {
+    loadResident(Number(route.params.id));
+  } else {
+    // Garante que não sobrem dados de uma edição anterior (store é singleton).
+    resetForm();
   }
 });
+
+// O Vue Router reutiliza a instância do componente ao navegar entre
+// "/residentes/novo" e "/residentes/:id/editar". Recarrega/reinicia de
+// acordo com a rota para não exibir dados obsoletos.
+watch(
+  () => route.params.id,
+  () => {
+    if (isEditing.value) {
+      loadResident(Number(route.params.id));
+    } else {
+      resetForm();
+    }
+  },
+);
 
 // Derived
 const birthDateError = computed(() => {
@@ -234,9 +358,10 @@ const onSubmit = async (e: Event) => {
     admission_date: formData.admission_date,
     room: formData.room || null,
     status: formData.status,
+    care_status: formData.care_status,
     emergency_contact_name: formData.emergency_contact_name || null,
     emergency_contact_phone: formData.emergency_contact_phone || null,
-    discharge_date: currentResident.value?.discharge_date ?? null,
+    discharge_date: isEditing.value ? currentResident.value?.discharge_date ?? null : null,
   };
 
   try {

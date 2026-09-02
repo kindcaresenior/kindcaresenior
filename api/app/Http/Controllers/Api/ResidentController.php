@@ -25,11 +25,18 @@ class ResidentController extends Controller
             ->when($request->boolean('withTrashed'), function ($q) {
                 $q->withTrashed();
             })
-            ->when(!$user->hasRole('admin'), function ($query) {
+            ->when(! $user->hasRole('admin') && ! $request->filled('status'), function ($query) {
                 $query->where('status', ResidentStatus::Active->value);
             })
             ->when($request->filled('status'), function ($q) use ($request) {
                 $q->where('status', $request->input('status'));
+            })
+            ->when($request->filled('care_status'), function ($q) use ($request) {
+                $q->where('care_status', $request->input('care_status'));
+            })
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = $request->input('search');
+                $q->where('name', 'like', "%{$search}%");
             })
             ->latest('admission_date');
 

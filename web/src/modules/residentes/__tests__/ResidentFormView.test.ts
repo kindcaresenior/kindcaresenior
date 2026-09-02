@@ -108,6 +108,8 @@ describe("ResidentFormView", () => {
       discharge_date: null,
       room: "1",
       status: "active",
+      care_status: "special_care",
+      photo_url: null,
       emergency_contact_name: null,
       emergency_contact_phone: null,
     });
@@ -122,10 +124,107 @@ describe("ResidentFormView", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
+    expect(
+      (wrapper.find("#care_status").element as HTMLSelectElement).value,
+    ).toBe("special_care");
     expect(updateResident).toHaveBeenCalledWith(
       1,
-      expect.objectContaining({ name: "Novo Nome" }),
+      expect.objectContaining({ name: "Novo Nome", care_status: "special_care" }),
     );
     expect(push).toHaveBeenCalledWith({ name: "resident-list" });
+  });
+
+  it("normalizes ISO date fields to YYYY-MM-DD when editing", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    routeParams.id = "1";
+    getResident.mockResolvedValue({
+      id: 1,
+      name: "Antigo",
+      birth_date: "1970-01-01T00:00:00.000000Z",
+      cpf: null,
+      admission_date: "2000-01-01T00:00:00.000000Z",
+      discharge_date: null,
+      room: "12",
+      status: "active",
+      care_status: "stable",
+      photo_url: null,
+      emergency_contact_name: "Contato",
+      emergency_contact_phone: "(11) 99999-9999",
+    });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [createPinia()] },
+    });
+    await flushPromises();
+
+    expect((wrapper.find("#data-nascimento").element as HTMLInputElement).value).toBe(
+      "1970-01-01",
+    );
+    expect((wrapper.find("#data-admissao").element as HTMLInputElement).value).toBe(
+      "2000-01-01",
+    );
+    expect((wrapper.find("#quarto").element as HTMLInputElement).value).toBe("12");
+    expect((wrapper.find("#contato-nome").element as HTMLInputElement).value).toBe(
+      "Contato",
+    );
+    expect((wrapper.find("#contato-telefone").element as HTMLInputElement).value).toBe(
+      "(11) 99999-9999",
+    );
+  });
+
+  it("does not carry over a previous edit's discharge_date when creating", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+
+    // Primeiro: edita um residente que possui discharge_date preenchido.
+    routeParams.id = "1";
+    getResident.mockResolvedValue({
+      id: 1,
+      name: "Antigo",
+      birth_date: "1970-01-01T00:00:00.000000Z",
+      cpf: null,
+      admission_date: "2000-01-01T00:00:00.000000Z",
+      discharge_date: "2024-01-01T00:00:00.000000Z",
+      room: "1",
+      status: "discharged",
+      care_status: "stable",
+      photo_url: null,
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+    });
+
+    await mount(ResidentFormView, {
+      global: { plugins: [createPinia()] },
+    });
+    await flushPromises();
+
+    // Depois: navega para o formulário de novo cadastro (rota sem id).
+    routeParams.id = undefined;
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [createPinia()] },
+    });
+
+    await wrapper.find("#nome").setValue("Nova Maria");
+    await wrapper.find("#data-nascimento").setValue("1985-08-20");
+    await wrapper.find("#data-admissao").setValue("2020-01-01");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createResident).toHaveBeenCalledWith(
+      expect.objectContaining({ discharge_date: null }),
+    );
   });
 });

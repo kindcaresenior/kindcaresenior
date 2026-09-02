@@ -296,3 +296,114 @@ it('rejeita photo_url que não é uma URL válida ao atualizar (422)', function 
 
     $response->assertStatus(422);
 });
+
+it('aceita todos os novos valores de status ao criar', function (string $status) {
+    $payload = [
+        'name' => 'Residente Status',
+        'birth_date' => '1980-05-15',
+        'status' => $status,
+    ];
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/residents', $payload);
+
+    $response->assertStatus(201)->assertJsonFragment(['status' => $status]);
+})->with(['active', 'leave', 'hospitalized', 'pre_admission', 'discharged', 'transferred', 'deceased']);
+
+it('aceita novos valores de status ao atualizar', function (string $status) {
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, [
+        'status' => $status,
+    ]);
+
+    $response->assertStatus(200)->assertJsonFragment(['status' => $status]);
+})->with(['leave', 'hospitalized', 'pre_admission', 'transferred', 'deceased']);
+
+it('rejeita valor de status fora da lista (422)', function () {
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, [
+        'status' => 'voluntario',
+    ]);
+
+    $response->assertStatus(422);
+});
+
+it('persiste room, emergency_contact_name e emergency_contact_phone ao criar', function () {
+    $payload = [
+        'name' => 'Residente Completo',
+        'birth_date' => '1980-05-15',
+        'room' => '203',
+        'emergency_contact_name' => 'Maria Faria',
+        'emergency_contact_phone' => '(11) 98888-7777',
+    ];
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/residents', $payload);
+
+    $response->assertStatus(201)
+        ->assertJsonFragment([
+            'room' => '203',
+            'emergency_contact_name' => 'Maria Faria',
+            'emergency_contact_phone' => '(11) 98888-7777',
+        ]);
+
+    $saved = Resident::where('name', 'Residente Completo')->first();
+    expect($saved->room)->toBe('203');
+    expect($saved->emergency_contact_name)->toBe('Maria Faria');
+    expect($saved->emergency_contact_phone)->toBe('(11) 98888-7777');
+});
+
+it('persiste room, emergency_contact_name e emergency_contact_phone ao atualizar', function () {
+    $payload = [
+        'room' => '305',
+        'emergency_contact_name' => 'João Emergência',
+        'emergency_contact_phone' => '(21) 97777-6666',
+    ];
+
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, $payload);
+
+    $response->assertStatus(200)
+        ->assertJsonFragment([
+            'room' => '305',
+            'emergency_contact_name' => 'João Emergência',
+            'emergency_contact_phone' => '(21) 97777-6666',
+        ]);
+
+    $this->residentA->refresh();
+    expect($this->residentA->room)->toBe('305');
+    expect($this->residentA->emergency_contact_name)->toBe('João Emergência');
+    expect($this->residentA->emergency_contact_phone)->toBe('(21) 97777-6666');
+});
+
+it('aceita null para room e contatos de emergência ao criar', function () {
+    $payload = [
+        'name' => 'Residente Sem Contato',
+        'birth_date' => '1980-05-15',
+        'room' => null,
+        'emergency_contact_name' => null,
+        'emergency_contact_phone' => null,
+    ];
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/residents', $payload);
+
+    $response->assertStatus(201)->assertJsonFragment([
+        'room' => null,
+        'emergency_contact_name' => null,
+        'emergency_contact_phone' => null,
+    ]);
+});
+
+it('filtra residentes por care_status no index', function () {
+    Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'name' => 'Em Observação',
+        'care_status' => 'under_observation',
+    ]);
+    Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'name' => 'Cuidados Especiais',
+        'care_status' => 'special_care',
+    ]);
+
+    $response = $this->actingAs($this->adminA)->getJson('/api/residents?care_status=under_observation');
+
+    $response->assertStatus(200)
+        ->assertJsonFragment(['name' => 'Em Observação'])
+        ->assertDontSee('Cuidados Especiais');
+});
