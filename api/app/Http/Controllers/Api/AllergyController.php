@@ -21,7 +21,7 @@ class AllergyController extends Controller
         $this->authorizeResident('view', $resident, $request->user());
 
         $allergies = $resident->allergies()
-            ->withPivot(['severity', 'notes'])
+            ->withPivot(['severity', 'notes', 'identified_at'])
             ->get();
 
         RecordAccessed::dispatch(
@@ -60,6 +60,7 @@ class AllergyController extends Controller
         $resident->allergies()->attach($allergy->id, [
             'severity' => $validated['severity'],
             'notes' => $validated['notes'] ?? null,
+            'identified_at' => $validated['identified_at'] ?? null,
         ]);
 
         RecordModified::dispatch(
@@ -71,7 +72,7 @@ class AllergyController extends Controller
         );
 
         $attached = $resident->allergies()
-            ->withPivot(['severity', 'notes'])
+            ->withPivot(['severity', 'notes', 'identified_at'])
             ->whereKey($allergy->id)
             ->first();
 

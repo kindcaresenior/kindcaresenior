@@ -67,11 +67,11 @@ describe("ResidentDetailHeader", () => {
         resident: defaultResident,
       },
       slots: {
-        navigation: '<nav data-test="nav-tabs">Abas</nav>',
+        navigation: "<nav data-test=\"nav-tabs\">Abas</nav>",
       },
     });
 
-    expect(wrapper.find('[data-test="nav-tabs"]').exists()).toBe(true);
+    expect(wrapper.find("[data-test=\"nav-tabs\"]").exists()).toBe(true);
     expect(wrapper.text()).toContain("Abas");
   });
 

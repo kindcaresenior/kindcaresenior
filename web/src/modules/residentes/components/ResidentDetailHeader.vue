@@ -40,7 +40,7 @@ const initials = computed(() => {
   const parts = props.resident.name?.trim().split(/\s+/).filter(Boolean) ?? [];
   if (parts.length === 0) return "?";
   const first = parts[0][0] ?? "";
-  const last = parts.length > 1 ? parts[parts.length - 1][0] ?? "" : "";
+  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
   return (first + last).toUpperCase();
 });
 </script>
@@ -91,19 +91,18 @@ const initials = computed(() => {
             </div>
 
             <!-- Alerta de Alergia -->
-            <div
-              v-if="hasAllergies"
-              class="flex items-center gap-1.5 text-error font-semibold"
-            >
+            <div v-if="hasAllergies" class="flex items-center gap-1.5 text-error font-semibold">
               <span class="material-symbols-outlined text-[18px]">warning</span>
-              <span>Alergias: {{ resident.allergies?.join(', ') }}</span>
+              <span>Alergias: {{ resident.allergies?.join(", ") }}</span>
             </div>
           </div>
         </div>
       </div>
 
       <!-- Lado Direito: Badges de Status + Ação -->
-      <div class="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 flex-shrink-0">
+      <div
+        class="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 flex-shrink-0"
+      >
         <div class="flex items-center gap-2">
           <!-- Badge de Status Ativo/Inativo -->
           <span

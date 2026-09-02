@@ -33,6 +33,7 @@ it('associa alergia a residente com sucesso incluindo severidade', function () {
         'allergy_id' => $this->allergy->id,
         'severity' => 'severe',
         'notes' => 'anafilaxia',
+        'identified_at' => '2024-01-15',
     ];
 
     $response = $this->actingAs($this->nurseA)
@@ -40,13 +41,15 @@ it('associa alergia a residente com sucesso incluindo severidade', function () {
 
     $response->assertStatus(201)
         ->assertJsonFragment(['name' => $this->allergy->name])
-        ->assertJsonPath('data.severity', 'severe');
+        ->assertJsonPath('data.severity', 'severe')
+        ->assertJsonPath('data.identified_at', '2024-01-15');
 
     $this->assertDatabaseHas('allergy_resident', [
         'resident_id' => $this->residentA->id,
         'allergy_id' => $this->allergy->id,
         'severity' => 'severe',
         'notes' => 'anafilaxia',
+        'identified_at' => '2024-01-15',
     ]);
 });
 

@@ -49,7 +49,7 @@ class Resident extends Model
     public function allergies(): BelongsToMany
     {
         return $this->belongsToMany(Allergy::class)
-            ->withPivot(['severity', 'notes'])
+            ->withPivot(['severity', 'notes', 'identified_at'])
             ->withTimestamps()
             ->using(AllergyResident::class);
     }

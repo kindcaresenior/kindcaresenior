@@ -19,6 +19,7 @@ class StoreAllergyRequest extends FormRequest
             'category' => ['nullable', 'string', 'max:255'],
             'severity' => ['required', 'in:mild,moderate,severe'],
             'notes' => ['nullable', 'string'],
+            'identified_at' => ['nullable', 'date'],
         ];
     }
 }

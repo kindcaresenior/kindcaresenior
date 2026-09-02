@@ -14,6 +14,7 @@ class AllergyResource extends JsonResource
             'category' => $this->category,
             'severity' => $this->resource->pivot?->severity,
             'notes' => $this->resource->pivot?->notes,
+            'identified_at' => $this->resource->pivot?->identified_at,
         ];
     }
 }

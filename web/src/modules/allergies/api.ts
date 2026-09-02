@@ -6,6 +6,7 @@ export interface Allergy {
   category: string | null;
   severity: string | null;
   notes: string | null;
+  identified_at: string | null;
 }
 
 export type AllergyPayload = {
@@ -13,6 +14,7 @@ export type AllergyPayload = {
   category?: string | null;
   severity: string;
   notes?: string | null;
+  identified_at?: string | null;
 };
 
 export async function listAllergies(residentId: number): Promise<Allergy[]> {

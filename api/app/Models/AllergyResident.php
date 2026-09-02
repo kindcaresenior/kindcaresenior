@@ -16,6 +16,7 @@ class AllergyResident extends Pivot
         'allergy_id',
         'severity',
         'notes',
+        'identified_at',
     ];
 
     public function resident(): BelongsTo
