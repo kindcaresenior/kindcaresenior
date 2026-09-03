@@ -1,0 +1,171 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+
+const listSchedules = vi.fn();
+const confirmSchedule = vi.fn();
+const cancelSchedule = vi.fn();
+const listMedications = vi.fn();
+const listStockAlerts = vi.fn();
+
+vi.mock("../api", () => ({
+  listSchedules: (...args: unknown[]) => listSchedules(...args),
+  confirmSchedule: (...args: unknown[]) => confirmSchedule(...args),
+  cancelSchedule: (...args: unknown[]) => cancelSchedule(...args),
+  listMedications: (...args: unknown[]) => listMedications(...args),
+  listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
+}));
+
+import { useMedicationsModuleStore } from "../store";
+import type { MedicationSchedule } from "../api";
+
+const schedule = (
+  overrides: Record<string, unknown> = {},
+): MedicationSchedule => ({
+  id: 10,
+  prescription_id: 1,
+  resident_id: 1,
+  medication_id: 1,
+  scheduled_at: "2024-01-15T08:00:00Z",
+  status: "pending",
+  administered_at: null,
+  administered_by: null,
+  notes: null,
+  created_at: "",
+  updated_at: "",
+  resident: { id: 1, name: "João Silva", room: "101" },
+  medication: {
+    id: 1,
+    facility_id: 1,
+    name: "Losartana",
+    active_ingredient: null,
+    form: "tablet",
+    stock_quantity: 100,
+    stock_unit: "unidade",
+    minimum_stock_threshold: 10,
+    status: "ativo",
+    created_at: "",
+    updated_at: "",
+    deleted_at: null,
+  },
+  prescription: { id: 1, dosage: "50mg", route: "oral" },
+  ...overrides,
+});
+
+describe("useMedicationsModuleStore", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    listSchedules.mockReset();
+    confirmSchedule.mockReset();
+    cancelSchedule.mockReset();
+    listMedications.mockReset();
+    listStockAlerts.mockReset();
+  });
+
+  it("loadDaySchedules populates schedules for the selected date", async () => {
+    const store = useMedicationsModuleStore();
+    listSchedules.mockResolvedValue([schedule()]);
+
+    await store.loadDaySchedules("2024-01-15");
+
+    expect(listSchedules).toHaveBeenCalledWith({
+      date: "2024-01-15",
+    });
+    expect(store.schedules).toHaveLength(1);
+    expect(store.schedules[0].status).toBe("pending");
+    expect(store.selectedDate).toBe("2024-01-15");
+    expect(store.loading).toBe(false);
+  });
+
+  it("loadDaySchedules passes status filter when set", async () => {
+    const store = useMedicationsModuleStore();
+    listSchedules.mockResolvedValue([]);
+
+    store.filterStatus = "pending";
+    await store.loadDaySchedules("2024-01-15");
+
+    expect(listSchedules).toHaveBeenCalledWith({
+      date: "2024-01-15",
+      status: "pending",
+    });
+  });
+
+  it("confirmSchedule marks schedule as administered in state", async () => {
+    const store = useMedicationsModuleStore();
+    store.schedules = [schedule()];
+    confirmSchedule.mockResolvedValue(
+      schedule({
+        status: "administered",
+        administered_at: "2024-01-15T08:05:00Z",
+        administered_by: 1,
+      }),
+    );
+
+    await store.confirmSchedule(10);
+
+    expect(confirmSchedule).toHaveBeenCalledWith(10);
+    expect(store.schedules[0].status).toBe("administered");
+    expect(store.schedules[0].administered_by).toBe(1);
+  });
+
+  it("cancelSchedule updates status to cancelled", async () => {
+    const store = useMedicationsModuleStore();
+    store.schedules = [schedule()];
+    cancelSchedule.mockResolvedValue(
+      schedule({
+        status: "cancelled",
+        notes: "Paciente em jejum",
+      }),
+    );
+
+    await store.cancelSchedule(10, "Paciente em jejum");
+
+    expect(cancelSchedule).toHaveBeenCalledWith(10, "Paciente em jejum");
+    expect(store.schedules[0].status).toBe("cancelled");
+  });
+
+  it("loadStockAndCatalog populates medications", async () => {
+    const store = useMedicationsModuleStore();
+    listMedications.mockResolvedValue([schedule().medication]);
+
+    await store.loadStockAndCatalog();
+
+    expect(store.medications).toHaveLength(1);
+    expect(store.medications[0].name).toBe("Losartana");
+  });
+
+  it("loadStockAlerts populates stock alerts and tracks active medication ids", async () => {
+    const store = useMedicationsModuleStore();
+    listStockAlerts.mockResolvedValue([
+      {
+        id: 1,
+        medication_id: 5,
+        facility_id: 1,
+        triggered_at: "2024-01-15T08:00:00Z",
+        resolved_at: null,
+        status: "active",
+        stock_at_trigger: 4,
+        created_at: "",
+        updated_at: "",
+      },
+    ]);
+    store.medications = [{ ...schedule().medication, id: 5 } as never];
+
+    await store.loadStockAlerts();
+
+    expect(store.stockAlerts).toHaveLength(1);
+    expect(store.lowStockCount).toBe(1);
+  });
+
+  it("loadDaySchedules sets localized error on failure", async () => {
+    const store = useMedicationsModuleStore();
+    listSchedules.mockRejectedValue({
+      response: { data: { message: "This operation is not authorized." } },
+    });
+
+    await store.loadDaySchedules("2024-01-15");
+
+    expect(store.error).toBe(
+      "Você não tem permissão para realizar esta ação.",
+    );
+  });
+});

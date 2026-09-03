@@ -6,6 +6,11 @@ vi.mock("@/modules/facilities/views/FacilityListView.vue", () => ({
   default: { template: "<div>facilities</div>" },
 }));
 
+// Evita carregar o componente real (com store/api) na navegação ao /medicamentos
+vi.mock("@/modules/medications/views/MedicationsView.vue", () => ({
+  default: { template: "<div>medications</div>" },
+}));
+
 import router from "../index";
 
 function loginAs(roles: string[]) {
@@ -63,6 +68,29 @@ describe("router navigation guards", () => {
     await router.push("/");
     loginAs(["admin"]);
     await router.push("/login");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("redireciona usuário não autenticado de /medicamentos para /login", async () => {
+    await router.push("/medicamentos");
+    expect(router.currentRoute.value.name).toBe("login");
+  });
+
+  it("permite navegação de caregiver para /medicamentos", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/medicamentos");
+    expect(router.currentRoute.value.name).toBe("medications");
+  });
+
+  it("permite navegação de nurse para /medicamentos", async () => {
+    loginAs(["nurse"]);
+    await router.push("/medicamentos");
+    expect(router.currentRoute.value.name).toBe("medications");
+  });
+
+  it("redireciona familiar de /medicamentos para /dashboard (papel não permitido)", async () => {
+    loginAs(["familiar"]);
+    await router.push("/medicamentos");
     expect(router.currentRoute.value.name).toBe("dashboard");
   });
 });

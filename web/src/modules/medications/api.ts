@@ -1,0 +1,151 @@
+import api from "@/shared/http";
+
+export interface Medication {
+  id: number;
+  facility_id: number;
+  name: string;
+  active_ingredient: string | null;
+  form: string | null;
+  stock_quantity: number;
+  stock_unit: string;
+  minimum_stock_threshold: number;
+  status: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  deleted_at: string | null;
+}
+
+export interface MedicationStockAlert {
+  id: number;
+  medication_id: number;
+  facility_id: number;
+  triggered_at: string | null;
+  resolved_at: string | null;
+  status: string | null;
+  stock_at_trigger: number;
+  created_at: string | null;
+  updated_at: string | null;
+  medication?: Medication | null;
+}
+
+export interface MedicationResident {
+  id: number;
+  name: string;
+  room: string | null;
+  bed?: string | null;
+}
+
+export type MedicationScheduleStatus =
+  | "pending"
+  | "administered"
+  | "late"
+  | "cancelled";
+
+export interface MedicationSchedule {
+  id: number;
+  prescription_id: number;
+  resident_id: number;
+  medication_id: number;
+  scheduled_at: string;
+  status: MedicationScheduleStatus;
+  administered_at: string | null;
+  administered_by: number | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+  resident?: MedicationResident | null;
+  medication?: Medication | null;
+  prescription?: unknown | null;
+}
+
+export interface MedicationPayload {
+  name: string;
+  active_ingredient?: string | null;
+  form?: string | null;
+  stock_quantity?: number;
+  stock_unit?: string;
+  minimum_stock_threshold?: number;
+  status?: string | null;
+}
+
+interface PaginatedResponse<T> {
+  data: T[];
+  meta?: {
+    total?: number;
+    per_page?: number;
+    last_page?: number;
+  };
+}
+
+export interface ListSchedulesParams {
+  date?: string;
+  status?: string;
+  resident_id?: number;
+}
+
+export async function listSchedules(
+  params?: ListSchedulesParams,
+): Promise<MedicationSchedule[]> {
+  const { data } = await api.get<PaginatedResponse<MedicationSchedule>>(
+    "/medication-schedules",
+    { params },
+  );
+  return data.data;
+}
+
+export async function confirmSchedule(
+  scheduleId: number,
+): Promise<MedicationSchedule> {
+  const { data } = await api.patch<{ data: MedicationSchedule }>(
+    `/medication-schedules/${scheduleId}`,
+    { status: "administered" },
+  );
+  return data.data;
+}
+
+export async function cancelSchedule(
+  scheduleId: number,
+  notes: string,
+): Promise<MedicationSchedule> {
+  const { data } = await api.patch<{ data: MedicationSchedule }>(
+    `/medication-schedules/${scheduleId}`,
+    { status: "cancelled", notes },
+  );
+  return data.data;
+}
+
+export async function listMedications(params?: {
+  page?: number;
+  search?: string;
+}): Promise<Medication[]> {
+  const { data } = await api.get<PaginatedResponse<Medication>>(
+    "/medications",
+    { params },
+  );
+  return data.data;
+}
+
+export async function listStockAlerts(): Promise<MedicationStockAlert[]> {
+  const { data } = await api.get<PaginatedResponse<MedicationStockAlert>>(
+    "/medications/stock-alerts",
+  );
+  return data.data;
+}
+
+export async function createMedication(
+  payload: MedicationPayload,
+): Promise<Medication> {
+  const { data } = await api.post<{ data: Medication }>("/medications", payload);
+  return data.data;
+}
+
+export async function updateMedication(
+  id: number,
+  payload: Partial<MedicationPayload>,
+): Promise<Medication> {
+  const { data } = await api.put<{ data: Medication }>(
+    `/medications/${id}`,
+    payload,
+  );
+  return data.data;
+}

@@ -72,6 +72,12 @@ const routes = [
     component: () => import("@/modules/residentes/views/ResidentDetailView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
   },
+  {
+    path: "/medicamentos",
+    name: "medications",
+    component: () => import("@/modules/medications/views/MedicationsView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
 ];
 
 const router = createRouter({

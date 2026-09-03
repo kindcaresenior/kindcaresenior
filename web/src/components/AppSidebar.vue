@@ -36,8 +36,7 @@ interface NavItem {
 const nav: NavItem[] = [
   { label: "Dashboard", icon: "dashboard", to: { name: "dashboard" } },
   { label: "Residentes", icon: "groups", to: { name: "resident-list" } },
-  // TODO: rota 'medications' será criada pela tarefa de medicamentos.
-  { label: "Medicamentos", icon: "medication", to: null },
+  { label: "Medicamentos", icon: "medication", to: { name: "medications" } },
   // TODO: rota 'schedules' será criada pela tarefa de escalas.
   { label: "Escalas", icon: "calendar_month", to: null },
   // TODO: rota 'reports' será criada pela tarefa de relatórios.

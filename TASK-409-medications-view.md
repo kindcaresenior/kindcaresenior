@@ -170,21 +170,21 @@ Abas no padrão do sistema:
 ## Critérios de Aceite
 
 1. **Navegação**:
-   - Clicar em "Medicamentos" na sidebar navega para `/medicamentos`.
-   - O item "Medicamentos" fica destacado (`bg-primary text-on-primary`) quando a rota atual é `/medicamentos`.
+   - [x] Clicar em "Medicamentos" na sidebar navega para `/medicamentos`.
+   - [x] O item "Medicamentos" fica destacado (`bg-primary text-on-primary`) quando a rota atual é `/medicamentos`.
 2. **Agenda do Dia**:
-   - Carrega os agendamentos da data selecionada via `/api/medication-schedules`.
-   - Permite filtrar por status (Todas, Pendentes, Administradas).
-   - O botão "Confirmar" chama `PATCH /api/medication-schedules/{id}` com `status: "administered"` e atualiza o card imediatamente.
+   - [x] Carrega os agendamentos da data selecionada via `/api/medication-schedules`.
+   - [x] Permite filtrar por status (Todas, Pendentes, Administradas).
+   - [x] O botão "Confirmar" chama `PATCH /api/medication-schedules/{id}` com `status: "administered"` e atualiza o card imediatamente.
 3. **Controle de Estoque**:
-   - Lista o catálogo e reflete alertas de estoque baixo.
+   - [x] Lista o catálogo e reflete alertas de estoque baixo.
 4. **RBAC verificado por testes**:
-   - Teste automatizado provando que `caregiver` consegue confirmar dose na agenda.
-   - Teste automatizado provando que `caregiver` não vê botão de cadastrar medicamento no estoque.
-   - Teste automatizado provando que a rota exige autenticação e papéis permitidos.
+   - [x] Teste automatizado provando que `caregiver` consegue confirmar dose na agenda.
+   - [x] Teste automatizado provando que `caregiver` não vê botão de cadastrar medicamento no estoque.
+   - [x] Teste automatizado provando que a rota exige autenticação e papéis permitidos.
 5. **Qualidade de Código**:
-   - `npm run test` passa 100% dos testes Vitest.
-   - `npm run lint` e `npm run build` executam com sucesso sem erros.
+   - [x] `npm run test` passa 100% dos testes Vitest.
+   - [x] `npm run lint` e `npm run build` executam com sucesso sem erros.
 
 ---
 
