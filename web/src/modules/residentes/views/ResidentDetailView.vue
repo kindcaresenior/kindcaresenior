@@ -13,6 +13,7 @@ import ResidentDetailHeader, {
 import AllergiesSection from "./sections/AllergiesSection.vue";
 import HealthRecordsSection from "./sections/HealthRecordsSection.vue";
 import NursingNotesSection from "./sections/NursingNotesSection.vue";
+import ResidentMedicationsSection from "./sections/ResidentMedicationsSection.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -350,14 +351,9 @@ const goToEdit = () => {
         <NursingNotesSection :key="residentId" :resident-id="residentId" />
       </section>
 
-      <!-- ABA 5: Medicamentos (Placeholder/Futuro componente) -->
+      <!-- ABA 5: Medicamentos -->
       <section v-else-if="activeTab === 'medications'" data-test="section-medications">
-        <div
-          class="bg-surface-container-lowest p-8 rounded-xl border border-outline-variant/30 text-center text-on-surface-variant"
-        >
-          <span class="material-symbols-outlined text-[48px] text-outline mb-2">medication</span>
-          <p class="text-body-md">Módulo de Prescrição de Medicamentos em desenvolvimento.</p>
-        </div>
+        <ResidentMedicationsSection :key="residentId" :resident-id="residentId" />
       </section>
     </template>
   </div>

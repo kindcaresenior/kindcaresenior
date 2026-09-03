@@ -1,5 +1,7 @@
 # TASK-408 — Aba "Medicamentos" na Ficha do Residente (Gestão de Prescrições e Agendamentos)
 
+> **Status:** ✅ Concluída
+
 ## Contexto do projeto
 
 Você está trabalhando no repositório **KindCareSenior**, um software open-source de gestão para instituições de longa permanência para idosos (ILPIs).
@@ -134,18 +136,18 @@ Substituir o placeholder em `ResidentDetailView.vue` por este componente.
 
 ## Critérios de Aceite
 
-- [ ] A aba **Medicamentos** reproduz a interface e a disposição das duas colunas (Widget de Próximo Medicamento + Tabela de Medicamentos) conforme o template `tmp/res-deta-medicamento.html`.
-- [ ] O widget de **Próximo Medicamento** exibe a próxima dose do dia e permite registrar administração via botão com `data-test="btn-confirm-administration"`.
-- [ ] O menu de filtros permite filtrar prescrições por status (*Ativo*, *Suspenso*, *Concluído*) e tipo (*Contínuo*, *Temporário/SOS*).
-- [ ] **RBAC verificado por testes**:
+- [x] A aba **Medicamentos** reproduz a interface e a disposição das duas colunas (Widget de Próximo Medicamento + Tabela de Medicamentos) conforme o template `tmp/res-deta-medicamento.html`.
+- [x] O widget de **Próximo Medicamento** exibe a próxima dose do dia e permite registrar administração via botão com `data-test="btn-confirm-administration"`.
+- [x] O menu de filtros permite filtrar prescrições por status (*Ativo*, *Suspenso*, *Concluído*) e tipo (*Contínuo*, *Temporário/SOS*).
+- [x] **RBAC verificado por testes**:
   - Cuidador visualiza a tabela e pode confirmar administração.
   - Cuidador **não** tem acesso ao botão "Novo Agendamento" nem à opção de suspender medicamento.
   - Enfermeiro e Admin têm acesso a todas as ações.
-- [ ] Todos os testes unitários do Vitest passam:
+- [x] Todos os testes unitários do Vitest passam:
   ```bash
   npm run test
   ```
-- [ ] Linter e build passam sem erros:
+- [x] Linter e build passam sem erros:
   ```bash
   npm run lint
   npm run build

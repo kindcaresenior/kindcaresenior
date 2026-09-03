@@ -7,12 +7,16 @@ import { setUser } from "../../../shared/stores/auth";
 import type { Allergy } from "../../allergies/api";
 import type { HealthRecord } from "../../health-records/api";
 import type { NursingNote } from "../../nursing-notes/api";
+import type { Prescription, Medication, MedicationSchedule } from "../../prescriptions/api";
 
 const mockAllergies = ref<Allergy[]>([]);
 const mockAllergiesError = ref<string | null>(null);
 const mockHealthRecords = ref<HealthRecord[]>([]);
 const mockHealthRecordsError = ref<string | null>(null);
 const mockNursingNotes = ref<NursingNote[]>([]);
+const mockPrescriptions = ref<Prescription[]>([]);
+const mockSchedules = ref<MedicationSchedule[]>([]);
+const mockMedications = ref<Medication[]>([]);
 
 vi.mock("../store", () => ({
   useResidentsStore: () => ({
@@ -64,6 +68,22 @@ vi.mock("../../nursing-notes/store", () => ({
   }),
 }));
 
+vi.mock("../../prescriptions/store", () => ({
+  usePrescriptionsStore: () => ({
+    prescriptions: mockPrescriptions,
+    schedules: mockSchedules,
+    medicationsCatalog: mockMedications,
+    loading: false,
+    error: null,
+    loadAll: vi.fn().mockImplementation(async () => {
+      // No-op: test sets mock values directly
+    }),
+    confirmSchedule: vi.fn(),
+    suspendPrescription: vi.fn(),
+    registerSosDose: vi.fn(),
+  }),
+}));
+
 import ResidentDetailView from "../views/ResidentDetailView.vue";
 
 const createTestRouter = () => {
@@ -84,6 +104,9 @@ describe("ResidentDetailView", () => {
     mockHealthRecords.value = [];
     mockHealthRecordsError.value = null;
     mockNursingNotes.value = [];
+    mockPrescriptions.value = [];
+    mockSchedules.value = [];
+    mockMedications.value = [];
   });
 
   const mountWithRouter = (userRoles: string[]) => {
@@ -217,5 +240,51 @@ describe("ResidentDetailView", () => {
 
     expect(wrapper.text()).toContain("João Silva");
     expect(wrapper.text()).not.toContain("Editar Perfil");
+  });
+
+  it("shows medications section in table with medication names", async () => {
+    const { wrapper } = mountWithRouter(["admin"]);
+
+    mockMedications.value = [
+      { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "ativo", created_at: "", updated_at: "", deleted_at: null },
+    ];
+    mockPrescriptions.value = [
+      { id: 1, resident_id: 1, medication_id: 1, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: "Após refeição", status: "active", created_at: "", updated_at: "", deleted_at: null },
+    ];
+
+    await flushPromises();
+    await wrapper.find("[data-test='tab-medications']").trigger("click");
+
+    expect(wrapper.find("[data-test='section-medications']").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Gestão de Medicamentos");
+    expect(wrapper.text()).toContain("Losartana");
+    expect(wrapper.text()).toContain("50mg");
+  });
+
+  it("hides Novo Agendamento and suspend for caregiver but keeps confirm administration", async () => {
+    const { wrapper } = mountWithRouter(["caregiver"]);
+
+    mockMedications.value = [
+      { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "ativo", created_at: "", updated_at: "", deleted_at: null },
+    ];
+    mockPrescriptions.value = [
+      { id: 1, resident_id: 1, medication_id: 1, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: null, status: "active", created_at: "", updated_at: "", deleted_at: null },
+    ];
+    mockSchedules.value = [
+      { id: 10, prescription_id: 1, resident_id: 1, medication_id: 1, scheduled_at: "2024-01-15T14:00:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" },
+    ];
+
+    await flushPromises();
+    await wrapper.find("[data-test='tab-medications']").trigger("click");
+
+    // caregiver deve ver o botão de confirmar administração no widget
+    expect(wrapper.find("[data-test='btn-confirm-administration']").exists()).toBe(true);
+    // caregiver NÃO deve ver o botão "Novo Agendamento"
+    expect(wrapper.find("[data-test='btn-add-prescription']").exists()).toBe(false);
+
+    // abrir menu de ações: somente "Visualizar" e "Confirmar", sem "Suspender"
+    await wrapper.find("[data-test='btn-medication-menu-1']").trigger("click");
+    expect(wrapper.find("[data-test='medication-actions-menu']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='btn-suspend-prescription-1']").exists()).toBe(false);
   });
 });
