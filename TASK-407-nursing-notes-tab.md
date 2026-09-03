@@ -94,18 +94,18 @@ Redesenhar a aba de **Evoluções de Enfermagem** (`NursingNotesSection.vue`) na
 
 ## Critérios de Aceite
 
-- [ ] A aba **Evoluções de Enfermagem** reproduz fielmente o layout, tipografia e espaçamentos do template `tmp/evoluções-enfermagem.html`.
-- [ ] O filtro por data permite restringir os cards de evolução exibidos para o dia selecionado.
-- [ ] **RBAC rigoroso testado**:
+- [x] A aba **Evoluções de Enfermagem** reproduz fielmente o layout, tipografia e espaçamentos do template `tmp/evoluções-enfermagem.html`.
+- [x] O filtro por data permite restringir os cards de evolução exibidos para o dia selecionado.
+- [x] **RBAC rigoroso testado**:
   - Usuários com papel `caregiver` conseguem ver o botão "+ Nova evolução" e submeter o formulário.
   - Usuários com papel `caregiver` **NÃO** visualizam nem conseguem acionar os botões `data-test="btn-edit-note"` e `data-test="btn-remove-note"`.
   - Usuários com papéis `admin` e `nurse` têm acesso completo (criar, editar e remover).
-- [ ] Ações assíncronas tratam loading e erros mantendo feedback visual claro (`notes-error`).
-- [ ] Todos os testes unitários do Vitest passam:
+- [x] Ações assíncronas tratam loading e erros mantendo feedback visual claro (`notes-error`).
+- [x] Todos os testes unitários do Vitest passam:
   ```bash
   npm run test
   ```
-- [ ] Linter e build passam sem erros:
+- [x] Linter e build passam sem erros:
   ```bash
   npm run lint
   npm run build
