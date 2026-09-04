@@ -1,6 +1,19 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createWebHistory } from "vue-router";
+
+const listMedications = vi.fn();
+const listResidents = vi.fn();
+const createPrescription = vi.fn();
+
+vi.mock("../api", () => ({
+  listMedications: (...args: unknown[]) => listMedications(...args),
+  createPrescription: (...args: unknown[]) => createPrescription(...args),
+}));
+
+vi.mock("@/modules/residentes/api", () => ({
+  listResidents: (...args: unknown[]) => listResidents(...args),
+}));
 
 import ScheduleCreateView from "../views/ScheduleCreateView.vue";
 
@@ -21,15 +34,187 @@ describe("ScheduleCreateView", () => {
 
   beforeEach(() => {
     router = createTestRouter();
+    vi.spyOn(router, "push");
+    listMedications.mockReset();
+    listResidents.mockReset();
+    createPrescription.mockReset();
+    createPrescription.mockResolvedValue({ id: 99 });
+
+    const allMedications = [
+      { id: 1, name: "Losartana 50mg", form: "oral", stock_quantity: 120, stock_unit: "tablet" },
+      { id: 2, name: "Dipirona 1g", form: "injectable", stock_quantity: 85, stock_unit: "ampoule" },
+    ];
+    listMedications.mockImplementation(async (params?: { search?: string }) => {
+      const q = (params?.search ?? "").toLowerCase();
+      return allMedications.filter((m) => m.name.toLowerCase().includes(q));
+    });
+    listResidents.mockResolvedValue({
+      data: [
+        { id: 1, name: "João Silva", room: "101" },
+        { id: 2, name: "Maria Souza", room: "102" },
+        { id: 3, name: "Ana Pereira", room: "103" },
+        { id: 4, name: "José Lima", room: "104" },
+        { id: 5, name: "Clara Nunes", room: "105" },
+        { id: 6, name: "Pedro Ramos", room: "106" },
+      ],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   async function mountView() {
     const wrapper = mount(ScheduleCreateView, {
-      global: { plugins: [router] },
+      global: {
+        plugins: [router],
+      },
     });
     await router.isReady();
+    await flushPromises();
     return wrapper;
   }
+
+  async function typeAndPick(
+    wrapper: Awaited<ReturnType<typeof mountView>>,
+    selector: string,
+    query: string,
+  ) {
+    const input = wrapper.get(`${selector} input`);
+    await input.setValue(query);
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    await wrapper.get("[role='option']").trigger("mousedown");
+  }
+
+  async function fillRequiredFields(
+    wrapper: Awaited<ReturnType<typeof mountView>>,
+    opts: { frequency?: string } = {},
+  ) {
+    await typeAndPick(wrapper, "[data-test='schedule-resident']", "joão");
+    await typeAndPick(wrapper, "[data-test='schedule-medication']", "losa");
+    await wrapper.get("[data-test='schedule-dosage']").setValue("50mg");
+    await wrapper.get("[data-test='schedule-route']").setValue("oral");
+    await wrapper
+      .get("[data-test='schedule-frequency']")
+      .setValue(opts.frequency ?? "daily");
+    await wrapper.get("[data-test='schedule-start']").setValue("2026-09-05");
+    await wrapper.get("[data-test='schedule-first-time']").setValue("08:00");
+  }
+
+  it("busca medicamentos após digitar e exibe as sugestões", async () => {
+    vi.useFakeTimers();
+
+    const wrapper = await mountView();
+
+    const medicationInput = wrapper.get(
+      "[data-test='schedule-medication'] input",
+    );
+
+    expect(listMedications).not.toHaveBeenCalled();
+
+    await medicationInput.setValue("losa");
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+
+    expect(listMedications).toHaveBeenCalledWith({ search: "losa", page: 1 });
+
+    let options = wrapper.findAll("[role='option']");
+    expect(options.length).toBe(1);
+    expect(options[0].text()).toContain("Losartana 50mg");
+    expect(options[0].text()).toContain("Estoque: 120 Comprimidos");
+
+    await medicationInput.setValue("di");
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+
+    options = wrapper.findAll("[role='option']");
+    expect(options.length).toBe(1);
+    expect(options[0].text()).toContain("Dipirona 1g");
+    expect(options[0].text()).toContain("Injetável");
+  });
+
+  it("seleciona um medicamento e preenche o campo com o nome", async () => {
+    vi.useFakeTimers();
+
+    const wrapper = await mountView();
+
+    const medicationInput = wrapper.get(
+      "[data-test='schedule-medication'] input",
+    );
+    await medicationInput.setValue("dipirona");
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+
+    await wrapper.get("[role='option']").trigger("mousedown");
+
+    expect((medicationInput.element as HTMLInputElement).value).toBe(
+      "Dipirona 1g",
+    );
+  });
+
+  it("busca residentes somente após digitar 3+ letras e limita a 5 sugestões", async () => {
+    vi.useFakeTimers();
+
+    const wrapper = await mountView();
+
+    const residentInput = wrapper.get("[data-test='schedule-resident'] input");
+
+    await residentInput.setValue("jo");
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+    expect(listResidents).not.toHaveBeenCalled();
+
+    await residentInput.setValue("mar");
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+
+    expect(listResidents).toHaveBeenCalledWith(1, {
+      search: "mar",
+      status: "active",
+    });
+
+    const options = wrapper.findAll("[role='option']");
+    expect(options.length).toBe(5);
+  });
+
+  it("exibe estado vazio quando a busca de medicamentos falha", async () => {
+    vi.useFakeTimers();
+    listMedications.mockRejectedValue(new Error("fail"));
+
+    const wrapper = await mountView();
+
+    const medicationInput = wrapper.get(
+      "[data-test='schedule-medication'] input",
+    );
+    await medicationInput.setValue("losa");
+    await vi.advanceTimersByTimeAsync(400);
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Nada encontrado");
+  });
+
+  it("renderiza as opções de frequência com valores canônicos", async () => {
+    const wrapper = await mountView();
+
+    const frequencySelect = wrapper.get("[data-test='schedule-frequency']");
+
+    expect(frequencySelect.text()).toContain("Uso contínuo (Diário)");
+    expect(frequencySelect.text()).toContain("A cada 8 horas");
+    expect(frequencySelect.text()).toContain("Dose única");
+
+    const optionValues = frequencySelect
+      .findAll("option")
+      .map((o) => o.element.value);
+    expect(optionValues).toEqual([
+      "",
+      "daily",
+      "every_8h",
+      "every_12h",
+      "alternate_days",
+      "single_dose",
+    ]);
+  });
 
   it("renderiza o formulário com as quatro seções", async () => {
     const wrapper = await mountView();
@@ -88,12 +273,184 @@ describe("ScheduleCreateView", () => {
     expect(router.currentRoute.value.name).toBe("medications");
   });
 
-  it("submete o formulário e navega de volta para /medicamentos", async () => {
+  it("bloqueia o envio sem preencher os campos obrigatórios", async () => {
     const wrapper = await mountView();
 
-    await wrapper.find("[data-test='schedule-form']").trigger("submit");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
     await flushPromises();
 
+    expect(createPrescription).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
+    expect(wrapper.get("[data-test='schedule-submit-error']").text()).toContain(
+      "Selecione um residente.",
+    );
+  });
+
+  it("submete o formulário e salva o agendamento via API", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='schedule-notes']").setValue("Tomar em jejum");
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createPrescription).toHaveBeenCalledWith(1, {
+      medication_id: 1,
+      dosage: "50mg",
+      route: "oral",
+      frequency_type: "fixed",
+      interval_hours: 24,
+      first_dose_time: "08:00",
+      start_date: "2026-09-05",
+      end_date: null,
+      instructions: "Tomar em jejum",
+    });
     expect(router.currentRoute.value.name).toBe("medications");
   });
+
+  it("envia end_date igual a start_date para a frequência 'Dose única'", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+
+    await fillRequiredFields(wrapper, { frequency: "single_dose" });
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createPrescription).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        frequency_type: "fixed",
+        interval_hours: 24,
+        start_date: "2026-09-05",
+        end_date: "2026-09-05",
+      }),
+    );
+    expect(router.currentRoute.value.name).toBe("medications");
+  });
+
+  it("calcula end_date pela duração selecionada no Período Determinado", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+
+    await wrapper.find("[data-test='btn-period']").trigger("click");
+    await wrapper.find("[data-test='btn-duration-7']").trigger("click");
+    await fillRequiredFields(wrapper);
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createPrescription).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        start_date: "2026-09-05",
+        end_date: "2026-09-11",
+      }),
+    );
+    expect(router.currentRoute.value.name).toBe("medications");
+  });
+
+  it("exibe erro genérico quando a API falha ao criar o agendamento", async () => {
+    vi.useFakeTimers();
+    createPrescription.mockRejectedValue(new Error("boom"));
+    const wrapper = await mountView();
+
+    await fillRequiredFields(wrapper);
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.get("[data-test='schedule-submit-error']").text()).toContain(
+      "Não foi possível criar o agendamento.",
+    );
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("gerencia o grupo de rotas 'Recentemente utilizadas' por usuário sem duplicar e limitado a 5 itens", async () => {
+    localStorage.clear();
+    const wrapper = await mountView();
+
+    const routeSelect = wrapper.get("[data-test='schedule-route']");
+
+    // Inicialmente não há optgroup de recentes
+    expect(wrapper.find("[data-test='recent-routes-group']").exists()).toBe(false);
+
+    // 1. Seleciona oftálmica
+    await routeSelect.setValue("ophthalmic");
+    await routeSelect.trigger("change");
+
+    expect(wrapper.find("[data-test='recent-routes-group']").exists()).toBe(true);
+    let recentOptions = wrapper
+      .findAll("[data-test='recent-routes-group'] option")
+      .map((o) => (o.element as HTMLOptionElement).value);
+    expect(recentOptions).toEqual(["ophthalmic"]);
+
+    // 2. Seleciona oral -> topo fica oral, depois oftálmica
+    await routeSelect.setValue("oral");
+    await routeSelect.trigger("change");
+
+    recentOptions = wrapper
+      .findAll("[data-test='recent-routes-group'] option")
+      .map((o) => (o.element as HTMLOptionElement).value);
+    expect(recentOptions).toEqual(["oral", "ophthalmic"]);
+
+    // 3. Seleciona intravenosa -> intravenosa, oral, oftálmica
+    await routeSelect.setValue("intravenous");
+    await routeSelect.trigger("change");
+
+    recentOptions = wrapper
+      .findAll("[data-test='recent-routes-group'] option")
+      .map((o) => (o.element as HTMLOptionElement).value);
+    expect(recentOptions).toEqual(["intravenous", "oral", "ophthalmic"]);
+
+    // 4. Seleciona tópica e inalatória (total 5)
+    await routeSelect.setValue("topical");
+    await routeSelect.trigger("change");
+    await routeSelect.setValue("inhalation");
+    await routeSelect.trigger("change");
+
+    recentOptions = wrapper
+      .findAll("[data-test='recent-routes-group'] option")
+      .map((o) => (o.element as HTMLOptionElement).value);
+    expect(recentOptions).toEqual([
+      "inhalation",
+      "topical",
+      "intravenous",
+      "oral",
+      "ophthalmic",
+    ]);
+
+    // 5. Seleciona uma 6ª via (nasal) -> o mais antigo (ophthalmic) sai, mantendo limite de 5
+    await routeSelect.setValue("nasal");
+    await routeSelect.trigger("change");
+
+    recentOptions = wrapper
+      .findAll("[data-test='recent-routes-group'] option")
+      .map((o) => (o.element as HTMLOptionElement).value);
+    expect(recentOptions).toEqual([
+      "nasal",
+      "inhalation",
+      "topical",
+      "intravenous",
+      "oral",
+    ]);
+
+    // 6. Seleciona oral novamente -> não duplica e volta para o topo
+    await routeSelect.setValue("oral");
+    await routeSelect.trigger("change");
+
+    recentOptions = wrapper
+      .findAll("[data-test='recent-routes-group'] option")
+      .map((o) => (o.element as HTMLOptionElement).value);
+    expect(recentOptions).toEqual([
+      "oral",
+      "nasal",
+      "inhalation",
+      "topical",
+      "intravenous",
+    ]);
+  });
 });
+

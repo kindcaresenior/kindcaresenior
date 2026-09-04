@@ -26,7 +26,7 @@ class StorePrescriptionRequest extends FormRequest
             'route' => ['required', 'in:'.implode(',', PrescriptionRoute::values())],
             'frequency_times' => ['prohibited'],
             'frequency_type' => ['required', 'in:'.implode(',', PrescriptionFrequencyType::values())],
-            'interval_hours' => ['nullable', 'integer', Rule::in([4, 6, 8, 12, 24]), 'prohibited_if:frequency_type,sos', 'required_if:frequency_type,fixed'],
+            'interval_hours' => ['nullable', 'integer', Rule::in([4, 6, 8, 12, 24, 48]), 'prohibited_if:frequency_type,sos', 'required_if:frequency_type,fixed'],
             'first_dose_time' => ['nullable', 'date_format:H:i', 'prohibited_if:frequency_type,sos', 'required_if:frequency_type,fixed'],
             'start_date' => ['required', 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
@@ -39,7 +39,7 @@ class StorePrescriptionRequest extends FormRequest
     {
         return [
             'frequency_type.in' => 'The frequency type must be one of: fixed, sos.',
-            'interval_hours.in' => 'The interval hours must be one of: 4, 6, 8, 12, 24.',
+            'interval_hours.in' => 'The interval hours must be one of: 4, 6, 8, 12, 24, 48.',
             'interval_hours.required_if' => 'The interval hours field is required when frequency type is fixed.',
             'interval_hours.prohibited_if' => 'The interval hours field must be empty when frequency type is sos.',
             'first_dose_time.required_if' => 'The first dose time field is required when frequency type is fixed.',

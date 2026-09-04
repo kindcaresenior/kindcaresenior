@@ -22,6 +22,12 @@ class Medication extends Model
         'stock_quantity',
         'stock_unit',
         'minimum_stock_threshold',
+        'dosage',
+        'storage_conditions',
+        'lot_number',
+        'expiration_date',
+        'prescription_type',
+        'instructions',
         'status',
     ];
 
@@ -30,6 +36,7 @@ class Medication extends Model
         return [
             'stock_quantity' => 'decimal:2',
             'minimum_stock_threshold' => 'decimal:2',
+            'expiration_date' => 'date',
             'form' => MedicationForm::class,
             'status' => MedicationStatus::class,
         ];

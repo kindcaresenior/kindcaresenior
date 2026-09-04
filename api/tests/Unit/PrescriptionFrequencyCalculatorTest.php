@@ -35,3 +35,8 @@ it('preserves minutes in the generated times', function () {
     expect($this->calculator->calculate(8, '06:30'))
         ->toBe(['06:30', '14:30', '22:30']);
 });
+
+it('generates a single daily anchor time for a 48h (alternate days) interval', function () {
+    expect($this->calculator->calculate(48, '08:00'))
+        ->toBe(['08:00']);
+});

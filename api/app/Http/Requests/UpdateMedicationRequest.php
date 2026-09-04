@@ -22,6 +22,12 @@ class UpdateMedicationRequest extends FormRequest
             'stock_quantity' => ['sometimes', 'numeric', 'min:0'],
             'stock_unit' => ['sometimes', 'string', 'max:50'],
             'minimum_stock_threshold' => ['sometimes', 'numeric', 'min:0'],
+            'dosage' => ['nullable', 'string', 'max:100'],
+            'storage_conditions' => ['nullable', 'string', 'max:100'],
+            'lot_number' => ['nullable', 'string', 'max:100'],
+            'expiration_date' => ['nullable', 'date'],
+            'prescription_type' => ['nullable', 'string', 'max:100'],
+            'instructions' => ['nullable', 'string', 'max:1000'],
             'status' => ['sometimes', 'in:'.implode(',', MedicationStatus::values())],
         ];
     }

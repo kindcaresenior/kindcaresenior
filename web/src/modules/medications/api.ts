@@ -6,9 +6,15 @@ export interface Medication {
   name: string;
   active_ingredient: string | null;
   form: string | null;
+  dosage: string | null;
   stock_quantity: number;
   stock_unit: string;
   minimum_stock_threshold: number;
+  storage_conditions: string | null;
+  lot_number: string | null;
+  expiration_date: string | null;
+  prescription_type: string | null;
+  instructions: string | null;
   status: string | null;
   created_at: string | null;
   updated_at: string | null;
@@ -62,9 +68,15 @@ export interface MedicationPayload {
   name: string;
   active_ingredient?: string | null;
   form?: string | null;
+  dosage?: string | null;
   stock_quantity?: number;
   stock_unit?: string;
   minimum_stock_threshold?: number;
+  storage_conditions?: string | null;
+  lot_number?: string | null;
+  expiration_date?: string | null;
+  prescription_type?: string | null;
+  instructions?: string | null;
   status?: string | null;
 }
 
@@ -110,6 +122,49 @@ export async function cancelSchedule(
   const { data } = await api.patch<{ data: MedicationSchedule }>(
     `/medication-schedules/${scheduleId}`,
     { status: "cancelled", notes },
+  );
+  return data.data;
+}
+
+export type PrescriptionFrequencyType = "fixed" | "sos";
+
+export type PrescriptionRouteValue =
+  | "oral"
+  | "ophthalmic"
+  | "topical"
+  | "inhalation"
+  | "nasal"
+  | "intravenous"
+  | "intramuscular"
+  | "subcutaneous"
+  | "intradermal"
+  | "sublingual"
+  | "buccal"
+  | "otic"
+  | "rectal"
+  | "vaginal"
+  | "transdermal"
+  | "other";
+
+export interface PrescriptionPayload {
+  medication_id: number;
+  dosage: string;
+  route: PrescriptionRouteValue;
+  frequency_type: PrescriptionFrequencyType;
+  interval_hours: number;
+  first_dose_time: string;
+  start_date: string;
+  end_date?: string | null;
+  instructions?: string | null;
+}
+
+export async function createPrescription(
+  residentId: number,
+  payload: PrescriptionPayload,
+): Promise<{ id: number }> {
+  const { data } = await api.post<{ data: { id: number } }>(
+    `/residents/${residentId}/prescriptions`,
+    payload,
   );
   return data.data;
 }

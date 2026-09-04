@@ -13,43 +13,68 @@ use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
+// Public / Guest routes
 Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])
         ->name('login')
         ->middleware('throttle:6,1');
 });
 
+// Authenticated routes
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/me', [LoginController::class, 'me'])->name('me');
-    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+    // Auth session
+    Route::controller(LoginController::class)->group(function () {
+        Route::get('/me', 'me')->name('me');
+        Route::post('/logout', 'destroy')->name('logout');
+    });
 
+    // Core resources
     Route::apiResource('facilities', FacilityController::class);
     Route::apiResource('users', UserController::class);
     Route::apiResource('residents', ResidentController::class);
 
+    // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);
     Route::apiResource('medications', MedicationController::class);
 
-    Route::get('/medication-schedules', [MedicationScheduleController::class, 'index']);
-    Route::patch('/medication-schedules/{medicationSchedule}', [MedicationScheduleController::class, 'update']);
+    // Medication schedules
+    Route::controller(MedicationScheduleController::class)->group(function () {
+        Route::get('/medication-schedules', 'index');
+        Route::patch('/medication-schedules/{medicationSchedule}', 'update');
+    });
 
-    Route::get('/residents/{resident}/allergies', [AllergyController::class, 'index']);
-    Route::post('/residents/{resident}/allergies', [AllergyController::class, 'store']);
-    Route::delete('/residents/{resident}/allergies/{allergy}', [AllergyController::class, 'destroy']);
+    // Resident sub-resources
+    Route::prefix('residents/{resident}')->group(function () {
+        // Allergies
+        Route::controller(AllergyController::class)->group(function () {
+            Route::get('allergies', 'index');
+            Route::post('allergies', 'store');
+            Route::delete('allergies/{allergy}', 'destroy');
+        });
 
-    Route::get('/residents/{resident}/health-records', [HealthRecordController::class, 'index']);
-    Route::post('/residents/{resident}/health-records', [HealthRecordController::class, 'store']);
-    Route::match(['put', 'patch'], '/residents/{resident}/health-records/{healthRecord}', [HealthRecordController::class, 'update']);
-    Route::delete('/residents/{resident}/health-records/{healthRecord}', [HealthRecordController::class, 'destroy']);
+        // Health Records
+        Route::controller(HealthRecordController::class)->group(function () {
+            Route::get('health-records', 'index');
+            Route::post('health-records', 'store');
+            Route::match(['put', 'patch'], 'health-records/{healthRecord}', 'update');
+            Route::delete('health-records/{healthRecord}', 'destroy');
+        });
 
-    Route::get('/residents/{resident}/nursing-notes', [NursingNoteController::class, 'index']);
-    Route::post('/residents/{resident}/nursing-notes', [NursingNoteController::class, 'store']);
-    Route::match(['put', 'patch'], '/residents/{resident}/nursing-notes/{nursingNote}', [NursingNoteController::class, 'update']);
-    Route::delete('/residents/{resident}/nursing-notes/{nursingNote}', [NursingNoteController::class, 'destroy']);
+        // Nursing Notes
+        Route::controller(NursingNoteController::class)->group(function () {
+            Route::get('nursing-notes', 'index');
+            Route::post('nursing-notes', 'store');
+            Route::match(['put', 'patch'], 'nursing-notes/{nursingNote}', 'update');
+            Route::delete('nursing-notes/{nursingNote}', 'destroy');
+        });
 
-    Route::get('/residents/{resident}/prescriptions', [PrescriptionController::class, 'index']);
-    Route::post('/residents/{resident}/prescriptions', [PrescriptionController::class, 'store']);
-    Route::post('/residents/{resident}/prescriptions/{prescription}/administer-prn', [PrescriptionController::class, 'administerPrn']);
-    Route::match(['put', 'patch'], '/residents/{resident}/prescriptions/{prescription}', [PrescriptionController::class, 'update']);
-    Route::delete('/residents/{resident}/prescriptions/{prescription}', [PrescriptionController::class, 'destroy']);
+        // Prescriptions
+        Route::controller(PrescriptionController::class)->group(function () {
+            Route::get('prescriptions', 'index');
+            Route::post('prescriptions', 'store');
+            Route::post('prescriptions/{prescription}/administer-prn', 'administerPrn');
+            Route::match(['put', 'patch'], 'prescriptions/{prescription}', 'update');
+            Route::delete('prescriptions/{prescription}', 'destroy');
+        });
+    });
 });

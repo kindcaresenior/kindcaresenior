@@ -2,11 +2,13 @@
 
 use App\Enums\MedicationForm;
 use App\Enums\MedicationStatus;
+use App\Events\RecordAccessed;
+use App\Events\RecordModified;
 use App\Models\Facility;
 use App\Models\Medication;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
-use Tests\TestCase;
+use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -58,6 +60,33 @@ it('index filtra por status', function () {
     $response->assertStatus(200);
     $body = $response->json('data');
     expect(collect($body)->every(fn ($m) => $m['status'] === MedicationStatus::Descontinuado->value))->toBeTrue();
+});
+
+it('index filtra por search no nome, princípio ativo ou dosagem', function () {
+    $target = Medication::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'name' => 'Losartana Potássica 50mg',
+        'active_ingredient' => 'Losartana Potássica',
+        'dosage' => '50 mg',
+    ]);
+    $byIngredient = Medication::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'name' => 'Cozaar 50',
+        'active_ingredient' => 'Losartana Potássica',
+    ]);
+    Medication::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'name' => 'Dipirona 1g',
+        'active_ingredient' => 'Dipirona',
+    ]);
+
+    $response = $this->actingAs($this->adminA)->getJson('/api/medications?search=losartana');
+
+    $response->assertStatus(200);
+    $names = collect($response->json('data'))->pluck('name');
+    expect($names)->toContain($target->name)
+        ->and($names)->toContain($byIngredient->name)
+        ->and($names)->not->toContain('Dipirona 1g');
 });
 
 it('admin de facility A NÃO lista medicamentos da facility B (isolamento no index)', function () {
@@ -120,6 +149,114 @@ it('enviar facility_id diferente no payload é IGNORADO', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', $payload);
 
     $response->assertStatus(201)->assertJsonFragment(['facility_id' => $this->facilityA->id]);
+});
+
+it('cria medicamento com os novos campos estendidos', function () {
+    $payload = [
+        'name' => 'Losartana Potássica 50mg',
+        'form' => MedicationForm::Oral->value,
+        'dosage' => '50mg',
+        'storage_conditions' => 'ambient',
+        'lot_number' => 'LT-2026-001',
+        'expiration_date' => '2027-12-31',
+        'prescription_type' => 'special_control',
+        'instructions' => 'Administrar com alimentos.',
+    ];
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/medications', $payload);
+
+    $response->assertStatus(201)
+        ->assertJsonFragment([
+            'name' => 'Losartana Potássica 50mg',
+            'facility_id' => $this->facilityA->id,
+            'dosage' => '50mg',
+            'storage_conditions' => 'ambient',
+            'lot_number' => 'LT-2026-001',
+            'expiration_date' => '2027-12-31',
+            'prescription_type' => 'special_control',
+            'instructions' => 'Administrar com alimentos.',
+        ]);
+});
+
+it('cria medicamento com novos campos nulos quando ausentes', function () {
+    $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
+        'name' => 'Dipirona 1g',
+        'form' => MedicationForm::Oral->value,
+    ]);
+
+    $response->assertStatus(201)->assertJsonFragment([
+        'dosage' => null,
+        'storage_conditions' => null,
+        'lot_number' => null,
+        'expiration_date' => null,
+        'prescription_type' => null,
+        'instructions' => null,
+    ]);
+});
+
+it('expiration_date inválido é rejeitado (422)', function () {
+    $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
+        'name' => 'Losartana 50mg',
+        'form' => MedicationForm::Oral->value,
+        'expiration_date' => 'not-a-date',
+    ]);
+
+    $response->assertStatus(422);
+});
+
+it('instruções acima do limite são rejeitadas (422)', function () {
+    $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
+        'name' => 'Losartana 50mg',
+        'form' => MedicationForm::Oral->value,
+        'instructions' => str_repeat('a', 1001),
+    ]);
+
+    $response->assertStatus(422);
+});
+
+it('admin de facility A atualiza os novos campos estendidos', function () {
+    $payload = [
+        'dosage' => '100mg',
+        'storage_conditions' => 'refrigerated',
+        'lot_number' => 'LT-2026-099',
+        'expiration_date' => '2028-06-30',
+        'prescription_type' => 'antimicrobial',
+        'instructions' => 'Checar função renal previamente.',
+    ];
+
+    $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, $payload);
+
+    $response->assertStatus(200)->assertJsonFragment([
+        'dosage' => '100mg',
+        'storage_conditions' => 'refrigerated',
+        'lot_number' => 'LT-2026-099',
+        'expiration_date' => '2028-06-30',
+        'prescription_type' => 'antimicrobial',
+        'instructions' => 'Checar função renal previamente.',
+    ]);
+});
+
+it('recursos serializam os novos campos no show', function () {
+    $medication = Medication::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'dosage' => '20 gotas/ml',
+        'storage_conditions' => 'protect_light',
+        'lot_number' => 'LT-2026-777',
+        'expiration_date' => '2029-01-15',
+        'prescription_type' => 'standard',
+        'instructions' => 'Agitar antes de usar.',
+    ]);
+
+    $response = $this->actingAs($this->adminA)->getJson('/api/medications/'.$medication->id);
+
+    $response->assertStatus(200)->assertJsonFragment([
+        'dosage' => '20 gotas/ml',
+        'storage_conditions' => 'protect_light',
+        'lot_number' => 'LT-2026-777',
+        'expiration_date' => '2029-01-15',
+        'prescription_type' => 'standard',
+        'instructions' => 'Agitar antes de usar.',
+    ]);
 });
 
 it('campos obrigatórios ausentes retornam 422', function () {
@@ -275,4 +412,28 @@ it('admin de facility A NÃO exclui medicamento da facility B (403)', function (
     $response = $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationB->id);
 
     $response->assertStatus(403);
+});
+
+it('criar/atualizar medicamento com novos campos dispara eventos de auditoria', function () {
+    Event::fake();
+
+    $this->actingAs($this->adminA)->postJson('/api/medications', [
+        'name' => 'Losartana 50mg',
+        'form' => MedicationForm::Oral->value,
+        'dosage' => '50mg',
+    ])->assertStatus(201);
+
+    Event::assertDispatched(RecordModified::class, fn ($event) => $event->action === 'create');
+
+    Event::fake();
+    $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'storage_conditions' => 'refrigerated',
+    ])->assertStatus(200);
+
+    Event::assertDispatched(RecordModified::class, fn ($event) => $event->action === 'update');
+
+    Event::fake();
+    $this->actingAs($this->adminA)->getJson('/api/medications')->assertStatus(200);
+
+    Event::assertDispatched(RecordAccessed::class);
 });

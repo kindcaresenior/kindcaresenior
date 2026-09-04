@@ -23,10 +23,24 @@ class MedicationController extends Controller
 
         $this->authorize('viewAny', Medication::class);
 
+        $request->validate([
+            'status' => ['sometimes', 'string', 'in:'.implode(',', MedicationStatus::values())],
+            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+        ]);
+
         $query = Medication::query()
             ->where('facility_id', $user->facility_id)
             ->when($request->filled('status'), function ($q) use ($request) {
                 $q->where('status', $request->input('status'));
+            })
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $search = $request->input('search');
+                $escaped = addcslashes($search, '%_\\');
+                $q->where(function ($sub) use ($escaped) {
+                    $sub->where('name', 'like', "%{$escaped}%")
+                        ->orWhere('active_ingredient', 'like', "%{$escaped}%")
+                        ->orWhere('dosage', 'like', "%{$escaped}%");
+                });
             })
             ->latest();
 

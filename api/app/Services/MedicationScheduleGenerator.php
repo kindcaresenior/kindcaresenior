@@ -11,6 +11,8 @@ use Carbon\Carbon;
 
 class MedicationScheduleGenerator
 {
+    private const ALTERNATE_DAY_INTERVAL_HOURS = 48;
+
     public function generateForDate(Carbon $date): int
     {
         $dateString = $date->toDateString();
@@ -27,6 +29,11 @@ class MedicationScheduleGenerator
         $created = 0;
 
         foreach ($prescriptions as $prescription) {
+            if ($prescription->interval_hours === self::ALTERNATE_DAY_INTERVAL_HOURS
+                && ! $this->isAlternateDay($prescription->start_date, $date)) {
+                continue;
+            }
+
             $times = $prescription->frequency_times;
 
             if (! is_array($times) || empty($times)) {
@@ -58,5 +65,16 @@ class MedicationScheduleGenerator
         }
 
         return $created;
+    }
+
+    /**
+     * Alternate-day prescriptions (interval_hours = 48) are dosed on the
+     * start date and then every two days, so only even parity days.
+     */
+    private function isAlternateDay(Carbon $startDate, Carbon $date): bool
+    {
+        $daysSinceStart = $startDate->copy()->startOfDay()->diffInDays($date->copy()->startOfDay());
+
+        return $daysSinceStart % 2 === 0;
     }
 }

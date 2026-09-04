@@ -74,11 +74,18 @@ describe("MedicationCreateView", () => {
     await wrapper
       .find("[data-test='medication-active-ingredient']")
       .setValue("Losartana potássica");
-    await wrapper.find("[data-test='medication-pharma-form']").setValue("comprimido");
+    await wrapper.find("[data-test='medication-pharma-form']").setValue("oral");
     await wrapper.find("[data-test='medication-dosage']").setValue("50 mg / comp");
     await wrapper.find("[data-test='medication-stock']").setValue(100);
-    await wrapper.find("[data-test='medication-stock-unit']").setValue("caixas");
+    await wrapper.find("[data-test='medication-stock-unit']").setValue("box");
     await wrapper.find("[data-test='medication-min-stock']").setValue(10);
+    await wrapper.find("[data-test='medication-storage']").setValue("ambient");
+    await wrapper
+      .find("[data-test='medication-prescription-type']")
+      .setValue("special_control");
+    await wrapper
+      .find("[data-test='medication-instructions']")
+      .setValue("Administrar com alimentos.");
 
     await wrapper.find("[data-test='medication-form']").trigger("submit");
     await flushPromises();
@@ -86,13 +93,34 @@ describe("MedicationCreateView", () => {
     expect(createMedication).toHaveBeenCalledWith({
       name: "Losartana Potássica 50mg",
       active_ingredient: "Losartana potássica",
-      form: "comprimido",
+      form: "oral",
+      dosage: "50 mg / comp",
       stock_quantity: 100,
-      stock_unit: "caixas",
+      stock_unit: "box",
       minimum_stock_threshold: 10,
+      storage_conditions: "ambient",
+      prescription_type: "special_control",
+      instructions: "Administrar com alimentos.",
       status: "active",
     });
     expect(router.currentRoute.value.name).toBe("medications");
+  });
+
+  it("envia o valor canônico da forma farmacêutica (injetável -> injectable)", async () => {
+    const wrapper = await mountView();
+
+    await wrapper
+      .find("[data-test='medication-name']")
+      .setValue("Dipirona Injetável");
+    await wrapper
+      .find("[data-test='medication-pharma-form']")
+      .setValue("injectable");
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createMedication).toHaveBeenCalledWith(
+      expect.objectContaining({ form: "injectable", status: "active" }),
+    );
   });
 
   it("exibe erro quando o cadastro falha e não navega", async () => {

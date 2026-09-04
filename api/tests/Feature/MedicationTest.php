@@ -2,7 +2,7 @@
 
 use App\Models\Facility;
 use App\Models\Medication;
-use Tests\TestCase;
+use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     Facility::factory()->create();
@@ -37,4 +37,25 @@ it('stock_quantity e minimum_stock_threshold são decimais', function () {
 
     expect((string) $medication->stock_quantity)->toBe('12.50');
     expect((string) $medication->minimum_stock_threshold)->toBe('3.25');
+});
+
+it('persiste os novos campos estendidos', function () {
+    $medication = Medication::factory()->create([
+        'dosage' => '50mg',
+        'storage_conditions' => 'refrigerated',
+        'lot_number' => 'LT-2026-001',
+        'expiration_date' => '2027-12-31',
+        'prescription_type' => 'special_control',
+        'instructions' => 'Administrar com alimentos.',
+    ]);
+
+    $fresh = Medication::find($medication->id);
+
+    expect($fresh->dosage)->toBe('50mg')
+        ->and($fresh->storage_conditions)->toBe('refrigerated')
+        ->and($fresh->lot_number)->toBe('LT-2026-001')
+        ->and($fresh->expiration_date)->toBeInstanceOf(Carbon::class)
+        ->and($fresh->expiration_date->format('Y-m-d'))->toBe('2027-12-31')
+        ->and($fresh->prescription_type)->toBe('special_control')
+        ->and($fresh->instructions)->toBe('Administrar com alimentos.');
 });

@@ -2,6 +2,12 @@
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { createMedication } from "../api";
+import {
+  MEDICATION_FORM_OPTIONS,
+  PRESCRIPTION_TYPE_OPTIONS,
+  STOCK_UNIT_OPTIONS,
+  STORAGE_CONDITION_OPTIONS,
+} from "../constants";
 
 const router = useRouter();
 
@@ -30,9 +36,13 @@ const submit = async () => {
       name: form.name.trim(),
       active_ingredient: form.active_ingredient.trim() || null,
       form: form.pharmaForm || null,
+      dosage: form.dosage.trim() || null,
       stock_quantity: Number(form.stock_quantity),
       stock_unit: form.stock_unit,
       minimum_stock_threshold: Number(form.minimum_stock_threshold),
+      storage_conditions: form.storage || null,
+      prescription_type: form.prescription_type || null,
+      instructions: form.instructions.trim() || null,
       status: form.active ? "active" : "inactive",
     });
     router.push("/medicamentos");
@@ -160,14 +170,13 @@ const submit = async () => {
                     data-test="medication-pharma-form"
                   >
                     <option disabled value="">Selecione a forma farmacêutica</option>
-                    <option value="comprimido">Comprimido</option>
-                    <option value="capsula">Cápsula</option>
-                    <option value="gotas">Gotas / Solução Oral</option>
-                    <option value="injetavel">Solução Injetável</option>
-                    <option value="pomada">Pomada / Creme Tópico</option>
-                    <option value="xarope">Xarope / Suspensão</option>
-                    <option value="inalatorio">Inalatório / Spray</option>
-                    <option value="outro">Outra apresentação</option>
+                    <option
+                      v-for="opt in MEDICATION_FORM_OPTIONS"
+                      :key="opt.label"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </option>
                   </select>
                   <span
                     class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"
@@ -254,12 +263,13 @@ const submit = async () => {
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-stock-unit"
                   >
-                    <option value="comprimidos">Comprimidos (comp)</option>
-                    <option value="gotas">Gotas (gts)</option>
-                    <option value="ml">Mililitros (ml)</option>
-                    <option value="ampolas">Ampolas (amp)</option>
-                    <option value="saches">Sachês / Envelopes</option>
-                    <option value="caixas">Caixas completas (cx)</option>
+                    <option
+                      v-for="opt in STOCK_UNIT_OPTIONS"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </option>
                   </select>
                   <span
                     class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"
@@ -302,10 +312,13 @@ const submit = async () => {
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-storage"
                   >
-                    <option value="ambiente">Temperatura Ambiente (15°C a 30°C)</option>
-                    <option value="geladeira">Refrigeração / Geladeira (2°C a 8°C)</option>
-                    <option value="escuro">Proteger da luz solar direta (fotossensível)</option>
-                    <option value="controlado">Armário Fechado / Uso Controlado</option>
+                    <option
+                      v-for="opt in STORAGE_CONDITION_OPTIONS"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </option>
                   </select>
                   <span
                     class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"
@@ -355,17 +368,13 @@ const submit = async () => {
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-prescription-type"
                   >
-                    <option value="comum">Receita Simples / Medicamento Comum</option>
-                    <option value="controlada_branca">
-                      Receita de Controle Especial (Branca 2 vias)
+                    <option
+                      v-for="opt in PRESCRIPTION_TYPE_OPTIONS"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
                     </option>
-                    <option value="notificacao_b">
-                      Notificação de Receita B (Azul - Psicotrópicos)
-                    </option>
-                    <option value="notificacao_a">
-                      Notificação de Receita A (Amarela - Entorpecentes)
-                    </option>
-                    <option value="isento">MIP - Medicamento Isento de Prescrição</option>
                   </select>
                   <span
                     class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"

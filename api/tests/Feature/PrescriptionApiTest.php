@@ -252,6 +252,27 @@ it('interval_hours é obrigatório para prescrição fixa (422)', function () {
         ->assertJsonValidationErrors(['interval_hours']);
 });
 
+it('cria prescrição fixa com intervalo de 48h (dias alternados) e calcula frequency_times', function () {
+    $response = $this->actingAs($this->adminA)
+        ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
+            'interval_hours' => 48,
+            'first_dose_time' => '08:00',
+        ]));
+
+    $response->assertStatus(201)
+        ->assertJsonFragment([
+            'frequency_type' => PrescriptionFrequencyType::Fixed->value,
+            'interval_hours' => 48,
+            'first_dose_time' => '08:00',
+            'frequency_times' => ['08:00'],
+        ]);
+
+    $prescription = Prescription::find($response->json('data.id'));
+
+    expect($prescription->interval_hours)->toBe(48)
+        ->and($prescription->frequency_times)->toBe(['08:00']);
+});
+
 it('interval_hours não pode ser enviado em prescrição SOS (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [

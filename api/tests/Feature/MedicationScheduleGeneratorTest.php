@@ -122,3 +122,60 @@ it('does not generate records for SOS prescriptions', function () {
     expect($count)->toBe(0);
     expect(MedicationSchedule::count())->toBe(0);
 });
+
+it('generates alternate-day schedules only on even parity days from the start date', function () {
+    Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $this->medication->id,
+        'interval_hours' => 48,
+        'first_dose_time' => '08:00',
+        'frequency_times' => ['08:00'],
+        'start_date' => now()->subDays(6)->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $date = Carbon::today();
+    $count = $this->generator->generateForDate($date);
+
+    // 6 days since start is an even parity → today is a dose day.
+    expect($count)->toBe(1);
+    expect(MedicationSchedule::whereDate('scheduled_at', $date->toDateString())->count())->toBe(1);
+});
+
+it('skips alternate-day prescriptions on odd parity days', function () {
+    Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $this->medication->id,
+        'interval_hours' => 48,
+        'first_dose_time' => '08:00',
+        'frequency_times' => ['08:00'],
+        'start_date' => now()->subDays(7)->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $count = $this->generator->generateForDate(Carbon::today());
+
+    // 7 days since start is an odd parity → today is NOT a dose day.
+    expect($count)->toBe(0);
+    expect(MedicationSchedule::count())->toBe(0);
+});
+
+it('does not duplicate alternate-day schedules when generation runs twice', function () {
+    Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $this->medication->id,
+        'interval_hours' => 48,
+        'first_dose_time' => '08:00',
+        'frequency_times' => ['08:00'],
+        'start_date' => now()->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $date = Carbon::today();
+    $firstRun = $this->generator->generateForDate($date);
+    $secondRun = $this->generator->generateForDate($date);
+
+    expect($firstRun)->toBe(1);
+    expect($secondRun)->toBe(0);
+    expect(MedicationSchedule::whereDate('scheduled_at', $date->toDateString())->count())->toBe(1);
+});
