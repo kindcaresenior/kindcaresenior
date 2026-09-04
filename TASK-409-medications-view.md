@@ -1,35 +1,24 @@
-# TASK-409 — Tela Geral de Medicamentos (Módulo da Sidebar `/medicamentos`)
+# TASK-409 — Módulo de Gestão de Medicamentos (`/medicamentos`)
+
+> **Status:** ✅ Concluída
 
 ## Contexto do Projeto
 
 Você está trabalhando no repositório **KindCareSenior**, um software open-source de gestão para Instituições de Longa Permanência para Idosos (ILPIs).
 
 - **Frontend**: Vue 3 + Vite + TypeScript + Pinia + Vue Router + Tailwind CSS em `web/`
-- **Design Tokens**: Material Design 3 definidos em `web/tailwind.config.js` e `web/src/style.css` (Cores: `primary`, `primary-container`, `surface-container-lowest`, `outline-variant`, etc.; Tipografia: *Nunito Sans*; Ícones: *Material Symbols Outlined*)
+- **Design Tokens**: Material Design 3 definidos em `web/tailwind.config.js` e `web/src/style.css` (Cores: `primary`, `primary-container`, `secondary`, `surface-container-lowest`, `outline-variant`, etc.; Tipografia: *Nunito Sans*; Ícones: *Material Symbols Outlined*)
 - **Testes**: Vitest em `web/` (`npm run test`)
 - **Padrão de código**: Composition API com `<script setup lang="ts">`
 
----
-
-## Estado Atual da Sidebar
-
-No componente `web/src/components/AppSidebar.vue`, o item de navegação para Medicamentos está desativado com `to: null`:
-
-```ts
-const nav: NavItem[] = [
-  { label: "Dashboard", icon: "dashboard", to: { name: "dashboard" } },
-  { label: "Residentes", icon: "groups", to: { name: "resident-list" } },
-  // TODO: rota 'medications' será criada pela tarefa de medicamentos.
-  { label: "Medicamentos", icon: "medication", to: null },
-  ...
-];
-```
-
-Esta tarefa tem como objetivo implementar a página geral de Medicamentos acessível por este menu lateral.
+### Mockups Visuais Aprovados (Google Stitch)
+1. **Dashboard / Painel do Dia**: `tmp/gestão-de-medicamentos.html` (e versão mobile `tmp/gestao-de-medicamentos.mobile.html`)
+2. **Formulário de Cadastro de Medicamento no Estoque**: `tmp/Cadastrar Medicamento.html`
+3. **Formulário de Criação de Agendamento/Prescrição**: `tmp/Medicamento-Criar Agendamento.html`
 
 ---
 
-## APIs de Backend Disponíveis (NÃO altere o backend)
+## APIs de Backend Utilizadas
 
 Todas as rotas já existem e estão autenticadas via Sanctum:
 
@@ -38,158 +27,148 @@ Todas as rotas já existem e estão autenticadas via Sanctum:
      - `date=YYYY-MM-DD` (padrão: hoje)
      - `status=pending,administered,late,cancelled`
      - `resident_id={id}`
-   - `PATCH /api/medication-schedules/{scheduleId}` → Atualiza o agendamento (ex.: marcar como `administered`, `cancelled`).
+   - `PATCH /api/medication-schedules/{scheduleId}` → Atualiza o agendamento (marcar como `administered`, `cancelled`).
 2. **Catálogo & Estoque de Medicamentos (`Medication`)**:
-   - `GET /api/medications` → Lista medicamentos da instituição (com campos de dosagem, forma farmacêutica, quantidade em estoque, estoque mínimo).
+   - `GET /api/medications` → Lista medicamentos da instituição (com paginação e busca por nome).
    - `POST /api/medications` → Cadastra novo medicamento no catálogo (`admin`, `nurse`).
-   - `PUT /api/medications/{id}` → Atualiza dados do medicamento e estoque (`admin`, `nurse`).
+   - `GET /api/medications/{id}` → Detalha medicamento.
+   - `PUT/PATCH /api/medications/{id}` → Atualiza dados do medicamento e estoque (`admin`, `nurse`).
    - `GET /api/medications/stock-alerts` → Retorna medicamentos que estão abaixo do estoque mínimo.
 3. **Prescrições (`Prescription`)**:
    - `GET /api/residents/{residentId}/prescriptions` → Lista prescrições do residente.
+   - `POST /api/residents/{residentId}/prescriptions` → Cria prescrição/agendamento com cálculo de frequências.
    - `POST /api/residents/{residentId}/prescriptions/{prescriptionId}/administer-prn` → Registra dose SOS.
+4. **Residentes (`Resident`)**:
+   - `GET /api/residents` → Lista residentes para o select de agendamento.
 
 ---
 
-## Objetivo da Tarefa
+## Estrutura do Módulo: `web/src/modules/medications/`
 
-Construir a tela principal de **Gestão Geral de Medicamentos** (`/medicamentos`), que centraliza a rotina diária de enfermagem e cuidadores:
-1. **Agenda Diária de Administração**: Painel operacional do dia onde cuidadores e enfermeiros visualizam todas as doses agendadas dos residentes (agrupadas por horário ou turno) e confirmam a administração com 1 clique.
-2. **Cards de Resumo / Métricas Rápidas**: Indicadores do dia (Total de doses, Administradas, Pendentes/Atrasadas, Alertas de estoque).
-3. **Catálogo & Controle de Estoque**: Consulta de medicamentos da instituição com sinalização visual de estoque crítico.
-4. **Vínculo com a Sidebar**: Conectar o menu "Medicamentos" em `AppSidebar.vue` à rota `/medicamentos`.
-
----
-
-## Escopo da Tarefa
-
-### 1. Novo Módulo Frontend: `web/src/modules/medications/`
-
-Estrutura recomendada:
 ```
 web/src/modules/medications/
 ├── __tests__/
 │   ├── useMedicationsStore.test.ts
-│   └── MedicationsView.test.ts
+│   ├── MedicationsView.test.ts
+│   ├── MedicationCreateView.test.ts
+│   └── ScheduleCreateView.test.ts
 ├── api.ts
 ├── store.ts
 └── views/
     ├── MedicationsView.vue
+    ├── MedicationCreateView.vue
+    ├── ScheduleCreateView.vue
     └── components/
         ├── MedicationScheduleCard.vue
-        ├── MedicationStatsCards.vue
-        └── MedicationStockTable.vue
+        └── MedicationStatsCards.vue
 ```
 
-#### A. `api.ts`
-- Funções tipadas usando `@/shared/http`:
-  - `listSchedules(params?: { date?: string; status?: string; resident_id?: number })`
-  - `confirmSchedule(scheduleId: number)`
-  - `listMedications(page?: number, search?: string)`
-  - `listStockAlerts()`
-  - `createMedication(payload: MedicationPayload)` (opcional / admin/nurse)
+---
 
-#### B. `store.ts`
-- Pinia Store `useMedicationsModuleStore`:
-  - Estado: `schedules`, `medications`, `stockAlerts`, `selectedDate`, `filterStatus`, `searchQuery`, `loading`, `error`.
-  - Actions:
-    - `loadDaySchedules(date?: string)`
-    - `confirmSchedule(id: number)`
-    - `loadStockAndCatalog()`
-    - `loadStockAlerts()`
+## Telas Implementadas
+
+### 1. Tela Principal: `MedicationsView.vue` (`/medicamentos`)
+*Referência visual: `tmp/gestão-de-medicamentos.html`*
+
+- **Header**:
+  - Breadcrumb: `Medicamentos > Gestão`.
+  - Título: **"Gestão de Medicamentos"** (`text-headline-lg font-bold text-primary`).
+  - Subtítulo: *"Acompanhamento diário das administrações."*
+  - Botões de Ação no topo (visíveis para `admin` e `nurse`):
+    - **"Cadastrar Medicamento"** (`icon: medical_services`, navega para `/medicamentos/novo`).
+    - **"Novo Agendamento"** (`icon: schedule`, navega para `/medicamentos/agendamento/novo`).
+- **Cards de Métricas Rápidas** (`MedicationStatsCards.vue`):
+  1. **Pendentes hoje**: borda superior `border-outline-variant`, ícone `pending_actions`, contador em tempo real de doses pendentes hoje.
+  2. **Realizados**: borda superior `border-primary`, ícone `task_alt`, contador de doses administradas hoje.
+  3. **Atrasados**: borda superior `border-secondary`, ícone `warning`, contador de doses em atraso.
+- **Área Central (2/3)**:
+  - Exibe a lista de agendamentos do dia através de `MedicationScheduleCard.vue` ou o **Empty State** caso não haja agendamentos hoje (`assignment_turned_in`, *"Nenhum agendamento para hoje"*).
+  - Ações rápidas de confirmação de dose com atualização imediata de estado.
+- **Coluna Lateral (1/3) - "Próximas Horas"**:
+  - Exibe status das próximas doses ou ilustração de *"Tudo em dia"* (`task_alt`) quando não houver doses pendentes iminentes.
 
 ---
 
-### 2. View Principal: `MedicationsView.vue`
+### 2. Formulário de Cadastro de Medicamento: `MedicationCreateView.vue` (`/medicamentos/novo`)
+*Referência visual: `tmp/Cadastrar Medicamento.html`*
 
-Local: `web/src/modules/medications/views/MedicationsView.vue`
-
-#### A. Topo & Filtros de Data
-- Título: **"Gestão de Medicamentos"** (`headline-md font-bold text-on-surface`).
-- Subtítulo: *"Acompanhamento de administração diária e controle de estoque da instituição."*
-- Seletor de Data (`input[type="date"]` estilizado) com botões rápidos *"Hoje"*, *"Anterior"* e *"Próximo"*.
-- Busca rápida por nome do residente ou medicamento.
-
-#### B. Métricas Rápidas (Cards no Topo)
-Quatro cards no estilo Google Stitch (`bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/30 shadow-sm`):
-1. **Total de Doses**: Quantidade total agendada para a data.
-2. **Doses Administradas**: Ícone `check_circle`, contador e porcentagem concluída.
-3. **Doses Pendentes / Atrasadas**: Ícone `schedule` ou `warning`, cor de alerta (`secondary` ou `tertiary`).
-4. **Alertas de Estoque**: Quantidade de medicamentos com estoque baixo (com badge de aviso).
-
-#### C. Abas de Navegação
-Abas no padrão do sistema:
-1. **"Agenda do Dia"** (aba padrão ativa):
-   - Linha do tempo ou agrupamento por horário/turno (Manhã: 06:00 - 12:00, Tarde: 12:00 - 18:00, Noite: 18:00 - 06:00).
-   - Cada item de dose exibe:
-     - Horário agendado (ex.: `08:00`)
-     - Residente (nome, quarto e link para `/residentes/:id`)
-     - Medicamento (nome, dosagem, via)
-     - Status: badge temático (`Pendente`, `Administrado`, `Atrasado`)
-     - Botão de ação: **"Confirmar"** (`data-test="btn-confirm-schedule"`), visível para `admin`, `nurse` e `caregiver`.
-   - Empty State quando não houver agendamentos para a data selecionada.
-2. **"Estoque & Catálogo"**:
-   - Tabela com colunas: *Medicamento*, *Forma Farmacêutica*, *Qtd. em Estoque*, *Estoque Mínimo*, *Status*.
-   - Destaque em vermelho/alerta para medicamentos onde `quantity <= min_stock`.
-   - Botão *"Cadastrar Medicamento"* visível apenas para `admin` e `nurse`.
+- **Navegação & Breadcrumb**:
+  - Botão *"Voltar para Medicamentos"* (link para `/medicamentos`).
+- **Identificação do Medicamento**:
+  - Nome Comercial / Apresentação (`required`).
+  - Princípio Ativo / Composição Genérica.
+  - Forma Farmacêutica (`required`, select: `comprimido`, `capsula`, `gotas`, `injetavel`, `pomada`, `xarope`, `inalatorio`, `outro`).
+  - Concentração / Dosagem Padrão.
+- **Controle de Estoque & Armazenamento**:
+  - Estoque Mínimo, Quantidade Inicial em Estoque, Unidade de Medida, Lote e Validade.
+- **Ações**:
+  - Botão *"Cancelar"* (retorna a `/medicamentos`).
+  - Botão *"Salvar Medicamento"* (submete `POST /api/medications`).
+- **RBAC**: Exclusivo para `admin` e `nurse`.
 
 ---
 
-### 3. Integração de Rota e Menu
+### 3. Formulário de Criar Agendamento: `ScheduleCreateView.vue` (`/medicamentos/agendamento/novo`)
+*Referência visual: `tmp/Medicamento-Criar Agendamento.html`*
 
-1. **`web/src/router/index.ts`**:
-   - Adicionar rota:
-     ```ts
-     {
-       path: "/medicamentos",
-       name: "medications",
-       component: () => import("@/modules/medications/views/MedicationsView.vue"),
-       meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
-     },
-     ```
-2. **`web/src/components/AppSidebar.vue`**:
-   - Atualizar o item da lista `nav`:
-     ```ts
-     { label: "Medicamentos", icon: "medication", to: { name: "medications" } },
-     ```
+- **Identificação**:
+  - Seleção do Residente e do Medicamento.
+- **Prescrição Técnica**:
+  - Dosagem e Via de Administração.
+- **Agendamento**:
+  - Tratamento: *Uso Contínuo* vs *Período Determinado* (duração em dias ou data final).
+  - Frequência, Data de Início e Horário da 1ª Dose.
+- **Observações Especiais**:
+  - Instruções clínicas adicionais.
+- **Ações**:
+  - Botão *"Cancelar"* e *"Criar Agendamento"*.
+- **RBAC**: Exclusivo para `admin` e `nurse`.
+
+---
+
+## Rotas (`web/src/router/index.ts`) e Sidebar (`AppSidebar.vue`)
+
+1. **Rotas registradas**:
+   - `/medicamentos` → `name: "medications"`, `meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }`
+   - `/medicamentos/novo` → `name: "medication-new"`, `meta: { requiresAuth: true, roles: ["admin", "nurse"] }`
+   - `/medicamentos/agendamento/novo` → `name: "medication-schedule-new"`, `meta: { requiresAuth: true, roles: ["admin", "nurse"] }`
+2. **Atualização no `web/src/components/AppSidebar.vue`**:
+   - Item da lista `nav` configurado com `to: { name: "medications" }`.
 
 ---
 
 ## Regras de Permissão (RBAC)
 
 - **`admin` e `nurse`**:
-  - Acesso total à agenda, confirmação de doses, catálogo e cadastro/edição de medicamentos no estoque.
+  - Acesso irrestrito a todas as rotas e botões de criação de agendamento e medicamento.
 - **`caregiver`**:
-  - **Pode** visualizar a agenda do dia e doses dos residentes.
-  - **Pode** confirmar a administração de doses (`btn-confirm-schedule`).
-  - **NÃO pode** cadastrar novos medicamentos nem alterar configurações de estoque.
+  - Acessa `/medicamentos` e visualiza/confirma doses do dia.
+  - Bloqueado nas rotas `/medicamentos/novo` e `/medicamentos/agendamento/novo`.
 - **`familiar`**:
-  - Sem acesso à rota `/medicamentos` (redirecionado automaticamente para `/dashboard`).
+  - Sem acesso ao módulo de medicamentos.
 
 ---
 
 ## Critérios de Aceite
 
-1. **Navegação**:
-   - [x] Clicar em "Medicamentos" na sidebar navega para `/medicamentos`.
-   - [x] O item "Medicamentos" fica destacado (`bg-primary text-on-primary`) quando a rota atual é `/medicamentos`.
-2. **Agenda do Dia**:
-   - [x] Carrega os agendamentos da data selecionada via `/api/medication-schedules`.
-   - [x] Permite filtrar por status (Todas, Pendentes, Administradas).
-   - [x] O botão "Confirmar" chama `PATCH /api/medication-schedules/{id}` com `status: "administered"` e atualiza o card imediatamente.
-3. **Controle de Estoque**:
-   - [x] Lista o catálogo e reflete alertas de estoque baixo.
-4. **RBAC verificado por testes**:
-   - [x] Teste automatizado provando que `caregiver` consegue confirmar dose na agenda.
-   - [x] Teste automatizado provando que `caregiver` não vê botão de cadastrar medicamento no estoque.
-   - [x] Teste automatizado provando que a rota exige autenticação e papéis permitidos.
-5. **Qualidade de Código**:
-   - [x] `npm run test` passa 100% dos testes Vitest.
-   - [x] `npm run lint` e `npm run build` executam com sucesso sem erros.
-
----
-
-## O que NÃO fazer
-
-- Não crie novas rotas ou controllers no backend Laravel; as APIs `/api/medication-schedules`, `/api/medications` e `/api/medications/stock-alerts` já existem e estão operacionais.
-- Não altere as rotas públicas ou o guard do router de forma a quebrar as regras de segurança existentes.
-- Não use estilos ou cores fora do padrão de tokens do Material Design 3 definido em `tailwind.config.js`.
+1. **Navegação & Sidebar**:
+   - [x] Clicar no menu lateral "Medicamentos" abre `/medicamentos`.
+   - [x] O botão "Cadastrar Medicamento" navega para `/medicamentos/novo`.
+   - [x] O botão "Novo Agendamento" navega para `/medicamentos/agendamento/novo`.
+2. **Dashboard do Dia (`MedicationsView`)**:
+   - [x] Carrega doses do dia e exibe os cards de métricas (Pendentes, Realizados, Atrasados).
+   - [x] Renderiza o layout das próximas horas e empty state quando não houver doses.
+   - [x] Permite ao cuidador e enfermeiro confirmar dose com atualização imediata do contador e status.
+3. **Cadastro de Medicamento (`MedicationCreateView`)**:
+   - [x] Formulário validado com campos de identificação e estoque.
+   - [x] Salva via `POST /api/medications` e redireciona com notificação/feedback.
+4. **Criação de Agendamento (`ScheduleCreateView`)**:
+   - [x] Select de residentes e medicamentos carregados da API.
+   - [x] Toggle entre uso contínuo e período determinado ajusta data final.
+   - [x] Criação de prescrição com sucesso via API.
+5. **RBAC & Segurança**:
+   - [x] Testes provando que `caregiver` não visualiza botões de cadastro nem tem acesso às rotas de criação.
+   - [x] Testes provando que `admin` e `nurse` têm acesso completo.
+6. **Qualidade**:
+   - [x] Testes unitários com Vitest passando (`npm run test`).
+   - [x] `npm run lint` e `npm run build` executam com sucesso.
