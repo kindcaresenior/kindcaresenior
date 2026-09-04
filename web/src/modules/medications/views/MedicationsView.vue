@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
 import { storeToRefs } from "pinia";
+import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
 import MedicationStatsCards from "./components/MedicationStatsCards.vue";
@@ -8,6 +9,7 @@ import MedicationScheduleCard from "./components/MedicationScheduleCard.vue";
 import type { MedicationSchedule } from "../api";
 
 const store = useMedicationsModuleStore();
+const router = useRouter();
 const { hasRole } = usePermission();
 const {
   schedules,
@@ -80,12 +82,12 @@ onMounted(() => {
   store.loadStockAlerts();
 });
 
-const createMedicationFallback = () => {
-  // Cadastro dedicado será implementado em outra tarefa — placeholder.
+const createMedicationNavigation = () => {
+  router.push({ name: "medication-new" });
 };
 
-const newScheduleFallback = () => {
-  // Criação de agendamento será implementada em outra tarefa — placeholder.
+const newScheduleNavigation = () => {
+  router.push({ name: "medication-schedule-new" });
 };
 </script>
 
@@ -106,13 +108,13 @@ const newScheduleFallback = () => {
           Gestão de agendamento e medicamentos
         </p>
       </div>
-      <div class="flex flex-wrap gap-2 sm:gap-3">
+      <div class="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
         <button
           v-if="canManage"
           type="button"
-          class="border-2 border-primary text-primary label-md px-6 py-2 rounded-lg hover:bg-primary-container/10 transition-all h-12 flex items-center gap-2 whitespace-nowrap shrink-0"
+          class="flex-1 sm:flex-none border-2 border-primary text-primary label-md px-6 py-2 rounded-lg hover:bg-primary-container/10 transition-all h-12 flex items-center justify-center gap-2 whitespace-nowrap"
           data-test="btn-create-medication"
-          @click="createMedicationFallback"
+          @click="createMedicationNavigation"
         >
           <span class="material-symbols-outlined text-lg">add</span>
           Cadastrar Medicamento
@@ -120,9 +122,9 @@ const newScheduleFallback = () => {
         <button
           v-if="canManage"
           type="button"
-          class="bg-primary text-on-primary label-md px-6 py-2 rounded-lg shadow-[0_4px_12px_rgba(13,148,136,0.15)] hover:bg-primary-container hover:shadow-[0_6px_16px_rgba(13,148,136,0.2)] transition-all h-12 flex items-center gap-2 whitespace-nowrap shrink-0"
+          class="flex-1 sm:flex-none bg-primary text-on-primary label-md px-6 py-2 rounded-lg shadow-[0_4px_12px_rgba(13,148,136,0.15)] hover:bg-primary-container hover:shadow-[0_6px_16px_rgba(13,148,136,0.2)] transition-all h-12 flex items-center justify-center gap-2 whitespace-nowrap"
           data-test="btn-new-schedule"
-          @click="newScheduleFallback"
+          @click="newScheduleNavigation"
         >
           <span class="material-symbols-outlined text-lg">add</span>
           Novo Agendamento

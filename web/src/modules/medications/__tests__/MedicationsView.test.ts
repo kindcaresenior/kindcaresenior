@@ -164,6 +164,19 @@ describe("MedicationsView", () => {
     expect(confirmSchedule).toHaveBeenCalledWith(10);
   });
 
+  it("renders the mobile schedule list item alongside the desktop table", async () => {
+    listSchedules.mockResolvedValue([schedule()]);
+    listMedications.mockResolvedValue([medication]);
+    listStockAlerts.mockResolvedValue([]);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(
+      wrapper.find("[data-test='schedule-item-mobile']").exists(),
+    ).toBe(true);
+    expect(wrapper.text()).toContain("João Silva");
+  });
+
   it("caregiver does NOT see the create medication button", async () => {
     listSchedules.mockResolvedValue([]);
     listMedications.mockResolvedValue([medication]);

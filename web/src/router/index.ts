@@ -78,6 +78,18 @@ const routes = [
     component: () => import("@/modules/medications/views/MedicationsView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
   },
+  {
+    path: "/medicamentos/novo",
+    name: "medication-new",
+    component: () => import("@/modules/medications/views/MedicationCreateView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/medicamentos/agendamento/novo",
+    name: "medication-schedule-new",
+    component: () => import("@/modules/medications/views/ScheduleCreateView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
 ];
 
 const router = createRouter({

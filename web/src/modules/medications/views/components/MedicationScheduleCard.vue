@@ -104,12 +104,14 @@ const initials = (name?: string | null): string =>
       class="p-6 border-b border-surface-variant bg-surface-container-lowest flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
     >
       <h3 class="headline-md text-on-surface m-0">Agendamentos do dia</h3>
-      <div class="flex gap-2">
+      <div
+        class="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5"
+      >
         <button
           v-for="tab in shiftTabs"
           :key="tab.id"
           type="button"
-          class="px-4 py-1 rounded-full label-md transition-colors border border-surface-variant"
+          class="px-3.5 py-1 rounded-full label-md transition-colors border border-surface-variant whitespace-nowrap"
           :class="
             activeShift === tab.id
               ? 'bg-primary text-on-primary shadow-sm'
@@ -140,8 +142,104 @@ const initials = (name?: string | null): string =>
       </div>
     </div>
 
-    <!-- Tabela -->
-    <div class="overflow-x-auto flex-1">
+    <!-- Lista (Mobile) -->
+    <div class="lg:hidden divide-y divide-outline-variant/20 flex-1">
+      <div
+        v-for="sched in filteredSchedules"
+        :key="sched.id"
+        class="p-3.5 flex items-center justify-between gap-3 hover:bg-surface-container-low/40 transition-colors"
+        :class="{
+          'bg-secondary/5 border-l-4 border-l-secondary': sched.status === 'late',
+          'border-l-4 border-l-primary/60': sched.status === 'pending',
+          'opacity-75 border-l-4 border-l-primary': sched.status === 'administered',
+          'border-l-4 border-l-outline-variant': sched.status === 'cancelled',
+        }"
+        data-test="schedule-item-mobile"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <span
+            class="text-xs font-bold w-10 shrink-0"
+            :class="timeClass(sched.status)"
+          >
+            {{ timeLabel(sched.scheduled_at) }}
+          </span>
+          <div
+            class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center label-md shrink-0"
+            :class="{ 'grayscale': sched.status === 'administered' }"
+          >
+            {{ initials(sched.resident?.name) }}
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold text-on-surface truncate">
+              {{ sched.resident?.name ?? `Residente #${sched.resident_id}` }}
+            </p>
+            <p class="text-[11px] text-on-surface-variant truncate">
+              <template v-if="sched.medication">{{ sched.medication.name }}</template>
+              <template v-else>Medicamento #{{ sched.medication_id }}</template>
+              <span
+                v-if="sched.prescription && (sched.prescription as any)?.dosage"
+                class="font-medium text-primary"
+              >
+                {{ (sched.prescription as any).dosage }}
+              </span>
+              <span
+                v-if="sched.prescription && (sched.prescription as any)?.route"
+              >
+                • {{ routeLabelPortuguês((sched.prescription as any).route) }}
+              </span>
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span
+            v-if="statusBadge(sched.status)"
+            class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
+            :class="statusBadge(sched.status)!.cls"
+          >
+            <span
+              v-if="sched.status === 'late'"
+              class="material-symbols-outlined text-[13px]"
+              >error</span
+            >
+            <span
+              v-else-if="sched.status === 'administered'"
+              class="material-symbols-outlined text-[13px] fill-icon"
+              >done_all</span
+            >
+            {{ statusBadge(sched.status)!.text }}
+          </span>
+          <div class="flex items-center gap-1">
+            <button
+              v-if="canConfirm && sched.status === 'pending'"
+              type="button"
+              class="w-8 h-8 rounded-lg text-primary hover:bg-primary/15 flex items-center justify-center transition-colors"
+              :data-test="`btn-confirm-schedule-${sched.id}`"
+              title="Checar dose"
+              @click="emit('confirm', sched)"
+            >
+              <span class="material-symbols-outlined text-[18px]">check_circle</span>
+            </button>
+            <button
+              type="button"
+              class="w-8 h-8 rounded-lg text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-colors"
+              title="Mais opções"
+            >
+              <span class="material-symbols-outlined text-[18px]">more_vert</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div
+        v-if="filteredSchedules.length === 0"
+        class="px-6 py-8 body-md text-on-surface-variant text-center"
+        data-test="schedules-empty"
+      >
+        Nenhum agendamento para este turno.
+      </div>
+    </div>
+
+    <!-- Tabela (Desktop) -->
+    <div class="hidden lg:block overflow-x-auto flex-1">
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="border-b border-surface-variant bg-surface-container-low/50">

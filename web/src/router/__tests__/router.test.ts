@@ -11,6 +11,16 @@ vi.mock("@/modules/medications/views/MedicationsView.vue", () => ({
   default: { template: "<div>medications</div>" },
 }));
 
+// Evita carregar o componente real ao navegar para /medicamentos/novo
+vi.mock("@/modules/medications/views/MedicationCreateView.vue", () => ({
+  default: { template: "<div>medication-create</div>" },
+}));
+
+// Evita carregar o componente real ao navegar para /medicamentos/agendamento/novo
+vi.mock("@/modules/medications/views/ScheduleCreateView.vue", () => ({
+  default: { template: "<div>schedule-create</div>" },
+}));
+
 import router from "../index";
 
 function loginAs(roles: string[]) {
@@ -92,5 +102,51 @@ describe("router navigation guards", () => {
     loginAs(["familiar"]);
     await router.push("/medicamentos");
     expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("redireciona usuário não autenticado de /medicamentos/novo para /login", async () => {
+    await router.push("/medicamentos/novo");
+    expect(router.currentRoute.value.name).toBe("login");
+  });
+
+  it("redireciona caregiver de /medicamentos/novo para /dashboard (papel não permitido)", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/medicamentos/novo");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("permite navegação de admin para /medicamentos/novo", async () => {
+    loginAs(["admin"]);
+    await router.push("/medicamentos/novo");
+    expect(router.currentRoute.value.name).toBe("medication-new");
+  });
+
+  it("permite navegação de nurse para /medicamentos/novo", async () => {
+    loginAs(["nurse"]);
+    await router.push("/medicamentos/novo");
+    expect(router.currentRoute.value.name).toBe("medication-new");
+  });
+
+  it("redireciona usuário não autenticado de /medicamentos/agendamento/novo para /login", async () => {
+    await router.push("/medicamentos/agendamento/novo");
+    expect(router.currentRoute.value.name).toBe("login");
+  });
+
+  it("redireciona caregiver de /medicamentos/agendamento/novo para /dashboard (papel não permitido)", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/medicamentos/agendamento/novo");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("permite navegação de admin para /medicamentos/agendamento/novo", async () => {
+    loginAs(["admin"]);
+    await router.push("/medicamentos/agendamento/novo");
+    expect(router.currentRoute.value.name).toBe("medication-schedule-new");
+  });
+
+  it("permite navegação de nurse para /medicamentos/agendamento/novo", async () => {
+    loginAs(["nurse"]);
+    await router.push("/medicamentos/agendamento/novo");
+    expect(router.currentRoute.value.name).toBe("medication-schedule-new");
   });
 });

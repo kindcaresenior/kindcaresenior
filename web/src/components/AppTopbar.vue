@@ -24,6 +24,12 @@ const breadcrumbMap: Record<string, { icon: string; crumb: string; sub?: string 
   "facilities-edit": { icon: "business", crumb: "Instituições", sub: "Editar" },
   users: { icon: "manage_accounts", crumb: "Usuários" },
   medications: { icon: "medication", crumb: "Medicamentos" },
+  "medication-new": { icon: "medication", crumb: "Medicamentos", sub: "Novo" },
+  "medication-schedule-new": {
+    icon: "medication",
+    crumb: "Medicamentos",
+    sub: "Novo Agendamento",
+  },
 };
 
 const breadcrumb = computed(

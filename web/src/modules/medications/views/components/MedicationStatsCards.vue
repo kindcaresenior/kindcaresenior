@@ -7,52 +7,74 @@ defineProps<{
 </script>
 
 <template>
-  <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <div class="grid grid-cols-3 gap-2.5 md:gap-6">
     <!-- Pendentes hoje -->
     <div
-      class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border-t-4 border-outline-variant flex items-center gap-4"
+      class="bg-surface-container-lowest rounded-xl p-3 md:p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border border-outline-variant/30 md:border-0 border-t-4 border-t-outline-variant flex flex-col md:flex-row items-center gap-2 md:gap-4 text-center md:text-left"
       data-test="stat-pending"
     >
       <div
-        class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant"
+        class="w-9 h-9 md:w-12 md:h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0"
       >
-        <span class="material-symbols-outlined">pending_actions</span>
+        <span class="material-symbols-outlined text-[20px] md:text-[24px]">pending_actions</span>
       </div>
-      <div>
-        <p class="label-md text-on-surface-variant">Pendentes hoje</p>
-        <p class="display-lg text-on-surface">{{ pending }}</p>
+      <div class="min-w-0">
+        <p
+          class="text-[11px] md:label-md font-semibold md:font-medium text-on-surface-variant truncate"
+        >
+          Pendentes hoje
+        </p>
+        <p
+          class="text-xl md:display-lg font-bold text-on-surface leading-tight md:leading-none"
+        >
+          {{ pending }}
+        </p>
       </div>
     </div>
 
     <!-- Realizados -->
     <div
-      class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border-t-4 border-primary flex items-center gap-4"
+      class="bg-surface-container-lowest rounded-xl p-3 md:p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border border-outline-variant/30 md:border-0 border-t-4 border-t-primary flex flex-col md:flex-row items-center gap-2 md:gap-4 text-center md:text-left"
       data-test="stat-administered"
     >
       <div
-        class="w-12 h-12 rounded-full bg-primary-container/10 flex items-center justify-center text-primary"
+        class="w-9 h-9 md:w-12 md:h-12 rounded-full bg-primary/15 md:bg-primary-container/10 flex items-center justify-center text-primary shrink-0"
       >
-        <span class="material-symbols-outlined">task_alt</span>
+        <span class="material-symbols-outlined text-[20px] md:text-[24px]">task_alt</span>
       </div>
-      <div>
-        <p class="label-md text-on-surface-variant">Realizados</p>
-        <p class="display-lg text-on-surface">{{ administered }}</p>
+      <div class="min-w-0">
+        <p
+          class="text-[11px] md:label-md font-semibold md:font-medium text-on-surface-variant truncate"
+        >
+          Realizados
+        </p>
+        <p
+          class="text-xl md:display-lg font-bold text-on-surface leading-tight md:leading-none"
+        >
+          {{ administered }}
+        </p>
       </div>
     </div>
 
     <!-- Atrasados -->
     <div
-      class="bg-surface-container-lowest rounded-xl p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border-t-4 border-secondary flex items-center gap-4"
+      class="bg-surface-container-lowest rounded-xl p-3 md:p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border border-outline-variant/30 md:border-0 border-t-4 border-t-secondary flex flex-col md:flex-row items-center gap-2 md:gap-4 text-center md:text-left"
       data-test="stat-late"
     >
       <div
-        class="w-12 h-12 rounded-full bg-secondary-container/10 flex items-center justify-center text-secondary"
+        class="w-9 h-9 md:w-12 md:h-12 rounded-full bg-secondary/10 md:bg-secondary-container/10 flex items-center justify-center text-secondary shrink-0"
       >
-        <span class="material-symbols-outlined">warning</span>
+        <span class="material-symbols-outlined text-[20px] md:text-[24px]">warning</span>
       </div>
-      <div>
-        <p class="label-md text-secondary">Atrasados</p>
-        <p class="display-lg text-secondary">{{ late }}</p>
+      <div class="min-w-0">
+        <p
+          class="text-[11px] md:label-md font-semibold md:font-medium text-secondary truncate"
+        >
+          Atrasados
+        </p>
+        <p class="text-xl md:display-lg font-bold text-secondary leading-tight md:leading-none">
+          {{ late }}
+        </p>
       </div>
     </div>
   </div>
