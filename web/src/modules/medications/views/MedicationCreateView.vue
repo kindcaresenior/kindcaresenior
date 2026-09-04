@@ -2,6 +2,8 @@
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { createMedication } from "../api";
+import { useToast } from "@/shared/composables/useToast";
+import { extractApiError } from "@/shared/errors";
 import {
   MEDICATION_FORM_OPTIONS,
   PRESCRIPTION_TYPE_OPTIONS,
@@ -10,8 +12,12 @@ import {
 } from "../constants";
 
 const router = useRouter();
+const { push } = useToast();
 
-const form = reactive({
+const submitting = ref(false);
+const saved = ref(false);
+
+const initialForm = () => ({
   name: "",
   active_ingredient: "",
   pharmaForm: "",
@@ -25,12 +31,17 @@ const form = reactive({
   active: true,
 });
 
-const submitting = ref(false);
-const submitError = ref<string | null>(null);
+const form = reactive(initialForm());
+
+const resetForm = () => {
+  Object.assign(form, initialForm());
+  submitting.value = false;
+  saved.value = false;
+};
 
 const submit = async () => {
+  if (submitting.value || saved.value) return;
   submitting.value = true;
-  submitError.value = null;
   try {
     await createMedication({
       name: form.name.trim(),
@@ -45,10 +56,13 @@ const submit = async () => {
       instructions: form.instructions.trim() || null,
       status: form.active ? "active" : "inactive",
     });
-    router.push("/medicamentos");
-  } catch {
-    submitError.value =
-      "Não foi possível cadastrar o medicamento. Tente novamente.";
+    push("Medicamento salvo com sucesso!", "success");
+    saved.value = true;
+  } catch (error: unknown) {
+    push(
+      extractApiError(error, "Não foi possível cadastrar o medicamento. Tente novamente."),
+      "error"
+    );
   } finally {
     submitting.value = false;
   }
@@ -73,10 +87,7 @@ const submit = async () => {
           <span class="text-xs text-on-surface-variant">Catálogo Mestre de Farmácia</span>
         </div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-1">
-          <h2
-            class="headline-lg text-on-surface tracking-tight"
-            data-test="page-title"
-          >
+          <h2 class="headline-lg text-on-surface tracking-tight" data-test="page-title">
             Cadastrar Medicamento
           </h2>
           <span
@@ -87,8 +98,8 @@ const submit = async () => {
           </span>
         </div>
         <p class="text-sm text-on-surface-variant font-medium">
-          Adicione um novo fármaco ao catálogo mestre da farmácia institucional
-          para controle, prescrição e administração aos residentes.
+          Adicione um novo fármaco ao catálogo mestre da farmácia institucional para controle,
+          prescrição e administração aos residentes.
         </p>
       </div>
 
@@ -263,11 +274,7 @@ const submit = async () => {
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-stock-unit"
                   >
-                    <option
-                      v-for="opt in STOCK_UNIT_OPTIONS"
-                      :key="opt.value"
-                      :value="opt.value"
-                    >
+                    <option v-for="opt in STOCK_UNIT_OPTIONS" :key="opt.value" :value="opt.value">
                       {{ opt.label }}
                     </option>
                   </select>
@@ -402,17 +409,14 @@ const submit = async () => {
               class="flex items-center justify-between p-4 border border-outline-variant/50 rounded-xl bg-surface-container-low/50"
             >
               <div class="flex items-start gap-3">
-                <span
-                  class="material-symbols-outlined text-primary text-[22px] mt-0.5 fill-icon"
+                <span class="material-symbols-outlined text-primary text-[22px] mt-0.5 fill-icon"
                   >check_circle</span
                 >
                 <div>
-                  <h4 class="text-sm font-bold text-on-surface">
-                    Medicamento Ativo no Catálogo
-                  </h4>
+                  <h4 class="text-sm font-bold text-on-surface">Medicamento Ativo no Catálogo</h4>
                   <p class="text-xs text-on-surface-variant mt-0.5">
-                    Disponível para seleção nas prescrições médicas e checagem de
-                    horários pela equipe de enfermagem.
+                    Disponível para seleção nas prescrições médicas e checagem de horários pela
+                    equipe de enfermagem.
                   </p>
                 </div>
               </div>
@@ -431,11 +435,6 @@ const submit = async () => {
           </div>
         </section>
 
-        <!-- Mensagem de erro -->
-        <p v-if="submitError" class="text-sm text-error" data-test="form-error">
-          {{ submitError }}
-        </p>
-
         <!-- Rodapé / ações -->
         <div
           class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-outline-variant/40"
@@ -444,10 +443,10 @@ const submit = async () => {
             <span class="material-symbols-outlined text-[16px] text-primary">lock</span>
             Dados protegidos e integrados ao prontuário eletrônico
           </div>
-          <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto justify-end">
             <button
               type="button"
-              class="px-5 py-2.5 rounded-xl font-semibold text-sm text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/60 transition-colors min-w-[110px] flex items-center justify-center gap-1.5"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/60 transition-colors min-w-[110px] flex items-center justify-center gap-1.5"
               data-test="btn-cancel"
               @click="router.push('/medicamentos')"
             >
@@ -455,12 +454,22 @@ const submit = async () => {
             </button>
             <button
               type="submit"
-              class="px-6 py-2.5 rounded-xl font-bold text-sm bg-primary text-white hover:opacity-95 transition-all shadow-sm min-w-[190px] flex items-center justify-center gap-2 disabled:opacity-60"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm bg-primary text-white hover:opacity-95 transition-all shadow-sm min-w-[190px] flex items-center justify-center gap-2 disabled:opacity-60"
               data-test="btn-submit-medication"
-              :disabled="submitting"
+              :disabled="submitting || saved"
             >
               <span class="material-symbols-outlined text-[19px]">save</span>
               {{ submitting ? "Salvando..." : "Salvar Medicamento" }}
+            </button>
+            <button
+              v-if="saved"
+              type="button"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm border border-primary text-primary hover:bg-primary/5 transition-colors min-w-[190px] flex items-center justify-center gap-2"
+              data-test="btn-new-medication"
+              @click="resetForm"
+            >
+              <span class="material-symbols-outlined text-[19px]">add</span>
+              Criar novo registro
             </button>
           </div>
         </div>

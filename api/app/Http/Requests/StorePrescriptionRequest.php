@@ -16,6 +16,13 @@ class StorePrescriptionRequest extends FormRequest
         return true;
     }
 
+    public function prepareForValidation(): void
+    {
+        if ($time = $this->input('first_dose_time')) {
+            $this->merge(['first_dose_time' => substr($time, 0, 5)]);
+        }
+    }
+
     public function rules(): array
     {
         return [

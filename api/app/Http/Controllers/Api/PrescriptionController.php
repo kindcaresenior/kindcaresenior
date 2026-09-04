@@ -86,6 +86,24 @@ class PrescriptionController extends Controller
             ->setStatusCode(201);
     }
 
+    public function show(Request $request, Resident $resident, Prescription $prescription): JsonResponse
+    {
+        $this->authorizeResident('view', $resident, $request->user());
+        $this->assertOwned($resident, $prescription);
+
+        $prescription->load(['medication', 'author', 'resident']);
+
+        RecordAccessed::dispatch(
+            Prescription::class,
+            $prescription->id,
+            $resident->id,
+            $request->user()->id,
+            'view'
+        );
+
+        return (new PrescriptionResource($prescription))->response();
+    }
+
     public function update(UpdatePrescriptionRequest $request, Resident $resident, Prescription $prescription): JsonResponse
     {
         $this->authorizeResident('update', $resident, $request->user());

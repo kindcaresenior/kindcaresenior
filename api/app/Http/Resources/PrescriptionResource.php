@@ -19,7 +19,7 @@ class PrescriptionResource extends JsonResource
             'route' => $this->route?->value,
             'frequency_type' => $this->frequency_type?->value,
             'interval_hours' => $this->interval_hours,
-            'first_dose_time' => $this->first_dose_time,
+            'first_dose_time' => $this->first_dose_time ? substr($this->first_dose_time, 0, 5) : null,
             'frequency_times' => $this->frequency_times,
             'start_date' => $this->start_date?->toISO8601String(),
             'end_date' => $this->end_date?->toISO8601String(),
@@ -28,6 +28,17 @@ class PrescriptionResource extends JsonResource
             'created_at' => $this->created_at?->toISO8601String(),
             'updated_at' => $this->updated_at?->toISO8601String(),
             'deleted_at' => $this->deleted_at?->toISO8601String(),
+            'medication' => $this->whenLoaded('medication', fn () => [
+                'id' => $this->medication->id,
+                'name' => $this->medication->name,
+                'form' => $this->medication->form,
+                'dosage' => $this->medication->dosage,
+            ]),
+            'resident' => $this->whenLoaded('resident', fn () => [
+                'id' => $this->resident->id,
+                'name' => $this->resident->name,
+                'room' => $this->resident->room,
+            ]),
         ];
     }
 }

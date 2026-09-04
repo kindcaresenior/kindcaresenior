@@ -1,0 +1,523 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { getMedication, updateMedication } from "../api";
+import { useToast } from "@/shared/composables/useToast";
+import { extractApiError } from "@/shared/errors";
+import {
+  MEDICATION_FORM_OPTIONS,
+  PRESCRIPTION_TYPE_OPTIONS,
+  STOCK_UNIT_OPTIONS,
+  STORAGE_CONDITION_OPTIONS,
+} from "../constants";
+
+const route = useRoute();
+const router = useRouter();
+const { push } = useToast();
+
+const medicationId = computed(() => Number(route.params.id));
+
+const initialForm = () => ({
+  name: "",
+  active_ingredient: "",
+  pharmaForm: "",
+  dosage: "",
+  stock_quantity: 0,
+  stock_unit: "",
+  minimum_stock_threshold: 0,
+  storage: "",
+  prescription_type: "",
+  instructions: "",
+  active: true,
+});
+
+const form = reactive(initialForm());
+
+const loading = ref(true);
+const loadError = ref<string | null>(null);
+const submitting = ref(false);
+
+const loadMedication = async (id: number) => {
+  loading.value = true;
+  loadError.value = null;
+  try {
+    const medication = await getMedication(id);
+    Object.assign(form, {
+      name: medication.name ?? "",
+      active_ingredient: medication.active_ingredient ?? "",
+      pharmaForm: medication.form ?? "",
+      dosage: medication.dosage ?? "",
+      stock_quantity: medication.stock_quantity ?? 0,
+      stock_unit: medication.stock_unit ?? "",
+      minimum_stock_threshold: medication.minimum_stock_threshold ?? 0,
+      storage: medication.storage_conditions ?? "",
+      prescription_type: medication.prescription_type ?? "",
+      instructions: medication.instructions ?? "",
+      active: medication.status !== "inactive",
+    });
+  } catch (error: unknown) {
+    loadError.value = extractApiError(
+      error,
+      "Não foi possível carregar os dados do medicamento.",
+    );
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => loadMedication(medicationId.value));
+
+watch(medicationId, (id) => {
+  loadMedication(id);
+});
+
+const submit = async () => {
+  if (submitting.value) return;
+  submitting.value = true;
+  try {
+    await updateMedication(medicationId.value, {
+      name: form.name.trim(),
+      active_ingredient: form.active_ingredient.trim() || null,
+      form: form.pharmaForm || null,
+      dosage: form.dosage.trim() || null,
+      stock_quantity: Number(form.stock_quantity),
+      stock_unit: form.stock_unit,
+      minimum_stock_threshold: Number(form.minimum_stock_threshold),
+      storage_conditions: form.storage || null,
+      prescription_type: form.prescription_type || null,
+      instructions: form.instructions.trim() || null,
+      status: form.active ? "active" : "inactive",
+    });
+    push("Medicamento atualizado com sucesso!", "success");
+  } catch (error: unknown) {
+    push(
+      extractApiError(
+        error,
+        "Não foi possível atualizar o medicamento. Tente novamente.",
+      ),
+      "error",
+    );
+  } finally {
+    submitting.value = false;
+  }
+};
+</script>
+
+<template>
+  <div class="medication-edit max-w-4xl mx-auto w-full px-4 py-6 md:px-10 md:py-10">
+    <div class="space-y-6">
+      <!-- Breadcrumb + título + badge -->
+      <div class="space-y-3">
+        <div class="flex items-center gap-2">
+          <a
+            class="inline-flex items-center text-sm font-semibold text-primary hover:underline gap-1 cursor-pointer"
+            data-test="btn-back"
+            @click="router.push('/medicamentos')"
+          >
+            <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            Voltar para Medicamentos
+          </a>
+          <span class="text-outline-variant">•</span>
+          <span class="text-xs text-on-surface-variant">Catálogo Mestre de Farmácia</span>
+        </div>
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-1">
+          <h2 class="headline-lg text-on-surface tracking-tight" data-test="page-title">
+            Editar Medicamento
+          </h2>
+          <span
+            class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-fixed text-primary text-xs font-semibold w-fit"
+          >
+            <span class="material-symbols-outlined text-[14px]">edit</span>
+            Atualizar Registro Farmacêutico
+          </span>
+        </div>
+        <p class="text-sm text-on-surface-variant font-medium">
+          Atualize os dados do fármaco no catálogo mestre. As alterações são refletidas
+          imediatamente nas prescrições e na dispensação.
+        </p>
+      </div>
+
+      <!-- Estado de carregamento -->
+      <section v-if="loading" aria-busy="true" data-test="medication-edit-loading">
+        <div class="h-12 bg-surface-container-high rounded animate-pulse mb-4" />
+        <div class="h-12 bg-surface-container-high rounded animate-pulse mb-4" />
+        <div class="h-12 bg-surface-container-high rounded animate-pulse" />
+      </section>
+
+      <!-- Estado de erro ao carregar -->
+      <section
+        v-else-if="loadError"
+        class="rounded-xl p-4 bg-error-container text-on-error-container body-md border border-error/30"
+        role="alert"
+        data-test="medication-edit-load-error"
+      >
+        {{ loadError }}
+      </section>
+
+      <form
+        v-else
+        data-test="medication-form"
+        @submit.prevent="submit"
+        class="space-y-6"
+      >
+        <!-- Seção 1: Identificação do Medicamento -->
+        <section
+          class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-sm overflow-hidden"
+        >
+          <div
+            class="bg-surface-container-low px-6 py-3.5 border-b border-outline-variant/40 flex items-center justify-between"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+              >
+                <span class="material-symbols-outlined text-[20px] fill-icon">pill</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-on-surface leading-tight">
+                  1. Identificação do Medicamento
+                </h3>
+                <p class="text-xs text-on-surface-variant">
+                  Dados farmacêuticos principais e nomenclatura oficial
+                </p>
+              </div>
+            </div>
+            <span
+              class="text-xs font-semibold px-2.5 py-0.5 rounded bg-surface-container text-on-surface-variant"
+              >Obrigatório</span
+            >
+          </div>
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="nome"
+                  >Nome Comercial / Apresentação <span class="text-error">*</span></label
+                >
+                <input
+                  id="nome"
+                  v-model="form.name"
+                  class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
+                  placeholder="Ex: Losartana Potássica 50mg"
+                  type="text"
+                  required
+                  data-test="medication-name"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="principio"
+                  >Princípio Ativo / Composição Genérica</label
+                >
+                <input
+                  id="principio"
+                  v-model="form.active_ingredient"
+                  class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
+                  placeholder="Ex: Losartana Potássica DCB 05471"
+                  type="text"
+                  data-test="medication-active-ingredient"
+                />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="forma"
+                  >Forma Farmacêutica <span class="text-error">*</span></label
+                >
+                <div class="relative">
+                  <select
+                    id="forma"
+                    v-model="form.pharmaForm"
+                    class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
+                    required
+                    data-test="medication-pharma-form"
+                  >
+                    <option disabled value="">Selecione a forma farmacêutica</option>
+                    <option
+                      v-for="opt in MEDICATION_FORM_OPTIONS"
+                      :key="opt.label"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </option>
+                  </select>
+                  <span
+                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"
+                    >expand_more</span
+                  >
+                </div>
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="dosagem"
+                  >Concentração / Dosagem Padrão</label
+                >
+                <input
+                  id="dosagem"
+                  v-model="form.dosage"
+                  class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
+                  placeholder="Ex: 50 mg / comp, 20 gotas/ml"
+                  type="text"
+                  data-test="medication-dosage"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 2: Controle de Estoque & Armazenamento -->
+        <section
+          class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-sm overflow-hidden"
+        >
+          <div
+            class="bg-surface-container-low px-6 py-3.5 border-b border-outline-variant/40 flex items-center justify-between"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+              >
+                <span class="material-symbols-outlined text-[20px]">inventory_2</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-on-surface leading-tight">
+                  2. Controle de Estoque &amp; Armazenamento
+                </h3>
+                <p class="text-xs text-on-surface-variant">
+                  Níveis mínimos, unidades de dispensação e condições físicas
+                </p>
+              </div>
+            </div>
+            <span
+              class="text-xs font-semibold px-2.5 py-0.5 rounded bg-surface-container text-on-surface-variant"
+              >Dispensação</span
+            >
+          </div>
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="quantidade"
+                  >Quantidade em Estoque</label
+                >
+                <input
+                  id="quantidade"
+                  v-model.number="form.stock_quantity"
+                  class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
+                  placeholder="0"
+                  type="number"
+                  min="0"
+                  data-test="medication-stock"
+                />
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="unidade"
+                  >Unidade de Medida / Dispensação</label
+                >
+                <div class="relative">
+                  <select
+                    id="unidade"
+                    v-model="form.stock_unit"
+                    class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
+                    data-test="medication-stock-unit"
+                  >
+                    <option v-for="opt in STOCK_UNIT_OPTIONS" :key="opt.value" :value="opt.value">
+                      {{ opt.label }}
+                    </option>
+                  </select>
+                  <span
+                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"
+                    >expand_more</span
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="minimo"
+                  >Estoque Mínimo para Alerta</label
+                >
+                <input
+                  id="minimo"
+                  v-model.number="form.minimum_stock_threshold"
+                  class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
+                  placeholder="Ex: 20 unidades"
+                  type="number"
+                  min="0"
+                  data-test="medication-min-stock"
+                />
+                <p class="text-[12px] text-on-surface-variant flex items-center mt-1.5 gap-1">
+                  <span class="material-symbols-outlined text-[15px] text-primary">info</span>
+                  Notificação automática quando o estoque atingir essa margem.
+                </p>
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="temperatura"
+                  >Condições de Armazenamento</label
+                >
+                <div class="relative">
+                  <select
+                    id="temperatura"
+                    v-model="form.storage"
+                    class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
+                    data-test="medication-storage"
+                  >
+                    <option
+                      v-for="opt in STORAGE_CONDITION_OPTIONS"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </option>
+                  </select>
+                  <span
+                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"
+                    >expand_more</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Seção 3: Parâmetros e Cuidados -->
+        <section
+          class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-sm overflow-hidden"
+        >
+          <div
+            class="bg-surface-container-low px-6 py-3.5 border-b border-outline-variant/40 flex items-center justify-between"
+          >
+            <div class="flex items-center gap-3">
+              <div
+                class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+              >
+                <span class="material-symbols-outlined text-[20px] fill-icon">rule</span>
+              </div>
+              <div>
+                <h3 class="text-base font-bold text-on-surface leading-tight">
+                  3. Parâmetros e Cuidados
+                </h3>
+                <p class="text-xs text-on-surface-variant">
+                  Classificação sanitária, restrição de receita e status operacional
+                </p>
+              </div>
+            </div>
+          </div>
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="receita"
+                  >Tipo de Receituário / Controle</label
+                >
+                <div class="relative">
+                  <select
+                    id="receita"
+                    v-model="form.prescription_type"
+                    class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
+                    data-test="medication-prescription-type"
+                  >
+                    <option
+                      v-for="opt in PRESCRIPTION_TYPE_OPTIONS"
+                      :key="opt.value"
+                      :value="opt.value"
+                    >
+                      {{ opt.label }}
+                    </option>
+                  </select>
+                  <span
+                    class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant pointer-events-none text-[20px]"
+                    >expand_more</span
+                  >
+                </div>
+              </div>
+              <div>
+                <label
+                  class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
+                  for="instrucoes"
+                  >Instruções Especiais / Alertas de Enfermagem</label
+                >
+                <input
+                  id="instrucoes"
+                  v-model="form.instructions"
+                  class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
+                  placeholder="Ex: Administrar com alimentos, checar PA prévia"
+                  type="text"
+                  data-test="medication-instructions"
+                />
+              </div>
+            </div>
+            <div
+              class="flex items-center justify-between p-4 border border-outline-variant/50 rounded-xl bg-surface-container-low/50"
+            >
+              <div class="flex items-start gap-3">
+                <span class="material-symbols-outlined text-primary text-[22px] mt-0.5 fill-icon"
+                  >check_circle</span
+                >
+                <div>
+                  <h4 class="text-sm font-bold text-on-surface">Medicamento Ativo no Catálogo</h4>
+                  <p class="text-xs text-on-surface-variant mt-0.5">
+                    Disponível para seleção nas prescrições médicas e checagem de horários pela
+                    equipe de enfermagem.
+                  </p>
+                </div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer ml-4 shrink-0">
+                <input
+                  v-model="form.active"
+                  class="sr-only peer"
+                  type="checkbox"
+                  data-test="medication-active-toggle"
+                />
+                <div
+                  class="w-11 h-6 bg-surface-variant rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-outline-variant after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"
+                ></div>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Rodapé / ações -->
+        <div
+          class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-outline-variant/40"
+        >
+          <div class="flex items-center gap-2 text-xs text-on-surface-variant font-medium">
+            <span class="material-symbols-outlined text-[16px] text-primary">lock</span>
+            Dados protegidos e integrados ao prontuário eletrônico
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto justify-end">
+            <button
+              type="button"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/60 transition-colors min-w-[110px] flex items-center justify-center gap-1.5"
+              data-test="btn-cancel"
+              @click="router.push('/medicamentos')"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm bg-primary text-white hover:opacity-95 transition-all shadow-sm min-w-[190px] flex items-center justify-center gap-2 disabled:opacity-60"
+              data-test="btn-submit-medication"
+              :disabled="submitting"
+            >
+              <span class="material-symbols-outlined text-[19px]">save</span>
+              {{ submitting ? "Salvando..." : "Salvar Alterações" }}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</template>

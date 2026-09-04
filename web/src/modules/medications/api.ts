@@ -158,12 +158,57 @@ export interface PrescriptionPayload {
   instructions?: string | null;
 }
 
+export interface Prescription {
+  id: number;
+  resident_id: number;
+  medication_id: number;
+  author_id: number;
+  prescribing_doctor: string | null;
+  dosage: string;
+  route: PrescriptionRouteValue;
+  frequency_type: PrescriptionFrequencyType;
+  interval_hours: number | null;
+  first_dose_time: string | null;
+  frequency_times: string[] | null;
+  start_date: string | null;
+  end_date: string | null;
+  instructions: string | null;
+  status: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  deleted_at: string | null;
+  medication?: { id: number; name: string; form: string | null; dosage: string | null } | null;
+  resident?: MedicationResident | null;
+}
+
 export async function createPrescription(
   residentId: number,
   payload: PrescriptionPayload,
 ): Promise<{ id: number }> {
   const { data } = await api.post<{ data: { id: number } }>(
     `/residents/${residentId}/prescriptions`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function getPrescription(
+  residentId: number,
+  prescriptionId: number,
+): Promise<Prescription> {
+  const { data } = await api.get<{ data: Prescription }>(
+    `/residents/${residentId}/prescriptions/${prescriptionId}`,
+  );
+  return data.data;
+}
+
+export async function updatePrescription(
+  residentId: number,
+  prescriptionId: number,
+  payload: Partial<PrescriptionPayload>,
+): Promise<Prescription> {
+  const { data } = await api.put<{ data: Prescription }>(
+    `/residents/${residentId}/prescriptions/${prescriptionId}`,
     payload,
   );
   return data.data;
@@ -184,6 +229,11 @@ export async function listStockAlerts(): Promise<MedicationStockAlert[]> {
   const { data } = await api.get<PaginatedResponse<MedicationStockAlert>>(
     "/medications/stock-alerts",
   );
+  return data.data;
+}
+
+export async function getMedication(id: number): Promise<Medication> {
+  const { data } = await api.get<{ data: Medication }>(`/medications/${id}`);
   return data.data;
 }
 

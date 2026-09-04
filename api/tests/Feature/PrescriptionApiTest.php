@@ -105,6 +105,106 @@ it('admin de facility A NÃO lista prescrições de residente da facility B (iso
     $response->assertStatus(403);
 });
 
+it('admin de facility A visualiza prescrição da facility A', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'dosage' => '50mg',
+    ]);
+
+    $response = $this->actingAs($this->adminA)
+        ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}");
+
+    $response->assertStatus(200)
+        ->assertJsonFragment([
+            'id' => $prescription->id,
+            'resident_id' => $this->residentA->id,
+            'medication_id' => $this->medicationA->id,
+            'dosage' => '50mg',
+        ])
+        ->assertJsonPath('data.medication.id', $this->medicationA->id)
+        ->assertJsonPath('data.medication.name', $this->medicationA->name)
+        ->assertJsonPath('data.resident.id', $this->residentA->id)
+        ->assertJsonPath('data.resident.name', $this->residentA->name);
+});
+
+it('enfermeiro de facility A visualiza prescrição da facility A', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}")
+        ->assertStatus(200);
+});
+
+it('cuidador de facility A visualiza prescrição da facility A', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+
+    $this->actingAs($this->caregiverA)
+        ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}")
+        ->assertStatus(200);
+});
+
+it('familiar de facility A NÃO visualiza prescrição (403)', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+
+    $response = $this->actingAs($this->familiar)
+        ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}");
+
+    $response->assertStatus(403);
+});
+
+it('admin de facility A NÃO visualiza prescrição de residente da facility B (403)', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentB->id,
+        'medication_id' => $this->medicationB->id,
+    ]);
+
+    $response = $this->actingAs($this->adminA)
+        ->getJson("/api/residents/{$this->residentB->id}/prescriptions/{$prescription->id}");
+
+    $response->assertStatus(403);
+});
+
+it('retorna 404 quando a prescrição visualizada não pertence ao residente da URL', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentB->id,
+        'medication_id' => $this->medicationB->id,
+    ]);
+
+    $response = $this->actingAs($this->adminA)
+        ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}");
+
+    $response->assertStatus(404);
+});
+
+it('dispara RecordAccessed na visualização de prescrição', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+    Event::fake();
+
+    $this->actingAs($this->nurseA)
+        ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}")
+        ->assertStatus(200);
+
+    Event::assertDispatched(RecordAccessed::class, function (RecordAccessed $event) use ($prescription) {
+        return $event->modelClass === Prescription::class
+            && $event->modelId == $prescription->id
+            && $event->action === 'view'
+            && $event->residentId == $this->residentA->id;
+    });
+});
+
 it('admin de facility A cria prescrição fixa válida e o sistema calcula frequency_times', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id));
@@ -349,6 +449,63 @@ it('admin de facility A atualiza prescrição da facility A', function () {
 
     $response->assertStatus(200)
         ->assertJsonFragment(['dosage' => '100mg', 'status' => PrescriptionStatus::Suspended->value]);
+});
+
+it('show devolve first_dose_time em formato H:i mesmo quando armazenado com segundos', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'first_dose_time' => '15:00:00',
+    ]);
+
+    $response = $this->actingAs($this->nurseA)
+        ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}");
+
+    $response->assertStatus(200)
+        ->assertJsonPath('data.first_dose_time', '15:00');
+});
+
+it('update normaliza first_dose_time com segundos para H:i', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'frequency_type' => PrescriptionFrequencyType::Fixed->value,
+        'interval_hours' => 8,
+        'first_dose_time' => '08:00',
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", [
+            'first_dose_time' => '15:00:00',
+        ])
+        ->assertStatus(200)
+        ->assertJsonFragment(['first_dose_time' => '15:00']);
+
+    $this->assertDatabaseHas('prescriptions', [
+        'id' => $prescription->id,
+        'first_dose_time' => '15:00',
+    ]);
+});
+
+it('store normaliza first_dose_time com segundos para H:i', function () {
+    $response = $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/prescriptions", [
+            'medication_id' => $this->medicationA->id,
+            'dosage' => '50mg',
+            'route' => PrescriptionRoute::Oral->value,
+            'frequency_type' => PrescriptionFrequencyType::Fixed->value,
+            'interval_hours' => 8,
+            'first_dose_time' => '08:00:00',
+            'start_date' => '2026-09-05',
+        ]);
+
+    $response->assertStatus(201)
+        ->assertJsonFragment(['first_dose_time' => '08:00']);
+
+    $this->assertDatabaseHas('prescriptions', [
+        'id' => $response->json('data.id'),
+        'first_dose_time' => '08:00',
+    ]);
 });
 
 it('enfermeiro de facility A atualiza prescrição da facility A', function () {

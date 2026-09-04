@@ -71,6 +71,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Prescriptions
         Route::controller(PrescriptionController::class)->group(function () {
             Route::get('prescriptions', 'index');
+            Route::get('prescriptions/{prescription}', 'show');
             Route::post('prescriptions', 'store');
             Route::post('prescriptions/{prescription}/administer-prn', 'administerPrn');
             Route::match(['put', 'patch'], 'prescriptions/{prescription}', 'update');

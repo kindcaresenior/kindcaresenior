@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createWebHistory } from "vue-router";
+import { useToast } from "@/shared/composables/useToast";
 
 const listMedications = vi.fn();
 const listResidents = vi.fn();
@@ -31,8 +32,10 @@ const createTestRouter = () =>
 
 describe("ScheduleCreateView", () => {
   let router: ReturnType<typeof createTestRouter>;
+  const { toasts } = useToast();
 
   beforeEach(() => {
+    toasts.value = [];
     router = createTestRouter();
     vi.spyOn(router, "push");
     listMedications.mockReset();
@@ -307,7 +310,12 @@ describe("ScheduleCreateView", () => {
       end_date: null,
       instructions: "Tomar em jejum",
     });
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(
+      toasts.value.some(
+        (t) => t.type === "success" && t.message === "Agendamento criado com sucesso!",
+      ),
+    ).toBe(true);
   });
 
   it("envia end_date igual a start_date para a frequência 'Dose única'", async () => {
@@ -328,7 +336,13 @@ describe("ScheduleCreateView", () => {
         end_date: "2026-09-05",
       }),
     );
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(
+      toasts.value.some(
+        (t) =>
+          t.type === "success" && t.message === "Agendamento criado com sucesso!",
+      ),
+    ).toBe(true);
   });
 
   it("calcula end_date pela duração selecionada no Período Determinado", async () => {
@@ -349,10 +363,39 @@ describe("ScheduleCreateView", () => {
         end_date: "2026-09-11",
       }),
     );
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(
+      toasts.value.some(
+        (t) =>
+          t.type === "success" && t.message === "Agendamento criado com sucesso!",
+      ),
+    ).toBe(true);
   });
 
-  it("exibe erro genérico quando a API falha ao criar o agendamento", async () => {
+  it("exibe toast de erro com a mensagem da API quando o agendamento falha e não navega", async () => {
+    vi.useFakeTimers();
+    createPrescription.mockRejectedValue({
+      response: { data: { message: "Resident not found." } },
+    });
+    const wrapper = await mountView();
+
+    await fillRequiredFields(wrapper);
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(wrapper.find("[data-test='schedule-submit-error']").exists()).toBe(
+      false,
+    );
+    expect(
+      toasts.value.some(
+        (t) => t.type === "error" && t.message.includes("Resident not found."),
+      ),
+    ).toBe(true);
+  });
+
+  it("exibe toast de erro genérico quando a API não retorna mensagem útil", async () => {
     vi.useFakeTimers();
     createPrescription.mockRejectedValue(new Error("boom"));
     const wrapper = await mountView();
@@ -362,10 +405,73 @@ describe("ScheduleCreateView", () => {
     await wrapper.get("[data-test='schedule-form']").trigger("submit");
     await flushPromises();
 
-    expect(wrapper.get("[data-test='schedule-submit-error']").text()).toContain(
-      "Não foi possível criar o agendamento.",
-    );
     expect(router.push).not.toHaveBeenCalled();
+    expect(
+      toasts.value.some(
+        (t) =>
+          t.type === "error" &&
+          t.message.includes("Não foi possível criar o agendamento"),
+      ),
+    ).toBe(true);
+  });
+
+  it("não permite submits duplicados enquanto a requisição está em andamento", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+
+    await fillRequiredFields(wrapper);
+
+    const form = wrapper.get("[data-test='schedule-form']");
+    form.trigger("submit");
+    form.trigger("submit");
+    await flushPromises();
+
+    expect(createPrescription).toHaveBeenCalledTimes(1);
+  });
+
+  it("após salvar, desativa Criar Agendamento e 'Criar novo registro' limpa o formulário", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+
+    await fillRequiredFields(wrapper);
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    const submitBtn = wrapper.get("[data-test='btn-submit-schedule']");
+    expect((submitBtn.element as HTMLButtonElement).disabled).toBe(true);
+    expect(wrapper.find("[data-test='btn-new-schedule']").exists()).toBe(true);
+
+    await wrapper.find("[data-test='btn-new-schedule']").trigger("click");
+    await flushPromises();
+
+    expect(
+      (
+        wrapper.get("[data-test='schedule-resident'] input").element as HTMLInputElement
+      ).value,
+    ).toBe("");
+    expect(
+      (
+        wrapper.get("[data-test='schedule-medication'] input").element as HTMLInputElement
+      ).value,
+    ).toBe("");
+    expect(
+      (
+        wrapper.get("[data-test='schedule-dosage']").element as HTMLInputElement
+      ).value,
+    ).toBe("");
+    expect(
+      (
+        wrapper.get("[data-test='btn-submit-schedule']").element as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+    expect(wrapper.find("[data-test='btn-new-schedule']").exists()).toBe(false);
+
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createPrescription).toHaveBeenCalledTimes(2);
   });
 
   it("gerencia o grupo de rotas 'Recentemente utilizadas' por usuário sem duplicar e limitado a 5 itens", async () => {

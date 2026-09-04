@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createWebHistory } from "vue-router";
+import { useToast } from "@/shared/composables/useToast";
 
 const createMedication = vi.fn();
 
@@ -24,9 +25,12 @@ const createTestRouter = () =>
 
 describe("MedicationCreateView", () => {
   let router: ReturnType<typeof createTestRouter>;
+  const { toasts } = useToast();
 
   beforeEach(() => {
+    toasts.value = [];
     router = createTestRouter();
+    vi.spyOn(router, "push");
     createMedication.mockReset();
     createMedication.mockResolvedValue({ id: 1 });
   });
@@ -65,7 +69,7 @@ describe("MedicationCreateView", () => {
     );
   });
 
-  it("submete o formulário chamando createMedication com o payload correto e navega para /medicamentos", async () => {
+  it("submete o formulário chamando createMedication com o payload correto, permanece na tela e mostra toast de sucesso", async () => {
     const wrapper = await mountView();
 
     await wrapper
@@ -103,7 +107,73 @@ describe("MedicationCreateView", () => {
       instructions: "Administrar com alimentos.",
       status: "active",
     });
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(
+      toasts.value.some(
+        (t) =>
+          t.type === "success" &&
+          t.message === "Medicamento salvo com sucesso!",
+      ),
+    ).toBe(true);
+  });
+
+  it("após salvar, desativa Salvar e 'Criar novo registro' limpa o formulário para novo cadastro", async () => {
+    const wrapper = await mountView();
+
+    await wrapper
+      .find("[data-test='medication-name']")
+      .setValue("Losartana Potássica 50mg");
+    await wrapper
+      .find("[data-test='medication-active-ingredient']")
+      .setValue("Losartana potássica");
+    await wrapper.find("[data-test='medication-pharma-form']").setValue("oral");
+    await wrapper.find("[data-test='medication-dosage']").setValue("50 mg / comp");
+    await wrapper.find("[data-test='medication-stock']").setValue(100);
+    await wrapper.find("[data-test='medication-stock-unit']").setValue("box");
+    await wrapper.find("[data-test='medication-min-stock']").setValue(10);
+    await wrapper.find("[data-test='medication-storage']").setValue("ambient");
+    await wrapper
+      .find("[data-test='medication-prescription-type']")
+      .setValue("special_control");
+    await wrapper
+      .find("[data-test='medication-instructions']")
+      .setValue("Administrar com alimentos.");
+
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    const submitBtn = wrapper.get("[data-test='btn-submit-medication']");
+    expect((submitBtn.element as HTMLButtonElement).disabled).toBe(true);
+    expect(wrapper.find("[data-test='btn-new-medication']").exists()).toBe(true);
+
+    await wrapper.find("[data-test='btn-new-medication']").trigger("click");
+    await flushPromises();
+
+    expect(
+      (
+        wrapper.get("[data-test='medication-name']").element as HTMLInputElement
+      ).value,
+    ).toBe("");
+    expect(
+      (
+        wrapper.get("[data-test='medication-active-ingredient']").element as HTMLInputElement
+      ).value,
+    ).toBe("");
+    expect(
+      (
+        wrapper.get("[data-test='btn-submit-medication']").element as HTMLButtonElement
+      ).disabled,
+    ).toBe(false);
+    expect(wrapper.find("[data-test='btn-new-medication']").exists()).toBe(false);
+
+    await wrapper
+      .find("[data-test='medication-name']")
+      .setValue("Dipirona 1g");
+    await wrapper.find("[data-test='medication-pharma-form']").setValue("oral");
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createMedication).toHaveBeenCalledTimes(2);
   });
 
   it("envia o valor canônico da forma farmacêutica (injetável -> injectable)", async () => {
@@ -123,19 +193,61 @@ describe("MedicationCreateView", () => {
     );
   });
 
-  it("exibe erro quando o cadastro falha e não navega", async () => {
-    createMedication.mockRejectedValue(new Error("fail"));
-    const wrapper = await mountView();
-
-    await wrapper
-      .find("[data-test='medication-name']")
-      .setValue("Losartana 50mg");
-    await wrapper.find("[data-test='medication-form']").trigger("submit");
-    await flushPromises();
-
-    expect(wrapper.find("[data-test='form-error']").exists()).toBe(true);
-    expect(createMedication).toHaveBeenCalled();
+  it("exibe toast de erro com a mensagem da API quando o cadastro falha e não navega", async () => {
+  createMedication.mockRejectedValue({
+    response: { data: { message: "Stock unit already in use." } },
   });
+  const wrapper = await mountView();
+
+  await wrapper
+    .find("[data-test='medication-name']")
+    .setValue("Losartana 50mg");
+  await wrapper.find("[data-test='medication-form']").trigger("submit");
+  await flushPromises();
+
+  expect(createMedication).toHaveBeenCalled();
+  expect(router.push).not.toHaveBeenCalled();
+  expect(
+    toasts.value.some(
+      (t) => t.type === "error" && t.message.includes("Stock unit already in use."),
+    ),
+  ).toBe(true);
+});
+
+it("exibe toast de erro genérico quando a API não retorna mensagem útil", async () => {
+  createMedication.mockRejectedValue(new Error("network"));
+  const wrapper = await mountView();
+
+  await wrapper
+    .find("[data-test='medication-name']")
+    .setValue("Losartana 50mg");
+  await wrapper.find("[data-test='medication-form']").trigger("submit");
+  await flushPromises();
+
+  expect(
+    toasts.value.some(
+      (t) =>
+        t.type === "error" &&
+        t.message.includes("Não foi possível cadastrar o medicamento"),
+    ),
+  ).toBe(true);
+});
+
+it("não permite submits duplicados enquanto a requisição está em andamento", async () => {
+  const wrapper = await mountView();
+
+  await wrapper
+    .find("[data-test='medication-name']")
+    .setValue("Losartana 50mg");
+  await wrapper.find("[data-test='medication-pharma-form']").setValue("oral");
+
+  const form = wrapper.find("[data-test='medication-form']");
+  form.trigger("submit");
+  form.trigger("submit");
+  await flushPromises();
+
+  expect(createMedication).toHaveBeenCalledTimes(1);
+});
 
   it("cancela e navega de volta para /medicamentos", async () => {
     const wrapper = await mountView();

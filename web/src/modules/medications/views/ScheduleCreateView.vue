@@ -7,6 +7,8 @@ import type { Medication, PrescriptionRouteValue } from "../api";
 import { listResidents } from "@/modules/residentes/api";
 import type { Resident } from "@/modules/residentes/api";
 import { useAuthStore } from "@/shared/stores/auth";
+import { useToast } from "@/shared/composables/useToast";
+import { extractApiError } from "@/shared/errors";
 import {
   ADMINISTRATION_ROUTE_LABELS,
   FREQUENCIES,
@@ -20,6 +22,7 @@ import {
 
 const router = useRouter();
 const authStore = useAuthStore();
+const { push } = useToast();
 
 const treatmentType = ref<"continuo" | "periodo">("continuo");
 const showDuration = ref(false);
@@ -47,6 +50,7 @@ const notes = ref("");
 
 const submitting = ref(false);
 const submitError = ref<string | null>(null);
+const saved = ref(false);
 
 const RECENT_ROUTES_LIMIT = 5;
 
@@ -227,7 +231,29 @@ const validate = (): string | null => {
   return null;
 };
 
+const resetForm = () => {
+  treatmentType.value = "continuo";
+  showDuration.value = false;
+  residentQuery.value = "";
+  selectedResidentId.value = null;
+  medicationQuery.value = "";
+  selectedMedicationId.value = null;
+  dosage.value = "";
+  selectedRoute.value = "";
+  selectedFrequency.value = null;
+  startDate.value = "";
+  firstDoseTime.value = "";
+  selectedDurationDays.value = null;
+  customDurationDate.value = "";
+  showCustomDate.value = false;
+  notes.value = "";
+  submitError.value = null;
+  submitting.value = false;
+  saved.value = false;
+};
+
 const submit = async () => {
+  if (submitting.value || saved.value) return;
   submitError.value = null;
 
   const validationError = validate();
@@ -258,10 +284,16 @@ const submit = async () => {
       end_date: buildEndDate(),
       instructions: notes.value.trim() || null,
     });
-    router.push("/medicamentos");
-  } catch {
-    submitError.value =
-      "Não foi possível criar o agendamento. Verifique os dados e tente novamente.";
+    push("Agendamento criado com sucesso!", "success");
+    saved.value = true;
+  } catch (error: unknown) {
+    push(
+      extractApiError(
+        error,
+        "Não foi possível criar o agendamento. Verifique os dados e tente novamente.",
+      ),
+      "error",
+    );
   } finally {
     submitting.value = false;
   }
@@ -630,17 +662,17 @@ const submit = async () => {
       </section>
 
       <!-- Botões de ação -->
-      <div class="flex justify-end items-center gap-4 pt-2">
+      <div class="flex flex-col sm:flex-row justify-end items-stretch sm:items-center gap-3 pt-2">
         <p
           v-if="submitError"
-          class="text-body-sm text-error mr-auto"
+          class="text-body-sm text-error sm:mr-auto"
           data-test="schedule-submit-error"
         >
           {{ submitError }}
         </p>
         <button
           type="button"
-          class="px-6 py-2 rounded-lg label-md text-on-surface-variant hover:bg-surface-container-high transition-colors"
+          class="w-full sm:w-auto px-6 py-2 rounded-lg label-md text-on-surface-variant hover:bg-surface-container-high transition-colors"
           data-test="btn-cancel"
           @click="router.push('/medicamentos')"
         >
@@ -648,11 +680,21 @@ const submit = async () => {
         </button>
         <button
           type="submit"
-          :disabled="submitting"
-          class="bg-primary text-on-primary label-md px-6 py-2 rounded-lg shadow-[0_4px_12px_rgba(13,148,136,0.15)] hover:bg-primary-container transition-all h-12 flex items-center justify-center min-w-[200px] disabled:opacity-60"
+          :disabled="submitting || saved"
+          class="w-full sm:w-auto bg-primary text-on-primary label-md px-6 py-2 rounded-lg shadow-[0_4px_12px_rgba(13,148,136,0.15)] hover:bg-primary-container transition-all h-12 flex items-center justify-center min-w-[200px] disabled:opacity-60"
           data-test="btn-submit-schedule"
         >
           {{ submitting ? "Salvando..." : "Criar Agendamento" }}
+        </button>
+        <button
+          v-if="saved"
+          type="button"
+          class="w-full sm:w-auto border border-primary text-primary label-md px-6 py-2 rounded-lg bg-transparent hover:bg-primary/5 transition-colors h-12 flex items-center justify-center min-w-[200px] gap-1.5"
+          data-test="btn-new-schedule"
+          @click="resetForm"
+        >
+          <span class="material-symbols-outlined text-[18px]">add</span>
+          Criar novo registro
         </button>
       </div>
     </form>

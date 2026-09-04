@@ -85,9 +85,21 @@ const routes = [
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
   {
+    path: "/medicamentos/:id/editar",
+    name: "medication-edit",
+    component: () => import("@/modules/medications/views/MedicationEditView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
     path: "/medicamentos/agendamento/novo",
     name: "medication-schedule-new",
     component: () => import("@/modules/medications/views/ScheduleCreateView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/medicamentos/agendamento/:residentId/:id/editar",
+    name: "medication-schedule-edit",
+    component: () => import("@/modules/medications/views/ScheduleEditView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
 ];
