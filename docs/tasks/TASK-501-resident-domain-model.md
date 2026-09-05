@@ -54,29 +54,29 @@ Especificamente:
 ## Critérios de Aceite
 
 1. **Domínio Criado**:
-   - [ ] Modelo `ResidentModel.ts` existe em `web/src/modules/residentes/domain/`
-   - [ ] Model contém propriedades essenciais e métodos de negócio (idade, labels formatados, etc.)
-   - [ ] Nenhum código de negócio está presente no modelo (apenas representação de dados + comportamentos puros)
+   - [x] Modelo `ResidentModel.ts` existe em `web/src/modules/residentes/domain/`
+   - [x] Model contém propriedades essenciais e métodos de negócio (idade, labels formatados, etc.)
+   - [x] Nenhum código de negócio está presente no modelo (apenas representação de dados + comportamentos puros)
 
 2. **Mappers Implementados**:
-   - [ ] Diretorio `web/src/modules/residentes/mappers/` existe
-   - [ ] Funções de conversão entre API e domínio estão implementadas
-   - [ ] Testes unitários cobrem os mappers
+   - [x] Diretorio `web/src/modules/residentes/mappers/` existe
+   - [x] Funções de conversão entre API e domínio estão implementadas
+   - [x] Testes unitários cobrem os mappers (22 testes em `resident.mapper.test.ts`)
 
 3. **Store Refatorado**:
-   - [ ] Store armazena instâncias de `ResidentModel` ao invés de objetos API puros
-   - [ ] Métodos do store usam mappers ao interagir com a API
-   - [ ] Estado interno do store permanece tipado corretamente
+   - [x] Store armazena instâncias de `ResidentModel` ao invés de objetos API puros
+   - [x] Métodos do store usam mappers ao interagir com a API
+   - [x] Estado interno do store permanece tipado corretamente
 
 4. **Views/Components Atualizados**:
-   - [ ] `ResidentDetailView.vue` usa modelo de domínio para todos os dados exibidos
-   - [ ] Lógica de cálculo de idade, formatação de status, etc. vem do modelo de domínio
-   - [ ] Nenhuma chamada direta à API existe nas views ou componentes
+   - [x] `ResidentDetailView.vue` usa modelo de domínio para todos os dados exibidos
+   - [x] Lógica de cálculo de idade, formatação de status, etc. vem do modelo de domínio
+   - [x] Nenhuma chamada direta à API existe nas views ou componentes
 
 5. **Testes Passando**:
-   - [ ] `npm run test` passa 100% para módulo de residentes
-   - [ ] Testes unitários cobrem novos modelos e mappers
-   - [ ] Testes de integração ainda funcionam corretamente
+   - [x] `npm run test` passa 100% para módulo de residentes (181/181 testes)
+   - [x] Testes unitários cobrem novos modelos e mappers
+   - [x] Testes de integração ainda funcionam corretamente
 
 ## O que NÃO fazer
 
