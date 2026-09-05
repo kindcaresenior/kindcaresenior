@@ -15,9 +15,36 @@ vi.mock("../api", () => ({
   deleteResident: (...args: unknown[]) => deleteResident(...args),
 }));
 
+vi.mock("../mappers/resident.mapper", () => ({
+  fromApiResident: vi.fn((apiResident) => ({
+    ...apiResident,
+    age: 25,
+    getFormattedAdmissionDate: () => "01/01/2020",
+    getDaysSinceAdmission: () => 100,
+    getFullStatusLabel: () => apiResident.status === "active" ? "Ativo" : "Inativo",
+    getCareStatusLabel: () => "Estável",
+    getInitials: () => "JS",
+    isActive: () => apiResident.status === "active",
+    status: { value: apiResident.status, label: "Ativo", cssClass: "badge badge-success" },
+    care_status: { value: apiResident.care_status, label: "Estável", cssClass: "badge badge-success" },
+  })),
+  toApiPayload: vi.fn((model) => ({
+    name: model.name,
+    birth_date: model.birth_date,
+    cpf: model.cpf,
+    admission_date: model.admission_date,
+    room: model.room,
+    status: model.status.value,
+    care_status: model.care_status.value,
+    emergency_contact_name: model.emergency_contact_name,
+    emergency_contact_phone: model.emergency_contact_phone,
+    discharge_date: model.discharge_date,
+  })),
+}));
+
 import { useResidentsStore } from "../store";
 
-const sampleResident = {
+const sampleApiResident = {
   id: 1,
   name: "João Silva",
   birth_date: "2000-01-01",
@@ -40,7 +67,7 @@ describe("useResidentsStore", () => {
 
   it("loadAll populates residents and pagination", async () => {
     listResidents.mockResolvedValue({
-      data: [sampleResident],
+      data: [sampleApiResident],
       total: 1,
       per_page: 20,
       last_page: 1,
@@ -57,7 +84,8 @@ describe("useResidentsStore", () => {
   });
 
   it("create adds the resident to the list", async () => {
-    createResident.mockResolvedValue({ ...sampleResident, id: 2, name: "Maria" });
+    const createdApiResident = { ...sampleApiResident, id: 2, name: "Maria" };
+    createResident.mockResolvedValue(createdApiResident);
 
     const store = useResidentsStore();
     await store.create({
@@ -79,12 +107,13 @@ describe("useResidentsStore", () => {
 
   it("update replaces the resident in the list", async () => {
     listResidents.mockResolvedValue({
-      data: [sampleResident],
+      data: [sampleApiResident],
       total: 1,
       per_page: 20,
       last_page: 1,
     });
-    updateResident.mockResolvedValue({ ...sampleResident, name: "João Atualizado" });
+    const updatedApiResident = { ...sampleApiResident, name: "João Atualizado" };
+    updateResident.mockResolvedValue(updatedApiResident);
 
     const store = useResidentsStore();
     await store.loadAll();
@@ -106,7 +135,7 @@ describe("useResidentsStore", () => {
 
   it("remove deletes the resident from the list", async () => {
     listResidents.mockResolvedValue({
-      data: [sampleResident],
+      data: [sampleApiResident],
       total: 1,
       per_page: 20,
       last_page: 1,
@@ -122,7 +151,7 @@ describe("useResidentsStore", () => {
   });
 
   it("loadOne sets currentResident", async () => {
-    getResident.mockResolvedValue(sampleResident);
+    getResident.mockResolvedValue(sampleApiResident);
 
     const store = useResidentsStore();
     const resident = await store.loadOne(1);
@@ -134,7 +163,7 @@ describe("useResidentsStore", () => {
 
   it("fetchActiveCount populates activeCount from total (status=active)", async () => {
     listResidents.mockResolvedValue({
-      data: [sampleResident],
+      data: [sampleApiResident],
       total: 9,
       per_page: 20,
       last_page: 1,

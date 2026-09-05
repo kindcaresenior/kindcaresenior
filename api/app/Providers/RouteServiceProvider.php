@@ -26,8 +26,6 @@ class RouteServiceProvider extends ServiceProvider
 
     /**
      * Define your route model bindings, pattern filters, etc.
-     *
-     * @return void
      */
     public function register(): void
     {
@@ -45,7 +43,6 @@ class RouteServiceProvider extends ServiceProvider
      | are likely to be stateless or use a token for authentication.
      |
      */
-
     protected function mapApiRoutes(): void
     {
         Route::middleware('api')
@@ -63,9 +60,9 @@ class RouteServiceProvider extends ServiceProvider
      | RouthServiceProvider to load your web routes.
      |
      */
-
     protected function mapWebRoutes(): void
     {
         Route::middleware('web')
             ->group(base_path('routes/web.php'));
     }
+}

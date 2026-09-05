@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { ResidentStatus } from "../domain";
 
-export interface Resident {
+export interface ResidentHeader {
   id: string | number;
   name: string;
   age: number;
@@ -9,7 +10,7 @@ export interface Resident {
   photoUrl?: string;
   room: string;
   admissionDate?: string;
-  status: "active" | "leave" | "hospitalized" | string;
+  status: ResidentStatus;
   statusLabel: string;
   careStatus?: string;
   careStatusLabel?: string;
@@ -18,7 +19,7 @@ export interface Resident {
 
 const props = withDefaults(
   defineProps<{
-    resident: Resident;
+    resident: ResidentHeader;
     variant?: "default" | "compact";
     showEditButton?: boolean;
   }>(),

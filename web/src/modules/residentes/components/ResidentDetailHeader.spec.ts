@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
 import ResidentDetailHeader from "./ResidentDetailHeader.vue";
+import type { ResidentStatus } from "../domain";
 
 describe("ResidentDetailHeader", () => {
   const defaultResident = {
@@ -11,7 +12,7 @@ describe("ResidentDetailHeader", () => {
     photoUrl: "/avatar.png",
     room: "104",
     admissionDate: "12/03/2021",
-    status: "active" as const,
+    status: { value: "active" as const, label: "Ativo", cssClass: "badge badge-success" } satisfies ResidentStatus,
     statusLabel: "Ativo",
     careStatus: "stable",
     careStatusLabel: "Estável",

@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { defineStore } from "pinia";
 import {
   createResident,
@@ -6,13 +6,18 @@ import {
   getResident,
   listResidents,
   updateResident,
-  type Resident,
   type ResidentPayload,
 } from "./api";
+import {
+  fromApiResident,
+  toApiPayload,
+} from "./mappers/resident.mapper";
+import type { ResidentModel } from "./domain";
+import { extractApiError } from "@/shared/errors";
 
 export const useResidentsStore = defineStore("residents", () => {
-  const residents = ref<Resident[]>([]);
-  const currentResident = ref<Resident | null>(null);
+  const residents = ref<ResidentModel[]>([]);
+  const currentResident = ref<ResidentModel | null>(null);
   const pagination = ref({
     page: 1,
     total: 0,
@@ -22,7 +27,6 @@ export const useResidentsStore = defineStore("residents", () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
-  // Contagem de residentes ativos (card do dashboard) — dado real da API.
   const activeCount = ref<number | null>(null);
   const activeCountLoading = ref(false);
   const activeCountError = ref<string | null>(null);
@@ -33,9 +37,8 @@ export const useResidentsStore = defineStore("residents", () => {
     try {
       const result = await listResidents(1, { status: "active" });
       activeCount.value = result.total;
-    } catch (e: any) {
-      activeCountError.value =
-        e.response?.data?.message || "Erro ao carregar contagem de residentes";
+    } catch {
+      activeCountError.value = "Erro ao carregar contagem de residentes";
       activeCount.value = null;
     } finally {
       activeCountLoading.value = false;
@@ -51,15 +54,15 @@ export const useResidentsStore = defineStore("residents", () => {
     error.value = null;
     try {
       const result = await listResidents(page, { search, ...filters });
-      residents.value = result.data;
+      residents.value = result.data.map(fromApiResident);
       pagination.value = {
         page: result.current_page ?? page,
         total: result.total || 0,
         per_page: result.per_page || 20,
         last_page: result.last_page || 1,
       };
-    } catch (e: any) {
-      error.value = e.response?.data?.message || "Erro ao carregar residentes";
+    } catch (e) {
+      error.value = extractApiError(e, "Erro ao carregar residentes");
     } finally {
       loading.value = false;
     }
@@ -69,11 +72,12 @@ export const useResidentsStore = defineStore("residents", () => {
     loading.value = true;
     error.value = null;
     try {
-      const resident = await getResident(id);
+      const apiResident = await getResident(id);
+      const resident = fromApiResident(apiResident);
       currentResident.value = resident;
       return resident;
-    } catch (e: any) {
-      error.value = e.response?.data?.message || "Erro ao carregar residente";
+    } catch (e) {
+      error.value = extractApiError(e, "Erro ao carregar residente");
       throw e;
     } finally {
       loading.value = false;
@@ -84,15 +88,12 @@ export const useResidentsStore = defineStore("residents", () => {
     loading.value = true;
     error.value = null;
     try {
-      const resident = await createResident(payload);
+      const apiResident = await createResident(payload);
+      const resident = fromApiResident(apiResident);
       residents.value.unshift(resident);
       return resident;
-    } catch (e: any) {
-      error.value =
-        e.response?.data?.errors
-          ? Object.values(e.response.data.errors).flat(Infinity).join(", ")
-          : e.response?.data?.message ||
-          "Erro ao criar residente";
+    } catch (e) {
+      error.value = extractApiError(e, "Erro ao criar residente");
       throw e;
     } finally {
       loading.value = false;
@@ -103,19 +104,16 @@ export const useResidentsStore = defineStore("residents", () => {
     loading.value = true;
     error.value = null;
     try {
-      const resident = await updateResident(id, payload);
+      const apiResident = await updateResident(id, payload);
+      const resident = fromApiResident(apiResident);
       const index = residents.value.findIndex((r) => r.id === id);
       if (index !== -1) {
         residents.value[index] = resident;
       }
       currentResident.value = resident;
       return resident;
-    } catch (e: any) {
-      error.value =
-        e.response?.data?.errors
-          ? Object.values(e.response.data.errors).flat(Infinity).join(", ")
-          : e.response?.data?.message ||
-          "Erro ao atualizar residente";
+    } catch (e) {
+      error.value = extractApiError(e, "Erro ao atualizar residente");
       throw e;
     } finally {
       loading.value = false;
@@ -135,17 +133,23 @@ export const useResidentsStore = defineStore("residents", () => {
       if (currentResident.value?.id === id) {
         currentResident.value = null;
       }
-    } catch (e: any) {
-      error.value = e.response?.data?.message || "Erro ao excluir residente";
+    } catch (e) {
+      error.value = extractApiError(e, "Erro ao excluir residente");
       throw e;
     } finally {
       loading.value = false;
     }
   };
 
+  const currentResidentApi = computed(() => {
+    if (!currentResident.value) return null;
+    return toApiPayload(currentResident.value);
+  });
+
   return {
     residents,
     currentResident,
+    currentResidentApi,
     pagination,
     loading,
     error,

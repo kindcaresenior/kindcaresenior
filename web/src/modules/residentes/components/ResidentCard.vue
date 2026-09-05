@@ -16,7 +16,7 @@
             class="w-full h-full object-cover"
           />
           <span v-else class="text-headline-md text-on-surface-variant font-bold">
-            {{ initials }}
+            {{ resident.getInitials() }}
           </span>
         </div>
         <div class="flex flex-col items-end gap-1.5 shrink-0">
@@ -32,7 +32,7 @@
       <div class="flex flex-wrap gap-y-2 gap-x-4 text-body-sm text-on-surface-variant mb-4">
         <div class="flex items-center gap-1">
           <span class="material-symbols-outlined text-outline text-[18px]">cake</span>
-          {{ age }}
+          {{ resident.age }} anos
         </div>
         <div class="flex items-center gap-1">
           <span class="material-symbols-outlined text-outline text-[18px]">bed</span>
@@ -40,7 +40,7 @@
         </div>
         <div class="flex items-center gap-1 w-full mt-1">
           <span class="material-symbols-outlined text-outline text-[18px]">event</span>
-          Adm: {{ admissionDate }}
+          Adm: {{ resident.getFormattedAdmissionDate() }}
         </div>
       </div>
     </div>
@@ -67,46 +67,17 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import type { Resident } from "../api"
+import type { ResidentModel } from "../domain"
 import ResidentStatusBadge from "./ResidentStatusBadge.vue"
 import ResidentCareStatusBadge from "./ResidentCareStatusBadge.vue"
 import { usePermission } from "@/shared/composables/usePermission"
 
 const props = defineProps<{
-  resident: Resident
+  resident: ResidentModel
 }>()
 
 const { hasRole } = usePermission()
 const canEdit = computed(() => hasRole(["admin", "nurse"]))
-
-const initials = computed(() => {
-  const parts = props.resident.name.trim().split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return "?"
-  const first = parts[0][0] ?? ""
-  const last = parts.length > 1 ? parts[parts.length - 1][0] ?? "" : ""
-  return (first + last).toUpperCase()
-})
-
-const age = computed(() => {
-  if (!props.resident.birth_date) return "—"
-  const birth = new Date(props.resident.birth_date)
-  const today = new Date()
-  let years = today.getFullYear() - birth.getFullYear()
-  const month = today.getMonth() - birth.getMonth()
-  if (month < 0 || (month === 0 && today.getDate() < birth.getDate())) {
-    years--
-  }
-  return years > 0 ? `${years} anos` : "—"
-})
-
-const admissionDate = computed(() => {
-  if (!props.resident.admission_date) return "—"
-  return new Date(props.resident.admission_date).toLocaleDateString("pt-BR", {
-    year: "numeric",
-    month: "short",
-    day: "2-digit",
-  })
-})
 
 const borderClass = computed(() => {
   const map: Record<string, string> = {
@@ -118,6 +89,6 @@ const borderClass = computed(() => {
     transferred: "border-tertiary",
     deceased: "border-error",
   }
-  return map[props.resident.status] || "border-outline"
+  return map[props.resident.status.value] || "border-outline"
 })
 </script>
