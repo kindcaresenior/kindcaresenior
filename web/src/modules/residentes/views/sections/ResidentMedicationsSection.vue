@@ -1,9 +1,7 @@
 <template>
   <div>
     <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
-      <h3 class="headline-md font-semibold text-on-surface">
-        Gestão de Medicamentos
-      </h3>
+      <h3 class="headline-md font-semibold text-on-surface">Gestão de Medicamentos</h3>
       <button
         v-if="canManage"
         class="bg-primary text-on-primary label-md font-semibold py-2 px-4 rounded-md shadow-sm hover:shadow-md transition-shadow flex items-center gap-2"
@@ -49,9 +47,7 @@
             </div>
 
             <template v-if="nextDose">
-              <h4
-                class="label-md font-semibold flex items-center gap-2 mb-4 opacity-90"
-              >
+              <h4 class="label-md font-semibold flex items-center gap-2 mb-4 opacity-90">
                 <span class="material-symbols-outlined">schedule</span>
                 Próximo Medicamento
               </h4>
@@ -73,9 +69,7 @@
 
             <template v-else>
               <div class="flex flex-col items-center justify-center h-full text-center py-4">
-                <span class="material-symbols-outlined text-[56px] opacity-70 mb-3"
-                  >done_all</span
-                >
+                <span class="material-symbols-outlined text-[56px] opacity-70 mb-3">done_all</span>
                 <p class="body-md font-semibold">Todas as doses de hoje foram administradas</p>
               </div>
             </template>
@@ -100,14 +94,19 @@
                 >
                   <span class="material-symbols-outlined text-sm">filter_list</span>
                   <span>Filtros</span>
-                  <span v-if="hasActiveFilters" class="w-1.5 h-1.5 bg-on-primary rounded-full"></span>
+                  <span
+                    v-if="hasActiveFilters"
+                    class="w-1.5 h-1.5 bg-on-primary rounded-full"
+                  ></span>
                 </button>
                 <div
                   v-if="filterOpen"
                   class="absolute right-0 mt-2 w-64 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/30 p-4 z-40 text-left space-y-4"
                   data-test="medications-filter-popover"
                 >
-                  <div class="flex items-center justify-between border-b border-surface-container pb-2">
+                  <div
+                    class="flex items-center justify-between border-b border-surface-container pb-2"
+                  >
                     <span class="font-semibold text-sm text-on-surface flex items-center gap-1.5">
                       <span class="material-symbols-outlined text-base text-primary">tune</span>
                       Filtrar Lista
@@ -161,7 +160,9 @@
                       </label>
                     </div>
                   </div>
-                  <div class="pt-2 border-t border-surface-container flex items-center justify-end gap-2">
+                  <div
+                    class="pt-2 border-t border-surface-container flex items-center justify-end gap-2"
+                  >
                     <button
                       class="px-3 py-1.5 rounded-md bg-primary text-on-primary label-md text-xs font-semibold hover:bg-primary-container transition-colors shadow-sm w-full"
                       data-test="btn-apply-medication-filters"
@@ -232,7 +233,8 @@
                             class="w-full px-4 py-2 body-sm text-on-surface hover:bg-surface-variant flex items-center gap-3 transition-colors"
                             @click="viewDetails(prescription)"
                           >
-                            <span class="material-symbols-outlined text-base text-on-surface-variant"
+                            <span
+                              class="material-symbols-outlined text-base text-on-surface-variant"
                               >visibility</span
                             >
                             <span>Visualizar Detalhes</span>
@@ -252,7 +254,8 @@
                             class="w-full px-4 py-2 body-sm text-on-surface hover:bg-surface-variant flex items-center gap-3 transition-colors"
                             @click="editPrescription(prescription)"
                           >
-                            <span class="material-symbols-outlined text-base text-on-surface-variant"
+                            <span
+                              class="material-symbols-outlined text-base text-on-surface-variant"
                               >edit</span
                             >
                             <span>Editar Agendamento</span>
@@ -284,9 +287,7 @@
                 <span class="material-symbols-outlined text-[56px] text-outline mb-3"
                   >medication</span
                 >
-                <p class="body-md text-on-surface-variant mb-1">
-                  Nenhum medicamento encontrado
-                </p>
+                <p class="body-md text-on-surface-variant mb-1">Nenhum medicamento encontrado</p>
                 <p class="body-sm text-outline">
                   {{
                     hasActiveFilters
@@ -340,13 +341,17 @@
           <div class="p-6 space-y-4 overflow-y-auto flex-1">
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+                <p
+                  class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+                >
                   Dosagem
                 </p>
                 <p class="body-md font-semibold text-on-surface">{{ detailPrescription.dosage }}</p>
               </div>
               <div>
-                <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+                <p
+                  class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+                >
                   Via
                 </p>
                 <p class="body-md font-semibold text-on-surface">
@@ -354,7 +359,9 @@
                 </p>
               </div>
               <div>
-                <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+                <p
+                  class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+                >
                   Frequência
                 </p>
                 <p class="body-md font-semibold text-on-surface">
@@ -362,7 +369,9 @@
                 </p>
               </div>
               <div>
-                <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+                <p
+                  class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+                >
                   Status
                 </p>
                 <p class="body-md font-semibold text-on-surface">
@@ -370,7 +379,9 @@
                 </p>
               </div>
               <div>
-                <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+                <p
+                  class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+                >
                   Início
                 </p>
                 <p class="body-md font-semibold text-on-surface">
@@ -378,7 +389,9 @@
                 </p>
               </div>
               <div>
-                <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+                <p
+                  class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+                >
                   Fim
                 </p>
                 <p class="body-md font-semibold text-on-surface">
@@ -391,13 +404,17 @@
               </div>
             </div>
             <div v-if="detailPrescription.instructions">
-              <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+              <p
+                class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+              >
                 Instruções
               </p>
               <p class="body-md text-on-surface">{{ detailPrescription.instructions }}</p>
             </div>
             <div v-if="detailPrescription.prescribing_doctor">
-              <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">
+              <p
+                class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
+              >
                 Médico Prescritor
               </p>
               <p class="body-md text-on-surface">{{ detailPrescription.prescribing_doctor }}</p>
@@ -422,16 +439,15 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
 import { storeToRefs } from "pinia";
-import { usePrescriptionsStore } from "../../../prescriptions/store";
-import type { Prescription } from "../../../prescriptions/api";
-import { usePermission } from "../../../../shared/composables/usePermission";
+import { usePrescriptionsStore } from "@/modules/prescriptions";
+import type { Prescription } from "@/modules/prescriptions";
+import { usePermission } from "@/shared/composables/usePermission";
 
 const props = defineProps<{ residentId: number }>();
 
 const { hasRole } = usePermission();
 const store = usePrescriptionsStore();
-const { prescriptions, schedules, medicationsCatalog, loading, error } =
-  storeToRefs(store);
+const { prescriptions, schedules, medicationsCatalog, loading, error } = storeToRefs(store);
 
 const canManage = computed(() => hasRole(["admin", "nurse"]));
 const canConfirm = computed(() => hasRole(["admin", "nurse", "caregiver"]));
@@ -502,8 +518,7 @@ const frequencyLabel = (prescription: Prescription): string => {
   return "—";
 };
 
-const isSos = (prescription: Prescription): boolean =>
-  prescription.frequency_type === "sos";
+const isSos = (prescription: Prescription): boolean => prescription.frequency_type === "sos";
 
 const statusLabel = (prescription: Prescription): string => {
   if (isSos(prescription)) return "Condicional";
@@ -563,9 +578,7 @@ const clearFilters = () => {
 };
 
 const applyFilters = () => {
-  committedStatus.value = statusFilters
-    .filter((s) => s.checked)
-    .map((s) => s.value);
+  committedStatus.value = statusFilters.filter((s) => s.checked).map((s) => s.value);
   committedType.value = typeFilter.value;
   filterOpen.value = false;
 };
@@ -586,9 +599,7 @@ const nextDose = computed<NextDoseInfo | null>(() => {
   const dose = pending[0];
   if (!dose) return null;
 
-  const prescription = prescriptions.value.find(
-    (p) => p.id === dose.prescription_id,
-  );
+  const prescription = prescriptions.value.find((p) => p.id === dose.prescription_id);
   const name =
     dose.medication?.name ??
     medicationName(prescription ?? ({ medication_id: dose.medication_id } as Prescription));
@@ -600,10 +611,9 @@ const nextDose = computed<NextDoseInfo | null>(() => {
   else if (prescription) parts.push(frequencyLabel(prescription));
 
   const dt = new Date(dose.scheduled_at);
-  const time =
-    Number.isNaN(dt.getTime())
-      ? ""
-      : dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const time = Number.isNaN(dt.getTime())
+    ? ""
+    : dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false });
 
   return {
     time,
@@ -648,16 +658,14 @@ const confirmFromMenu = async (prescription: Prescription) => {
 
 const firstPendingScheduleId = (prescriptionId: number): number | null => {
   const pending = schedules.value.find(
-    (s) => s.prescription_id === prescriptionId && s.status === "pending",
+    (s) => s.prescription_id === prescriptionId && s.status === "pending"
   );
   return pending ? pending.id : null;
 };
 
 const suspend = async (prescription: Prescription) => {
   openMenuId.value = null;
-  const confirmed = window.confirm(
-    `Suspender o medicamento ${medicationName(prescription)}?`,
-  );
+  const confirmed = window.confirm(`Suspender o medicamento ${medicationName(prescription)}?`);
   if (!confirmed) return;
   try {
     await store.suspendPrescription(props.residentId, prescription.id);

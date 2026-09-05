@@ -56,27 +56,27 @@ Definir regras claras sobre como features podem se comunicar:
 ## Critérios de Aceite
 
 1. **Mapeamento de Dependências**:
-   - [ ] Documento descrevendo todas as dependências cruzadas atuais foi criado
-   - [ ] Padrões de comunicação entre features foram definidos e documentados
+   - [x] Documento descrevendo todas as dependências cruzadas atuais foi criado
+   - [x] Padrões de comunicação entre features foram definidos e documentados
 
 2. **Regras de Fronteiras Estabelecidas**:
-   - [ ] Cada feature possui um arquivo `index.ts` com sua API pública claramente definida
-   - [ ] Componentes/stores internos não são mais exportados de forma que permita uso direto por outras features
-   - [ ] Mecanismo de comunicação entre features foi implementado e testado
+   - [x] Cada feature possui um arquivo `index.ts` com sua API pública claramente definida
+   - [x] Componentes/stores internos não são mais exportados de forma que permita uso direto por outras features
+   - [x] Mecanismo de comunicação entre features foi implementado e testado
 
 3. **Refatoração de `ResidentDetailView.vue`**:
-   - [ ] Não há mais imports diretos de outras features
-   - [ ] Comunicação entre tabs/seções usa padrões adequados (eventos, slots, ou composição)
-   - [ ] Funcionalidades existentes foram preservadas
+   - [x] Não há mais imports diretos de outras features
+   - [x] Comunicação entre tabs/seções usa padrões adequados (eventos, slots, ou composição)
+   - [x] Funcionalidades existentes foram preservadas
 
 4. **Qualidade do Código**:
-   - [ ] Testes existentes continuam passando (`npm run test`)
-   - [ ] Não há quebra de funcionalidade visível para o usuário
-   - [ ] Estrutura de pastas permanece organizada
+   - [x] Testes existentes continuam passando (`npm run test`)
+   - [x] Não há quebra de funcionalidade visível para o usuário
+   - [x] Estrutura de pastas permanece organizada
 
 5. **Documentação**:
-   - [ ] Cada feature documenta seus pontos de integração
-   - [ ] Padrões de comunicação estão documentados no AGENTS.md
+   - [x] Cada feature documenta seus pontos de integração
+   - [x] Padrões de comunicação estão documentados no AGENTS.md
 
 ## O que NÃO fazer
 

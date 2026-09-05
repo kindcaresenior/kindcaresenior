@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { useResidentsStore } from "../store";
-import { useAllergiesStore } from "../../allergies/store";
+import { useResidentAllergies } from "@/modules/allergies";
 import { usePermission } from "@/shared/composables/usePermission";
 
 import ResidentDetailHeader, {
@@ -17,7 +17,6 @@ import ResidentMedicationsSection from "./sections/ResidentMedicationsSection.vu
 const route = useRoute();
 const router = useRouter();
 const residentsStore = useResidentsStore();
-const allergiesStore = useAllergiesStore();
 const { hasRole } = usePermission();
 
 const {
@@ -25,9 +24,9 @@ const {
   error: residentError,
   currentResident,
 } = storeToRefs(residentsStore);
-const { allergies } = storeToRefs(allergiesStore);
 
 const residentId = computed(() => Number(route.params.id));
+const { allergies } = useResidentAllergies(residentId);
 const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
 const headerResident = computed<ResidentHeader | null>(() => {
@@ -44,7 +43,7 @@ const headerResident = computed<ResidentHeader | null>(() => {
     statusLabel: r.getFullStatusLabel(),
     careStatus: r.care_status.value,
     careStatusLabel: r.getCareStatusLabel(),
-    allergies: allergies?.value?.map((a) => a.name) || [],
+    allergies: allergies.value.map((a) => a.name) || [],
   };
 });
 
@@ -63,7 +62,6 @@ const activeTab = ref<TabId>("overview");
 
 const loadResident = () => {
   residentsStore.loadOne(residentId.value).catch(() => {});
-  allergiesStore.loadAll(residentId.value).catch(() => {});
 };
 
 onMounted(loadResident);

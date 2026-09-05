@@ -2,7 +2,7 @@
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { useResidentsStore } from "@/modules/residentes/store";
+import { useResidentsStore } from "@/modules/residentes";
 
 const router = useRouter();
 const authStore = useAuthStore();

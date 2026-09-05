@@ -1,143 +1,9 @@
-<template>
-  <div>
-    <div class="flex items-center justify-between mb-4">
-      <h2 class="title-md text-on-surface">Alergias</h2>
-      <button
-        v-if="canWrite"
-        class="btn-primary !min-h-0 !py-2 !px-3 text-sm"
-        data-test="btn-add-allergy"
-        @click="openForm"
-      >
-        Adicionar alergia
-      </button>
-    </div>
-
-    <section v-if="loading" aria-busy="true">
-      <div class="h-12 bg-surface-container-high rounded animate-pulse mb-3" />
-      <div class="h-12 bg-surface-container-high rounded animate-pulse mb-3" />
-    </section>
-
-    <section
-      v-else-if="error"
-      class="rounded-lg p-4 bg-error-container text-on-error-container body-md"
-      role="alert"
-      data-test="allergies-error"
-    >
-      {{ error }}
-    </section>
-
-    <template v-else>
-      <AppModal :open="showForm" title="Adicionar Alergia" @close="closeForm">
-        <form
-          data-test="allergy-form"
-          class="flex flex-col gap-4"
-          @submit.prevent="onSubmit"
-        >
-          <div class="form-group">
-            <label class="field-label" for="allergy-name">Nome da Alergia</label>
-            <input
-              id="allergy-name"
-              v-model="form.name"
-              type="text"
-              list="allergy-catalog"
-              class="field"
-              placeholder="Ex: Amendoim"
-              required
-              autofocus
-            />
-            <datalist id="allergy-catalog">
-              <option v-for="item in catalog" :key="item" :value="item" />
-            </datalist>
-          </div>
-
-          <div class="form-group">
-            <label class="field-label" for="allergy-severity">Nível de Gravidade</label>
-            <select id="allergy-severity" v-model="form.severity" class="field" required>
-              <option value="mild">Leve</option>
-              <option value="moderate">Moderada</option>
-              <option value="severe">Grave</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="field-label" for="allergy-identified-at">Data de Identificação</label>
-            <input
-              id="allergy-identified-at"
-              v-model="form.identified_at"
-              type="date"
-              class="field"
-            />
-          </div>
-
-          <div class="form-group">
-            <label class="field-label" for="allergy-notes">Descrição da Reação</label>
-            <textarea
-              id="allergy-notes"
-              v-model="form.notes"
-              class="field resize-none"
-              rows="3"
-              placeholder="Descreva os sintomas..."
-            />
-          </div>
-
-          <div class="flex gap-3 justify-end pt-2">
-            <button type="button" class="btn-secondary" @click="closeForm">
-              Cancelar
-            </button>
-            <button type="submit" class="btn-primary" :disabled="loading" data-test="submit-allergy">
-              {{ loading ? "Salvando..." : "Salvar" }}
-            </button>
-          </div>
-        </form>
-      </AppModal>
-
-      <div v-if="allergies.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div
-          v-for="allergy in allergies"
-          :key="allergy.id"
-          :class="severityCardClass(allergy.severity)"
-          class="rounded-xl p-4 flex flex-col gap-2 hover:shadow-md transition-shadow relative"
-          data-test="allergy-item"
-        >
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center gap-2 pr-16">
-              <div :class="severityIconBgClass(allergy.severity)" class="w-8 h-8 rounded-full flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[18px]">{{ severityIcon(allergy.severity) }}</span>
-              </div>
-              <h3 :class="severityNameClass(allergy.severity)" class="text-[20px] font-bold truncate">{{ allergy.name }}</h3>
-            </div>
-            <div class="absolute top-4 right-4">
-              <span :class="severityBadgeClass(allergy.severity)" class="font-bold text-[12px] py-[2px] px-2 rounded-full">{{ severityLabel(allergy.severity) }}</span>
-            </div>
-          </div>
-          <div v-if="allergy.notes" class="mt-2">
-            <p class="font-bold text-[14px] text-on-surface-variant mb-1">Reação:</p>
-            <p class="text-[16px] text-on-surface bg-surface/50 p-2 rounded-md">{{ allergy.notes }}</p>
-          </div>
-          <button
-            v-if="canWrite"
-            class="btn-tertiary !min-h-0 !py-1 !px-2 text-xs mt-auto self-end"
-            data-test="btn-remove-allergy"
-            @click="onRemove(allergy.id)"
-          >
-            Remover
-          </button>
-        </div>
-      </div>
-
-      <p v-else class="body-md text-on-surface-variant">
-        Nenhuma alergia registrada.
-      </p>
-    </template>
-  </div>
-</template>
-
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { storeToRefs } from "pinia";
 import AppModal from "@/shared/components/AppModal.vue";
-import { useAllergiesStore } from "../../../allergies/store";
-import { usePermission } from "../../../../shared/composables/usePermission";
+import { useAllergiesStore } from "@/modules/allergies";
+import { usePermission } from "@/shared/composables/usePermission";
 
 const props = defineProps<{ residentId: number }>();
 
@@ -251,10 +117,6 @@ const severityBadgeClass = (severity: string | null) => {
   }
 };
 
-onMounted(() => {
-  store.loadAll(props.residentId);
-});
-
 const onSubmit = async () => {
   try {
     await store.add(props.residentId, {
@@ -282,3 +144,149 @@ const onRemove = async (allergyId: number) => {
   }
 };
 </script>
+<template>
+  <div>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="title-md text-on-surface">Alergias</h2>
+      <button
+        v-if="canWrite"
+        class="btn-primary !min-h-0 !py-2 !px-3 text-sm"
+        data-test="btn-add-allergy"
+        @click="openForm"
+      >
+        Adicionar alergia
+      </button>
+    </div>
+
+    <section v-if="loading" aria-busy="true">
+      <div class="h-12 bg-surface-container-high rounded animate-pulse mb-3" />
+      <div class="h-12 bg-surface-container-high rounded animate-pulse mb-3" />
+    </section>
+
+    <section
+      v-else-if="error"
+      class="rounded-lg p-4 bg-error-container text-on-error-container body-md"
+      role="alert"
+      data-test="allergies-error"
+    >
+      {{ error }}
+    </section>
+
+    <template v-else>
+      <AppModal :open="showForm" title="Adicionar Alergia" @close="closeForm">
+        <form data-test="allergy-form" class="flex flex-col gap-4" @submit.prevent="onSubmit">
+          <div class="form-group">
+            <label class="field-label" for="allergy-name">Nome da Alergia</label>
+            <input
+              id="allergy-name"
+              v-model="form.name"
+              type="text"
+              list="allergy-catalog"
+              class="field"
+              placeholder="Ex: Amendoim"
+              required
+              autofocus
+            />
+            <datalist id="allergy-catalog">
+              <option v-for="item in catalog" :key="item" :value="item" />
+            </datalist>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="allergy-severity">Nível de Gravidade</label>
+            <select id="allergy-severity" v-model="form.severity" class="field" required>
+              <option value="mild">Leve</option>
+              <option value="moderate">Moderada</option>
+              <option value="severe">Grave</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="allergy-identified-at">Data de Identificação</label>
+            <input
+              id="allergy-identified-at"
+              v-model="form.identified_at"
+              type="date"
+              class="field"
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="allergy-notes">Descrição da Reação</label>
+            <textarea
+              id="allergy-notes"
+              v-model="form.notes"
+              class="field resize-none"
+              rows="3"
+              placeholder="Descreva os sintomas..."
+            />
+          </div>
+
+          <div class="flex gap-3 justify-end pt-2">
+            <button type="button" class="btn-secondary" @click="closeForm">Cancelar</button>
+            <button
+              type="submit"
+              class="btn-primary"
+              :disabled="loading"
+              data-test="submit-allergy"
+            >
+              {{ loading ? "Salvando..." : "Salvar" }}
+            </button>
+          </div>
+        </form>
+      </AppModal>
+
+      <div v-if="allergies.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div
+          v-for="allergy in allergies"
+          :key="allergy.id"
+          :class="severityCardClass(allergy.severity)"
+          class="rounded-xl p-4 flex flex-col gap-2 hover:shadow-md transition-shadow relative"
+          data-test="allergy-item"
+        >
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-2 pr-16">
+              <div
+                :class="severityIconBgClass(allergy.severity)"
+                class="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
+              >
+                <span class="material-symbols-outlined text-[18px]">{{
+                  severityIcon(allergy.severity)
+                }}</span>
+              </div>
+              <h3
+                :class="severityNameClass(allergy.severity)"
+                class="text-[20px] font-bold truncate"
+              >
+                {{ allergy.name }}
+              </h3>
+            </div>
+            <div class="absolute top-4 right-4">
+              <span
+                :class="severityBadgeClass(allergy.severity)"
+                class="font-bold text-[12px] py-[2px] px-2 rounded-full"
+                >{{ severityLabel(allergy.severity) }}</span
+              >
+            </div>
+          </div>
+          <div v-if="allergy.notes" class="mt-2">
+            <p class="font-bold text-[14px] text-on-surface-variant mb-1">Reação:</p>
+            <p class="text-[16px] text-on-surface bg-surface/50 p-2 rounded-md">
+              {{ allergy.notes }}
+            </p>
+          </div>
+          <button
+            v-if="canWrite"
+            class="btn-tertiary !min-h-0 !py-1 !px-2 text-xs mt-auto self-end"
+            data-test="btn-remove-allergy"
+            @click="onRemove(allergy.id)"
+          >
+            Remover
+          </button>
+        </div>
+      </div>
+
+      <p v-else class="body-md text-on-surface-variant">Nenhuma alergia registrada.</p>
+    </template>
+  </div>
+</template>

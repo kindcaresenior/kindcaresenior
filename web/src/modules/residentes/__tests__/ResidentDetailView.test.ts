@@ -4,10 +4,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { createRouter, createWebHistory } from "vue-router";
 import { ref } from "vue";
 import { setUser } from "../../../shared/stores/auth";
-import type { Allergy } from "../../allergies/api";
-import type { HealthRecord } from "../../health-records/api";
-import type { NursingNote } from "../../nursing-notes/api";
-import type { Prescription, Medication, MedicationSchedule } from "../../prescriptions/api";
+import type { Allergy } from "@/modules/allergies";
+import type { HealthRecord } from "@/modules/health-records";
+import type { NursingNote } from "@/modules/nursing-notes";
+import type { Prescription, Medication, MedicationSchedule } from "@/modules/prescriptions";
 
 const mockAllergies = ref<Allergy[]>([]);
 const mockAllergiesError = ref<string | null>(null);
@@ -49,7 +49,7 @@ vi.mock("../store", () => ({
   }),
 }));
 
-vi.mock("../../allergies/store", () => ({
+vi.mock("@/modules/allergies", () => ({
   useAllergiesStore: () => ({
     allergies: mockAllergies,
     loading: false,
@@ -58,9 +58,14 @@ vi.mock("../../allergies/store", () => ({
     add: vi.fn(),
     remove: vi.fn(),
   }),
+  useResidentAllergies: () => ({
+    allergies: mockAllergies,
+    loading: false,
+    error: mockAllergiesError,
+  }),
 }));
 
-vi.mock("../../health-records/store", () => ({
+vi.mock("@/modules/health-records", () => ({
   useHealthRecordsStore: () => ({
     records: mockHealthRecords,
     loading: false,
@@ -72,7 +77,7 @@ vi.mock("../../health-records/store", () => ({
   }),
 }));
 
-vi.mock("../../nursing-notes/store", () => ({
+vi.mock("@/modules/nursing-notes", () => ({
   useNursingNotesStore: () => ({
     notes: mockNursingNotes,
     loading: false,
@@ -84,7 +89,7 @@ vi.mock("../../nursing-notes/store", () => ({
   }),
 }));
 
-vi.mock("../../prescriptions/store", () => ({
+vi.mock("@/modules/prescriptions", () => ({
   usePrescriptionsStore: () => ({
     prescriptions: mockPrescriptions,
     schedules: mockSchedules,
