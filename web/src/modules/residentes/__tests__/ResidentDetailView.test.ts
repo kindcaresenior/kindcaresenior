@@ -129,6 +129,10 @@ describe("ResidentDetailView", () => {
   });
 
   const mountWithRouter = (userRoles: string[]) => {
+    const router = createTestRouter();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
     setUser({
       id: 1,
       name: "User",
@@ -137,9 +141,6 @@ describe("ResidentDetailView", () => {
       status: "active",
       roles: userRoles,
     });
-
-    const router = createTestRouter();
-    const pinia = createPinia();
 
     const wrapper = mount(ResidentDetailView, {
       global: {

@@ -1,4 +1,5 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
 import { setUser, logout } from "@/shared/stores/auth";
 
 // Evita carregar o componente real (com store/api) na navegação permitida
@@ -36,6 +37,7 @@ function loginAs(roles: string[]) {
 
 describe("router navigation guards", () => {
   beforeEach(async () => {
+    setActivePinia(createPinia());
     logout();
     await router.push("/login");
   });

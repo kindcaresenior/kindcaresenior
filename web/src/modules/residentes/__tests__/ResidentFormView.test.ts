@@ -27,8 +27,11 @@ const routeParams: { id?: string } = {};
 import ResidentFormView from "../views/ResidentFormView.vue";
 
 describe("ResidentFormView", () => {
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.clearAllMocks();
     routeParams.id = undefined;
   });
@@ -45,7 +48,7 @@ describe("ResidentFormView", () => {
     createResident.mockResolvedValue({ id: 1, name: "Maria" });
 
     const wrapper = mount(ResidentFormView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
 
     await wrapper.find("#nome").setValue("Maria Costa");
@@ -76,7 +79,7 @@ describe("ResidentFormView", () => {
     });
 
     const wrapper = mount(ResidentFormView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
 
     await wrapper.find("#nome").setValue("Maria Costa");
@@ -116,7 +119,7 @@ describe("ResidentFormView", () => {
     updateResident.mockResolvedValue({ id: 1, name: "Novo" });
 
     const wrapper = mount(ResidentFormView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await flushPromises();
 
@@ -160,7 +163,7 @@ describe("ResidentFormView", () => {
     });
 
     const wrapper = mount(ResidentFormView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await flushPromises();
 
@@ -207,14 +210,14 @@ describe("ResidentFormView", () => {
     });
 
     await mount(ResidentFormView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await flushPromises();
 
     // Depois: navega para o formulário de novo cadastro (rota sem id).
     routeParams.id = undefined;
     const wrapper = mount(ResidentFormView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
 
     await wrapper.find("#nome").setValue("Nova Maria");

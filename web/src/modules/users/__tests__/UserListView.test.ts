@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
-import { createPinia } from "pinia";
+import { createPinia, setActivePinia } from "pinia";
 
 const fetchUsers = vi.fn();
 const updateUser = vi.fn();
@@ -44,6 +44,8 @@ describe("UserListView", () => {
   });
 
   async function mountPage(users: unknown[] = makeUsers(10)) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
     fetchUsers.mockResolvedValue(users);
     setUser({
       id: 1,
@@ -54,7 +56,7 @@ describe("UserListView", () => {
       roles: ["admin"],
     });
     const wrapper = mount(UserListView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await flushPromises();
     return wrapper;

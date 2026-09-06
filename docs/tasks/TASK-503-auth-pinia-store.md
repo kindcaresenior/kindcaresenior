@@ -49,29 +49,29 @@ Padrão atual problemático:
 ## Critérios de Aceite
 
 1. **Store Padrão Pinia**:
-   - [ ] `web/src/shared/stores/auth.ts` usa `defineStore("auth", ...)`
-   - [ ] Todas as funções (login, logout, fetchMe, hydrate, setUser) estão contidas no store
-   - [ ] O store é acessível via `useAuthStore()` em qualquer componente ou composable
+   - [x] `web/src/shared/stores/auth.ts` usa `defineStore("auth", ...)`
+   - [x] Todas as funções (login, logout, fetchMe, hydrate, setUser) estão contidas no store
+   - [x] O store é acessível via `useAuthStore()` em qualquer componente ou composable
 
 2. **Compatibilidade**:
-   - [ ] Router guard continua funcionando sem alterações
-   - [ ] `usePermission` composable funciona sem alterações
-   - [ ] `App.vue` funciona sem alterações
-   - [ ] HTTP interceptor 401 continua funcionando
+   - [x] Router guard continua funcionando sem alterações
+   - [x] `usePermission` composable funciona sem alterações
+   - [x] `App.vue` funciona sem alterações
+   - [x] HTTP interceptor 401 continua funcionando
 
 3. **Função Hydrate Preservada**:
-   - [ ] `hydrate()` continua idempotente (mesma Promise para múltiplas chamadas)
-   - [ ] Hydration funciona com token existente ou sem token
-   - [ ] Race conditions são evitadas
+   - [x] `hydrate()` continua idempotente (mesma Promise para múltiplas chamadas)
+   - [x] Hydration funciona com token existente ou sem token
+   - [x] Race conditions são evitadas
 
 4. **Main.ts Simplificado**:
-   - [ ] Inicialização do auth store removida do `main.ts`
-   - [ ] Montagem do app permanece funcional
+   - [x] Inicialização do auth store removida do `main.ts`
+   - [x] Montagem do app permanece funcional
 
 5. **Testes**:
-   - [ ] Testes do auth store atualizados para padrão Pinia
-   - [ ] `npm run test` passa 100%
-   - [ ] Testes do router guard continuam passando
+   - [x] Testes do auth store atualizados para padrão Pinia
+   - [x] `npm run test` passa 100%
+   - [x] Testes do router guard continuam passando
 
 ## O que NÃO fazer
 

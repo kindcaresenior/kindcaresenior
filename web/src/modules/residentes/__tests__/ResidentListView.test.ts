@@ -24,10 +24,12 @@ const sampleResident = {
   emergency_contact_phone: null,
 };
 
+let pinia: ReturnType<typeof createPinia>;
+
 const mountView = () =>
   mount(ResidentListView, {
     global: {
-      plugins: [createPinia()],
+      plugins: [pinia],
       stubs: {
         RouterLink: {
           props: ["to"],
@@ -42,7 +44,8 @@ const mountView = () =>
 
 describe("ResidentListView", () => {
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     listResidents.mockReset();
   });
 
