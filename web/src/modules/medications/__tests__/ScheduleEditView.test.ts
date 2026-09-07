@@ -48,7 +48,7 @@ const createTestRouter = () =>
     routes: [
       {
         path: "/medicamentos",
-        name: "medications",
+        name: "medications-hub",
         component: { template: "<div>medications</div>" },
       },
       {

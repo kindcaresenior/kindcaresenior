@@ -30,7 +30,7 @@ const medication = {
   stock_quantity: 100,
   stock_unit: "unidade",
   minimum_stock_threshold: 10,
-  status: "ativo",
+  status: "active",
   created_at: "",
   updated_at: "",
   deleted_at: null,
@@ -62,7 +62,7 @@ const createTestRouter = () => {
       { path: "/", name: "root", component: { template: "<div />" } },
       {
         path: "/medicamentos",
-        name: "medications",
+        name: "medications-hub",
         component: { template: "<div />" },
       },
       {

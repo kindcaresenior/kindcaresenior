@@ -1,0 +1,782 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from "vue";
+import { storeToRefs } from "pinia";
+import { useRouter } from "vue-router";
+import { useMedicationsModuleStore } from "../store";
+import { usePermission } from "@/shared/composables/usePermission";
+import {
+  getFormLabel,
+  getPrescriptionTypeLabel,
+} from "../constants";
+import {
+  stockLevelOf,
+  type StockLevel,
+  CONTROLLED_PRESCRIPTION_TYPES,
+  isActiveMedication,
+} from "../domain";
+import type { Medication } from "../api";
+
+const SEARCH_DEBOUNCE_MS = 250;
+
+const store = useMedicationsModuleStore();
+const router = useRouter();
+const { hasRole } = usePermission();
+const { medications, loading, error } = storeToRefs(store);
+
+const canManage = computed(() => hasRole(["admin", "nurse"]));
+
+const rawSearch = ref("");
+const searchQuery = ref("");
+const formFilter = ref<string>("");
+const stockStatusFilter = ref<string>("all");
+const onlyActive = ref(true);
+const quickFilter = ref<string>("all");
+
+let debounceTimer: ReturnType<typeof setTimeout> | undefined;
+watch(rawSearch, (value) => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => {
+    searchQuery.value = value.trim().toLowerCase();
+  }, SEARCH_DEBOUNCE_MS);
+});
+
+onMounted(() => {
+  store.loadStockAndCatalog();
+});
+
+const activeMedications = computed(() =>
+  medications.value.filter(isActiveMedication),
+);
+
+const kpi = computed(() => {
+  const list = activeMedications.value;
+  return {
+    total: list.length,
+    regular: list.filter((m) => stockLevelOf(m) === "regular").length,
+    low: list.filter((m) => stockLevelOf(m) === "low").length,
+    out: list.filter((m) => stockLevelOf(m) === "out").length,
+  };
+});
+
+const baseFiltered = computed(() =>
+  medications.value.filter((m) => {
+    if (onlyActive.value && !isActiveMedication(m)) return false;
+    if (searchQuery.value) {
+      const haystack = `${m.name} ${m.active_ingredient ?? ""}`.toLowerCase();
+      if (!haystack.includes(searchQuery.value)) return false;
+    }
+    if (formFilter.value && m.form !== formFilter.value) return false;
+    if (
+      stockStatusFilter.value !== "all" &&
+      stockLevelOf(m) !== stockStatusFilter.value
+    ) {
+      return false;
+    }
+    return true;
+  }),
+);
+
+const filteredMedications = computed(() =>
+  baseFiltered.value.filter((m) => {
+    if (quickFilter.value === "thermolabile") {
+      return m.storage_conditions === "refrigerated";
+    }
+    if (quickFilter.value === "controlled") {
+      return CONTROLLED_PRESCRIPTION_TYPES.has(m.prescription_type ?? "");
+    }
+    if (quickFilter.value === "restock") {
+      return stockLevelOf(m) !== "regular";
+    }
+    return true;
+  }),
+);
+
+const chipCounts = computed(() => ({
+  all: baseFiltered.value.length,
+  thermolabile: baseFiltered.value.filter(
+    (m) => m.storage_conditions === "refrigerated",
+  ).length,
+  controlled: baseFiltered.value.filter((m) =>
+    CONTROLLED_PRESCRIPTION_TYPES.has(m.prescription_type ?? ""),
+  ).length,
+  restock: baseFiltered.value.filter((m) => stockLevelOf(m) !== "regular")
+    .length,
+}));
+
+const FORM_FILTER_OPTIONS = [
+  { value: "oral", label: "Comprimido / Cápsula" },
+  { value: "injectable", label: "Injetável / Solução" },
+  { value: "topical", label: "Pomada / Tópico" },
+  { value: "other", label: "Outra apresentação" },
+];
+
+const STOCK_STATUS_FILTER_OPTIONS = [
+  { value: "all", label: "Status Estoque (Todos)" },
+  { value: "regular", label: "Regular" },
+  { value: "low", label: "Baixo Estoque" },
+  { value: "out", label: "Esgotado" },
+];
+
+const QUICK_FILTERS = [
+  { value: "all", label: "Todos" },
+  {
+    value: "thermolabile",
+    label: "Termolábeis",
+    icon: "ac_unit",
+    iconCls: "text-primary",
+  },
+  {
+    value: "controlled",
+    label: "Controlados",
+    icon: "lock",
+    iconCls: "text-secondary",
+  },
+  {
+    value: "restock",
+    label: "Em Falta / Repor",
+    icon: "warning",
+    iconCls: "text-tertiary",
+  },
+];
+
+const STOCK_UNIT_SHORT: Record<string, string> = {
+  tablet: "comp",
+  drops: "gts",
+  ml: "ml",
+  ampoule: "amp",
+  sachet: "sachê",
+  box: "cx",
+};
+
+function unitShort(m: Medication): string {
+  return STOCK_UNIT_SHORT[m.stock_unit] ?? m.stock_unit;
+}
+
+function stockLabel(m: Medication): string {
+  return `${m.stock_quantity} ${unitShort(m)}`;
+}
+
+function minLabel(m: Medication): string {
+  return `${m.minimum_stock_threshold} ${unitShort(m)}`;
+}
+
+function stockPercent(m: Medication): number {
+  const min = Math.max(1, m.minimum_stock_threshold);
+  return Math.min(100, Math.round((m.stock_quantity / (min * 2)) * 100));
+}
+
+const STOCK_LEVEL_META: Record<
+  StockLevel,
+  {
+    label: string;
+    text: string;
+    bar: string;
+    border: string;
+    chip: string;
+    icon: string;
+  }
+> = {
+  regular: {
+    label: "Saudável",
+    text: "text-primary",
+    bar: "bg-primary",
+    border: "border-l-primary",
+    chip: "bg-primary/10 text-primary",
+    icon: "check",
+  },
+  low: {
+    label: "Estoque Baixo",
+    text: "text-tertiary",
+    bar: "bg-tertiary",
+    border: "border-l-tertiary",
+    chip: "bg-tertiary/10 text-tertiary",
+    icon: "warning",
+  },
+  out: {
+    label: "Falta Crítica",
+    text: "text-secondary",
+    bar: "bg-secondary",
+    border: "border-l-secondary",
+    chip: "bg-secondary/10 text-secondary",
+    icon: "error",
+  },
+};
+
+function stockMeta(m: Medication) {
+  return STOCK_LEVEL_META[stockLevelOf(m)];
+}
+
+const LOCATION_META: Record<string, { label: string; icon: string }> = {
+  ambient: { label: "Armário", icon: "shelves" },
+  refrigerated: { label: "Geladeira", icon: "kitchen" },
+  protect_light: { label: "Gaveta protegida", icon: "shelves" },
+  controlled: { label: "Cofre", icon: "vpn_key" },
+};
+
+function locationMeta(m: Medication) {
+  return (
+    LOCATION_META[m.storage_conditions ?? ""] ?? {
+      label: "—",
+      icon: "location_on",
+    }
+  );
+}
+
+function isControlled(m: Medication): boolean {
+  return CONTROLLED_PRESCRIPTION_TYPES.has(m.prescription_type ?? "");
+}
+
+function medIcon(m: Medication): string {
+  if (m.form === "injectable") return "vaccines";
+  if (m.form === "topical") return "medication_liquid";
+  if (m.storage_conditions === "refrigerated") return "ac_unit";
+  if (isControlled(m)) return "lock";
+  return "pill";
+}
+
+function medSubtitle(m: Medication): string {
+  const parts: string[] = [];
+  const formLabel = getFormLabel(m.form);
+  if (formLabel) parts.push(formLabel);
+  if (m.dosage) parts.push(m.dosage);
+  return parts.length ? parts.join(" • ") : "—";
+}
+
+function controlLabel(m: Medication): string {
+  return getPrescriptionTypeLabel(m.prescription_type) || "Não classificado";
+}
+
+const isActiveStatus = (m: Medication) => m.status !== "discontinued";
+
+const navigateToNew = () => {
+  router.push({ name: "medication-new" });
+};
+</script>
+
+<template>
+  <div
+    class="medications-pharmacy-view max-w-7xl mx-auto w-full px-4 py-8 md:px-10 md:py-12"
+  >
+    <!-- Cabeçalho -->
+    <div
+      class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8"
+    >
+      <div>
+        <div class="flex items-center gap-3 flex-wrap">
+          <h1
+            class="text-2xl md:text-3xl font-bold text-on-surface tracking-tight"
+            data-test="page-title"
+          >
+            Catálogo de Medicamentos
+          </h1>
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold px-3 py-1"
+            data-test="pharmacy-badge"
+          >
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Farmácia Central
+          </span>
+        </div>
+        <p
+          class="body-md text-on-surface-variant mt-1"
+          data-test="page-subtitle"
+        >
+          Gestão de medicamentos, estoque, lotes, apresentações e níveis de
+          reposição.
+        </p>
+      </div>
+      <div v-if="canManage" class="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
+          data-test="btn-stock-in"
+        >
+          <span class="material-symbols-outlined text-primary">move_to_inbox</span>
+          Entrada de Estoque
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary-container text-on-primary rounded-xl text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
+          data-test="btn-new-medication"
+          @click="navigateToNew"
+        >
+          <span class="material-symbols-outlined">add_circle</span>
+          Cadastrar Medicamento
+        </button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div
+        class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex items-center justify-between gap-3 border-t-4 border-t-primary"
+        data-test="kpi-total"
+      >
+        <div>
+          <p
+            class="text-xs uppercase tracking-wider font-bold text-on-surface-variant"
+          >
+            Total Cadastrados
+          </p>
+          <p class="flex items-baseline gap-1.5 mt-1">
+            <span class="text-2xl font-bold text-on-surface leading-none">{{
+              kpi.total
+            }}</span>
+            <span class="text-xs text-on-surface-variant">fármacos ativos</span>
+          </p>
+        </div>
+        <div
+          class="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0"
+        >
+          <span class="material-symbols-outlined">local_pharmacy</span>
+        </div>
+      </div>
+
+      <div
+        class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex items-center justify-between gap-3 border-t-4 border-t-primary"
+        data-test="kpi-regular"
+      >
+        <div>
+          <p
+            class="text-xs uppercase tracking-wider font-bold text-on-surface-variant"
+          >
+            Estoque Regular
+          </p>
+          <p class="flex items-baseline gap-1.5 mt-1">
+            <span class="text-2xl font-bold text-primary leading-none">{{
+              kpi.regular
+            }}</span>
+            <span class="text-xs text-on-surface-variant">níveis ideais</span>
+          </p>
+        </div>
+        <div
+          class="w-10 h-10 rounded-xl bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center shrink-0"
+        >
+          <span class="material-symbols-outlined">check_circle</span>
+        </div>
+      </div>
+
+      <div
+        class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex items-center justify-between gap-3 border-t-4 border-t-tertiary"
+        data-test="kpi-low"
+      >
+        <div>
+          <p
+            class="text-xs uppercase tracking-wider font-bold text-tertiary"
+          >
+            Estoque Baixo
+          </p>
+          <p class="flex items-baseline gap-1.5 mt-1">
+            <span class="text-2xl font-bold text-tertiary leading-none">{{
+              kpi.low
+            }}</span>
+            <span class="text-xs text-tertiary">em reposição</span>
+          </p>
+        </div>
+        <div
+          class="w-10 h-10 rounded-xl bg-tertiary/10 text-tertiary flex items-center justify-center shrink-0"
+        >
+          <span class="material-symbols-outlined">warning</span>
+        </div>
+      </div>
+
+      <div
+        class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex items-center justify-between gap-3 border-t-4 border-t-error"
+        data-test="kpi-critical"
+      >
+        <div>
+          <p class="text-xs uppercase tracking-wider font-bold text-error">
+            Críticos / Esgotados
+          </p>
+          <p class="flex items-baseline gap-1.5 mt-1">
+            <span class="text-2xl font-bold text-error leading-none">{{
+              kpi.out
+            }}</span>
+            <span class="text-xs text-error">zerados hoje</span>
+          </p>
+        </div>
+        <div
+          class="w-10 h-10 rounded-xl bg-error-container text-on-error-container flex items-center justify-center shrink-0"
+        >
+          <span class="material-symbols-outlined">notification_important</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de filtros -->
+    <div
+      class="bg-surface-container-lowest rounded-xl p-4 shadow-sm mb-6"
+    >
+      <div
+        class="flex flex-col lg:flex-row items-center justify-between gap-3"
+      >
+        <div class="relative w-full lg:w-96">
+          <span
+            class="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none"
+          >
+            search
+          </span>
+          <input
+            v-model="rawSearch"
+            type="text"
+            class="w-full bg-surface-container-low text-on-surface text-sm pl-10 pr-4 py-2.5 rounded-full placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest transition-colors shadow-inner"
+            placeholder="Buscar por nome comercial, princípio ativo (DCB)..."
+            data-test="search-input"
+          />
+        </div>
+
+        <div
+          class="flex items-center gap-2 w-full lg:w-auto flex-wrap lg:flex-nowrap justify-between lg:justify-end"
+        >
+          <div class="relative flex-1 lg:flex-none">
+            <select
+              v-model="formFilter"
+              class="w-full bg-surface-container-low text-on-surface text-[13px] font-semibold px-3 py-2.5 rounded-xl appearance-none pr-8 cursor-pointer focus:outline-none"
+              data-test="filter-form"
+            >
+              <option value="">Forma Farmacêutica (Todas)</option>
+              <option
+                v-for="opt in FORM_FILTER_OPTIONS"
+                :key="opt.value"
+                :value="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
+            <span
+              class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none"
+            >
+              expand_more
+            </span>
+          </div>
+
+          <div class="relative flex-1 lg:flex-none">
+            <select
+              v-model="stockStatusFilter"
+              class="w-full bg-surface-container-low text-on-surface text-[13px] font-semibold px-3 py-2.5 rounded-xl appearance-none pr-8 cursor-pointer focus:outline-none"
+              data-test="filter-stock-status"
+            >
+              <option
+                v-for="opt in STOCK_STATUS_FILTER_OPTIONS"
+                :key="opt.value"
+                :value="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
+            <span
+              class="material-symbols-outlined absolute right-2.5 top-1/2 -translate-y-1/2 text-outline pointer-events-none"
+            >
+              expand_more
+            </span>
+          </div>
+
+          <label
+            class="inline-flex items-center gap-1.5 cursor-pointer select-none text-on-surface-variant text-[13px] font-semibold px-2 py-2 hover:text-on-surface"
+          >
+            <input
+              v-model="onlyActive"
+              type="checkbox"
+              class="w-4 h-4 rounded accent-primary cursor-pointer"
+              data-test="filter-only-active"
+            />
+            Somente ativos
+          </label>
+        </div>
+      </div>
+
+      <!-- Chips de filtro rápido -->
+      <div
+        class="flex items-center gap-2 overflow-x-auto pt-3 mt-3 border-t border-outline-variant/20"
+      >
+        <button
+          v-for="chip in QUICK_FILTERS"
+          :key="chip.value"
+          type="button"
+          class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap transition-colors inline-flex items-center gap-1.5"
+          :class="
+            quickFilter === chip.value
+              ? 'bg-primary text-on-primary shadow-sm'
+              : 'bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface'
+          "
+          :data-test="`quick-filter-${chip.value}`"
+          @click="quickFilter = chip.value"
+        >
+          <span
+            v-if="chip.icon"
+            class="material-symbols-outlined text-sm"
+            :class="chip.iconCls"
+          >
+            {{ chip.icon }}
+          </span>
+          {{ chip.label }} ({{ chipCounts[chip.value as keyof typeof chipCounts] }})
+        </button>
+      </div>
+    </div>
+
+    <!-- Erro -->
+    <div
+      v-if="error"
+      class="rounded-xl p-4 bg-error-container text-on-error-container body-md mb-6"
+      role="alert"
+      data-test="pharmacy-error"
+    >
+      {{ error }}
+    </div>
+
+    <!-- Carregando -->
+    <div v-if="loading" class="space-y-3" data-test="pharmacy-loading">
+      <div
+        v-for="i in 5"
+        :key="i"
+        class="h-16 bg-surface-container-high rounded-lg animate-pulse"
+      />
+    </div>
+
+    <template v-else>
+      <!-- Tabela Desktop -->
+      <div
+        v-if="filteredMedications.length > 0"
+        class="hidden lg:block bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden mb-6"
+        data-test="pharmacy-table"
+      >
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-on-surface border-collapse">
+            <thead
+              class="bg-surface-container-low text-xs text-on-surface-variant uppercase tracking-wider"
+            >
+              <tr>
+                <th class="py-3 px-4 font-bold">Medicamento &amp; Princípio Ativo</th>
+                <th class="py-3 px-4 font-bold">Controle / Classe</th>
+                <th class="py-3 px-4 font-bold">Estoque / Mínimo</th>
+                <th class="py-3 px-4 font-bold">Localização</th>
+                <th class="py-3 px-4 font-bold text-center">Status</th>
+                <th class="py-3 px-4 font-bold text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="m in filteredMedications"
+                :key="m.id"
+                class="hover:bg-surface-container-low/60 transition-colors"
+                :data-test="`med-row-${m.id}`"
+              >
+                <td class="py-3 px-4">
+                  <div class="flex items-center gap-3">
+                    <div
+                      class="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0"
+                    >
+                      <span class="material-symbols-outlined text-lg">{{
+                        medIcon(m)
+                      }}</span>
+                    </div>
+                    <div class="min-w-0">
+                      <p class="font-bold truncate">{{ m.name }}</p>
+                      <p class="text-xs text-on-surface-variant truncate">
+                        {{ m.active_ingredient ?? "—" }} • {{ medSubtitle(m) }}
+                      </p>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-4">
+                  <span
+                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-bold whitespace-nowrap"
+                    :class="{ 'bg-secondary/10 text-secondary': isControlled(m) }"
+                  >
+                    <span v-if="isControlled(m)" class="material-symbols-outlined text-sm">
+                      lock
+                    </span>
+                    <span>{{ controlLabel(m) }}</span>
+                  </span>
+                </td>
+                <td class="py-3 px-4">
+                  <div class="flex flex-col gap-1 w-36">
+                    <div class="flex justify-between items-baseline text-xs">
+                      <span
+                        class="font-bold"
+                        :class="stockMeta(m).text"
+                        data-test="stock-value"
+                        >{{ stockLabel(m) }}</span
+                      >
+                      <span
+                        class="text-on-surface-variant text-[11px]"
+                        :class="stockMeta(m).text"
+                        >Mín. {{ minLabel(m) }}</span
+                      >
+                    </div>
+                    <div
+                      class="w-full bg-surface-container-highest rounded-full h-1.5 overflow-hidden"
+                    >
+                      <div
+                        class="h-1.5 rounded-full"
+                        :class="stockMeta(m).bar"
+                        :style="{ width: `${stockPercent(m)}%` }"
+                        :data-test="`stock-bar-${m.id}`"
+                      ></div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-4">
+                  <div class="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                    <span
+                      class="material-symbols-outlined text-base text-outline"
+                      >{{ locationMeta(m).icon }}</span
+                    >
+                    <span class="font-semibold text-on-surface">{{
+                      locationMeta(m).label
+                    }}</span>
+                  </div>
+                </td>
+                <td class="py-3 px-4 text-center">
+                  <span
+                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold"
+                    :class="
+                      isActiveStatus(m)
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-surface-container text-on-surface-variant'
+                    "
+                  >
+                    {{ isActiveStatus(m) ? "Ativo" : "Inativo" }}
+                  </span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                  <RouterLink
+                    :to="{ name: 'medication-edit', params: { id: m.id } }"
+                    class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
+                    :title="`Editar ${m.name}`"
+                    :aria-label="`Editar ${m.name}`"
+                    :data-test="`med-edit-${m.id}`"
+                  >
+                    <span class="material-symbols-outlined">edit</span>
+                  </RouterLink>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Cards Mobile -->
+      <div
+        v-if="filteredMedications.length > 0"
+        class="lg:hidden grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"
+        data-test="medication-cards"
+      >
+        <div
+          v-for="m in filteredMedications"
+          :key="m.id"
+          class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-col justify-between relative overflow-hidden border-l-4"
+          :class="stockMeta(m).border"
+          :data-test="`med-card-${m.id}`"
+        >
+          <div class="flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div
+                  class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary shrink-0"
+                >
+                  <span class="material-symbols-outlined">{{ medIcon(m) }}</span>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-bold text-on-surface truncate">{{ m.name }}</p>
+                  <p class="text-xs text-on-surface-variant truncate">
+                    {{ medSubtitle(m) }}
+                  </p>
+                </div>
+              </div>
+              <RouterLink
+                :to="{ name: 'medication-edit', params: { id: m.id } }"
+                class="w-8 h-8 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high shrink-0"
+                :aria-label="`Editar ${m.name}`"
+                :data-test="`med-card-edit-${m.id}`"
+              >
+                <span class="material-symbols-outlined">more_vert</span>
+              </RouterLink>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span
+                class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-bold"
+              >
+                {{ controlLabel(m) }}
+              </span>
+              <span
+                class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-[11px] font-semibold inline-flex items-center gap-1"
+              >
+                <span class="material-symbols-outlined text-sm">{{
+                  locationMeta(m).icon
+                }}</span>
+                {{ locationMeta(m).label }}
+              </span>
+            </div>
+          </div>
+          <div
+            class="bg-surface-container-low rounded-lg p-2.5 flex flex-col gap-1.5 mt-2.5"
+          >
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-on-surface-variant">
+                Disponível:
+                <strong :class="stockMeta(m).text">{{ stockLabel(m) }}</strong>
+                <span class="text-xs text-outline"
+                  >(Mín: {{ minLabel(m) }})</span
+                >
+              </span>
+              <span
+                class="text-[13px] font-semibold inline-flex items-center gap-0.5"
+                :class="stockMeta(m).text"
+              >
+                <span class="material-symbols-outlined text-sm">{{
+                  stockMeta(m).icon
+                }}</span>
+                {{ stockMeta(m).label }}
+              </span>
+            </div>
+            <div
+              class="w-full h-2 bg-surface-container-highest rounded-full overflow-hidden"
+            >
+              <div
+                class="h-full rounded-full"
+                :class="stockMeta(m).bar"
+                :style="{ width: `${stockPercent(m)}%` }"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estado vazio -->
+      <div
+        v-else
+        class="bg-surface-container-lowest rounded-xl p-10 shadow-sm text-center mb-6"
+        data-test="pharmacy-empty"
+      >
+        <div
+          class="w-16 h-16 mx-auto rounded-full bg-surface-container-high flex items-center justify-center mb-3"
+        >
+          <span class="material-symbols-outlined text-3xl text-on-surface-variant">
+            local_pharmacy
+          </span>
+        </div>
+        <h3 class="text-lg font-bold text-on-surface mb-1">
+          {{ medications.length ? "Nenhum medicamento encontrado" : "Nenhum medicamento cadastrado" }}
+        </h3>
+        <p class="body-sm text-on-surface-variant max-w-md mx-auto">
+          {{
+            medications.length
+              ? "Ajuste os filtros ou a busca para ver mais resultados."
+              : "Cadastre o primeiro fármaco da instituição para começar o controle de estoque."
+          }}
+        </p>
+        <button
+          v-if="!medications.length && canManage"
+          type="button"
+          class="inline-flex items-center gap-2 mt-4 px-4 py-2.5 bg-primary hover:bg-primary-container text-on-primary rounded-xl text-sm font-semibold transition-all shadow-sm"
+          data-test="empty-new-medication"
+          @click="navigateToNew"
+        >
+          <span class="material-symbols-outlined">add_circle</span>
+          Cadastrar Medicamento
+        </button>
+      </div>
+    </template>
+  </div>
+</template>

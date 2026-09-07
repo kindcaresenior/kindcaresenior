@@ -79,10 +79,8 @@ function goToNewResident() {
 }
 
 function goToMedications() {
-  // TODO: rota 'medications' será registrada pela tarefa de medicamentos.
-  // Enquanto não existir, o clique simplesmente não navega.
-  if (router.hasRoute("medications")) {
-    router.push({ name: "medications" });
+  if (router.hasRoute("medications-hub")) {
+    router.push({ name: "medications-hub" });
   }
 }
 

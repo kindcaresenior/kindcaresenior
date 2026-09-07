@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { roleLabel } from "@/shared/composables/usePermission";
@@ -27,16 +27,75 @@ const userRoleLabel = computed(() => {
   return roles.length ? (roleLabel(roles[0]) ?? "") : "";
 });
 
+interface NavSubItem {
+  label: string;
+  icon: string;
+  to: { name: string };
+}
+
 interface NavItem {
   label: string;
   icon: string;
-  to: { name: string } | null;
+  to?: { name: string } | null;
+  children?: NavSubItem[];
 }
+
+const expandedItems = ref<Set<string>>(new Set());
+
+function isExpanded(item: NavItem): boolean {
+  if (item.children && item.label === "Medicamentos" && isMedicationModuleActive.value) {
+    return true;
+  }
+  return expandedItems.value.has(item.label);
+}
+
+function toggleExpand(item: NavItem) {
+  if (expandedItems.value.has(item.label)) {
+    expandedItems.value.delete(item.label);
+  } else {
+    expandedItems.value.add(item.label);
+  }
+}
+
+const MEDICATION_ROUTES = new Set([
+  "medications-hub",
+  "medications-schedule",
+  "medications-pharmacy",
+  "medication-new",
+  "medication-edit",
+  "medication-schedule-new",
+  "medication-schedule-edit",
+]);
+
+const isMedicationModuleActive = computed(() =>
+  MEDICATION_ROUTES.has(route.name as string),
+);
 
 const nav: NavItem[] = [
   { label: "Dashboard", icon: "dashboard", to: { name: "dashboard" } },
   { label: "Residentes", icon: "groups", to: { name: "resident-list" } },
-  { label: "Medicamentos", icon: "medication", to: { name: "medications" } },
+  {
+    label: "Medicamentos",
+    icon: "medication",
+    to: { name: "medications-hub" },
+    children: [
+      {
+        label: "Visão Geral",
+        icon: "dashboard",
+        to: { name: "medications-hub" },
+      },
+      {
+        label: "Agenda de Medicamentos",
+        icon: "schedule",
+        to: { name: "medications-schedule" },
+      },
+      {
+        label: "Farmácia",
+        icon: "inventory_2",
+        to: { name: "medications-pharmacy" },
+      },
+    ],
+  },
   // TODO: rota 'schedules' será criada pela tarefa de escalas.
   { label: "Escalas", icon: "calendar_month", to: null },
   // TODO: rota 'reports' será criada pela tarefa de relatórios.
@@ -49,8 +108,16 @@ const adminNav: NavItem[] = [
   { label: "Configurações", icon: "settings", to: null },
 ];
 
-function isActive(item: NavItem): boolean {
-  return !!item.to && route.name === item.to.name;
+function isItemActive(item: NavItem): boolean {
+  if (item.to && route.name === item.to.name) return true;
+  if (item.children) {
+    return item.children.some((child) => route.name === child.to.name);
+  }
+  return false;
+}
+
+function isSubItemActive(child: NavSubItem): boolean {
+  return route.name === child.to.name;
 }
 
 async function handleLogout() {
@@ -73,19 +140,68 @@ async function handleLogout() {
     <div class="flex-1 overflow-y-auto py-4 px-2">
       <ul class="space-y-2">
         <li v-for="item in nav" :key="item.label">
+          <template v-if="item.children">
+            <div
+              class="flex items-center justify-between px-4 py-3 rounded-lg font-label-md text-label-md cursor-pointer transition-colors"
+              :class="
+                isItemActive(item)
+                  ? 'bg-primary/10 text-primary font-bold border-l-4 border-primary'
+                  : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+              "
+              data-test="nav-parent"
+              @click="toggleExpand(item)"
+            >
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined">{{ item.icon }}</span>
+                <span>{{ item.label }}</span>
+              </div>
+              <span
+                class="material-symbols-outlined text-lg transition-transform"
+                :class="{ 'rotate-180': isExpanded(item) }"
+                >expand_more</span
+              >
+            </div>
+            <ul
+              v-if="isExpanded(item)"
+              class="mt-1.5 ml-4 pl-3.5 border-l-2 border-outline-variant/40 space-y-1"
+            >
+              <li v-for="child in item.children" :key="child.label">
+                <RouterLink
+                  :to="child.to"
+                  class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
+                  :class="
+                    isSubItemActive(child)
+                      ? 'text-primary bg-primary/5'
+                      : 'text-on-surface-variant hover:text-primary hover:bg-primary/5'
+                  "
+                >
+                  <div class="flex items-center gap-2.5">
+                    <span class="material-symbols-outlined text-base">{{
+                      child.icon
+                    }}</span>
+                    <span>{{ child.label }}</span>
+                  </div>
+                  <span
+                    v-if="isSubItemActive(child)"
+                    class="w-1.5 h-1.5 rounded-full bg-primary"
+                  ></span>
+                </RouterLink>
+              </li>
+            </ul>
+          </template>
           <RouterLink
-            v-if="item.to"
+            v-else-if="item.to"
             :to="item.to"
             class="flex items-center gap-3 px-4 py-3 rounded-lg font-label-md text-label-md transition-colors"
             :class="
-              isActive(item)
+              isItemActive(item)
                 ? 'bg-primary text-on-primary shadow-sm'
                 : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
             "
           >
             <span
               class="material-symbols-outlined"
-              :class="{ 'fill-icon': isActive(item) }"
+              :class="{ 'fill-icon': isItemActive(item) }"
               >{{ item.icon }}</span
             >
             {{ item.label }}
@@ -114,14 +230,14 @@ async function handleLogout() {
               :to="item.to"
               class="flex items-center gap-3 px-4 py-3 rounded-lg font-label-md text-label-md transition-colors"
               :class="
-                isActive(item)
+                isItemActive(item)
                   ? 'bg-primary text-on-primary shadow-sm'
                   : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
               "
             >
               <span
                 class="material-symbols-outlined"
-                :class="{ 'fill-icon': isActive(item) }"
+                :class="{ 'fill-icon': isItemActive(item) }"
                 >{{ item.icon }}</span
               >
               {{ item.label }}

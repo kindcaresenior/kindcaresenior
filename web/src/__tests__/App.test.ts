@@ -9,6 +9,10 @@ vi.mock("@/modules/facilities/views/FacilityListView.vue", () => ({
   default: { template: "<div>facilities</div>" },
 }));
 
+vi.mock("@/modules/medications/views/MedicationsHubView.vue", () => ({
+  default: { template: "<div>medications-hub</div>" },
+}));
+
 vi.mock("@/modules/medications/views/MedicationsView.vue", () => ({
   default: { template: "<div>medications</div>" },
 }));

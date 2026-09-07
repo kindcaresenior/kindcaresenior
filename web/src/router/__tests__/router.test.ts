@@ -8,6 +8,11 @@ vi.mock("@/modules/facilities/views/FacilityListView.vue", () => ({
 }));
 
 // Evita carregar o componente real (com store/api) na navegação ao /medicamentos
+vi.mock("@/modules/medications/views/MedicationsHubView.vue", () => ({
+  default: { template: "<div>medications-hub</div>" },
+}));
+
+// Agenda diária permanece na rota de agenda
 vi.mock("@/modules/medications/views/MedicationsView.vue", () => ({
   default: { template: "<div>medications</div>" },
 }));
@@ -91,13 +96,13 @@ describe("router navigation guards", () => {
   it("permite navegação de caregiver para /medicamentos", async () => {
     loginAs(["caregiver"]);
     await router.push("/medicamentos");
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.currentRoute.value.name).toBe("medications-hub");
   });
 
   it("permite navegação de nurse para /medicamentos", async () => {
     loginAs(["nurse"]);
     await router.push("/medicamentos");
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.currentRoute.value.name).toBe("medications-hub");
   });
 
   it("redireciona familiar de /medicamentos para /dashboard (papel não permitido)", async () => {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { type Shift, shiftOf, timeLabel } from "../../domain";
 import type { MedicationSchedule } from "../../api";
 
 const props = defineProps<{
@@ -11,18 +12,8 @@ const emit = defineEmits<{
   (e: "confirm", schedule: MedicationSchedule): void;
 }>();
 
-type Shift = "manha" | "tarde" | "noite";
-
 const activeShift = ref<Shift>("manha");
 const search = ref("");
-
-const shiftOf = (iso: string): Shift => {
-  const d = new Date(iso);
-  const h = d.getHours() + d.getMinutes() / 60;
-  if (h >= 6 && h < 12) return "manha";
-  if (h >= 12 && h < 18) return "tarde";
-  return "noite";
-};
 
 const filteredSchedules = computed(() => {
   const q = search.value.trim().toLowerCase();
@@ -40,11 +31,6 @@ const shiftTabs: { id: Shift; label: string }[] = [
   { id: "tarde", label: "Tarde" },
   { id: "noite", label: "Noite" },
 ];
-
-const timeLabel = (iso: string): string => {
-  const d = new Date(iso);
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-};
 
 const statusBadge = (status: string): { text: string; cls: string } | null => {
   switch (status) {

@@ -23,12 +23,28 @@ const breadcrumbMap: Record<string, { icon: string; crumb: string; sub?: string 
   "facilities-new": { icon: "business", crumb: "Instituições", sub: "Nova" },
   "facilities-edit": { icon: "business", crumb: "Instituições", sub: "Editar" },
   users: { icon: "manage_accounts", crumb: "Usuários" },
-  medications: { icon: "medication", crumb: "Medicamentos" },
+  "medications-hub": { icon: "medication", crumb: "Medicamentos" },
+  "medications-schedule": {
+    icon: "medication",
+    crumb: "Medicamentos",
+    sub: "Agenda",
+  },
+  "medications-pharmacy": {
+    icon: "medication",
+    crumb: "Medicamentos",
+    sub: "Farmácia",
+  },
   "medication-new": { icon: "medication", crumb: "Medicamentos", sub: "Novo" },
+  "medication-edit": { icon: "medication", crumb: "Medicamentos", sub: "Editar" },
   "medication-schedule-new": {
     icon: "medication",
     crumb: "Medicamentos",
     sub: "Novo Agendamento",
+  },
+  "medication-schedule-edit": {
+    icon: "medication",
+    crumb: "Medicamentos",
+    sub: "Editar Agendamento",
   },
 };
 

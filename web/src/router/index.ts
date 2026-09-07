@@ -74,8 +74,20 @@ const routes = [
   },
   {
     path: "/medicamentos",
-    name: "medications",
+    name: "medications-hub",
+    component: () => import("@/modules/medications/views/MedicationsHubView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/medicamentos/agenda",
+    name: "medications-schedule",
     component: () => import("@/modules/medications/views/MedicationsView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/medicamentos/farmacia",
+    name: "medications-pharmacy",
+    component: () => import("@/modules/medications/views/MedicationPharmacyView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
   },
   {

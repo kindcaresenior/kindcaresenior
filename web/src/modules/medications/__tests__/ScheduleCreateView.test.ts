@@ -25,7 +25,7 @@ const createTestRouter = () =>
     routes: [
       {
         path: "/medicamentos",
-        name: "medications",
+        name: "medications-hub",
         component: { template: "<div>medications</div>" },
       },
     ],
@@ -275,7 +275,7 @@ describe("ScheduleCreateView", () => {
     await wrapper.find("[data-test='btn-cancel']").trigger("click");
     await flushPromises();
 
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.currentRoute.value.name).toBe("medications-hub");
   });
 
   it("bloqueia o envio sem preencher os campos obrigatórios", async () => {

@@ -17,7 +17,7 @@ const createTestRouter = () =>
     routes: [
       {
         path: "/medicamentos",
-        name: "medications",
+        name: "medications-hub",
         component: { template: "<div>medications</div>" },
       },
     ],
@@ -255,6 +255,6 @@ it("não permite submits duplicados enquanto a requisição está em andamento",
     await wrapper.find("[data-test='btn-cancel']").trigger("click");
     await flushPromises();
 
-    expect(router.currentRoute.value.name).toBe("medications");
+    expect(router.currentRoute.value.name).toBe("medications-hub");
   });
 });
