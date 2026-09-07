@@ -75,6 +75,8 @@ const createTestRouter = () => {
 };
 
 const mountWithUser = async (userRoles: string[]) => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
   setUser({
     id: 1,
     name: "User",
@@ -85,7 +87,6 @@ const mountWithUser = async (userRoles: string[]) => {
   });
 
   const router = createTestRouter();
-  const pinia = createPinia();
   const wrapper = mount(MedicationsView, {
     global: { plugins: [pinia, router] },
   });

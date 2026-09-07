@@ -238,7 +238,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useResidentsStore } from "../store";
-import { type Resident, type ResidentCareStatus } from "../api";
+import type { ResidentStatus, ResidentCareStatus } from "../api";
 import { useRoute, useRouter } from "vue-router";
 import { usePermission } from "../../../shared/composables/usePermission";
 
@@ -260,7 +260,7 @@ const emptyForm = () => ({
   cpf: "",
   admission_date: "",
   room: "",
-  status: "active" as Resident["status"],
+  status: "active" as ResidentStatus,
   care_status: "stable" as ResidentCareStatus,
   emergency_contact_name: "",
   emergency_contact_phone: "",
@@ -289,22 +289,22 @@ const resetForm = () => {
 const loadResident = async (id: number) => {
   loading.value = true;
   error.value = null;
-  try {
-    const resident = await store.loadOne(id);
-    if (resident) {
-      formData.name = resident.name;
-      formData.birth_date = toDateInputValue(resident.birth_date);
-      formData.cpf = resident.cpf ?? "";
-      formData.admission_date = toDateInputValue(resident.admission_date);
-      formData.room = resident.room ?? "";
-      formData.status = resident.status;
-      formData.care_status = resident.care_status;
-      formData.emergency_contact_name = resident.emergency_contact_name ?? "";
-      formData.emergency_contact_phone = resident.emergency_contact_phone ?? "";
+try {
+      const resident = await store.loadOne(id);
+      if (resident) {
+        formData.name = resident.name;
+        formData.birth_date = toDateInputValue(resident.birth_date);
+        formData.cpf = resident.cpf ?? "";
+        formData.admission_date = toDateInputValue(resident.admission_date);
+        formData.room = resident.room ?? "";
+        formData.status = resident.status.value;
+        formData.care_status = resident.care_status.value;
+        formData.emergency_contact_name = resident.emergency_contact_name ?? "";
+        formData.emergency_contact_phone = resident.emergency_contact_phone ?? "";
+      }
+    } finally {
+      loading.value = false;
     }
-  } finally {
-    loading.value = false;
-  }
 };
 
 onMounted(() => {

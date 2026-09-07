@@ -32,8 +32,11 @@ const authedUser = {
 };
 
 describe("Dashboard (HomeView)", () => {
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
-    setActivePinia(createPinia());
+    pinia = createPinia();
+    setActivePinia(pinia);
     vi.clearAllMocks();
     hasRoute.mockReturnValue(false);
     setUser(authedUser);
@@ -41,7 +44,7 @@ describe("Dashboard (HomeView)", () => {
 
   it("exibe saudação com o primeiro nome do usuário autenticado", () => {
     const wrapper = mount(HomeView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     expect(wrapper.text()).toContain("Olá, Maria");
   });
@@ -55,7 +58,7 @@ describe("Dashboard (HomeView)", () => {
     });
 
     const wrapper = mount(HomeView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await flushPromises();
 
@@ -67,7 +70,7 @@ describe("Dashboard (HomeView)", () => {
     listResidents.mockRejectedValue(new Error("falha de rede"));
 
     const wrapper = mount(HomeView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await flushPromises();
 
@@ -76,7 +79,7 @@ describe("Dashboard (HomeView)", () => {
 
   it("renderiza os valores mock dos cards de atenção e medicamento", () => {
     const wrapper = mount(HomeView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     expect(wrapper.find("[data-test=attention-count]").text()).toBe("5");
     expect(wrapper.find("[data-test=medication-count]").text()).toBe("3");
@@ -84,14 +87,14 @@ describe("Dashboard (HomeView)", () => {
 
   it("renderiza a lista de atividade recente com 3 itens", () => {
     const wrapper = mount(HomeView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     expect(wrapper.findAll("[data-test=activity-card] .activity-item")).toHaveLength(3);
   });
 
   it("botão Novo Registro navega para o cadastro de residente", async () => {
     const wrapper = mount(HomeView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await wrapper.find("[data-test=new-record-btn]").trigger("click");
     expect(push).toHaveBeenCalledWith({ name: "resident-new" });
@@ -99,7 +102,7 @@ describe("Dashboard (HomeView)", () => {
 
   it("link de medicamentos não navega enquanto a rota não existir", async () => {
     const wrapper = mount(HomeView, {
-      global: { plugins: [createPinia()] },
+      global: { plugins: [pinia] },
     });
     await wrapper.find("[data-test=medication-link]").trigger("click");
     expect(push).not.toHaveBeenCalled();

@@ -3,12 +3,11 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { useResidentsStore } from "../store";
-import { useAllergiesStore } from "../../allergies/store";
+import { useResidentAllergies } from "@/modules/allergies";
 import { usePermission } from "@/shared/composables/usePermission";
-import { statusLabel } from "../../../shared/utils";
 
 import ResidentDetailHeader, {
-  type Resident as ResidentHeaderData,
+  type ResidentHeader,
 } from "../components/ResidentDetailHeader.vue";
 import AllergiesSection from "./sections/AllergiesSection.vue";
 import HealthRecordsSection from "./sections/HealthRecordsSection.vue";
@@ -18,69 +17,33 @@ import ResidentMedicationsSection from "./sections/ResidentMedicationsSection.vu
 const route = useRoute();
 const router = useRouter();
 const residentsStore = useResidentsStore();
-const allergiesStore = useAllergiesStore();
 const { hasRole } = usePermission();
 
 const {
   loading: residentLoading,
   error: residentError,
+  currentResident,
 } = storeToRefs(residentsStore);
-const resident = computed(() => {
-  const cur = (residentsStore as any).currentResident;
-  return cur && typeof cur === "object" && "value" in cur ? cur.value : cur;
-});
-const { allergies } = storeToRefs(allergiesStore);
 
 const residentId = computed(() => Number(route.params.id));
+const { allergies } = useResidentAllergies(residentId);
 const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
-const careStatusMap: Record<string, string> = {
-  stable: "Estável",
-  under_observation: "Observação",
-  special_care: "Cuidados Especiais",
-};
-
-const calculateAge = (birthDate?: string | null): number => {
-  if (!birthDate) return 0;
-  const birth = new Date(birthDate);
-  const today = new Date();
-  let years = today.getFullYear() - birth.getFullYear();
-  const month = today.getMonth() - birth.getMonth();
-  if (month < 0 || (month === 0 && today.getDate() < birth.getDate())) {
-    years--;
-  }
-  return Math.max(0, years);
-};
-
-const formatAdmissionDate = (dateStr?: string | null): string | undefined => {
-  if (!dateStr) return undefined;
-  try {
-    return new Date(dateStr).toLocaleDateString("pt-BR", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
-};
-
-const headerResident = computed<ResidentHeaderData | null>(() => {
-  if (!resident?.value) return null;
+const headerResident = computed<ResidentHeader | null>(() => {
+  if (!currentResident.value) return null;
+  const r = currentResident.value;
   return {
-    id: resident.value.id,
-    name: resident.value.name,
-    age: calculateAge(resident.value.birth_date),
-    photoUrl: resident.value.photo_url || undefined,
-    room: resident.value.room || "—",
-    admissionDate: formatAdmissionDate(resident.value.admission_date),
-    status: resident.value.status,
-    statusLabel: statusLabel(resident.value.status),
-    careStatus: resident.value.care_status,
-    careStatusLabel: resident.value.care_status
-      ? careStatusMap[resident.value.care_status] || resident.value.care_status
-      : undefined,
-    allergies: allergies?.value?.map((a) => a.name) || [],
+    id: r.id,
+    name: r.name,
+    age: r.age,
+    photoUrl: r.photo_url || undefined,
+    room: r.room || "—",
+    admissionDate: r.getFormattedAdmissionDate(),
+    status: r.status,
+    statusLabel: r.getFullStatusLabel(),
+    careStatus: r.care_status.value,
+    careStatusLabel: r.getCareStatusLabel(),
+    allergies: allergies.value.map((a) => a.name) || [],
   };
 });
 
@@ -99,7 +62,6 @@ const activeTab = ref<TabId>("overview");
 
 const loadResident = () => {
   residentsStore.loadOne(residentId.value).catch(() => {});
-  allergiesStore.loadAll(residentId.value).catch(() => {});
 };
 
 onMounted(loadResident);
@@ -132,7 +94,7 @@ const goToEdit = () => {
         Residentes
       </button>
       <span class="material-symbols-outlined mx-2 text-[16px] text-outline">chevron_right</span>
-      <span class="font-bold text-on-surface">{{ resident?.name || "Carregando..." }}</span>
+      <span class="font-bold text-on-surface">{{ currentResident?.name || "Carregando..." }}</span>
     </nav>
 
     <!-- State: Loading -->

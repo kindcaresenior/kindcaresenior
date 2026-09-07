@@ -1,27 +1,21 @@
 <template>
-  <span class="badge" :class="badgeClass" data-test="care-status-badge">
+  <span class="badge" :class="badgeClass">
     {{ translatedStatus }}
   </span>
 </template>
 
 <script setup lang="ts">
 import { computed } from "vue"
-import type { ResidentCareStatus } from "../api"
+import type { ResidentCareStatus } from "../domain"
 
 interface Props {
   status: ResidentCareStatus
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  status: "stable",
+  status: () => ({ value: "stable" as const, label: "Estável", cssClass: "badge badge-success" }),
 })
 
-const statusMap: Record<ResidentCareStatus, { pt: string; badge: string }> = {
-  stable: { pt: "Estável", badge: "badge-success" },
-  under_observation: { pt: "Observação", badge: "badge-warning" },
-  special_care: { pt: "Cuidados Especiais", badge: "badge-danger" },
-}
-
-const translatedStatus = computed(() => statusMap[props.status]?.pt ?? "—")
-const badgeClass = computed(() => statusMap[props.status]?.badge ?? "badge-muted")
+const translatedStatus = computed(() => props.status.label)
+const badgeClass = computed(() => props.status.cssClass)
 </script>

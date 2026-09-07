@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
-import { createPinia } from "pinia";
+import { createPinia, setActivePinia } from "pinia";
 import App from "@/App.vue";
 import { logout, setUser } from "@/shared/stores/auth";
 
@@ -36,14 +36,18 @@ function buildRouter() {
 }
 
 describe("App + router-view", () => {
+  let pinia: ReturnType<typeof createPinia>;
+
   beforeEach(() => {
+    pinia = createPinia();
+    setActivePinia(pinia);
     logout();
   });
 
   it("renderiza a LandingView ao acessar / (sem shell do app)", async () => {
     const r = buildRouter();
     const wrapper = mount(App, {
-      global: { plugins: [r, createPinia()] },
+      global: { plugins: [r, pinia] },
     });
     await r.push("/");
     await r.isReady();
@@ -64,7 +68,7 @@ describe("App + router-view", () => {
     });
     const r = buildRouter();
     const wrapper = mount(App, {
-      global: { plugins: [r, createPinia()] },
+      global: { plugins: [r, pinia] },
     });
     await r.push("/dashboard");
     await r.isReady();
@@ -77,7 +81,7 @@ describe("App + router-view", () => {
   it("oculta o shell quando o usuário não está autenticado (ex.: /login)", async () => {
     const r = buildRouter();
     const wrapper = mount(App, {
-      global: { plugins: [r, createPinia()] },
+      global: { plugins: [r, pinia] },
     });
     await r.push("/login");
     await r.isReady();
@@ -97,7 +101,7 @@ describe("App + router-view", () => {
     });
     const r = buildRouter();
     const wrapper = mount(App, {
-      global: { plugins: [r, createPinia()] },
+      global: { plugins: [r, pinia] },
     });
     await r.push("/medicamentos");
     await r.isReady();

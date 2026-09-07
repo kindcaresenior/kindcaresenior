@@ -4,10 +4,10 @@ import { createPinia, setActivePinia } from "pinia";
 import { createRouter, createWebHistory } from "vue-router";
 import { ref } from "vue";
 import { setUser } from "../../../shared/stores/auth";
-import type { Allergy } from "../../allergies/api";
-import type { HealthRecord } from "../../health-records/api";
-import type { NursingNote } from "../../nursing-notes/api";
-import type { Prescription, Medication, MedicationSchedule } from "../../prescriptions/api";
+import type { Allergy } from "@/modules/allergies";
+import type { HealthRecord } from "@/modules/health-records";
+import type { NursingNote } from "@/modules/nursing-notes";
+import type { Prescription, Medication, MedicationSchedule } from "@/modules/prescriptions";
 
 const mockAllergies = ref<Allergy[]>([]);
 const mockAllergiesError = ref<string | null>(null);
@@ -18,66 +18,85 @@ const mockPrescriptions = ref<Prescription[]>([]);
 const mockSchedules = ref<MedicationSchedule[]>([]);
 const mockMedications = ref<Medication[]>([]);
 
+const mockCurrentResident = {
+  id: 1,
+  name: "João Silva",
+  birth_date: "1950-01-01",
+  admission_date: "2020-01-01",
+  cpf: null,
+  discharge_date: null,
+  room: "101",
+  photo_url: null,
+  emergency_contact_name: null,
+  emergency_contact_phone: null,
+  status: { value: "active" as const, label: "Ativo", cssClass: "badge badge-success" },
+  care_status: { value: "stable" as const, label: "Estável", cssClass: "badge badge-success" },
+  age: 25,
+  getFormattedAdmissionDate: () => "01/01/2020",
+  getDaysSinceAdmission: () => 100,
+  getFullStatusLabel: () => "Ativo",
+  getCareStatusLabel: () => "Estável",
+  getInitials: () => "JS",
+  isActive: () => true,
+};
+
 vi.mock("../store", () => ({
   useResidentsStore: () => ({
-    currentResident: { id: 1, name: "João Silva", room: "101", status: "active", birth_date: "1950-01-01", admission_date: "2020-01-01", cpf: null, discharge_date: null, emergency_contact_name: null, emergency_contact_phone: null },
+    currentResident: ref(mockCurrentResident),
     loading: false,
     error: null,
     loadOne: vi.fn().mockResolvedValue(undefined),
   }),
 }));
 
-vi.mock("../../allergies/store", () => ({
+vi.mock("@/modules/allergies", () => ({
   useAllergiesStore: () => ({
     allergies: mockAllergies,
     loading: false,
     error: mockAllergiesError,
-    loadAll: vi.fn().mockImplementation(async () => {
-      // No-op: test sets mockAllergies.value directly
-    }),
+    loadAll: vi.fn().mockImplementation(async () => {}),
     add: vi.fn(),
     remove: vi.fn(),
   }),
+  useResidentAllergies: () => ({
+    allergies: mockAllergies,
+    loading: false,
+    error: mockAllergiesError,
+  }),
 }));
 
-vi.mock("../../health-records/store", () => ({
+vi.mock("@/modules/health-records", () => ({
   useHealthRecordsStore: () => ({
     records: mockHealthRecords,
     loading: false,
     error: mockHealthRecordsError,
-    loadAll: vi.fn().mockImplementation(async () => {
-      // No-op: test sets mockHealthRecords.value directly
-    }),
+    loadAll: vi.fn().mockImplementation(async () => {}),
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
   }),
 }));
 
-vi.mock("../../nursing-notes/store", () => ({
+vi.mock("@/modules/nursing-notes", () => ({
   useNursingNotesStore: () => ({
     notes: mockNursingNotes,
     loading: false,
     error: null,
-    loadAll: vi.fn().mockImplementation(async () => {
-      // No-op: test sets mockNursingNotes.value directly
-    }),
+    loadAll: vi.fn().mockImplementation(async () => {}),
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
   }),
 }));
 
-vi.mock("../../prescriptions/store", () => ({
+vi.mock("@/modules/prescriptions", () => ({
   usePrescriptionsStore: () => ({
     prescriptions: mockPrescriptions,
     schedules: mockSchedules,
     medicationsCatalog: mockMedications,
     loading: false,
     error: null,
-    loadAll: vi.fn().mockImplementation(async () => {
-      // No-op: test sets mock values directly
-    }),
+    loadAll: vi.fn().mockImplementation(async () => {}),
     confirmSchedule: vi.fn(),
     suspendPrescription: vi.fn(),
     registerSosDose: vi.fn(),
@@ -110,6 +129,10 @@ describe("ResidentDetailView", () => {
   });
 
   const mountWithRouter = (userRoles: string[]) => {
+    const router = createTestRouter();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+
     setUser({
       id: 1,
       name: "User",
@@ -118,9 +141,6 @@ describe("ResidentDetailView", () => {
       status: "active",
       roles: userRoles,
     });
-
-    const router = createTestRouter();
-    const pinia = createPinia();
 
     const wrapper = mount(ResidentDetailView, {
       global: {
@@ -151,11 +171,9 @@ describe("ResidentDetailView", () => {
     expect(wrapper.text()).toContain("Evoluções de Enfermagem");
     expect(wrapper.text()).toContain("Dipirona");
 
-    // Click health tab to render health section
     await wrapper.find("[data-test='tab-health']").trigger("click");
     expect(wrapper.text()).toContain("Hipertensão");
 
-    // Click notes tab to render notes section
     await wrapper.find("[data-test='tab-notes']").trigger("click");
     expect(wrapper.text()).toContain("Paciente estável");
   });
@@ -165,21 +183,17 @@ describe("ResidentDetailView", () => {
 
     await flushPromises();
 
-    // Clique na aba Alergias
     await wrapper.find("[data-test='tab-allergies']").trigger("click");
     expect(wrapper.find("[data-test='btn-add-allergy']").exists()).toBe(false);
 
-    // Clique na aba Histórico de Saúde
     await wrapper.find("[data-test='tab-health']").trigger("click");
     expect(wrapper.find("[data-test='btn-add-health-record']").exists()).toBe(false);
 
-    // Clique na aba Evoluções - deve ver o botão de adicionar
     await wrapper.find("[data-test='tab-notes']").trigger("click");
     expect(wrapper.find("[data-test='btn-add-nursing-note']").exists()).toBe(true);
   });
 
   it("shows edit/remove buttons for nursing note for admin/nurse but NOT for caregiver", async () => {
-    // Admin user - should see edit/remove buttons
     mockNursingNotes.value = [
       { id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
     ];
@@ -190,7 +204,6 @@ describe("ResidentDetailView", () => {
     expect(wrapper.find("[data-test='btn-edit-note']").exists()).toBe(true);
     expect(wrapper.find("[data-test='btn-remove-note']").exists()).toBe(true);
 
-    // Caregiver user - should NOT see edit/remove buttons
     mockNursingNotes.value = [
       { id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
     ];
@@ -200,7 +213,6 @@ describe("ResidentDetailView", () => {
     await wrapper2.find("[data-test='tab-notes']").trigger("click");
     expect(wrapper2.find("[data-test='btn-edit-note']").exists()).toBe(false);
     expect(wrapper2.find("[data-test='btn-remove-note']").exists()).toBe(false);
-    // But should still see the add button
     expect(wrapper2.find("[data-test='btn-add-nursing-note']").exists()).toBe(true);
   });
 
@@ -213,13 +225,10 @@ describe("ResidentDetailView", () => {
 
     await flushPromises();
 
-    // Alergias carregou sem erro
     await wrapper.find("[data-test='tab-allergies']").trigger("click");
     expect(wrapper.find("[data-test='section-allergies']").exists()).toBe(true);
-    // Saúde mostra erro
     await wrapper.find("[data-test='tab-health']").trigger("click");
     expect(wrapper.find("[data-test='health-error']").exists()).toBe(true);
-    // Notas carregou sem erro
     await wrapper.find("[data-test='tab-notes']").trigger("click");
     expect(wrapper.find("[data-test='section-notes']").exists()).toBe(true);
   });
@@ -277,12 +286,9 @@ describe("ResidentDetailView", () => {
     await flushPromises();
     await wrapper.find("[data-test='tab-medications']").trigger("click");
 
-    // caregiver deve ver o botão de confirmar administração no widget
     expect(wrapper.find("[data-test='btn-confirm-administration']").exists()).toBe(true);
-    // caregiver NÃO deve ver o botão "Novo Agendamento"
     expect(wrapper.find("[data-test='btn-add-prescription']").exists()).toBe(false);
 
-    // abrir menu de ações: somente "Visualizar" e "Confirmar", sem "Suspender"
     await wrapper.find("[data-test='btn-medication-menu-1']").trigger("click");
     expect(wrapper.find("[data-test='medication-actions-menu']").exists()).toBe(true);
     expect(wrapper.find("[data-test='btn-suspend-prescription-1']").exists()).toBe(false);

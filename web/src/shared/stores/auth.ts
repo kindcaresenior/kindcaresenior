@@ -7,7 +7,8 @@
 // estado de autenticação. Isso elimina race conditions entre hidratação,
 // router guard e renderização de componentes.
 
-import { reactive } from "vue";
+import { defineStore } from "pinia";
+import { ref } from "vue";
 import type { AuthUser, LoginCredentials } from "@/modules/auth/api";
 import { localizeApiMessage } from "@/shared/errors";
 import {
@@ -20,142 +21,137 @@ interface AuthError {
   response?: { data?: { message?: string } };
 }
 
-let state: ReturnType<typeof createAuthState>;
+export const useAuthStore = defineStore("auth", () => {
+  const user = ref<AuthUser | null>(null);
+  const isAuthenticated = ref(false);
+  const hydrating = ref(true);
 
-// Promise cache da hidratação — escopo de módulo (instância única do store).
-// Não é reativa, apenas referência interna compartilhada entre o estado
-// reativo e o helper `logout` exportado.
-let _hydrationPromise: Promise<boolean> | null = null;
+  // Promise cache da hidratação — escopo do setup (uma por instância do
+  // store, que o Pinia mantém como singleton por aplicação). Não é reativa,
+  // apenas referência interna compartilhada entre hydrate() e resetAuthState().
+  let hydrationPromise: Promise<boolean> | null = null;
 
-function createAuthState() {
-  const s = reactive({
-    user: null as AuthUser | null,
-    isAuthenticated: false,
-    hydrating: true,
+  async function login(credentials: LoginCredentials) {
+    try {
+      const { token, user: loggedUser, message } = await apiLogin(credentials);
+      localStorage.setItem("token", token);
+      user.value = loggedUser;
+      isAuthenticated.value = true;
+      hydrating.value = false;
+      // Login confirma autenticação — hidratação futura deve resolver
+      // imediatamente sem chamar /me novamente.
+      hydrationPromise = Promise.resolve(true);
+      return { success: true as const, message, user: loggedUser };
+    } catch (err) {
+      const message =
+        localizeApiMessage((err as AuthError)?.response?.data?.message) ||
+        "Não foi possível entrar. Verifique seus dados.";
+      return { success: false as const, message, user: null };
+    }
+  }
 
-    async login(credentials: LoginCredentials) {
-      try {
-        const { token, user, message } = await apiLogin(credentials);
-        localStorage.setItem("token", token);
-        s.user = user;
-        s.isAuthenticated = true;
-        s.hydrating = false;
-        // Login confirma autenticação — hidratação futura deve resolver
-        // imediatamente sem chamar /me novamente.
-        _hydrationPromise = Promise.resolve(true);
-        return { success: true as const, message, user };
-      } catch (err) {
-        const message =
-          localizeApiMessage((err as AuthError)?.response?.data?.message) ||
-          "Não foi possível entrar. Verifique seus dados.";
-        return { success: false as const, message, user: null };
-      }
-    },
+  async function logout() {
+    try {
+      await apiLogout();
+    } catch {
+      // ignora falhas de rede no logout
+    }
+    resetAuthState();
+  }
 
-    async logout() {
-      try {
-        await apiLogout();
-      } catch {
-        // ignora falhas de rede no logout
-      }
-      resetAuthState();
-    },
+  async function fetchMe() {
+    try {
+      const fetched = await apiFetchMe();
+      user.value = fetched;
+      isAuthenticated.value = true;
+      return fetched;
+    } catch {
+      // Token inválido ou expirado — limpa estado
+      localStorage.removeItem("token");
+      user.value = null;
+      isAuthenticated.value = false;
+      return null;
+    } finally {
+      hydrating.value = false;
+    }
+  }
 
-    async fetchMe() {
-      try {
-        const user = await apiFetchMe();
-        s.user = user;
-        s.isAuthenticated = true;
-        return user;
-      } catch {
-        // Token inválido ou expirado — limpa estado
-        localStorage.removeItem("token");
-        s.user = null;
-        s.isAuthenticated = false;
-        return null;
-      } finally {
-        s.hydrating = false;
-      }
-    },
+  /**
+   * Valida o token (se existente) via /me e retorna Promise<boolean>.
+   * - true  = sessão confirmada
+   * - false = sem token ou token inválido
+   *
+   * Idempotente: sempre retorna a mesma Promise para um ciclo de
+   * hidratação. Múltiplas chamadas não disparam chamadas duplicadas.
+   *
+   * O router guard DEVE chamar `await authStore.hydrate()` antes
+   * de avaliar requiresAuth ou roles.
+   */
+  function hydrate(): Promise<boolean> {
+    if (hydrationPromise) {
+      return hydrationPromise;
+    }
 
-    /**
-     * Valida o token (se existente) via /me e retorna Promise<boolean>.
-     * - true  = sessão confirmada
-     * - false = sem token ou token inválido
-     *
-     * Idempotente: sempre retorna a mesma Promise para um ciclo de
-     * hidratação. Múltiplas chamadas não disparam chamadas duplicadas.
-     *
-     * O router guard DEVE chamar `await authStore.hydrate()` antes
-     * de avaliar requiresAuth ou roles.
-     */
-    hydrate(): Promise<boolean> {
-      if (_hydrationPromise) {
-        return _hydrationPromise;
-      }
+    const token = localStorage.getItem("token");
+    if (!token) {
+      // Sem token: hidratação instantânea.
+      // Não altera isAuthenticated nem user — podem ter sido
+      // definidos por setUser() nos testes.
+      hydrating.value = false;
+      hydrationPromise = Promise.resolve(false);
+      return hydrationPromise;
+    }
 
-      const token = localStorage.getItem("token");
-      if (!token) {
-        // Sem token: hidratação instantânea.
-        // Não altera isAuthenticated nem user — podem ter sido
-        // definidos por setUser() nos testes.
-        s.hydrating = false;
-        _hydrationPromise = Promise.resolve(false);
-        return _hydrationPromise;
-      }
+    // Com token: valida via /me. fetchMe() define isAuthenticated
+    // e user no sucesso, ou limpa no erro.
+    hydrationPromise = fetchMe().then((u) => !!u);
+    return hydrationPromise;
+  }
 
-      // Com token: valida via /me. fetchMe() define isAuthenticated
-      // e user no sucesso, ou limpa no erro.
-      _hydrationPromise = s.fetchMe().then((user) => !!user);
-      return _hydrationPromise;
-    },
-
-    setUser(user: AuthUser | null) {
-      s.user = user;
-    },
-  });
+  function setUser(newUser: AuthUser | null) {
+    user.value = newUser;
+    isAuthenticated.value = !!newUser;
+    hydrating.value = false;
+  }
 
   // Limpa todo o estado de autenticação (inclusive o cache da
   // hidratação) para que a próxima chamada de hydrate() recomece
-  // do zero. Compartilhado entre o método reativo logout() e o
-  // helper logout exportado (usado pelo interceptor 401).
+  // do zero. Compartilhado entre o logout() e o helper logout
+  // exportado (usado pelo interceptor 401).
   function resetAuthState() {
     localStorage.removeItem("token");
-    s.user = null;
-    s.isAuthenticated = false;
-    s.hydrating = false;
-    _hydrationPromise = null;
+    user.value = null;
+    isAuthenticated.value = false;
+    hydrating.value = false;
+    hydrationPromise = null;
   }
 
   // Hidratação imediata na criação do store.
   // O router guard vai aguardar a mesma Promise (idempotente).
-  s.hydrate();
+  hydrate();
 
-  return s;
-}
-
-state = createAuthState();
-
-export const isAuthenticated = () => state.isAuthenticated;
+  return {
+    user,
+    isAuthenticated,
+    hydrating,
+    login,
+    logout,
+    fetchMe,
+    hydrate,
+    setUser,
+    resetAuthState,
+  };
+});
 
 // Helpers utilizados pelos testes — definem estado diretamente,
-// sem chamar /me. O hydrating é finalizado para que o router
-// guard não bloqueie a navegação.
+// sem chamar /me. Requerem um Pinia ativo (setActivePinia).
 export const setUser = (user: AuthUser | null) => {
-  state.user = user;
-  state.isAuthenticated = !!user;
-  state.hydrating = false;
+  useAuthStore().setUser(user);
 };
 
+// Helper utilizado pelo interceptor 401 — não faz chamada de rede (a sessão
+// já está inválida). Reseta o estado incluindo o cache de hidratação para
+// que a próxima hydrate() recomece do zero.
 export const logout = () => {
-  // Usado pelo interceptor 401 — não faz chamada de rede (a sessão
-  // já está inválida). Reseta estado incluindo o cache de hidratação
-  // para que a próxima hydrate() recomece do zero.
-  localStorage.removeItem("token");
-  state.user = null;
-  state.isAuthenticated = false;
-  state.hydrating = false;
-  _hydrationPromise = null;
+  useAuthStore().resetAuthState();
 };
-
-export const useAuthStore = () => state;

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createWebHistory } from "vue-router";
+import { createPinia, setActivePinia } from "pinia";
 import { useToast } from "@/shared/composables/useToast";
 
 const getPrescription = vi.fn();
@@ -63,6 +64,7 @@ describe("ScheduleEditView", () => {
   const { toasts } = useToast();
 
   beforeEach(async () => {
+    setActivePinia(createPinia());
     toasts.value = [];
     localStorage.clear();
     router = createTestRouter();
