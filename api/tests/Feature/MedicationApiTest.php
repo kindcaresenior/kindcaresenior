@@ -92,7 +92,9 @@ it('index filtra por search no nome, princípio ativo ou dosagem', function () {
 it('admin de facility A NÃO lista medicamentos da facility B (isolamento no index)', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications');
 
-    $response->assertStatus(200)->assertDontSee($this->medicationB->name);
+    $response->assertStatus(200);
+    $ids = collect($response->json('data'))->pluck('id')->toArray();
+    expect($ids)->not->toContain($this->medicationB->id);
 });
 
 it('admin de facility A cria medicamento na facility A', function () {
