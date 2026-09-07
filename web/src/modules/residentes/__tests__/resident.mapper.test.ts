@@ -71,14 +71,13 @@ describe("fromApiResident", () => {
   it("computes age correctly when birthday has not occurred yet this year", () => {
     const today = new Date();
     const birthYear = today.getFullYear() - 30;
-    const futureMonth = today.getMonth() + 2;
-    const month = String(futureMonth).padStart(2, "0");
     const api = makeApiResident({
-      birth_date: `${birthYear}-${month}-01`,
+      birth_date: `${birthYear}-12-31`,
     });
     const result = fromApiResident(api);
 
-    expect(result.age).toBe(29);
+    const isBirthdayToday = today.getMonth() === 11 && today.getDate() === 31;
+    expect(result.age).toBe(isBirthdayToday ? 30 : 29);
   });
 
   it("clamps age to 0 for future birth dates", () => {
@@ -88,6 +87,42 @@ describe("fromApiResident", () => {
     const result = fromApiResident(api);
 
     expect(result.age).toBe(0);
+  });
+
+  it("returns age 0 for null birth_date", () => {
+    const api = makeApiResident({ birth_date: null as unknown as ApiResident["birth_date"] });
+    const result = fromApiResident(api);
+
+    expect(result.age).toBe(0);
+  });
+
+  it("returns age 0 for invalid birth_date", () => {
+    const api = makeApiResident({ birth_date: "invalid-date" });
+    const result = fromApiResident(api);
+
+    expect(result.age).toBe(0);
+  });
+
+  it("falls back to a muted unknown status object for out-of-enum status", () => {
+    const api = makeApiResident({ status: "unknown_status" as ApiResident["status"] });
+    const result = fromApiResident(api);
+
+    expect(result.status).toEqual({
+      value: "unknown_status",
+      label: "—",
+      cssClass: "badge badge-muted",
+    });
+  });
+
+  it("falls back to a muted unknown status object for out-of-enum care_status", () => {
+    const api = makeApiResident({ care_status: "unknown_care" as ApiResident["care_status"] });
+    const result = fromApiResident(api);
+
+    expect(result.care_status).toEqual({
+      value: "unknown_care",
+      label: "—",
+      cssClass: "badge badge-muted",
+    });
   });
 
   it("returns ResidentModel with all domain methods", () => {

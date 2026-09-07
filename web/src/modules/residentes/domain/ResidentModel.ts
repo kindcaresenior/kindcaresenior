@@ -45,10 +45,10 @@ export const defaultResidentStatusMap: Record<ResidentStatus["value"], ResidentS
   active: { value: "active", label: "Ativo", cssClass: "badge badge-success" },
   leave: { value: "leave", label: "Ausente / Licença", cssClass: "badge badge-warning" },
   hospitalized: { value: "hospitalized", label: "Hospitalizado", cssClass: "badge badge-danger" },
-  pre_admission: { value: "pre_admission", label: "Pré-admissão", cssClass: "badge badge-primary" },
-  discharged: { value: "discharged", label: "Alta / Demitido", cssClass: "badge badge-secondary" },
-  transferred: { value: "transferred", label: "Transferido", cssClass: "badge badge-info" },
-  deceased: { value: "deceased", label: "Óbito", cssClass: "badge badge-dark" },
+  pre_admission: { value: "pre_admission", label: "Pré-admissão", cssClass: "badge badge-muted" },
+  discharged: { value: "discharged", label: "Alta / Demitido", cssClass: "badge badge-muted" },
+  transferred: { value: "transferred", label: "Transferido", cssClass: "badge badge-warning" },
+  deceased: { value: "deceased", label: "Óbito", cssClass: "badge badge-danger" },
 };
 
 export const defaultResidentCareStatusMap: Record<ResidentCareStatus["value"], ResidentCareStatus> = {

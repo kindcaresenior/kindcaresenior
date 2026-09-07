@@ -138,6 +138,21 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
   and model/service logic. The API is the single source of truth for data
   values — frontend localizes as needed.
 
+## Shared vs Feature-Specific Code (web/)
+
+- `web/src/shared/` is for **pure utilities** with zero domain knowledge:
+  date formatting, string helpers, generic debounce/throttle, etc.
+- **Domain logic** (status labels, badge classes, business rules) belongs in
+  the feature module that owns the entity — typically `domain/` or a
+  module-level `utils.ts`.
+- If a utility references a specific entity's enum or status values, it is
+  **not** shared — move it to the entity's module.
+- Presentation helpers (CSS class mapping) live alongside the components that
+  use them, or in the module's domain layer if reused across multiple
+  components within that module.
+- Rule of thumb: if removing a function from `shared/` doesn't break imports
+  outside its module, it was never truly shared.
+
 ## Constraints from CONTRIBUTING.md
 
 - One task = one PR; scope must be reviewable in a few minutes

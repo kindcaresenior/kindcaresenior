@@ -48,22 +48,22 @@ Problemas:
 ## Critérios de Aceite
 
 1. **Separação Completa**:
-   - [ ] `statusLabel` foi movido para o módulo residentes (domain ou helpers)
-   - [ ] `statusClass` foi movido para o módulo apropriado (ou componentes)
-   - [ ] `shared/utils/index.ts` contém apenas utilitários puros
-   - [ ] Todos os imports atualizados e funcionando
+   - [x] `statusLabel` foi movido para o módulo residentes (domain ou helpers)
+   - [x] `statusClass` foi movido para o módulo apropriado (ou componentes)
+   - [x] `shared/utils/index.ts` contém apenas utilitários puros
+   - [x] Todos os imports atualizados e funcionando
 
 2. **Manutenção de Funcionalidade**:
-   - [ ] Todos os componentes que usavam essas funções continuam funcionando
-   - [ ] Não há regressão visual (classes CSS aplicadas corretamente)
-   - [ ] Rótulos de status continuam corretos
+   - [x] Todos os componentes que usavam essas funções continuam funcionando
+   - [x] Não há regressão visual (classes CSS aplicadas corretamente)
+   - [x] Rótulos de status continuam corretos
 
 3. **Testes**:
-   - [ ] Testes unitários atualizados para novas localizações
-   - [ ] `npm run test` passa 100%
+   - [x] Testes unitários atualizados para novas localizações
+   - [x] `npm run test` passa 100%
 
 4. **Documentação**:
-   - [ ] Diretrizes atualizadas no AGENTS.md sobre shared vs feature-specific code
+   - [x] Diretrizes atualizadas no AGENTS.md sobre shared vs feature-specific code
 
 ## O que NÃO fazer
 

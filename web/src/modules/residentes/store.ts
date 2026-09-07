@@ -1,4 +1,4 @@
-import { ref, computed } from "vue";
+import { ref } from "vue";
 import { defineStore } from "pinia";
 import {
   createResident,
@@ -8,10 +8,7 @@ import {
   updateResident,
   type ResidentPayload,
 } from "./api";
-import {
-  fromApiResident,
-  toApiPayload,
-} from "./mappers/resident.mapper";
+import { fromApiResident } from "./mappers/resident.mapper";
 import type { ResidentModel } from "./domain";
 import { extractApiError } from "@/shared/errors";
 
@@ -141,15 +138,9 @@ export const useResidentsStore = defineStore("residents", () => {
     }
   };
 
-  const currentResidentApi = computed(() => {
-    if (!currentResident.value) return null;
-    return toApiPayload(currentResident.value);
-  });
-
   return {
     residents,
     currentResident,
-    currentResidentApi,
     pagination,
     loading,
     error,

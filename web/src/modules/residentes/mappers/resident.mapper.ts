@@ -12,17 +12,32 @@ import {
  * Responsável apenas pela transformação de dados, não contém lógica de negócio.
  */
 export function fromApiResident(apiResident: ApiResident): ResidentModel {
-  const birthDate = new Date(apiResident.birth_date);
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const month = today.getMonth() - birthDate.getMonth();
-  if (month < 0 || (month === 0 && today.getDate() < birthDate.getDate())) {
-    age--;
+  let age = 0;
+  if (apiResident.birth_date) {
+    const birthDate = new Date(apiResident.birth_date);
+    if (!Number.isNaN(birthDate.getTime())) {
+      const today = new Date();
+      age = today.getFullYear() - birthDate.getFullYear();
+      const month = today.getMonth() - birthDate.getMonth();
+      if (month < 0 || (month === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+      }
+      age = Math.max(0, age);
+    }
   }
-  age = Math.max(0, age);
 
-  const statusMapping: ResidentStatus = defaultResidentStatusMap[apiResident.status];
-  const careStatusMapping: ResidentCareStatus = defaultResidentCareStatusMap[apiResident.care_status];
+  const statusMapping: ResidentStatus =
+    defaultResidentStatusMap[apiResident.status] ?? {
+      value: apiResident.status as ResidentStatus["value"],
+      label: "—",
+      cssClass: "badge badge-muted",
+    };
+  const careStatusMapping: ResidentCareStatus =
+    defaultResidentCareStatusMap[apiResident.care_status] ?? {
+      value: apiResident.care_status as ResidentCareStatus["value"],
+      label: "—",
+      cssClass: "badge badge-muted",
+    };
 
   return {
     id: apiResident.id,
