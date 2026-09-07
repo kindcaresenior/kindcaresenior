@@ -16,6 +16,7 @@ Você está trabalhando no repositório **KindCareSenior**, um software open-sou
 ## Motivação e Problema
 
 Com a criação dos novos formulários e telas do módulo de Medicamentos na TASK-409:
+
 - **`MedicationCreateView.vue`** (baseado em `tmp/Cadastrar Medicamento.html`): introduziu campos de dosagem padrão, lote, validade, condições de armazenamento, tipo de retenção de receita e instruções.
 - **`ScheduleCreateView.vue`** (baseado em `tmp/Medicamento-Criar Agendamento.html`): introduziu via intravenosa e parâmetros detalhados de duração e frequência.
 
@@ -28,7 +29,9 @@ Atualmente, o banco de dados e a API de `Medication` em `api/` ainda não possue
 ### 1. Backend (`api/`)
 
 #### A. Migration
+
 Criar nova migration para adicionar os campos estendidos à tabela `medications`:
+
 - `dosage`: `string('dosage')->nullable()` (ex: `"50mg"`, `"20 gotas/ml"`)
 - `storage_conditions`: `string('storage_conditions')->nullable()` (ex: `"ambient"`, `"refrigerated"`, `"protect_light"`)
 - `lot_number`: `string('lot_number')->nullable()` (ex: `"LT-2026-001"`)
@@ -36,9 +39,10 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
 - `prescription_type`: `string('prescription_type')->nullable()` (ex: `"standard"`, `"special_control"`, `"antimicrobial"`)
 - `instructions`: `text('instructions')->nullable()`
 
-*(Opcional / Recomendado)*: Expandir o enum de vias em `PrescriptionRoute` (`api/app/Enums/PrescriptionRoute.php` e tabela `prescriptions`) para incluir `intravenous`.
+_(Opcional / Recomendado)_: Expandir o enum de vias em `PrescriptionRoute` (`api/app/Enums/PrescriptionRoute.php` e tabela `prescriptions`) para incluir `intravenous`.
 
 #### B. Model & Enums
+
 - **`api/app/Models/Medication.php`**:
   - Adicionar ao `$fillable`:
     ```php
@@ -55,6 +59,7 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
     ```
 
 #### C. Requests de Validação
+
 - **`api/app/Http/Requests/StoreMedicationRequest.php`** e **`UpdateMedicationRequest.php`**:
   - Adicionar regras de validação em inglês:
     - `'dosage' => ['nullable', 'string', 'max:100']`
@@ -65,6 +70,7 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
     - `'instructions' => ['nullable', 'string', 'max:1000']`
 
 #### D. Resource
+
 - **`api/app/Http/Resources/MedicationResource.php`**:
   - Expor no JSON os novos campos:
     ```php
@@ -77,6 +83,7 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
     ```
 
 #### E. Testes Pest (`api/tests/Feature/MedicationTest.php`)
+
 - Cobrir a criação e atualização de medicamentos enviando os novos campos.
 - Validar que um usuário da Instituição A não altera ou acessa medicamentos da Instituição B (isolamento multi-tenant).
 - Testar auditoria de acesso/modificação conforme regras da arquitetura.
@@ -86,6 +93,7 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
 ### 2. Frontend (`web/`)
 
 #### A. Tipagem e Camada de API (`web/src/modules/medications/api.ts`)
+
 - Atualizar as interfaces `Medication` e `MedicationPayload` com os novos campos opcionais:
   ```ts
   export interface Medication {
@@ -110,6 +118,7 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
   ```
 
 #### B. Formulário de Cadastro (`web/src/modules/medications/views/MedicationCreateView.vue`)
+
 - Atualizar a função `submit()` para enviar o payload completo com os novos campos mapeados:
   ```ts
   await createMedication({
@@ -128,9 +137,11 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
   ```
 
 #### C. Formulário de Agendamento (`web/src/modules/medications/views/ScheduleCreateView.vue`)
+
 - Garantir que o valor selecionado no campo de via (`route`) envie os valores em inglês esperados pelo backend (`oral`, `subcutaneous`, `intramuscular`, `intravenous`, `topical`, `other`).
 
 #### D. Testes Vitest (`web/`)
+
 - Atualizar os testes unitários em `web/src/modules/medications/__tests__/MedicationCreateView.test.ts` para verificar o envio dos novos campos.
 - Garantir que `npm run test` passe 100%.
 
@@ -139,15 +150,15 @@ Criar nova migration para adicionar os campos estendidos à tabela `medications`
 ## Critérios de Aceite
 
 1. **Backend (Pest)**:
-   - [ ] Migration executada sem erros no MySQL/SQLite.
-   - [ ] `StoreMedicationRequest` valida corretamente os novos campos.
-   - [ ] `MedicationResource` serializa todos os novos campos no payload JSON.
-   - [ ] Todos os testes Pest passam: `docker compose exec api php artisan test --filter=Medication`.
+   - [x] Migration executada sem erros no MySQL/SQLite.
+   - [x] `StoreMedicationRequest` valida corretamente os novos campos.
+   - [x] `MedicationResource` serializa todos os novos campos no payload JSON.
+   - [x] Todos os testes Pest passam: `docker compose exec api php artisan test --filter=Medication`.
 2. **Frontend (Vitest)**:
-   - [ ] `MedicationCreateView.vue` envia `dosage`, `storage_conditions`, `prescription_type`, `instructions` no payload.
-   - [ ] Formulários validam inputs obrigatórios e tratam erros de API de forma amigável.
-   - [ ] Todos os testes Vitest passam: `npm run test`.
-   - [ ] Linter e build passam sem warnings: `npm run lint && npm run build`.
+   - [x] `MedicationCreateView.vue` envia `dosage`, `storage_conditions`, `prescription_type`, `instructions` no payload.
+   - [x] Formulários validam inputs obrigatórios e tratam erros de API de forma amigável.
+   - [x] Todos os testes Vitest passam: `npm run test`.
+   - [x] Linter e build passam sem warnings: `npm run lint && npm run build`.
 
 ---
 
