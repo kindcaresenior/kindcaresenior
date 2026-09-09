@@ -6,10 +6,12 @@ import { setUser } from "../../../shared/stores/auth";
 
 const listMedications = vi.fn();
 const listStockAlerts = vi.fn();
+const updateMedication = vi.fn();
 
 vi.mock("../api", () => ({
   listMedications: (...args: unknown[]) => listMedications(...args),
   listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
+  updateMedication: (...args: unknown[]) => updateMedication(...args),
   listSchedules: vi.fn(),
   confirmSchedule: vi.fn(),
   cancelSchedule: vi.fn(),
@@ -360,5 +362,16 @@ describe("MedicationPharmacyView", () => {
     const editLink = wrapper.find("[data-test='med-edit-1']");
     expect(editLink.exists()).toBe(true);
     expect(editLink.attributes("href")).toContain("/medicamentos/1/editar");
+  });
+
+  it("abre o modal ao clicar em 'Entrada de Estoque'", async () => {
+    listMedications.mockResolvedValue(catalogMedications);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(wrapper.find("[data-test='stock-entry-modal']").exists()).toBe(false);
+    await wrapper.find("[data-test='btn-stock-in']").trigger("click");
+    expect(wrapper.find("[data-test='stock-entry-modal']").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Registrar Entrada de Estoque");
   });
 });

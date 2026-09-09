@@ -4,6 +4,8 @@ import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useToast } from "@/shared/composables/useToast";
+import { extractApiError } from "@/shared/errors";
 import {
   getFormLabel,
   getPrescriptionTypeLabel,
@@ -15,15 +17,42 @@ import {
   isActiveMedication,
 } from "../domain";
 import type { Medication } from "../api";
+import { updateMedication } from "../api";
+import StockEntryModal, { type StockEntryPayload } from "../components/StockEntryModal.vue";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
 const store = useMedicationsModuleStore();
 const router = useRouter();
 const { hasRole } = usePermission();
+const { push } = useToast();
 const { medications, loading, error } = storeToRefs(store);
 
 const canManage = computed(() => hasRole(["admin", "nurse"]));
+
+const showStockModal = ref(false);
+const stockSubmitting = ref(false);
+
+async function handleStockSubmit(payload: StockEntryPayload) {
+  if (stockSubmitting.value) return;
+  stockSubmitting.value = true;
+  try {
+    const target = medications.value.find((m) => m.id === payload.medication_id);
+    if (!target) throw new Error("Medicamento não encontrado no catálogo.");
+    await updateMedication(payload.medication_id, {
+      stock_quantity: target.stock_quantity + payload.quantity,
+      lot_number: payload.batch_number,
+      expiration_date: payload.expiration_date || null,
+    });
+    await store.loadStockAndCatalog();
+    push("Entrada de estoque registrada com sucesso.", "success");
+    showStockModal.value = false;
+  } catch (e) {
+    push(extractApiError(e, "Não foi possível registrar a entrada de estoque."), "error");
+  } finally {
+    stockSubmitting.value = false;
+  }
+}
 
 const rawSearch = ref("");
 const searchQuery = ref("");
@@ -290,6 +319,7 @@ const navigateToNew = () => {
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
           data-test="btn-stock-in"
+          @click="showStockModal = true"
         >
           <span class="material-symbols-outlined text-primary">move_to_inbox</span>
           Entrada de Estoque
@@ -778,5 +808,13 @@ const navigateToNew = () => {
         </button>
       </div>
     </template>
+
+    <StockEntryModal
+      :open="showStockModal"
+      :medications="activeMedications"
+      :submitting="stockSubmitting"
+      @close="showStockModal = false"
+      @submit="handleStockSubmit"
+    />
   </div>
 </template>

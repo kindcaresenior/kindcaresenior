@@ -7,6 +7,7 @@ import { setUser } from "../../../shared/stores/auth";
 const listSchedules = vi.fn();
 const listMedications = vi.fn();
 const listStockAlerts = vi.fn();
+const updateMedication = vi.fn();
 
 vi.mock("../api", () => ({
   listSchedules: (...args: unknown[]) => listSchedules(...args),
@@ -14,6 +15,7 @@ vi.mock("../api", () => ({
   cancelSchedule: vi.fn(),
   listMedications: (...args: unknown[]) => listMedications(...args),
   listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
+  updateMedication: (...args: unknown[]) => updateMedication(...args),
 }));
 
 import MedicationsHubView from "../views/MedicationsHubView.vue";
@@ -381,5 +383,49 @@ describe("MedicationsHubView", () => {
     const { wrapper } = await mountWithUser(["nurse"]);
 
     expect(wrapper.find("[data-test='hub-error']").exists()).toBe(true);
+  });
+
+  it("abre o modal ao clicar em 'Entrada de Estoque'", async () => {
+    listSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([medication]);
+    listStockAlerts.mockResolvedValue([]);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(wrapper.find("[data-test='stock-entry-modal']").exists()).toBe(false);
+    await wrapper.find("[data-test='btn-stock-in']").trigger("click");
+    expect(wrapper.find("[data-test='stock-entry-modal']").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Registrar Entrada de Estoque");
+  });
+
+  it("registra a entrada somando ao estoque e recarregando o catálogo", async () => {
+    listSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([medication]);
+    listStockAlerts.mockResolvedValue([]);
+    updateMedication.mockResolvedValue({ ...medication, stock_quantity: 210 });
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    await wrapper.find("[data-test='btn-stock-in']").trigger("click");
+    await wrapper
+      .find("[data-test='field-medication'] input")
+      .setValue("Dipirona");
+    const option = wrapper
+      .findAll("[data-test='field-medication'] li[role='option']")
+      .find((o) => o.text().includes("Dipirona"));
+    await option!.trigger("mousedown");
+    await wrapper.find("[data-test='field-batch']").setValue("LT-2024-88A");
+    await wrapper.find("[data-test='field-quantity']").setValue(150);
+    await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
+    await wrapper.find("[data-test='field-location']").setValue("cabinet_a1");
+    await wrapper.find("[data-test='btn-confirm-stock']").trigger("click");
+    await flushPromises();
+
+    expect(updateMedication).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({ stock_quantity: 210, lot_number: "LT-2024-88A" }),
+    );
+    expect(listMedications).toHaveBeenCalledTimes(2);
+    expect(wrapper.find("[data-test='stock-entry-modal']").exists()).toBe(false);
   });
 });

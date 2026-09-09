@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useToast } from "@/shared/composables/useToast";
+import { extractApiError } from "@/shared/errors";
 import { getFormLabel } from "../constants";
 import {
   stockLevelOf,
@@ -13,9 +15,12 @@ import {
   formatNamesList,
 } from "../domain";
 import type { MedicationSchedule } from "../api";
+import { updateMedication } from "../api";
+import StockEntryModal, { type StockEntryPayload } from "../components/StockEntryModal.vue";
 
 const store = useMedicationsModuleStore();
 const { hasRole } = usePermission();
+const { push } = useToast();
 const {
   schedules,
   medications,
@@ -26,6 +31,30 @@ const {
 } = storeToRefs(store);
 
 const canManage = computed(() => hasRole(["admin", "nurse"]));
+
+const showStockModal = ref(false);
+const stockSubmitting = ref(false);
+
+async function handleStockSubmit(payload: StockEntryPayload) {
+  if (stockSubmitting.value) return;
+  stockSubmitting.value = true;
+  try {
+    const target = medications.value.find((m) => m.id === payload.medication_id);
+    if (!target) throw new Error("Medicamento não encontrado no catálogo.");
+    await updateMedication(payload.medication_id, {
+      stock_quantity: target.stock_quantity + payload.quantity,
+      lot_number: payload.batch_number,
+      expiration_date: payload.expiration_date || null,
+    });
+    await store.loadStockAndCatalog();
+    push("Entrada de estoque registrada com sucesso.", "success");
+    showStockModal.value = false;
+  } catch (e) {
+    push(extractApiError(e, "Não foi possível registrar a entrada de estoque."), "error");
+  } finally {
+    stockSubmitting.value = false;
+  }
+}
 
 const activeMedications = computed(() =>
   medications.value.filter(isActiveMedication),
@@ -173,6 +202,7 @@ onMounted(() => {
           type="button"
           class="inline-flex items-center gap-2 border border-primary text-primary label-md px-4 py-2.5 rounded-lg hover:bg-primary/5 transition-all h-12"
           data-test="btn-stock-in"
+          @click="showStockModal = true"
         >
           <span class="material-symbols-outlined text-lg">input</span>
           Entrada de Estoque
@@ -602,5 +632,13 @@ onMounted(() => {
         </div>
       </div>
     </div>
+
+    <StockEntryModal
+      :open="showStockModal"
+      :medications="activeMedications"
+      :submitting="stockSubmitting"
+      @close="showStockModal = false"
+      @submit="handleStockSubmit"
+    />
   </div>
 </template>
