@@ -17,8 +17,6 @@ export function employeeStatusLabel(status: string): string {
       return "Ativo";
     case "inactive":
       return "Inativo";
-    case "on_leave":
-      return "Afastado";
     default:
       return status;
   }
@@ -28,8 +26,6 @@ export function employeeStatusDotClass(status: string): string {
   switch (status) {
     case "active":
       return "bg-primary";
-    case "on_leave":
-      return "bg-tertiary";
     default:
       return "bg-outline";
   }
@@ -39,8 +35,6 @@ export function employeeStatusBadgeClass(status: string): string {
   switch (status) {
     case "active":
       return "badge badge-success";
-    case "on_leave":
-      return "badge badge-warning";
     default:
       return "badge badge-muted";
   }

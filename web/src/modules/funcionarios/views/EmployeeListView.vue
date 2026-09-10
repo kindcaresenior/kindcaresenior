@@ -161,7 +161,6 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
           <option value="">Todos</option>
           <option value="active">Ativo</option>
           <option value="inactive">Inativo</option>
-          <option value="on_leave">Afastado</option>
         </select>
       </div>
       <button class="btn-tertiary" data-test="clear-filters" @click="clearFilters">

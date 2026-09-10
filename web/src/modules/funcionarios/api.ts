@@ -27,7 +27,7 @@ interface UserApiDto {
   updated_at?: string;
 }
 
-const EMPLOYEE_STATUSES: EmployeeStatus[] = ["active", "inactive", "on_leave"];
+const EMPLOYEE_STATUSES: EmployeeStatus[] = ["active", "inactive"];
 
 function toRole(value: string | undefined): EmployeeRole {
   return (value && value.length > 0 ? value : "nurse") as EmployeeRole;

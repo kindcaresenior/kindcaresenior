@@ -12,9 +12,9 @@ export interface Employee {
   updated_at?: string;
 }
 
-export type EmployeeRole = "nurse" | "caregiver";
+export type EmployeeRole = "admin" | "nurse" | "caregiver" | "familiar";
 
-export type EmployeeStatus = "active" | "inactive" | "on_leave";
+export type EmployeeStatus = "active" | "inactive";
 
 export interface EmployeePayload {
   name?: string;

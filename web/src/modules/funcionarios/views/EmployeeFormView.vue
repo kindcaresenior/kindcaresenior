@@ -131,9 +131,6 @@ const onSubmit = async () => {
     email: formData.email.trim(),
     role: formData.role,
     status: formData.status,
-    phone: formData.phone.trim() || null,
-    birth_date: formData.birth_date || null,
-    photo_url: formData.photo_url.trim() || null,
   };
 
   if (!isEditing.value) {
