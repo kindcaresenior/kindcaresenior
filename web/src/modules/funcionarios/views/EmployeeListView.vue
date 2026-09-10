@@ -2,6 +2,13 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { roleLabel, usePermission } from "@/shared/composables/usePermission";
 import { useEmployeeStore } from "@/modules/funcionarios";
+import {
+  employeeInitials,
+  employeeRoleBadgeClass,
+  employeeStatusBadgeClass,
+  employeeStatusDotClass,
+  employeeStatusLabel,
+} from "@/modules/funcionarios/domain";
 
 const store = useEmployeeStore();
 const { isAdmin } = usePermission();
@@ -83,64 +90,6 @@ const paged = computed(() => {
 
 const rangeStart = computed(() => (total.value === 0 ? 0 : (page.value - 1) * PAGE_SIZE + 1));
 const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
-
-/* ---------- Helpers ---------- */
-function initials(name: string | undefined): string {
-  const safe = (name ?? "").trim();
-  return (
-    safe
-      .split(/\s+/)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .slice(0, 2)
-      .join("") || "?"
-  );
-}
-
-function roleBadgeClass(role: string): string {
-  switch (role) {
-    case "nurse":
-      return "badge badge-success";
-    case "caregiver":
-      return "badge badge-warning";
-    default:
-      return "badge badge-muted";
-  }
-}
-
-function statusLabel(status: string): string {
-  switch (status) {
-    case "active":
-      return "Ativo";
-    case "inactive":
-      return "Inativo";
-    case "on_leave":
-      return "Afastado";
-    default:
-      return status;
-  }
-}
-
-function statusDotClass(status: string): string {
-  switch (status) {
-    case "active":
-      return "bg-primary";
-    case "on_leave":
-      return "bg-tertiary";
-    default:
-      return "bg-outline";
-  }
-}
-
-function statusBadgeClass(status: string): string {
-  switch (status) {
-    case "active":
-      return "badge badge-success";
-    case "on_leave":
-      return "badge badge-warning";
-    default:
-      return "badge badge-muted";
-  }
-}
 </script>
 
 <template>
@@ -304,7 +253,7 @@ function statusBadgeClass(status: string): string {
                   class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
                   aria-hidden="true"
                 >
-                  {{ initials(emp.name) }}
+                  {{ employeeInitials(emp.name) }}
                 </div>
                 <span class="body-md text-on-surface truncate">{{ emp.name }}</span>
               </div>
@@ -313,17 +262,17 @@ function statusBadgeClass(status: string): string {
               {{ emp.email }}
             </td>
             <td class="px-4 py-4 body-md">
-              <span :class="roleBadgeClass(emp.role)">
+              <span :class="employeeRoleBadgeClass(emp.role)">
                 {{ roleLabel(emp.role) }}
               </span>
             </td>
             <td class="px-4 py-4 body-md">
-              <span :class="statusBadgeClass(emp.status)">
+              <span :class="employeeStatusBadgeClass(emp.status)">
                 <span
                   class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
-                  :class="statusDotClass(emp.status)"
+                  :class="employeeStatusDotClass(emp.status)"
                 ></span>
-                {{ statusLabel(emp.status) }}
+                {{ employeeStatusLabel(emp.status) }}
               </span>
             </td>
             <td class="px-4 py-4 text-right whitespace-nowrap">

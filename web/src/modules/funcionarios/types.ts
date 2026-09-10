@@ -8,6 +8,8 @@ export interface Employee {
   birth_date: string;
   facility_id: number;
   photo_url: string | null;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export type EmployeeRole = "nurse" | "caregiver";

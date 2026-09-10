@@ -19,6 +19,7 @@ function buildRouter() {
       { path: "/medicamentos/agendamento/novo", name: "medication-schedule-new", component: { template: "<div />" } },
       { path: "/medicamentos/agendamento/:residentId/:id/editar", name: "medication-schedule-edit", component: { template: "<div />" } },
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
+      { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
@@ -166,5 +167,42 @@ describe("AppSidebar", () => {
 
     const parent = wrapper.find("[data-test='nav-parent']");
     expect(parent.classes()).not.toContain("text-primary");
+  });
+
+  function cadastrosParent(wrapper: ReturnType<typeof mount>) {
+    return wrapper
+      .findAll("[data-test='nav-parent']")
+      .find((el) => el.text().includes("Cadastros"))!;
+  }
+
+  it("exibe o submenu de Cadastros colapsado por padrão", async () => {
+    const { wrapper } = await mountSidebar("/dashboard");
+
+    expect(wrapper.text()).toContain("Cadastros");
+    expect(wrapper.text()).not.toContain("Funcionários");
+    expect(wrapper.text()).not.toContain("Usuários");
+  });
+
+  it("expande o submenu de Cadastros ao clicar no item pai (admin)", async () => {
+    const { wrapper } = await mountSidebar("/dashboard");
+
+    await cadastrosParent(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Funcionários");
+    expect(wrapper.text()).toContain("Usuários");
+  });
+
+  it("os sub-links de Cadastros apontam para rotas existentes", async () => {
+    const { wrapper } = await mountSidebar("/dashboard");
+    await cadastrosParent(wrapper).trigger("click");
+    await flushPromises();
+
+    const links = wrapper.findAll("a");
+    const funcionariosLink = links.find((l) => l.text().includes("Funcionários"));
+    const usuariosLink = links.find((l) => l.text().includes("Usuários"));
+
+    expect(funcionariosLink?.attributes("href")).toBe("/funcionarios");
+    expect(usuariosLink?.attributes("href")).toBe("/usuarios");
   });
 });
