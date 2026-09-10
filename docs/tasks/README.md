@@ -1,0 +1,118 @@
+# Tarefas do KindCareSenior
+
+Bem-vindo ao repositório de tarefas do **KindCareSenior**. Este diretório contém as specificações de todas as tarefas do projeto, organizadas por funcionalidade.
+
+## Sumário
+
+### Módulo de Funcionários (Funcionários)
+
+> **Status:** Em desenvolvimento (MVP)
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-505](TASK-505-funcionarios-module-structure.md) | Estrutura do módulo (rotas, store, API) | Planejado | `feature/TASK-505-funcionarios-module-structure` |
+| [TASK-506](TASK-506-employee-list-view.md) | Tela de listagem | Planejado | `feature/TASK-506-employee-list-view` |
+| [TASK-507](TASK-507-employee-form.md) | Formulário de cadastro e edição | Planejado | `feature/TASK-507-employee-form` |
+| [TASK-508](TASK-508-employee-detail-view.md) | Ficha de detalhes | Planejado | `feature/TASK-508-employee-detail-view` |
+
+#### Resumo das Tarefas
+
+- **TASK-505**: Cria a estrutura do módulo `funcionarios` no frontend, incluindo `api.ts`, `store.ts` (Pinia) e `types.ts`. Define as rotas (`/funcionarios`, `/funcionarios/novo`, etc.) no `router/index.ts`, atualiza a sidebar e os breadcrumbs. **Pré-requisito para TASK-506, 507, 508.**
+- **TASK-506**: Implementa a view de listagem de funcionários. Inclui tabela com avatar, nome, email, cargo e status, além de filtros por nome/email e cargo. Trata estados de loading e lista vazia.
+- **TASK-507**: Implementa o formulário de cadastro e edição de funcionários. O formulário é reutilizável para ambos os modos e inclui validação client-side e persistência via API.
+- **TASK-508**: Implementa a ficha de detalhes do funcionário, mostrando todas as informações cadastrais e permitindo a alteração de status (Ativo/Inativo).
+
+#### Dependências
+
+```
+TASK-505
+   ├── TASK-506
+   ├── TASK-507
+   └── TASK-508
+```
+
+---
+
+### Módulo de Residentes (Residentes)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-101](completed/TASK-101-model-resident.md) | Modelo de Residente | Concluída |
+| [TASK-102](completed/TASK-102-api-crud-resident.md) | API CRUD de Residentes | Concluída |
+| [TASK-103](completed/TASK-103-tela-vue-resident.md) | Tela Vue de Residente | Concluída |
+| [TASK-108](completed/TASK-108-resident-detail-view.md) | Visualização Detalhada do Residente | Concluída |
+| [TASK-401](completed/TASK-401-resident-list-view) | Tela de Listagem do Residente | Concluída |
+| [TASK-402](completed/TASK-402-resident-empty-state) | Estado Vazio do Residente | Concluída |
+| [TASK-403](completed/TASK-403-resident-care-status.md) | Status de Cuidados do Residente | Concluída |
+| [TASK-408](completed/TASK-408-resident-medications-tab.md) | Aba de Medicações do Residente | Concluída |
+| [TASK-409](completed/TASK-409-medications-view.md) | Visualização de Medicações | Concluída |
+| [TASK-501](completed/TASK-501-resident-domain-model.md) | Modelo de Domínio do Residente | Concluída |
+
+### Módulo de Saúde (Saúde)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-104](completed/TASK-104-allergy.md) | Alergias | Concluída |
+| [TASK-105](completed/TASK-105-health-record.md) | Prontuários de Saúde | Concluída |
+| [TASK-106](completed/TASK-106-nursing-note.md) | Notas de Enfermagem | Concluída |
+
+### Módulo de Medicações (Medicações)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-201](completed/TASK-201-medication.md) | Medicação | Concluída |
+| [TASK-202](completed/TASK-202-prescription.md) | Prescrição | Concluída |
+| [TASK-202 v2](completed/TASK-202-prescription v2.md) | Prescrição (v2) | Concluída |
+| [TASK-203](completed/TASK-203-medication-schedule) | Agenda de Medicação | Concluída |
+| [TASK-204](completed/TASK-204-stock-alert.md) | Alerta de Estoque | Concluída |
+| [TASK-205](completed/TASK-205-overdue-medication-job.md) | Job de Medicação em Atraso | Concluída |
+| [TASK-410](completed/TASK-410-medications-api-fields-sync.md) | Sincronização de Campos de API de Medicações | Concluída |
+| [TASK-407](completed/TASK-407-nursing-notes-tab.md) | Aba de Notas de Enfermagem | Concluída |
+
+### Infraestrutura e Configuração (Infra/Scaffold)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-001](completed/TASK-001-scaffold-laravel.md) | Scaffolding Laravel | Concluída |
+| [TASK-002](completed/TASK-002-scaffold-vue.md) | Scaffolding Vue | Concluída |
+| [TASK-003](completed/TASK-003-sanctum-auth.md) | Autenticação Sanctum | Concluída |
+| [TASK-004](completed/TASK-004.md) | Tarefa 4 | Concluída |
+| [TASK-005](completed/TASK-005.md) | Tarefa 5 | Concluída |
+| [TASK-006](completed/TASK-006.md) | Tarefa 6 | Concluída |
+| [TASK-007](completed/TASK-007.md) | Tarefa 7 | Concluída |
+| [TASK-012](completed/TASK-012-photo-upload.md) | Upload de Foto | Concluída |
+| [TASK-107](completed/TASK-107-audit-log.md) | Log de Auditoria | Concluída |
+| [TASK-502](completed/TASK-502-feature-boundaries.md) | Limites de Features | Concluída |
+| [TASK-503](completed/TASK-503-auth-pinia-store.md) | Store de Autenticação Pinia | Concluída |
+| [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
+| [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
+
+---
+
+## Como Executar os Testes
+
+### Backend (PHP Pest)
+
+```bash
+docker compose exec api php artisan test
+```
+
+Para executar um único teste:
+
+```bash
+docker compose exec api php artisan test --filter=Name
+```
+
+### Frontend (Vitest)
+
+```bash
+npm run test         # a partir de web/
+npm run test:watch   # modo observador
+npm run test:ui      # interface gráfica
+```
+
+## Convenções
+
+- Cada tarefa deve ser implementada em uma **branch única** (`feature/TASK-XXX-descricao`) e enviada como **um único Pull Request**.
+- Use **Conventional Commits** (`feat:`, `fix:`, `test:`, `docs:`).
+- Consulte `AGENTS.md` na raiz do projeto para detalhes sobre padrões de código, testes e regras de arquitetura.

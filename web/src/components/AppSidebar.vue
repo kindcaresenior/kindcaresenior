@@ -67,9 +67,7 @@ const MEDICATION_ROUTES = new Set([
   "medication-schedule-edit",
 ]);
 
-const isMedicationModuleActive = computed(() =>
-  MEDICATION_ROUTES.has(route.name as string),
-);
+const isMedicationModuleActive = computed(() => MEDICATION_ROUTES.has(route.name as string));
 
 const nav: NavItem[] = [
   { label: "Dashboard", icon: "dashboard", to: { name: "dashboard" } },
@@ -104,7 +102,16 @@ const nav: NavItem[] = [
 
 const adminNav: NavItem[] = [
   { label: "Instituição", icon: "business", to: { name: "facilities" } },
-  { label: "Usuários", icon: "manage_accounts", to: { name: "users" } },
+  {
+    label: "Cadastros",
+    icon: "folder",
+    to: null,
+    children: [
+      { label: "Quartos", icon: "king_bed", to: { name: "rooms" } },
+      { label: "Funcionários", icon: "person", to: { name: "person" } },
+      { label: "Usuários", icon: "manage_accounts", to: { name: "users" } },
+    ],
+  },
   { label: "Configurações", icon: "settings", to: null },
 ];
 
@@ -132,9 +139,7 @@ async function handleLogout() {
   >
     <div class="p-6 flex items-center gap-3">
       <span class="material-symbols-outlined text-primary text-3xl">favorite</span>
-      <span class="text-headline-md font-bold text-primary tracking-tight"
-        >KindCareSenior</span
-      >
+      <span class="text-headline-md font-bold text-primary tracking-tight">KindCareSenior</span>
     </div>
 
     <div class="flex-1 overflow-y-auto py-4 px-2">
@@ -176,9 +181,7 @@ async function handleLogout() {
                   "
                 >
                   <div class="flex items-center gap-2.5">
-                    <span class="material-symbols-outlined text-base">{{
-                      child.icon
-                    }}</span>
+                    <span class="material-symbols-outlined text-base">{{ child.icon }}</span>
                     <span>{{ child.label }}</span>
                   </div>
                   <span
@@ -199,11 +202,9 @@ async function handleLogout() {
                 : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
             "
           >
-            <span
-              class="material-symbols-outlined"
-              :class="{ 'fill-icon': isItemActive(item) }"
-              >{{ item.icon }}</span
-            >
+            <span class="material-symbols-outlined" :class="{ 'fill-icon': isItemActive(item) }">{{
+              item.icon
+            }}</span>
             {{ item.label }}
           </RouterLink>
           <a
@@ -219,8 +220,7 @@ async function handleLogout() {
       </ul>
 
       <div class="pt-4 mt-4 border-t border-outline-variant/30">
-        <span
-          class="px-4 text-xs font-semibold text-outline uppercase tracking-wider mb-2 block"
+        <span class="px-4 text-xs font-semibold text-outline uppercase tracking-wider mb-2 block"
           >Administração</span
         >
         <ul class="space-y-2">
@@ -255,6 +255,7 @@ async function handleLogout() {
         </ul>
       </div>
 
+      <!-- Emergency Button -->
       <div class="mt-8 px-2">
         <button
           class="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg border border-secondary text-secondary font-label-md text-label-md hover:bg-secondary/10 transition-colors"
@@ -264,6 +265,7 @@ async function handleLogout() {
       </div>
     </div>
 
+    <!-- Sidebar Footer & User Info -->
     <div class="p-4 border-t border-outline-variant/30 bg-surface">
       <div class="flex items-center gap-3 mb-4 px-2">
         <div
