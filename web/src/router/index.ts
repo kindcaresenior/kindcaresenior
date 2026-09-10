@@ -114,6 +114,30 @@ const routes = [
     component: () => import("@/modules/medications/views/ScheduleEditView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
+  {
+    path: "/funcionarios",
+    name: "funcionarios-list",
+    component: () => import("@/modules/funcionarios/views/EmployeeListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/funcionarios/novo",
+    name: "funcionarios-new",
+    component: () => import("@/modules/funcionarios/views/EmployeeFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/funcionarios/:id",
+    name: "funcionarios-detail",
+    component: () => import("@/modules/funcionarios/views/EmployeeDetailView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/funcionarios/:id/editar",
+    name: "funcionarios-edit",
+    component: () => import("@/modules/funcionarios/views/EmployeeFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
 ];
 
 const router = createRouter({

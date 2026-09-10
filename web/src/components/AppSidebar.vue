@@ -108,7 +108,7 @@ const adminNav: NavItem[] = [
     to: null,
     children: [
       { label: "Quartos", icon: "king_bed", to: { name: "rooms" } },
-      { label: "Funcionários", icon: "person", to: { name: "person" } },
+      { label: "Funcionários", icon: "person", to: { name: "funcionarios-list" } },
       { label: "Usuários", icon: "manage_accounts", to: { name: "users" } },
     ],
   },

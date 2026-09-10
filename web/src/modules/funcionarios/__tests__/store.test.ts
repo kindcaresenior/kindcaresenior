@@ -1,0 +1,194 @@
+import { describe, expect, it, beforeEach, vi } from "vitest";
+import { setActivePinia, createPinia } from "pinia";
+import { useEmployeeStore } from "@/modules/funcionarios";
+
+const listEmployees = vi.fn();
+const fetchEmployee = vi.fn();
+const createEmployeeFn = vi.fn();
+const updateEmployeeFn = vi.fn();
+const deleteEmployeeFn = vi.fn();
+
+vi.mock("@/modules/funcionarios/api", () => ({
+  listEmployees: (...args: unknown[]) => listEmployees(...args),
+  fetchEmployee: (...args: unknown[]) => fetchEmployee(...args),
+  createEmployee: (...args: unknown[]) => createEmployeeFn(...args),
+  updateEmployee: (...args: unknown[]) => updateEmployeeFn(...args),
+  deleteEmployee: (...args: unknown[]) => deleteEmployeeFn(...args),
+}));
+
+vi.mock("@/shared/http", () => ({
+  default: {
+    get: vi.fn(),
+    post: vi.fn(),
+    put: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+const sampleEmployee: import("@/modules/funcionarios/types").Employee = {
+  id: 1,
+  name: "João Silva",
+  email: "joao@test.com",
+  role: "nurse",
+  status: "active",
+  phone: null,
+  birth_date: "1990-01-01",
+  facility_id: 1,
+  photo_url: null,
+};
+
+describe("useEmployeeStore", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+  });
+
+  it("loadAll populates employees and pagination", async () => {
+    listEmployees.mockResolvedValue({
+      data: [sampleEmployee],
+      total: 1,
+      per_page: 20,
+      last_page: 1,
+      current_page: 1,
+    });
+
+    const store = useEmployeeStore();
+    await store.loadAll(1);
+
+    expect(listEmployees).toHaveBeenCalledWith(1);
+    expect(store.employees).toHaveLength(1);
+    expect(store.employees[0].name).toBe("João Silva");
+    expect(store.pagination.total).toBe(1);
+    expect(store.loading).toBe(false);
+    expect(store.error).toBeNull();
+  });
+
+  it("loadAll filters only nurse and caregiver roles", async () => {
+    listEmployees.mockResolvedValue({
+      data: [
+        sampleEmployee,
+        { ...sampleEmployee, id: 2, name: "Maria", role: "caregiver" },
+        { ...sampleEmployee, id: 3, name: "Admin", role: "admin" },
+        { ...sampleEmployee, id: 4, name: "Familiar", role: "familiar" },
+      ],
+      total: 4,
+      per_page: 20,
+      last_page: 1,
+      current_page: 1,
+    });
+
+    const store = useEmployeeStore();
+    await store.loadAll(1);
+
+    expect(store.employees).toHaveLength(2);
+    expect(store.employees.map((e) => e.role)).toEqual(["nurse", "caregiver"]);
+  });
+
+  it("loadAll sets error on API failure", async () => {
+    listEmployees.mockRejectedValue(new Error("network error"));
+
+    const store = useEmployeeStore();
+    await store.loadAll(1);
+
+    expect(store.error).toBeTruthy();
+    expect(store.loading).toBe(false);
+    expect(store.employees).toHaveLength(0);
+  });
+
+  it("loadAll sets loading state correctly", async () => {
+    listEmployees.mockImplementation(async () => {
+      return { data: [], total: 0, per_page: 20, last_page: 1, current_page: 1 };
+    });
+
+    const store = useEmployeeStore();
+    expect(store.loading).toBe(false);
+    await store.loadAll(1);
+    expect(store.loading).toBe(false);
+  });
+
+  it("fetchOne loads a single employee", async () => {
+    fetchEmployee.mockResolvedValue({
+      ...sampleEmployee,
+      name: "Maria Santos",
+      role: "caregiver",
+    });
+
+    const store = useEmployeeStore();
+    const result = await store.fetchOne(1);
+
+    expect(fetchEmployee).toHaveBeenCalledWith(1);
+    expect(result.name).toBe("Maria Santos");
+    expect(store.currentEmployee?.name).toBe("Maria Santos");
+    expect(store.currentEmployee?.role).toBe("caregiver");
+  });
+
+  it("fetchOne sets error on failure", async () => {
+    fetchEmployee.mockRejectedValue(new Error("not found"));
+
+    const store = useEmployeeStore();
+    await expect(store.fetchOne(999)).rejects.toThrow();
+    expect(store.error).toBeTruthy();
+    expect(store.loading).toBe(false);
+  });
+
+  it("create adds employee to the list", async () => {
+    const created = { ...sampleEmployee, id: 2, name: "Pedro Costa" };
+    createEmployeeFn.mockResolvedValue(created);
+
+    const store = useEmployeeStore();
+    await store.create({
+      name: "Pedro Costa",
+      email: "pedro@test.com",
+      role: "nurse",
+    });
+
+    expect(createEmployeeFn).toHaveBeenCalled();
+    expect(store.employees).toHaveLength(1);
+    expect(store.employees[0].name).toBe("Pedro Costa");
+  });
+
+  it("create sets error on failure", async () => {
+    createEmployeeFn.mockRejectedValue(new Error("validation error"));
+
+    const store = useEmployeeStore();
+    await expect(store.create({ name: "X", email: "x@x.com", role: "nurse" })).rejects.toThrow();
+    expect(store.error).toBeTruthy();
+    expect(store.loading).toBe(false);
+  });
+
+  it("update replaces the employee in the list", async () => {
+    const updated = { ...sampleEmployee, name: "João Atualizado" };
+    updateEmployeeFn.mockResolvedValue(updated);
+
+    const store = useEmployeeStore();
+    store.employees = [{ ...sampleEmployee }];
+    await store.update(1, { name: "João Atualizado" });
+
+    expect(updateEmployeeFn).toHaveBeenCalledWith(1, { name: "João Atualizado" });
+    expect(store.employees[0].name).toBe("João Atualizado");
+  });
+
+  it("remove deletes the employee from the list", async () => {
+    deleteEmployeeFn.mockResolvedValue(undefined);
+
+    const store = useEmployeeStore();
+    store.employees = [
+      { ...sampleEmployee },
+      { ...sampleEmployee, id: 2, name: "Maria" },
+    ];
+    await store.remove(1);
+
+    expect(deleteEmployeeFn).toHaveBeenCalledWith(1);
+    expect(store.employees).toHaveLength(1);
+    expect(store.employees[0].name).toBe("Maria");
+  });
+
+  it("clearCurrent resets the current employee", () => {
+    const store = useEmployeeStore();
+    store.currentEmployee = { ...sampleEmployee };
+
+    store.clearCurrent();
+
+    expect(store.currentEmployee).toBeNull();
+  });
+});

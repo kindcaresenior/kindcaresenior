@@ -23,6 +23,10 @@ const breadcrumbMap: Record<string, { icon: string; crumb: string; sub?: string 
   "facilities-new": { icon: "business", crumb: "Instituições", sub: "Nova" },
   "facilities-edit": { icon: "business", crumb: "Instituições", sub: "Editar" },
   users: { icon: "manage_accounts", crumb: "Usuários" },
+  "funcionarios-list": { icon: "person", crumb: "Funcionários" },
+  "funcionarios-new": { icon: "person", crumb: "Funcionários", sub: "Novo" },
+  "funcionarios-edit": { icon: "person", crumb: "Funcionários", sub: "Editar" },
+  "funcionarios-detail": { icon: "person", crumb: "Funcionários", sub: "Detalhes" },
   "medications-hub": { icon: "medication", crumb: "Medicamentos" },
   "medications-schedule": {
     icon: "medication",

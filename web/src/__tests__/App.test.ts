@@ -30,6 +30,18 @@ vi.mock("@/modules/residentes/api", () => ({
   deleteResident: vi.fn(),
 }));
 
+vi.mock("@/modules/funcionarios/views/EmployeeListView.vue", () => ({
+  default: { template: "<div>funcionarios-list</div>" },
+}));
+
+vi.mock("@/modules/funcionarios/views/EmployeeFormView.vue", () => ({
+  default: { template: "<div>funcionarios-form</div>" },
+}));
+
+vi.mock("@/modules/funcionarios/views/EmployeeDetailView.vue", () => ({
+  default: { template: "<div>funcionarios-detail</div>" },
+}));
+
 import router from "@/router";
 
 function buildRouter() {

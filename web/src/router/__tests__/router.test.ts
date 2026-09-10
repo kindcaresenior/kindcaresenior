@@ -2,9 +2,15 @@ import { describe, expect, it, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { setUser, logout } from "@/shared/stores/auth";
 
-// Evita carregar o componente real (com store/api) na navegação permitida
-vi.mock("@/modules/facilities/views/FacilityListView.vue", () => ({
-  default: { template: "<div>facilities</div>" },
+// Evita carregar o componente real ao navegar para /funcionarios
+vi.mock("@/modules/funcionarios/views/EmployeeListView.vue", () => ({
+  default: { template: "<div>funcionarios-list</div>" },
+}));
+vi.mock("@/modules/funcionarios/views/EmployeeFormView.vue", () => ({
+  default: { template: "<div>funcionarios-form</div>" },
+}));
+vi.mock("@/modules/funcionarios/views/EmployeeDetailView.vue", () => ({
+  default: { template: "<div>funcionarios-detail</div>" },
 }));
 
 // Evita carregar o componente real (com store/api) na navegação ao /medicamentos
@@ -155,5 +161,64 @@ describe("router navigation guards", () => {
     loginAs(["nurse"]);
     await router.push("/medicamentos/agendamento/novo");
     expect(router.currentRoute.value.name).toBe("medication-schedule-new");
+  });
+
+  it("redireciona usuário não autenticado de /funcionarios para /login", async () => {
+    await router.push("/funcionarios");
+    expect(router.currentRoute.value.name).toBe("login");
+  });
+
+  it("redireciona usuário não-admin autenticado de /funcionarios para /dashboard", async () => {
+    loginAs(["nurse"]);
+    await router.push("/funcionarios");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("permite navegação de admin para /funcionarios", async () => {
+    loginAs(["admin"]);
+    await router.push("/funcionarios");
+    expect(router.currentRoute.value.name).toBe("funcionarios-list");
+  });
+
+  it("permite navegação de admin para /funcionarios/novo", async () => {
+    loginAs(["admin"]);
+    await router.push("/funcionarios/novo");
+    expect(router.currentRoute.value.name).toBe("funcionarios-new");
+  });
+
+  it("permite navegação de admin para /funcionarios/:id", async () => {
+    loginAs(["admin"]);
+    await router.push("/funcionarios/1");
+    expect(router.currentRoute.value.name).toBe("funcionarios-detail");
+  });
+
+  it("permite navegação de admin para /funcionarios/:id/editar", async () => {
+    loginAs(["admin"]);
+    await router.push("/funcionarios/1/editar");
+    expect(router.currentRoute.value.name).toBe("funcionarios-edit");
+  });
+
+  it("redireciona nurse de /funcionarios/novo para /dashboard (papel não permitido)", async () => {
+    loginAs(["nurse"]);
+    await router.push("/funcionarios/novo");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("redireciona caregiver de /funcionarios/:id/editar para /dashboard (papel não permitido)", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/funcionarios/1/editar");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("permite navegação de nurse para /funcionarios/:id (rota de detalhe)", async () => {
+    loginAs(["nurse"]);
+    await router.push("/funcionarios/1");
+    expect(router.currentRoute.value.name).toBe("funcionarios-detail");
+  });
+
+  it("permite navegação de caregiver para /funcionarios/:id (rota de detalhe)", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/funcionarios/1");
+    expect(router.currentRoute.value.name).toBe("funcionarios-detail");
   });
 });
