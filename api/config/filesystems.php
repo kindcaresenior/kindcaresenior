@@ -59,7 +59,11 @@ return [
             'throw' => false,
             'report' => false,
         ],
-
+        'avatars' => [
+            'driver' => 'local',
+            'root' => public_path('images/avatar'),
+            'throw' => false,
+        ],
     ],
 
     /*

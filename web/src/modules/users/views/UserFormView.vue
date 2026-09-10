@@ -1,0 +1,575 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { AVAILABLE_ROLES, roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { useToast } from "@/shared/composables/useToast";
+import { useUsersStore } from "../store";
+import { updateUserPhoto, deleteUserPhoto } from "../api";
+import type { User, UserPayload, UserRole } from "../api";
+
+const route = useRoute();
+const router = useRouter();
+const store = useUsersStore();
+const { push } = useToast();
+const { isAdmin } = usePermission();
+
+const isEditing = computed(() => route.params.id !== undefined);
+const loading = ref(false);
+const saving = ref(false);
+const loadError = ref<string | null>(null);
+const uploading = ref(false);
+const deletingPhoto = ref(false);
+const photoFailed = ref(false);
+const pendingPhoto = ref<File | null>(null);
+
+const form = reactive<UserPayload>({
+  name: "",
+  email: "",
+  phone: "",
+  photo_url: "",
+  password: "",
+  password_confirmation: "",
+  role: "" as UserRole,
+  status: "active",
+});
+
+const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
+  admin: "Acesso total a relatórios, usuários, configurações e auditoria.",
+  nurse: "Gestão clínica, triagem, prescrições e sinais vitais.",
+  caregiver: "Registro de rotina, administração de doses e alertas SOS.",
+  familiar: "Visualização restrita ao diário e evolução do seu residente.",
+};
+
+const fieldErrors = reactive<Record<string, string>>({});
+
+const initials = computed(() => {
+  const parts = (form.name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+});
+
+const passwordMismatch = computed(() =>
+  !!form.password && !!form.password_confirmation && form.password !== form.password_confirmation,
+);
+
+const emptyForm = (): UserPayload => ({
+  name: "",
+  email: "",
+  phone: "",
+  photo_url: "",
+  password: "",
+  password_confirmation: "",
+  role: "" as UserRole,
+  status: "active",
+});
+
+const resetForm = () => {
+  clearPendingPhoto();
+  Object.assign(form, emptyForm());
+  fieldErrors.name = "";
+  fieldErrors.email = "";
+  fieldErrors.phone = "";
+  fieldErrors.password = "";
+  fieldErrors.password_confirmation = "";
+  fieldErrors.role = "";
+  fieldErrors.status = "";
+};
+
+const revokePreviewUrl = () => {
+  if (form.photo_url?.startsWith("blob:")) {
+    URL.revokeObjectURL(form.photo_url);
+  }
+};
+
+const clearPendingPhoto = () => {
+  pendingPhoto.value = null;
+  revokePreviewUrl();
+  form.photo_url = "";
+};
+
+const loadUser = async (id: number) => {
+  loading.value = true;
+  loadError.value = null;
+  try {
+    const user = await store.loadOne(id);
+    if (user) {
+      form.name = user.name;
+      form.email = user.email;
+      form.phone = user.phone ?? "";
+      form.photo_url = user.photo_url ?? "";
+      form.password = "";
+      form.password_confirmation = "";
+      form.status = user.status;
+      form.role = (user.roles.length > 0 ? user.roles[0] : "") as UserRole;
+    }
+  } catch {
+    loadError.value = "Não foi possível carregar os dados do usuário.";
+  } finally {
+    loading.value = false;
+  }
+};
+
+onMounted(() => {
+  if (isEditing.value) {
+    loadUser(Number(route.params.id));
+  } else {
+    resetForm();
+  }
+});
+
+watch(
+  () => form.photo_url,
+  () => {
+    photoFailed.value = false;
+  },
+);
+
+watch(
+  () => route.params.id,
+  () => {
+    if (isEditing.value) {
+      loadUser(Number(route.params.id));
+    } else {
+      resetForm();
+    }
+  },
+);
+
+function formatPhone(e: Event) {
+  const input = e.target as HTMLInputElement;
+  let value = input.value.replace(/\D/g, "").slice(0, 11);
+  if (value.length > 6) {
+    value = value.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
+  } else if (value.length > 2) {
+    value = value.replace(/(\d{2})(\d{0,5})/, "($1) $2");
+  } else if (value.length > 0) {
+    value = value.replace(/(\d{0,2})/, "($1");
+  }
+  input.value = value;
+}
+
+function validate(): boolean {
+  fieldErrors.name = "";
+  fieldErrors.email = "";
+  fieldErrors.phone = "";
+  fieldErrors.password = "";
+  fieldErrors.password_confirmation = "";
+  fieldErrors.role = "";
+
+  if (!form.name.trim()) fieldErrors.name = "Nome é obrigatório.";
+  if (!form.email.trim()) fieldErrors.email = "E-mail é obrigatório.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) fieldErrors.email = "E-mail inválido.";
+  if (!isEditing.value && !form.password) fieldErrors.password = "Senha é obrigatória.";
+  if (form.password && form.password_confirmation && passwordMismatch.value) {
+    fieldErrors.password_confirmation = "As senhas não coincidem.";
+  }
+  if (!form.role) fieldErrors.role = "Função é obrigatória.";
+
+  return !fieldErrors.name && !fieldErrors.email && !fieldErrors.password
+    && !fieldErrors.password_confirmation && !fieldErrors.role;
+}
+
+async function handlePhotoUpload(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  if (!file) return;
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    push("Formato de imagem inválido. Use JPEG, PNG ou WebP.", "error");
+    input.value = "";
+    return;
+  }
+  if (file.size > 2 * 1024 * 1024) {
+    push("Arquivo muito grande. Tamanho máximo: 2MB.", "error");
+    input.value = "";
+    return;
+  }
+
+  if (!isEditing.value) {
+    clearPendingPhoto();
+    pendingPhoto.value = file;
+    form.photo_url = URL.createObjectURL(file);
+    input.value = "";
+    return;
+  }
+
+  uploading.value = true;
+  try {
+    const userId = Number(route.params.id);
+    const newPhotoUrl = await updateUserPhoto(userId, file);
+    form.photo_url = newPhotoUrl;
+    push("Foto atualizada com sucesso.", "success");
+  } catch {
+    push("Erro ao fazer upload da foto.", "error");
+  } finally {
+    uploading.value = false;
+    input.value = "";
+  }
+}
+
+async function handlePhotoDelete() {
+  if (isEditing.value && !form.photo_url) return;
+
+  if (!isEditing.value) {
+    clearPendingPhoto();
+    push("Foto selecionada removida.", "success");
+    return;
+  }
+
+  deletingPhoto.value = true;
+  try {
+    const userId = Number(route.params.id);
+    await deleteUserPhoto(userId);
+    form.photo_url = "";
+    push("Foto removida com sucesso.", "success");
+  } catch {
+    push("Erro ao remover a foto.", "error");
+  } finally {
+    deletingPhoto.value = false;
+  }
+}
+
+const onSubmit = async () => {
+  if (saving.value || !isAdmin.value) return;
+  if (!validate()) return;
+
+  saving.value = true;
+
+  const payload: UserPayload = {
+    name: form.name.trim(),
+    email: form.email.trim(),
+    role: form.role,
+    status: form.status,
+  };
+  if (form.phone) payload.phone = form.phone;
+  if (form.password) {
+    payload.password = form.password;
+    payload.password_confirmation = form.password_confirmation;
+  }
+
+  try {
+    let createdUser: User | null = null;
+    if (isEditing.value) {
+      await store.update(Number(route.params.id), payload);
+      push("Usuário atualizado com sucesso.", "success");
+    } else {
+      createdUser = await store.create(payload);
+      push("Usuário criado com sucesso.", "success");
+    }
+
+    if (createdUser && pendingPhoto.value) {
+      try {
+        await updateUserPhoto(createdUser.id, pendingPhoto.value);
+      } catch {
+        push("Usuário criado, mas houve erro ao enviar a foto.", "error");
+      }
+    }
+    clearPendingPhoto();
+    router.push({ name: "users" });
+  } catch (error: unknown) {
+    const apiErrors = (error as { response?: { data?: { errors?: Record<string, string[]> } } })
+      ?.response?.data?.errors;
+    if (apiErrors) {
+      for (const [key, messages] of Object.entries(apiErrors)) {
+        fieldErrors[key] = messages[0] ?? "";
+      }
+    } else {
+      push("Não foi possível salvar o usuário.", "error");
+    }
+  } finally {
+    saving.value = false;
+  }
+};
+
+const goBack = () => {
+  router.push({ name: "users" });
+};
+</script>
+
+<template>
+  <section class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10">
+    <header class="mb-8">
+      <nav class="flex text-body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+        <ol class="flex items-center gap-2">
+          <li>
+            <RouterLink :to="{ name: 'users' }" class="hover:text-primary transition-colors">
+              Usuários
+            </RouterLink>
+          </li>
+          <li>
+            <span class="material-symbols-outlined text-sm">chevron_right</span>
+          </li>
+          <li class="text-primary font-semibold">
+            {{ isEditing ? "Editar" : "Cadastro" }}
+          </li>
+        </ol>
+      </nav>
+      <div class="flex items-center justify-between gap-4">
+        <div>
+          <h1 class="headline-md text-on-surface">
+            {{ isEditing ? "Editar Usuário" : "Novo Usuário" }}
+          </h1>
+          <p class="body-md text-on-surface-variant mt-1">
+            Preencha as informações para {{ isEditing ? "atualizar o" : "cadastrar um novo" }} usuário.
+          </p>
+        </div>
+        <div class="bg-primary/10 text-primary px-3 py-1 rounded-full flex items-center gap-2 border border-primary/20">
+          <span class="w-2 h-2 bg-primary rounded-full"></span>
+          <span class="font-bold label-md">
+            {{ isEditing ? "Editar" : "Novo" }}
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <div v-if="loading" aria-busy="true">
+      <div class="h-12 bg-surface-container-high rounded animate-pulse mb-4" />
+      <div class="h-12 bg-surface-container-high rounded animate-pulse mb-4" />
+      <div class="h-12 bg-surface-container-high rounded animate-pulse" />
+    </div>
+
+    <div
+      v-else-if="loadError"
+      class="rounded-lg p-4 bg-error-container text-on-error-container body-md mb-6"
+      role="alert"
+    >
+      {{ loadError }}
+    </div>
+
+    <form
+      v-else
+      data-test="user-form"
+      class="space-y-6"
+      novalidate
+      @submit.prevent="onSubmit"
+    >
+      <!-- CARD 1: Identificação & Avatar -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-white to-slate-50/70">
+          <div class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-primary text-2xl">badge</span>
+            <h2 class="text-base font-bold text-slate-800">Identificação &amp; Avatar</h2>
+          </div>
+          <span class="text-xs text-slate-400 font-medium">* Campos obrigatórios</span>
+        </div>
+
+        <div class="p-6 sm:p-7 space-y-6">
+          <!-- Avatar & Picture Upload Preview -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-5 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div class="flex items-center gap-4">
+              <div class="relative w-20 h-20 rounded-full bg-primary flex items-center justify-center text-white text-2xl font-extrabold shadow-md shadow-primary/20 ring-4 ring-white shrink-0">
+                <img
+                  v-if="form.photo_url && !photoFailed"
+                  :src="form.photo_url"
+                  :alt="form.name"
+                  class="w-full h-full object-cover rounded-full"
+                  @error="photoFailed = true"
+                />
+                <span v-else>{{ initials }}</span>
+              </div>
+              <div class="space-y-1">
+                <h3 class="text-sm font-bold text-slate-900">Foto de Perfil &amp; Identificação</h3>
+                <p class="text-xs text-slate-500">
+                  Foto para exibição no cabeçalho institucional e registros de auditoria.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-start sm:self-center">
+              <label
+                for="photoFileInput"
+                class="px-3.5 py-2 text-xs font-bold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-sm text-slate-500">photo_camera</span>
+                <span>Alterar Foto</span>
+              </label>
+              <input
+                type="file"
+                id="photoFileInput"
+                accept="image/png, image/jpeg, image/webp"
+                class="hidden"
+                @change="handlePhotoUpload"
+              />
+              <button
+                v-if="form.photo_url"
+                type="button"
+                :disabled="deletingPhoto"
+                class="px-3 py-2 text-xs font-bold rounded-lg text-rose-600 hover:bg-rose-50 transition"
+                @click="handlePhotoDelete"
+              >
+                {{ deletingPhoto ? "Removendo..." : "Remover" }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Form Inputs Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Nome Completo -->
+            <div class="sm:col-span-2 lg:col-span-1 space-y-1.5">
+              <label for="fullNameInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                Nome Completo <span class="text-rose-600">*</span>
+              </label>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-slate-400 pointer-events-none text-xl">person</span>
+                <input
+                  type="text"
+                  id="name"
+                  v-model="form.name"
+                  name="name"
+                  required
+                  class="block w-full pl-11 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 font-medium transition"
+                  :class="{ 'border-error': fieldErrors.name }"
+                  :aria-invalid="!!fieldErrors.name"
+                />
+              </div>
+              <p v-if="fieldErrors.name" class="mt-1 body-sm text-error">{{ fieldErrors.name }}</p>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="emailInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                E-mail Profissional <span class="text-rose-600">*</span>
+              </label>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-slate-400 pointer-events-none text-xl">mail</span>
+                <input
+                  type="email"
+                  id="email"
+                  v-model="form.email"
+                  name="email"
+                  required
+                  class="block w-full pl-11 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 font-medium transition"
+                  :class="{ 'border-error': fieldErrors.email }"
+                  :aria-invalid="!!fieldErrors.email"
+                />
+              </div>
+              <p v-if="fieldErrors.email" class="mt-1 body-sm text-error">{{ fieldErrors.email }}</p>
+            </div>
+
+            <!-- Telefone / WhatsApp -->
+            <div class="space-y-1.5">
+              <label for="phoneInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Telefone / WhatsApp</label>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-slate-400 pointer-events-none text-xl">call</span>
+                <input
+                  type="tel"
+                  id="phone"
+                  v-model="form.phone"
+                  name="phone"
+                  placeholder="(00) 00000-0000"
+                  class="block w-full pl-11 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 font-medium transition"
+                  :class="{ 'border-error': fieldErrors.phone }"
+                  :aria-invalid="!!fieldErrors.phone"
+                  @input="formatPhone"
+                />
+              </div>
+              <p v-if="fieldErrors.phone" class="mt-1 body-sm text-error">{{ fieldErrors.phone }}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Seção 2: Perfil de Acesso & Papel -->
+      <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
+        <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
+          <span class="material-symbols-outlined">admin_panel_settings</span> Perfil de Acesso &amp; Papel
+        </h2>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label
+            v-for="role in AVAILABLE_ROLES"
+            :key="role"
+            class="flex cursor-pointer rounded-lg border-2 p-4 transition-colors"
+            :class="form.role === role ? 'border-primary bg-primary/5' : 'border-outline-variant hover:bg-surface-container-low'"
+          >
+            <input
+              v-model="form.role"
+              type="radio"
+              name="role"
+              :value="role"
+              class="sr-only"
+              data-test="role-option"
+            />
+            <span class="flex flex-col gap-1">
+              <span class="label-md text-on-surface">{{ roleLabel(role) }}</span>
+              <span class="body-sm text-on-surface-variant">{{ ROLE_DESCRIPTIONS[role as UserRole] }}</span>
+            </span>
+          </label>
+        </div>
+        <p v-if="fieldErrors.role" class="mt-2 body-sm text-error">{{ fieldErrors.role }}</p>
+      </section>
+
+      <!-- Seção 3: Credenciais & Segurança -->
+      <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
+        <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
+          <span class="material-symbols-outlined">lock</span> Credenciais &amp; Segurança
+        </h2>
+
+        <div class="space-y-4">
+          <div class="form-group">
+            <label class="field-label" for="password">
+              Senha{{ isEditing ? " (deixe em branco para manter)" : "" }}
+            </label>
+            <div class="relative">
+              <input
+                id="password"
+                v-model="form.password"
+                name="password"
+                type="password"
+                class="field pr-11"
+                :class="{ 'border-error': fieldErrors.password }"
+                :aria-invalid="!!fieldErrors.password"
+                :required="!isEditing"
+                minlength="8"
+                data-test="input-password"
+              />
+            </div>
+            <p v-if="fieldErrors.password" class="mt-1 body-sm text-error">{{ fieldErrors.password }}</p>
+          </div>
+
+          <div class="form-group">
+            <label class="field-label" for="password-confirmation">Confirmar senha</label>
+            <div class="relative">
+              <input
+                id="password-confirmation"
+                v-model="form.password_confirmation"
+                name="password_confirmation"
+                type="password"
+                class="field pr-11"
+                :class="{ 'border-error': fieldErrors.password_confirmation || passwordMismatch }"
+                :aria-invalid="!!fieldErrors.password_confirmation || passwordMismatch"
+                data-test="input-password-confirmation"
+              />
+            </div>
+            <p v-if="fieldErrors.password_confirmation" class="mt-1 body-sm text-error">
+              {{ fieldErrors.password_confirmation }}
+            </p>
+            <p v-else-if="passwordMismatch" class="mt-1 body-sm text-error">As senhas não coincidem.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Status -->
+      <div class="form-group">
+        <label class="field-label" for="status">Status</label>
+        <select id="status" v-model="form.status" name="status" class="field">
+          <option value="active">Ativo</option>
+          <option value="inactive">Inativo</option>
+        </select>
+      </div>
+
+      <!-- Ações -->
+      <footer class="flex justify-end gap-4 pt-6 border-t border-surface-variant">
+        <button type="button" class="btn-secondary" :disabled="saving" data-test="btn-cancel" @click="goBack">
+          Cancelar
+        </button>
+        <button type="submit" class="btn-primary" :disabled="saving" data-test="btn-submit">
+          <template v-if="saving">Salvando...</template>
+          <template v-else>Salvar</template>
+        </button>
+      </footer>
+    </form>
+  </section>
+</template>

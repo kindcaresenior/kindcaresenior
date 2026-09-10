@@ -15,6 +15,7 @@ function userPayload(): array
         'email' => 'maria@saolucas.com.br',
         'password' => 'senha-segura-123',
         'role' => 'caregiver',
+        'phone' => '(11) 98765-4321',
     ];
 }
 
@@ -211,11 +212,11 @@ it('creates a user with a valid photo_url', function () {
 
     $response = $this->actingAs($admin)->postJson('/api/users', [
         ...userPayload(),
-        'photo_url' => 'https://example.com/photos/usuario.jpg',
+        'photo_url' => 'usuario.jpg',
     ]);
 
     $response->assertStatus(201);
-    expect($response->json('data.photo_url'))->toBe('https://example.com/photos/usuario.jpg');
+    expect($response->json('data.photo_url'))->toBe(asset('images/avatar/usuario.jpg'));
 });
 
 it('updates a user with a valid photo_url', function () {
@@ -223,11 +224,11 @@ it('updates a user with a valid photo_url', function () {
     $target = User::factory()->withRole('caregiver')->create(['facility_id' => $admin->facility_id]);
 
     $response = $this->actingAs($admin)->putJson("/api/users/{$target->id}", [
-        'photo_url' => 'https://example.com/photos/atualizada.jpg',
+        'photo_url' => 'atualizada.jpg',
     ]);
 
     $response->assertStatus(200);
-    expect($target->refresh()->photo_url)->toBe('https://example.com/photos/atualizada.jpg');
+    expect($target->refresh()->photo_url)->toBe('atualizada.jpg');
 });
 
 it('rejects an invalid photo_url on create (422)', function () {
@@ -235,7 +236,7 @@ it('rejects an invalid photo_url on create (422)', function () {
 
     $response = $this->actingAs($admin)->postJson('/api/users', [
         ...userPayload(),
-        'photo_url' => 'nao-e-url',
+        'photo_url' => str_repeat('a', 256),
     ]);
 
     $response->assertStatus(422);
@@ -246,7 +247,7 @@ it('rejects an invalid photo_url on update (422)', function () {
     $target = User::factory()->withRole('caregiver')->create(['facility_id' => $admin->facility_id]);
 
     $response = $this->actingAs($admin)->putJson("/api/users/{$target->id}", [
-        'photo_url' => 'nao-e-url',
+        'photo_url' => str_repeat('a', 256),
     ]);
 
     $response->assertStatus(422);
@@ -261,4 +262,53 @@ it('returns photo_url in the resource even when null and never returns password'
         expect($item)->toHaveKey('photo_url')
             ->and($item)->not->toHaveKey('password');
     }
+});
+
+it('returns phone in the resource and null when not provided', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->getJson('/api/users');
+
+    foreach ($response->json('data') as $item) {
+        expect($item)->toHaveKey('phone')
+            ->and($item['phone'])->toBeNull();
+    }
+});
+
+it('creates a user with a phone number', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/users', userPayload());
+
+    $response->assertStatus(201);
+    expect($response->json('data.phone'))->toBe('(11) 98765-4321');
+    $created = User::where('email', 'maria@saolucas.com.br')->first();
+    expect($created->phone)->toBe('(11) 98765-4321');
+});
+
+it('allows phone to be omitted on create', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/users', [
+        'name' => 'Maria',
+        'email' => 'maria@test.com',
+        'password' => 'senha-segura-123',
+        'role' => 'nurse',
+    ]);
+
+    $response->assertStatus(201);
+    $created = User::where('email', 'maria@test.com')->first();
+    expect($created->phone)->toBeNull();
+});
+
+it('rejects phone that exceeds max length', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/users', [
+        ...userPayload(),
+        'phone' => '123456789012345678901',  // 21 chars, exceeds max:20
+    ]);
+
+    $response->assertStatus(422);
+    expect($response->json('errors.phone'))->not->toBeNull();
 });

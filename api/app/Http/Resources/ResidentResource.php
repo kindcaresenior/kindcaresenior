@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\AvatarService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,7 +21,7 @@ class ResidentResource extends JsonResource
             'room' => $this->room,
             'status' => $this->status?->value,
             'care_status' => $this->care_status?->value,
-            'photo_url' => $this->photo_url,
+            'photo_url' => app(AvatarService::class)->url($this->photo_url),
             'emergency_contact_name' => $this->emergency_contact_name,
             'emergency_contact_phone' => $this->emergency_contact_phone,
             'created_at' => $this->created_at?->toISO8601String(),

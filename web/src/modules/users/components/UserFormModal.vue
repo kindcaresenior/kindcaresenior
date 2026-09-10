@@ -2,7 +2,13 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { AVAILABLE_ROLES, roleLabel } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
-import { createUser, fetchUser, updateUser, type UserPayload } from "../api";
+import {
+  createUser,
+  fetchUser,
+  updateUser,
+  type UserPayload,
+  type UserRole,
+} from "../api";
 
 const props = defineProps<{
   open: boolean;
@@ -16,21 +22,49 @@ const { push } = useToast();
 const form = reactive<UserPayload>({
   name: "",
   email: "",
+  phone: "",
+  photo_url: "",
   password: "",
-  role: "",
+  password_confirmation: "",
+  role: "" as UserRole,
   status: "active",
 });
 
 const errors = ref<Record<string, string>>({});
 const isSaving = ref(false);
+const showPassword = ref(false);
+const showPasswordConfirmation = ref(false);
 
 const isEdit = computed(() => props.userId !== null);
+
+const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
+  admin: "Acesso total a relatórios, usuários, configurações e auditoria.",
+  nurse: "Gestão clínica, triagem, prescrições e sinais vitais.",
+  caregiver: "Registro de rotina, administração de doses e alertas SOS.",
+  familiar: "Visualização restrita ao diário e evolução do seu residente.",
+};
+
+const initials = computed(() => {
+  const parts = (form.name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+});
+
+const passwordMismatch = computed(() =>
+  !!form.password && !!form.password_confirmation && form.password !== form.password_confirmation,
+);
 
 function resetForm() {
   form.name = "";
   form.email = "";
+  form.phone = "";
+  form.photo_url = "";
   form.password = "";
-  form.role = "";
+  form.password_confirmation = "";
+  form.role = "" as UserRole;
   form.status = "active";
   errors.value = {};
 }
@@ -43,9 +77,12 @@ async function prepare() {
       const user = await fetchUser(props.userId);
       form.name = user.name;
       form.email = user.email;
+      form.phone = user.phone ?? "";
+      form.photo_url = user.photo_url ?? "";
       form.password = "";
+      form.password_confirmation = "";
       form.status = user.status;
-      form.role = user.roles.length > 0 ? user.roles[0] : "";
+      form.role = (user.roles.length > 0 ? user.roles[0] : "") as UserRole;
     } catch {
       push("Não foi possível carregar os dados do usuário.", "error");
     }
@@ -66,6 +103,19 @@ onMounted(() => {
   if (props.open) prepare();
 });
 
+function formatPhone(e: Event) {
+  const input = e.target as HTMLInputElement;
+  let value = input.value.replace(/\D/g, "").slice(0, 11);
+  if (value.length > 6) {
+    value = value.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
+  } else if (value.length > 2) {
+    value = value.replace(/(\d{2})(\d{0,5})/, "($1) $2");
+  } else if (value.length > 0) {
+    value = value.replace(/(\d{0,2})/, "($1");
+  }
+  input.value = value;
+}
+
 async function submit() {
   if (isSaving.value) return;
   isSaving.value = true;
@@ -77,8 +127,11 @@ async function submit() {
     role: form.role,
     status: form.status,
   };
+  if (form.phone) payload.phone = form.phone;
+  if (form.photo_url) payload.photo_url = form.photo_url;
   if (form.password) {
     payload.password = form.password;
+    payload.password_confirmation = form.password_confirmation;
   }
 
   try {
@@ -100,6 +153,8 @@ async function submit() {
         mapped[key] = fieldErrors[key][0];
       }
       errors.value = mapped;
+    } else if (passwordMismatch.value) {
+      errors.value = { password_confirmation: "As senhas não coincidem" };
     } else {
       push("Não foi possível salvar o usuário.", "error");
     }
@@ -110,74 +165,196 @@ async function submit() {
 </script>
 
 <template>
-  <form data-test="user-form" class="space-y-4" @submit.prevent="submit">
-    <div class="form-group">
-      <label class="field-label" for="name">Nome</label>
-      <input
-        id="name"
-        v-model="form.name"
-        name="name"
-        class="field"
-        :class="{ 'border-error': errors.name }"
-        :aria-invalid="!!errors.name"
-        required
-      />
-      <p v-if="errors.name" class="mt-1 body-sm text-error">{{ errors.name }}</p>
-    </div>
+  <form data-test="user-form" class="space-y-6" novalidate @submit.prevent="submit">
+    <!-- Seção 1: Identificação & Avatar -->
+    <section class="rounded-lg border border-surface-variant/50 bg-surface-container-lowest p-5">
+      <h3 class="mb-4 flex items-center gap-2 headline-md font-semibold text-primary">
+        <span class="material-symbols-outlined">badge</span>Identificação
+      </h3>
+
+      <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+        <div class="flex flex-col items-center gap-2">
+          <div
+            class="w-20 h-20 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold text-xl overflow-hidden"
+            aria-hidden="true"
+          >
+            <img
+              v-if="form.photo_url"
+              :src="form.photo_url"
+              alt=""
+              class="w-full h-full object-cover"
+            />
+            <span v-else>{{ initials }}</span>
+          </div>
+          <span class="body-sm text-on-surface-variant">Iniciais usadas quando não há foto</span>
+        </div>
+
+        <div class="form-group flex-1">
+          <label class="field-label" for="photo-url">Foto (URL)</label>
+          <input
+            id="photo-url"
+            v-model="form.photo_url"
+            name="photo_url"
+            type="url"
+            class="field"
+            placeholder="https://example.com/foto.png"
+          />
+          <p v-if="errors.photo_url" class="mt-1 body-sm text-error">{{ errors.photo_url }}</p>
+        </div>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <div class="form-group">
+          <label class="field-label" for="name">Nome</label>
+          <input
+            id="name"
+            v-model="form.name"
+            name="name"
+            class="field"
+            :class="{ 'border-error': errors.name }"
+            :aria-invalid="!!errors.name"
+            required
+          />
+          <p v-if="errors.name" class="mt-1 body-sm text-error">{{ errors.name }}</p>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="email">E-mail</label>
+          <input
+            id="email"
+            v-model="form.email"
+            name="email"
+            type="email"
+            class="field"
+            :class="{ 'border-error': errors.email }"
+            :aria-invalid="!!errors.email"
+            required
+          />
+          <p v-if="errors.email" class="mt-1 body-sm text-error">{{ errors.email }}</p>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="phone">Telefone</label>
+          <input
+            id="phone"
+            v-model="form.phone"
+            name="phone"
+            type="tel"
+            class="field"
+            placeholder="(00) 00000-0000"
+            @input="formatPhone"
+          />
+          <p v-if="errors.phone" class="mt-1 body-sm text-error">{{ errors.phone }}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 2: Perfil de Acesso & Papel -->
+    <section class="rounded-lg border border-surface-variant/50 bg-surface-container-lowest p-5">
+      <h3 class="mb-4 flex items-center gap-2 headline-md font-semibold text-primary">
+        <span class="material-symbols-outlined">admin_panel_settings</span>Perfil de Acesso
+      </h3>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label
+          v-for="role in AVAILABLE_ROLES"
+          :key="role"
+          class="flex cursor-pointer rounded-lg border-2 p-4 transition-colors"
+          :class="
+            form.role === role
+              ? 'border-primary bg-primary/5'
+              : 'border-outline-variant hover:bg-surface-container-low'
+          "
+        >
+          <input
+            v-model="form.role"
+            type="radio"
+            name="role"
+            :value="role"
+            class="sr-only"
+            data-test="role-option"
+          />
+          <span class="flex flex-col gap-1">
+            <span class="label-md text-on-surface">{{ roleLabel(role) }}</span>
+            <span class="body-sm text-on-surface-variant">{{ ROLE_DESCRIPTIONS[role as UserRole] }}</span>
+          </span>
+        </label>
+      </div>
+      <p v-if="errors.role" class="mt-2 body-sm text-error">{{ errors.role }}</p>
+    </section>
+
+    <!-- Seção 3: Credenciais & Segurança -->
+    <section class="rounded-lg border border-surface-variant/50 bg-surface-container-lowest p-5">
+      <h3 class="mb-4 flex items-center gap-2 headline-md font-semibold text-primary">
+        <span class="material-symbols-outlined">lock</span>Credenciais &amp; Segurança
+      </h3>
+
+      <div class="space-y-4">
+        <div class="form-group">
+          <label class="field-label" for="password">
+            Senha{{ isEdit ? " (deixe em branco para manter)" : "" }}
+          </label>
+          <div class="relative">
+            <input
+              id="password"
+              v-model="form.password"
+              name="password"
+              :type="showPassword ? 'text' : 'password'"
+              class="field pr-11"
+              :class="{ 'border-error': errors.password }"
+              :aria-invalid="!!errors.password"
+              :required="!isEdit"
+              minlength="8"
+            />
+            <button
+              type="button"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+              :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+              @click="showPassword = !showPassword"
+            >
+              <span class="material-symbols-outlined">
+                {{ showPassword ? "visibility_off" : "visibility" }}
+              </span>
+            </button>
+          </div>
+          <p v-if="errors.password" class="mt-1 body-sm text-error">{{ errors.password }}</p>
+        </div>
 
     <div class="form-group">
-      <label class="field-label" for="email">E-mail</label>
-      <input
-        id="email"
-        v-model="form.email"
-        name="email"
-        type="email"
-        class="field"
-        :class="{ 'border-error': errors.email }"
-        :aria-invalid="!!errors.email"
-        required
-      />
-      <p v-if="errors.email" class="mt-1 body-sm text-error">{{ errors.email }}</p>
+      <label class="field-label" for="password-confirmation">Confirmar senha</label>
+      <div class="relative">
+        <input
+          id="password-confirmation"
+          v-model="form.password_confirmation"
+          name="password_confirmation"
+          :type="showPasswordConfirmation ? 'text' : 'password'"
+          class="field pr-11"
+          :class="{ 'border-error': errors.password_confirmation || passwordMismatch }"
+          :aria-invalid="!!errors.password_confirmation || passwordMismatch"
+          @input="errors.password_confirmation = ''"
+        />
+        <button
+          type="button"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
+          :aria-label="showPasswordConfirmation ? 'Ocultar senha' : 'Mostrar senha'"
+          @click="showPasswordConfirmation = !showPasswordConfirmation"
+        >
+          <span class="material-symbols-outlined">
+            {{ showPasswordConfirmation ? "visibility_off" : "visibility" }}
+          </span>
+        </button>
+      </div>
+      <p v-if="errors.password_confirmation" class="mt-1 body-sm text-error">
+        {{ errors.password_confirmation }}
+      </p>
+      <p v-else-if="passwordMismatch" class="mt-1 body-sm text-error">
+        As senhas não coincidem
+      </p>
     </div>
+      </div>
+    </section>
 
-    <div class="form-group">
-      <label class="field-label" for="password">
-        Senha{{ isEdit ? " (deixe em branco para manter)" : "" }}
-      </label>
-      <input
-        id="password"
-        v-model="form.password"
-        name="password"
-        type="password"
-        class="field"
-        :class="{ 'border-error': errors.password }"
-        :aria-invalid="!!errors.password"
-        :required="!isEdit"
-        minlength="8"
-      />
-      <p v-if="errors.password" class="mt-1 body-sm text-error">{{ errors.password }}</p>
-    </div>
-
-    <div class="form-group">
-      <label class="field-label" for="role">Função</label>
-      <select
-        id="role"
-        v-model="form.role"
-        name="role"
-        class="field"
-        data-test="role-select"
-        :class="{ 'border-error': errors.role }"
-        :aria-invalid="!!errors.role"
-        required
-      >
-        <option value="" disabled>Selecione um papel</option>
-        <option v-for="role in AVAILABLE_ROLES" :key="role" :value="role">
-          {{ roleLabel(role) }}
-        </option>
-      </select>
-      <p v-if="errors.role" class="mt-1 body-sm text-error">{{ errors.role }}</p>
-    </div>
-
+    <!-- Status -->
     <div class="form-group">
       <label class="field-label" for="status">Status</label>
       <select id="status" v-model="form.status" name="status" class="field">
@@ -187,9 +364,7 @@ async function submit() {
     </div>
 
     <div class="flex gap-3 justify-end pt-2">
-      <button type="button" class="btn-secondary" @click="emit('close')">
-        Cancelar
-      </button>
+      <button type="button" class="btn-secondary" @click="emit('close')">Cancelar</button>
       <button type="submit" class="btn-primary" data-test="submit-user" :disabled="isSaving">
         {{ isSaving ? "Salvando..." : "Salvar" }}
       </button>

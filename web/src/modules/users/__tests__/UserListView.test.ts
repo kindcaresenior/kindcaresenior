@@ -71,6 +71,27 @@ describe("UserListView", () => {
     expect(wrapper.find("[data-test='pagination-info']").text()).toContain("de 10 usuários");
   });
 
+  it("renders the avatar image when a user has photo_url", async () => {
+    const users = [
+      { id: 1, name: "Maria Souza", email: "maria@test.com", facility_id: 1, status: "active", roles: ["admin"], photo_url: "https://example.com/maria.jpg" },
+      { id: 2, name: "João Ramos", email: "joao@test.com", facility_id: 1, status: "active", roles: ["nurse"], photo_url: null },
+    ];
+    const wrapper = await mountPage(users);
+
+    const img = wrapper.find("img[src='https://example.com/maria.jpg']");
+    expect(img.exists()).toBe(true);
+    expect(img.attributes("alt")).toBe("Maria Souza");
+    expect(wrapper.find("img[src='https://example.com/maria.jpg'] + div").exists()).toBe(false);
+  });
+
+  it("renders initials when users have no photo_url", async () => {
+    const wrapper = await mountPage(makeUsers(3));
+
+    expect(wrapper.findAll("img").length).toBe(0);
+    expect(wrapper.text()).toContain("U1");
+    expect(wrapper.text()).toContain("U2");
+  });
+
   it("renders the page header and new-user button", async () => {
     const wrapper = await mountPage();
     expect(wrapper.text()).toContain("Usuários");

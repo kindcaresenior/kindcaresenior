@@ -49,6 +49,18 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/usuarios/novo",
+    name: "user-new",
+    component: () => import("@/modules/users/views/UserFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/usuarios/:id/editar",
+    name: "user-edit",
+    component: () => import("@/modules/users/views/UserFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
     path: "/residentes",
     name: "resident-list",
     component: () => import("@/modules/residentes/views/ResidentListView.vue"),

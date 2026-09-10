@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRouter } from "vue-router";
 import { AVAILABLE_ROLES, roleLabel, usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
-import AppModal from "@/shared/components/AppModal.vue";
 import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
-import UserFormModal from "../components/UserFormModal.vue";
 
 const store = useUsersStore();
 const { isAdmin } = usePermission();
@@ -122,23 +121,11 @@ function statusBadgeClass(status: string): string {
   return status === "active" ? "badge badge-success" : "badge badge-muted";
 }
 
-/* ---------- Create / Edit modal ---------- */
-const modalOpen = ref(false);
-const editingUserId = ref<number | null>(null);
+const router = useRouter();
 
+/* ---------- Create / Edit pages ---------- */
 function openCreate() {
-  editingUserId.value = null;
-  modalOpen.value = true;
-}
-
-function openEdit(id: number) {
-  editingUserId.value = id;
-  modalOpen.value = true;
-}
-
-function closeModal() {
-  modalOpen.value = false;
-  editingUserId.value = null;
+  router.push({ name: "user-new" });
 }
 
 /* ---------- Activate / Deactivate confirmation ---------- */
@@ -341,7 +328,14 @@ async function confirmStatusChange() {
           >
             <td class="px-4 py-4">
               <div class="flex items-center gap-3">
+                <img
+                  v-if="user.photo_url"
+                  :src="user.photo_url"
+                  :alt="user.name"
+                  class="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                />
                 <div
+                  v-else
                   class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
                   aria-hidden="true"
                 >
@@ -368,14 +362,14 @@ async function confirmStatusChange() {
               </span>
             </td>
             <td class="px-4 py-4 text-right whitespace-nowrap">
-              <button
+              <RouterLink
+                :to="{ name: 'user-edit', params: { id: user.id } }"
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
                 :aria-label="`Editar ${user.name}`"
                 :data-test="`edit-user-${user.id}`"
-                @click="openEdit(user.id)"
               >
                 <span class="material-symbols-outlined">edit</span>
-              </button>
+              </RouterLink>
               <button
                 v-if="user.status === 'active'"
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors"
@@ -429,19 +423,6 @@ async function confirmStatusChange() {
         </button>
       </div>
     </div>
-
-    <!-- Create / Edit modal -->
-    <AppModal
-      :open="modalOpen"
-      :title="editingUserId ? 'Editar usuário' : 'Novo usuário'"
-      @close="closeModal"
-    >
-      <UserFormModal
-        :open="modalOpen"
-        :user-id="editingUserId"
-        @close="closeModal"
-      />
-    </AppModal>
 
     <!-- Activate / Deactivate confirmation -->
     <AppConfirmDialog

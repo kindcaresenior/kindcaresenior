@@ -13,6 +13,7 @@ class UserService
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
+                'phone' => $data['phone'] ?? null,
                 'password' => $data['password'],
                 'facility_id' => $actor->facility_id,
                 'status' => $data['status'] ?? 'active',

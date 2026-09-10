@@ -1,20 +1,28 @@
 import api from "@/shared/http";
 
+export type UserRole = "admin" | "nurse" | "caregiver" | "familiar";
+export type UserStatus = "active" | "inactive";
+
 export interface User {
   id: number;
   name: string;
   email: string;
+  phone?: string | null;
+  photo_url?: string | null;
   facility_id: number | null;
-  status: "active" | "inactive";
+  status: UserStatus;
   roles: string[];
 }
 
 export type UserPayload = {
   name: string;
   email: string;
+  phone?: string | null;
+  photo_url?: string | null;
   password?: string;
-  role?: string;
-  status?: "active" | "inactive";
+  password_confirmation?: string;
+  role: UserRole;
+  status?: UserStatus;
 };
 
 export async function fetchUsers(): Promise<User[]> {
@@ -39,4 +47,17 @@ export async function updateUser(id: number, payload: Partial<UserPayload>): Pro
 
 export async function deleteUser(id: number): Promise<void> {
   await api.delete(`/users/${id}`);
+}
+
+export async function updateUserPhoto(id: number, file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("photo", file);
+  const { data } = await api.post<{ photo_url: string }>(`/users/${id}/photo`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return data.photo_url;
+}
+
+export async function deleteUserPhoto(id: number): Promise<void> {
+  await api.delete(`/users/${id}/photo`);
 }

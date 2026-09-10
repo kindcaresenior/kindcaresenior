@@ -9,7 +9,9 @@ use App\Http\Controllers\Api\MedicationStockAlertController;
 use App\Http\Controllers\Api\NursingNoteController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\ResidentController;
+use App\Http\Controllers\Api\ResidentPhotoController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +33,15 @@ Route::middleware('auth:sanctum')->group(function () {
     // Core resources
     Route::apiResource('facilities', FacilityController::class);
     Route::apiResource('users', UserController::class);
+    Route::prefix('users/{user}')->group(function () {
+        Route::post('photo', [UserPhotoController::class, 'upload']);
+        Route::delete('photo', [UserPhotoController::class, 'delete']);
+    });
     Route::apiResource('residents', ResidentController::class);
+    Route::prefix('residents/{resident}')->group(function () {
+        Route::post('photo', [ResidentPhotoController::class, 'upload']);
+        Route::delete('photo', [ResidentPhotoController::class, 'delete']);
+    });
 
     // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);

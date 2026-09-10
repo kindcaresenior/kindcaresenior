@@ -5,6 +5,8 @@ RUN apk add --no-cache \
     bash \
     curl \
     libpng-dev \
+    libjpeg-turbo-dev \
+    libwebp-dev \
     libxml2-dev \
     zip \
     unzip \
@@ -12,7 +14,8 @@ RUN apk add --no-cache \
     $PHPIZE_DEPS
 
 # Install PHP extensions
-RUN docker-php-ext-install pdo_mysql bcmath gd
+RUN docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_mysql bcmath gd
 
 # Install phpredis extension
 RUN pecl install redis && docker-php-ext-enable redis

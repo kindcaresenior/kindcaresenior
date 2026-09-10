@@ -43,17 +43,14 @@ describe("UserFormModal", () => {
     });
   });
 
-  it("shows a role select with the 4 fixed roles", () => {
+  it("shows role cards with the 4 fixed roles", () => {
     const wrapper = mount(UserFormModal, {
       props: { open: true, userId: null },
       global: { plugins: [createPinia()] },
     });
 
-    const select = wrapper.find("[data-test='role-select']");
-    expect(select.exists()).toBe(true);
-
-    const options = select.findAll("option");
-    const values = options.map((option) => option.element.value).filter(Boolean);
+    const radios = wrapper.findAll("[data-test='role-option']");
+    const values = radios.map((radio) => radio.element.getAttribute("value")).filter(Boolean);
 
     expect(values.sort()).toEqual([...AVAILABLE_ROLES].sort());
     expect(values).toEqual(
@@ -70,7 +67,8 @@ describe("UserFormModal", () => {
     await wrapper.find("input[name='name']").setValue("Maria Souza");
     await wrapper.find("input[name='email']").setValue("maria@saolucas.com.br");
     await wrapper.find("input[name='password']").setValue("senha-segura-123");
-    await wrapper.find("[data-test='role-select']").setValue("caregiver");
+    await wrapper.find("input[name='password_confirmation']").setValue("senha-segura-123");
+    await wrapper.find("input[value='caregiver']").setValue();
 
     await wrapper.find("[data-test='user-form']").trigger("submit");
     await flushPromises();
@@ -79,9 +77,10 @@ describe("UserFormModal", () => {
     expect(createUser).toHaveBeenCalledWith({
       name: "Maria Souza",
       email: "maria@saolucas.com.br",
-      password: "senha-segura-123",
       role: "caregiver",
       status: "active",
+      password: "senha-segura-123",
+      password_confirmation: "senha-segura-123",
     });
     expect(wrapper.emitted("saved")).toBeTruthy();
   });
@@ -105,6 +104,7 @@ describe("UserFormModal", () => {
 
     expect((wrapper.find("input[name='name']").element as HTMLInputElement).value).toBe("João Ramos");
     expect((wrapper.find("input[name='email']").element as HTMLInputElement).value).toBe("joao@test.com");
-    expect((wrapper.find("[data-test='role-select']").element as HTMLSelectElement).value).toBe("nurse");
+    const checked = wrapper.find("input[value='nurse']").element as HTMLInputElement;
+    expect(checked.checked).toBe(true);
   });
 });

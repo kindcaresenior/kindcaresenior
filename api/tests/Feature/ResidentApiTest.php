@@ -252,34 +252,32 @@ it('cria residente com photo_url válida persiste corretamente', function () {
     $payload = [
         'name' => 'João Foto',
         'birth_date' => '1980-05-15',
-        'photo_url' => 'https://example.com/photos/residente.jpg',
+        'photo_url' => 'residente.jpg',
     ];
 
     $response = $this->actingAs($this->adminA)->postJson('/api/residents', $payload);
 
-    $response->assertStatus(201)
-        ->assertJsonFragment(['photo_url' => 'https://example.com/photos/residente.jpg']);
+    $response->assertStatus(201);
     expect(Resident::where('name', 'João Foto')->first()->photo_url)
-        ->toBe('https://example.com/photos/residente.jpg');
+        ->toBe('residente.jpg');
 });
 
 it('atualiza residente com photo_url válida persiste corretamente', function () {
     $payload = [
-        'photo_url' => 'https://example.com/photos/atualizada.jpg',
+        'photo_url' => 'atualizada.jpg',
     ];
 
     $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, $payload);
 
-    $response->assertStatus(200)
-        ->assertJsonFragment(['photo_url' => 'https://example.com/photos/atualizada.jpg']);
-    expect($this->residentA->refresh()->photo_url)->toBe('https://example.com/photos/atualizada.jpg');
+    $response->assertStatus(200);
+    expect($this->residentA->refresh()->photo_url)->toBe('atualizada.jpg');
 });
 
-it('rejeita photo_url que não é uma URL válida ao criar (422)', function () {
+it('rejeita photo_url que excede max length ao criar (422)', function () {
     $payload = [
         'name' => 'João Sem URL',
         'birth_date' => '1980-05-15',
-        'photo_url' => 'nao-e-url',
+        'photo_url' => str_repeat('a', 256),
     ];
 
     $response = $this->actingAs($this->adminA)->postJson('/api/residents', $payload);
@@ -287,9 +285,9 @@ it('rejeita photo_url que não é uma URL válida ao criar (422)', function () {
     $response->assertStatus(422);
 });
 
-it('rejeita photo_url que não é uma URL válida ao atualizar (422)', function () {
+it('rejeita photo_url que excede max length ao atualizar (422)', function () {
     $payload = [
-        'photo_url' => 'nao-e-url',
+        'photo_url' => str_repeat('a', 256),
     ];
 
     $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, $payload);

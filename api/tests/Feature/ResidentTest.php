@@ -63,7 +63,7 @@ it('cria residente sem photo_url persiste como null', function () {
 });
 
 it('cria residente com photo_url explícita persiste corretamente', function () {
-    $resident = Resident::factory()->create(['photo_url' => 'https://example.com/photos/foto.jpg']);
+    $resident = Resident::factory()->create(['photo_url' => 'foto.jpg']);
 
-    expect($resident->photo_url)->toBe('https://example.com/photos/foto.jpg');
+    expect($resident->photo_url)->toBe('foto.jpg');
 });
