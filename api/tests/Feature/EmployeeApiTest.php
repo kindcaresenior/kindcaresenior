@@ -1,0 +1,370 @@
+<?php
+
+use App\Enums\Status;
+use App\Models\Employee;
+use App\Models\EmployeePosition;
+use App\Models\Facility;
+use App\Models\User;
+use App\Models\Wing;
+use Database\Seeders\EmployeePositionSeeder;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\Hash;
+
+beforeEach(function () {
+    $this->seed(PermissionSeeder::class);
+    $this->seed(EmployeePositionSeeder::class);
+});
+
+function posId(string $name = 'Cuidador'): ?int
+{
+    return EmployeePosition::where('name', $name)->value('id');
+}
+
+function employeePayload(): array
+{
+    return [
+        'name' => 'Cuidador Beto Lima',
+        'email' => 'beto.lima@kindcaresenior.com',
+        'cpf' => '52998224725',
+        'phone' => '(11) 98765-4321',
+        'birth_date' => '1988-08-15',
+        'position_id' => posId(),
+        'status' => Status::Active->value,
+        'registry' => 'CBO 5162-10',
+    ];
+}
+
+it('blocks employees endpoints for guests', function () {
+    $this->getJson('/api/employees')->assertStatus(401);
+    $this->postJson('/api/employees', employeePayload())->assertStatus(401);
+});
+
+it('allows admin to create an employee without a linked user', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/employees', employeePayload());
+
+    $response->assertStatus(201);
+    expect($response->json('data.name'))->toBe('Cuidador Beto Lima')
+        ->and($response->json('data.cpf'))->toBe('52998224725')
+        ->and($response->json('data.status'))->toBe('active')
+        ->and($response->json('data.user_id'))->toBeNull()
+        ->and($response->json('data.access'))->toBeNull()
+        ->and($response->json('data.position.name'))->toBe('Cuidador')
+        ->and($response->json('data.facility_id'))->toBe($admin->facility_id);
+
+    $response->assertJsonMissingPath('data.role');
+    $response->assertJsonMissingPath('data.password');
+});
+
+it('allows admin to create an employee with an optional linked user', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'nurse',
+        'password' => 'senha-segura-123',
+    ]);
+
+    $response->assertStatus(201);
+    expect($response->json('data.user_id'))->not->toBeNull()
+        ->and($response->json('data.access.role'))->toBe('nurse')
+        ->and($response->json('data.access.email'))->toBe('beto.lima@kindcaresenior.com');
+
+    $user = User::where('email', 'beto.lima@kindcaresenior.com')->first();
+    expect($user)->not->toBeNull()
+        ->and($user->hasRole('nurse'))->toBeTrue()
+        ->and(Hash::check('senha-segura-123', $user->password))->toBeTrue();
+});
+
+it('does not create a user when access is not enabled', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->postJson('/api/employees', employeePayload())->assertStatus(201);
+
+    expect(User::where('email', 'beto.lima@kindcaresenior.com')->count())->toBe(0);
+});
+
+it('rolls back the employee when the linked account creation fails', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'caregiver',
+        'password' => str_repeat('a', 7),
+    ])->assertStatus(422);
+
+    expect(Employee::where('email', 'beto.lima@kindcaresenior.com')->count())->toBe(0);
+});
+
+it('requires role and password when access is enabled', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $noRole = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'password' => 'senha-segura-123',
+    ]);
+    $noRole->assertStatus(422);
+    expect($noRole->json('errors.role'))->not->toBeNull();
+
+    $noPassword = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'nurse',
+    ]);
+    $noPassword->assertStatus(422);
+    expect($noPassword->json('errors.password'))->not->toBeNull();
+});
+
+it('allows a nurse to create an employee', function () {
+    $nurse = User::factory()->withRole('nurse')->create();
+
+    $this->actingAs($nurse)->postJson('/api/employees', employeePayload())->assertStatus(201);
+});
+
+it('does not allow a caregiver to create an employee', function () {
+    $caregiver = User::factory()->withRole('caregiver')->create();
+
+    $this->actingAs($caregiver)->postJson('/api/employees', employeePayload())->assertStatus(403);
+});
+
+it('requires a valid cpf', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $missing = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'cpf' => null,
+    ]);
+    $missing->assertStatus(422);
+    expect($missing->json('errors.cpf'))->not->toBeNull();
+
+    $invalid = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'cpf' => '11111111111',
+    ]);
+    $invalid->assertStatus(422);
+});
+
+it('requires a birth date', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $payload = employeePayload();
+    unset($payload['birth_date']);
+
+    $this->actingAs($admin)->postJson('/api/employees', $payload)->assertStatus(422);
+});
+
+it('requires a valid position', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $missing = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'position_id' => null,
+    ]);
+    $missing->assertStatus(422);
+    expect($missing->json('errors.position_id'))->not->toBeNull();
+
+    $invalid = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'position_id' => 999999,
+    ]);
+    $invalid->assertStatus(422);
+});
+
+it('does not allow linking an inactive position to a new employee', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $inactive = EmployeePosition::create(['name' => 'Cobertura', 'status' => 'inactive']);
+
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'position_id' => $inactive->id,
+    ])->assertStatus(422);
+});
+
+it('rejects employee creation with an invalid status', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'status' => 'on_vacation',
+    ])->assertStatus(422);
+});
+
+it('accepts an optional wing and validates an unknown one', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'wing_id' => 999999,
+    ])->assertStatus(422);
+
+    $withoutWing = $this->actingAs($admin)->postJson('/api/employees', employeePayload());
+    $withoutWing->assertStatus(201);
+    expect($withoutWing->json('data.wing'))->toBeNull();
+});
+
+it('exposes the linked wing in the employee resource', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $wing = Wing::factory()->create(['facility_id' => $admin->facility_id, 'name' => 'Ala A - Cuidados Especiais']);
+
+    $response = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'wing_id' => $wing->id,
+    ]);
+
+    $response->assertStatus(201);
+    expect($response->json('data.wing.id'))->toBe($wing->id)
+        ->and($response->json('data.wing.name'))->toBe('Ala A - Cuidados Especiais');
+});
+
+it('does not allow linking an inactive wing to a new employee', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $inactive = Wing::factory()->inactive()->create(['facility_id' => $admin->facility_id]);
+
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'wing_id' => $inactive->id,
+    ])->assertStatus(422);
+});
+
+it('rejects employee creation with duplicate email', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    Employee::factory()->create(['email' => 'dup@kindcare.com', 'position_id' => posId()]);
+
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'email' => 'dup@kindcare.com',
+    ])->assertStatus(422);
+});
+
+it('rejects employee creation with duplicate cpf', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    Employee::factory()->create(['cpf' => '52998224725', 'position_id' => posId()]);
+
+    $this->actingAs($admin)->postJson('/api/employees', employeePayload())->assertStatus(422);
+});
+
+it('ignores facility_id changes sent by the client on create', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $otherFacility = Facility::factory()->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'facility_id' => $otherFacility->id,
+    ]);
+
+    $response->assertStatus(201);
+    expect($response->json('data.facility_id'))->toBe($admin->facility_id);
+});
+
+it('returns only employees from the same facility in the index', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    Employee::factory()->create(['facility_id' => $admin->facility_id]);
+    Employee::factory()->create(['facility_id' => $admin->facility_id]);
+
+    $otherFacility = Facility::factory()->create();
+    Employee::factory()->create(['facility_id' => $otherFacility->id]);
+    Employee::factory()->create(['facility_id' => $otherFacility->id]);
+
+    $response = $this->actingAs($admin)->getJson('/api/employees');
+
+    $response->assertStatus(200);
+    expect($response->json('data'))->toHaveLength(2);
+});
+
+it('allows admin to view and update an employee within own facility', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $employee = Employee::factory()->create(['facility_id' => $admin->facility_id]);
+
+    $show = $this->actingAs($admin)->getJson("/api/employees/{$employee->id}");
+    $show->assertStatus(200)->assertJsonPath('data.id', $employee->id);
+
+    $update = $this->actingAs($admin)->putJson("/api/employees/{$employee->id}", [
+        'name' => 'Beto Atualizado',
+        'registry' => 'CBO 9999-99',
+        'status' => 'inactive',
+    ]);
+
+    $update->assertStatus(200);
+    expect($update->json('data.name'))->toBe('Beto Atualizado')
+        ->and($update->json('data.registry'))->toBe('CBO 9999-99')
+        ->and($update->json('data.status'))->toBe('inactive');
+});
+
+it('updates the linked user password and role through the employee endpoint', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $response = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'nurse',
+        'password' => 'senha-segura-123',
+    ]);
+
+    $employeeId = $response->json('data.id');
+
+    $this->actingAs($admin)->putJson("/api/employees/{$employeeId}", [
+        'access_enabled' => true,
+        'role' => 'caregiver',
+        'password' => 'nova-senha-456',
+    ])->assertStatus(200);
+
+    $user = User::where('email', 'beto.lima@kindcaresenior.com')->first();
+    expect($user->refresh()->hasRole('caregiver'))->toBeTrue()
+        ->and(Hash::check('nova-senha-456', $user->password))->toBeTrue()
+        ->and($user->getRoleNames()->count())->toBe(1);
+});
+
+it('ignores facility_id changes sent by the client on update', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $employee = Employee::factory()->create(['facility_id' => $admin->facility_id]);
+
+    $otherFacility = Facility::factory()->create();
+
+    $response = $this->actingAs($admin)->putJson("/api/employees/{$employee->id}", [
+        'facility_id' => $otherFacility->id,
+    ]);
+
+    $response->assertStatus(200);
+    expect($response->json('data.facility_id'))->toBe($admin->facility_id);
+});
+
+it('prevents admin of facility A from viewing or editing an employee of facility B', function () {
+    $facilityA = Facility::factory()->create();
+    $facilityB = Facility::factory()->create();
+    $adminA = User::factory()->withRole('admin')->create(['facility_id' => $facilityA->id]);
+    $employeeB = Employee::factory()->create(['facility_id' => $facilityB->id]);
+
+    $show = $this->actingAs($adminA)->getJson("/api/employees/{$employeeB->id}");
+    $show->assertStatus(403);
+
+    $update = $this->actingAs($adminA)->putJson("/api/employees/{$employeeB->id}", ['name' => 'Hacked']);
+    $update->assertStatus(403);
+    expect($employeeB->refresh()->name)->not->toBe('Hacked');
+
+    $delete = $this->actingAs($adminA)->deleteJson("/api/employees/{$employeeB->id}");
+    $delete->assertStatus(403);
+    expect(Employee::count())->toBe(1);
+});
+
+it('does not expose the password in the employee resource', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $employee = Employee::factory()->create(['facility_id' => $admin->facility_id]);
+
+    $response = $this->actingAs($admin)->getJson("/api/employees/{$employee->id}");
+
+    $response->assertStatus(200);
+    expect($response->json('data'))->not->toHaveKey('password');
+});
+
+it('soft deletes an employee', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $employee = Employee::factory()->create(['facility_id' => $admin->facility_id]);
+
+    $response = $this->actingAs($admin)->deleteJson("/api/employees/{$employee->id}");
+
+    $response->assertStatus(200);
+    expect(Employee::count())->toBe(0)
+        ->and(Employee::withTrashed()->count())->toBe(1);
+});

@@ -42,6 +42,7 @@
   --color-surface-container-high: #e8e8e7;
   --color-surface-container-highest: #e2e2e2;
   --color-surface-variant: #e2e2e2;
+  --color-surface-input: #fbfcfb;
 
   --color-on-surface: #1a1c1c;
   --color-on-surface-variant: #3d4947;
@@ -56,6 +57,8 @@
 
   /* Raios (docs/system_design.md -> rounded) */
   --radius-sm: 0.25rem; /* 4px */
+  --radius-field: 0.5rem; /* 8px - inputs e botões */
+  --radius-card: 0.75rem; /* 12px - cartões/containers */
   --radius-md: 0.75rem; /* 12px */
   --radius-lg: 1rem; /* 16px */
   --radius-xl: 1.5rem; /* 24px */

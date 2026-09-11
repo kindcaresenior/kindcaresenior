@@ -14,7 +14,7 @@ class UploadPhotoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:255'],
+            'photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:5120'],
         ];
     }
 }

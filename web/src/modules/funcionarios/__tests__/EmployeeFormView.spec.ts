@@ -8,6 +8,11 @@ const updateEmployeeFn = vi.fn();
 const fetchEmployeeFn = vi.fn();
 const listEmployeesFn = vi.fn();
 const deleteEmployeeFn = vi.fn();
+const updateEmployeePhotoFn = vi.fn();
+const deleteEmployeePhotoFn = vi.fn();
+const listEmployeePositionsFn = vi.fn();
+const listWingsFn = vi.fn();
+const createWingFn = vi.fn();
 const push = vi.fn();
 const toastPush = vi.fn();
 
@@ -17,6 +22,11 @@ vi.mock("@/modules/funcionarios/api", () => ({
   fetchEmployee: (...args: unknown[]) => fetchEmployeeFn(...args),
   listEmployees: (...args: unknown[]) => listEmployeesFn(...args),
   deleteEmployee: (...args: unknown[]) => deleteEmployeeFn(...args),
+  updateEmployeePhoto: (...args: unknown[]) => updateEmployeePhotoFn(...args),
+  deleteEmployeePhoto: (...args: unknown[]) => deleteEmployeePhotoFn(...args),
+  listEmployeePositions: (...args: unknown[]) => listEmployeePositionsFn(...args),
+  listWings: (...args: unknown[]) => listWingsFn(...args),
+  createWing: (...args: unknown[]) => createWingFn(...args),
 }));
 
 vi.mock("@/shared/http", () => ({
@@ -50,6 +60,34 @@ const adminUser = {
   roles: ["admin"],
 };
 
+const positions = [
+  { id: 1, name: "Cuidador", description: null, status: "active" },
+  { id: 2, name: "Enfermeiro", description: null, status: "active" },
+];
+
+const wings = [
+  { id: 1, name: "Ala A", description: null, floor: "Térreo", type: "wing", status: "active" },
+  { id: 2, name: "Posto Central", description: null, floor: null, type: "care_station", status: "active" },
+];
+
+const employeeWithData = {
+  id: 5,
+  user_id: 20,
+  name: "Carlos",
+  email: "carlos@test.com",
+  cpf: "52998224725",
+  status: "active",
+  phone: "(11) 99999-9999",
+  birth_date: "1985-01-01T00:00:00.000000Z",
+  admission_date: "2024-03-01",
+  position: { id: 1, name: "Cuidador" },
+  registry: "CBO 5162-10",
+  wing: { id: 1, name: "Ala A", type: "wing", floor: "Térreo", status: "active" },
+  access: { id: 20, email: "carlos@test.com", role: "caregiver" },
+  facility_id: 1,
+  photo_url: "https://example.com/carlos.jpg",
+};
+
 describe("EmployeeFormView", () => {
   let pinia: ReturnType<typeof createPinia>;
 
@@ -59,6 +97,8 @@ describe("EmployeeFormView", () => {
     vi.clearAllMocks();
     routeParams.id = undefined;
     setUser(adminUser);
+    listEmployeePositionsFn.mockResolvedValue(positions);
+    listWingsFn.mockResolvedValue(wings);
   });
 
   function mountForm() {
@@ -77,15 +117,34 @@ describe("EmployeeFormView", () => {
 
   /* ---------- Create mode ---------- */
 
-  it("calls create with the expected payload and redirects on success", async () => {
+  it("loads position and wing catalogs on mount", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(listEmployeePositionsFn).toHaveBeenCalledWith(true);
+    expect(listWingsFn).toHaveBeenCalled();
+    const wingOptions = wrapper.findAll("[data-test='input-wing'] option");
+    expect(wingOptions).toHaveLength(3);
+  });
+
+  it("calls create with the expected payload when access is enabled", async () => {
     createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
 
     const wrapper = mountForm();
+    await flushPromises();
 
     await wrapper.find("[data-test='input-name']").setValue("Maria Silva");
     await wrapper.find("[data-test='input-email']").setValue("maria@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("2");
+    await wrapper.find("[data-test='input-status']").setValue("active");
+    await wrapper.find("[data-test='input-registry']").setValue("CBO 2235");
+    await wrapper.find("[data-test='input-wing']").setValue("1");
+
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+    await wrapper.find("[data-test='input-access-role']").setValue("nurse");
     await wrapper.find("[data-test='input-password']").setValue("secret123");
-    await wrapper.find("[data-test='input-role']").setValue("nurse");
 
     await wrapper.find("form").trigger("submit");
     await flushPromises();
@@ -94,31 +153,136 @@ describe("EmployeeFormView", () => {
       expect.objectContaining({
         name: "Maria Silva",
         email: "maria@test.com",
-        password: "secret123",
-        role: "nurse",
+        cpf: "52998224725",
+        position_id: 2,
         status: "active",
+        registry: "CBO 2235",
+        wing_id: 1,
+        birth_date: "1988-08-15",
+        access_enabled: true,
+        role: "nurse",
+        password: "secret123",
       }),
     );
-    expect(toastPush).toHaveBeenCalledWith(
-      "Funcionário cadastrado com sucesso.",
-      "success",
-    );
+    expect(toastPush).toHaveBeenCalledWith("Funcionário cadastrado com sucesso.", "success");
     expect(push).toHaveBeenCalledWith({ name: "funcionarios-list" });
   });
 
-  it("does not include password in the payload when editing", async () => {
-    routeParams.id = "5";
-    fetchEmployeeFn.mockResolvedValue({
-      id: 5,
-      name: "Carlos",
-      email: "carlos@test.com",
-      role: "caregiver",
-      status: "active",
-      phone: null,
-      birth_date: "1985-01-01T00:00:00.000000Z",
-      facility_id: 1,
-      photo_url: null,
+  it("calls create without access fields when access is not enabled", async () => {
+    createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='input-name']").setValue("Maria Silva");
+    await wrapper.find("[data-test='input-email']").setValue("maria@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    const payload = createEmployeeFn.mock.calls[0][0];
+    expect(payload).not.toHaveProperty("access_enabled");
+    expect(payload).not.toHaveProperty("password");
+    expect(payload).not.toHaveProperty("role");
+    expect(payload).not.toHaveProperty("wing_id");
+  });
+
+  it("masks the CPF input to the 000.000.000-00 format", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+
+    const cpfInput = wrapper.find("[data-test='input-cpf']");
+    await cpfInput.setValue("12345678901");
+    expect((cpfInput.element as HTMLInputElement).value).toBe("123.456.789-01");
+  });
+
+  it("uploads the pending photo after creating the employee", async () => {
+    createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='input-name']").setValue("Maria Silva");
+    await wrapper.find("[data-test='input-email']").setValue("maria@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+
+    const file = new File(["x"], "foto.jpg", { type: "image/jpeg" });
+    Object.defineProperty(wrapper.find("#photoFileInput").element, "files", {
+      value: [file],
     });
+    await wrapper.find("#photoFileInput").trigger("change");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateEmployeePhotoFn).toHaveBeenCalledWith(10, file);
+    expect(push).toHaveBeenCalledWith({ name: "funcionarios-list" });
+  });
+
+  /* ---------- Wing modal ---------- */
+
+  it("creates a wing from the modal and selects it automatically", async () => {
+    createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
+    createWingFn.mockResolvedValue({
+      id: 7,
+      name: "Ala D",
+      description: null,
+      floor: "1º Andar",
+      type: "wing",
+      status: "active",
+    });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='btn-new-wing']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='modal-wing']").exists()).toBe(true);
+
+    await wrapper.find("[data-test='input-wing-name']").setValue("Ala D");
+    await wrapper.find("[data-test='input-wing-floor']").setValue("1º Andar");
+    await wrapper.find("[data-test='input-wing-type']").setValue("wing");
+    await wrapper.find("[data-test='btn-save-wing']").trigger("click");
+    await flushPromises();
+
+    expect(createWingFn).toHaveBeenCalledWith({
+      name: "Ala D",
+      description: null,
+      floor: "1º Andar",
+      type: "wing",
+    });
+    expect(toastPush).toHaveBeenCalledWith("Ala cadastrada com sucesso.", "success");
+    expect(wrapper.find("[data-test='modal-wing']").exists()).toBe(false);
+  });
+
+  /* ---------- Edit mode ---------- */
+
+  it("loads employee data into the form when editing", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(fetchEmployeeFn).toHaveBeenCalledWith(5);
+    expect((wrapper.find("[data-test='input-name']").element as HTMLInputElement).value).toBe("Carlos");
+    expect((wrapper.find("[data-test='input-cpf']").element as HTMLInputElement).value).toBe("529.982.247-25");
+    expect((wrapper.find("[data-test='input-position']").element as HTMLSelectElement).value).toBe("1");
+    expect((wrapper.find("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("1");
+    expect((wrapper.find("[data-test='input-access-enabled']").element as HTMLInputElement).checked).toBe(true);
+    expect((wrapper.find("[data-test='input-access-role']").element as HTMLSelectElement).value).toBe("caregiver");
+    expect(wrapper.find("img").attributes("src")).toBe("https://example.com/carlos.jpg");
+  });
+
+  it("updates without sending a password when the field is left empty", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
     updateEmployeeFn.mockResolvedValue({ id: 5 });
 
     const wrapper = mountForm();
@@ -133,88 +297,91 @@ describe("EmployeeFormView", () => {
     );
     const payload = updateEmployeeFn.mock.calls[0][1];
     expect(payload).not.toHaveProperty("password");
+    expect(payload).toHaveProperty("access_enabled", true);
+    expect(payload).toHaveProperty("role", "caregiver");
+  });
+
+  it("sends a new password when provided in edit mode", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='input-password']").setValue("nova-senha-123");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).toHaveProperty("password", "nova-senha-123");
   });
 
   /* ---------- Validation ---------- */
 
   it("shows client-side validation errors when submitting empty form", async () => {
     const wrapper = mountForm();
+    await flushPromises();
 
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
     expect(wrapper.text()).toContain("Nome é obrigatório.");
-    expect(wrapper.text()).toContain("Email é obrigatório.");
-    expect(wrapper.text()).toContain("Senha é obrigatória.");
+    expect(wrapper.text()).toContain("E-mail é obrigatório.");
+    expect(wrapper.text()).toContain("CPF é obrigatório.");
+    expect(wrapper.text()).toContain("Data de nascimento é obrigatória.");
+    expect(wrapper.text()).toContain("Cargo é obrigatório.");
     expect(createEmployeeFn).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
 
   it("shows email format validation error", async () => {
     const wrapper = mountForm();
+    await flushPromises();
 
     await wrapper.find("[data-test='input-name']").setValue("Test");
     await wrapper.find("[data-test='input-email']").setValue("invalid-email");
-    await wrapper.find("[data-test='input-password']").setValue("pass123");
 
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(wrapper.text()).toContain("Email inválido.");
+    expect(wrapper.text()).toContain("E-mail inválido.");
     expect(createEmployeeFn).not.toHaveBeenCalled();
   });
 
-  /* ---------- Edit mode ---------- */
-
-  it("loads employee data into the form when editing", async () => {
-    routeParams.id = "3";
-    fetchEmployeeFn.mockResolvedValue({
-      id: 3,
-      name: "Ana Paula",
-      email: "ana@test.com",
-      role: "caregiver",
-      status: "active",
-      phone: "(11) 99999-9999",
-      birth_date: "1990-05-15T00:00:00.000000Z",
-      facility_id: 1,
-      photo_url: "https://example.com/ana.jpg",
-    });
-
+  it("rejects an invalid CPF", async () => {
     const wrapper = mountForm();
     await flushPromises();
 
-    expect(fetchEmployeeFn).toHaveBeenCalledWith(3);
-    expect((wrapper.find("[data-test='input-name']").element as HTMLInputElement).value).toBe("Ana Paula");
-    expect((wrapper.find("[data-test='input-email']").element as HTMLInputElement).value).toBe("ana@test.com");
-    expect((wrapper.find("[data-test='input-role']").element as HTMLSelectElement).value).toBe("caregiver");
-    expect((wrapper.find("[data-test='input-phone']").element as HTMLInputElement).value).toBe("(11) 99999-9999");
-    expect((wrapper.find("[data-test='input-birth-date']").element as HTMLInputElement).value).toBe("1990-05-15");
-    expect((wrapper.find("[data-test='input-photo-url']").element as HTMLInputElement).value).toBe("https://example.com/ana.jpg");
+    await wrapper.find("[data-test='input-name']").setValue("Test");
+    await wrapper.find("[data-test='input-email']").setValue("test@test.com");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    await wrapper.find("[data-test='input-cpf']").setValue("11111111111");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("CPF inválido.");
+    expect(createEmployeeFn).not.toHaveBeenCalled();
   });
 
-  it("does not show the password field in edit mode", async () => {
-    routeParams.id = "3";
-    fetchEmployeeFn.mockResolvedValue({
-      id: 3,
-      name: "Ana",
-      email: "ana@test.com",
-      role: "nurse",
-      status: "active",
-      phone: null,
-      birth_date: null,
-      facility_id: 1,
-      photo_url: null,
-    });
-
+  it("requires password when access is enabled in create mode", async () => {
     const wrapper = mountForm();
     await flushPromises();
 
-    expect(wrapper.find("[data-test='input-password']").exists()).toBe(false);
-  });
+    await wrapper.find("[data-test='input-name']").setValue("Test");
+    await wrapper.find("[data-test='input-email']").setValue("test@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
 
-  it("shows the password field in create mode", async () => {
-    const wrapper = mountForm();
-    expect(wrapper.find("[data-test='input-password']").exists()).toBe(true);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Defina uma senha para o primeiro acesso.");
+    expect(createEmployeeFn).not.toHaveBeenCalled();
   });
 
   /* ---------- API validation errors ---------- */
@@ -230,10 +397,13 @@ describe("EmployeeFormView", () => {
     });
 
     const wrapper = mountForm();
+    await flushPromises();
 
     await wrapper.find("[data-test='input-name']").setValue("Test User");
     await wrapper.find("[data-test='input-email']").setValue("taken@test.com");
-    await wrapper.find("[data-test='input-password']").setValue("pass123");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
 
     await wrapper.find("form").trigger("submit");
     await flushPromises();
@@ -243,10 +413,11 @@ describe("EmployeeFormView", () => {
     expect(wrapper.find("form").exists()).toBe(true);
   });
 
-  /* ---------- Cancel ---------- */
+  /* ---------- Cancel / navigation ---------- */
 
   it("navigates to the list when cancel is clicked", async () => {
     const wrapper = mountForm();
+    await flushPromises();
 
     await wrapper.find("[data-test='btn-cancel']").trigger("click");
     await flushPromises();
@@ -254,26 +425,33 @@ describe("EmployeeFormView", () => {
     expect(push).toHaveBeenCalledWith({ name: "funcionarios-list" });
   });
 
-  /* ---------- Heading ---------- */
+  it("deactivates the employee from the footer action", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='btn-deactivate']").trigger("click");
+    await flushPromises();
+
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).toHaveProperty("status", "inactive");
+    expect(toastPush).toHaveBeenCalledWith("Funcionário atualizado com sucesso.", "success");
+  });
+
+  /* ---------- Headings ---------- */
 
   it("shows 'Novo Funcionário' heading in create mode", async () => {
     const wrapper = mountForm();
+    await flushPromises();
     expect(wrapper.text()).toContain("Novo Funcionário");
   });
 
   it("shows 'Editar Funcionário' heading in edit mode", async () => {
-    routeParams.id = "3";
-    fetchEmployeeFn.mockResolvedValue({
-      id: 3,
-      name: "Ana",
-      email: "ana@test.com",
-      role: "nurse",
-      status: "active",
-      phone: null,
-      birth_date: null,
-      facility_id: 1,
-      photo_url: null,
-    });
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
 
     const wrapper = mountForm();
     await flushPromises();

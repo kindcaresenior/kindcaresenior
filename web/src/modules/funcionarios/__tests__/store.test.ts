@@ -27,12 +27,18 @@ vi.mock("@/shared/http", () => ({
 
 const sampleEmployee: import("@/modules/funcionarios/types").Employee = {
   id: 1,
+  user_id: null,
   name: "João Silva",
   email: "joao@test.com",
-  role: "nurse",
+  cpf: "52998224725",
   status: "active",
   phone: null,
   birth_date: "1990-01-01",
+  admission_date: null,
+  position: { id: 1, name: "Cuidador" },
+  registry: "CBO 5162-10",
+  wing: null,
+  access: null,
   facility_id: 1,
   photo_url: null,
 };
@@ -63,13 +69,13 @@ describe("useEmployeeStore", () => {
     expect(store.error).toBeNull();
   });
 
-  it("loadAll filters only nurse and caregiver roles", async () => {
+  it("loadAll keeps all employees regardless of position", async () => {
     listEmployees.mockResolvedValue({
       data: [
         sampleEmployee,
-        { ...sampleEmployee, id: 2, name: "Maria", role: "caregiver" },
-        { ...sampleEmployee, id: 3, name: "Admin", role: "admin" },
-        { ...sampleEmployee, id: 4, name: "Familiar", role: "familiar" },
+        { ...sampleEmployee, id: 2, name: "Maria", position: { id: 2, name: "Enfermeiro" } },
+        { ...sampleEmployee, id: 3, name: "Admin", position: { id: 3, name: "Médico" }, access: { id: 9, email: "admin@test.com", role: "admin" } },
+        { ...sampleEmployee, id: 4, name: "Sem cargo", position: null },
       ],
       total: 4,
       per_page: 20,
@@ -80,8 +86,13 @@ describe("useEmployeeStore", () => {
     const store = useEmployeeStore();
     await store.loadAll(1);
 
-    expect(store.employees).toHaveLength(2);
-    expect(store.employees.map((e) => e.role)).toEqual(["nurse", "caregiver"]);
+    expect(store.employees).toHaveLength(4);
+    expect(store.employees.map((e) => e.position?.name ?? null)).toEqual([
+      "Cuidador",
+      "Enfermeiro",
+      "Médico",
+      null,
+    ]);
   });
 
   it("loadAll sets error on API failure", async () => {
@@ -110,7 +121,7 @@ describe("useEmployeeStore", () => {
     fetchEmployee.mockResolvedValue({
       ...sampleEmployee,
       name: "Maria Santos",
-      role: "caregiver",
+      position: { id: 1, name: "Cuidador" },
     });
 
     const store = useEmployeeStore();
@@ -119,7 +130,7 @@ describe("useEmployeeStore", () => {
     expect(fetchEmployee).toHaveBeenCalledWith(1);
     expect(result.name).toBe("Maria Santos");
     expect(store.currentEmployee?.name).toBe("Maria Santos");
-    expect(store.currentEmployee?.role).toBe("caregiver");
+    expect(store.currentEmployee?.position?.name).toBe("Cuidador");
   });
 
   it("fetchOne sets error on failure", async () => {
@@ -139,7 +150,8 @@ describe("useEmployeeStore", () => {
     await store.create({
       name: "Pedro Costa",
       email: "pedro@test.com",
-      role: "nurse",
+      cpf: "52998224725",
+      position_id: 1,
     });
 
     expect(createEmployeeFn).toHaveBeenCalled();
@@ -151,7 +163,9 @@ describe("useEmployeeStore", () => {
     createEmployeeFn.mockRejectedValue(new Error("validation error"));
 
     const store = useEmployeeStore();
-    await expect(store.create({ name: "X", email: "x@x.com", role: "nurse" })).rejects.toThrow();
+    await expect(
+      store.create({ name: "X", email: "x@x.com", cpf: "52998224725", position_id: 1 }),
+    ).rejects.toThrow();
     expect(store.error).toBeTruthy();
     expect(store.loading).toBe(false);
   });

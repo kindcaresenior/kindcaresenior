@@ -17,6 +17,9 @@ vi.mock("@/modules/funcionarios/api", () => ({
   createEmployee: (...args: unknown[]) => createEmployeeFn(...args),
   listEmployees: (...args: unknown[]) => listEmployeesFn(...args),
   deleteEmployee: (...args: unknown[]) => deleteEmployeeFn(...args),
+  listEmployeePositions: vi.fn().mockResolvedValue([]),
+  listWings: vi.fn().mockResolvedValue([]),
+  createWing: vi.fn(),
 }));
 
 vi.mock("@/shared/http", () => ({
@@ -43,12 +46,18 @@ import EmployeeDetailView from "../views/EmployeeDetailView.vue";
 
 const baseEmployee = {
   id: 7,
+  user_id: 12,
   name: "Carlos Silva",
   email: "carlos@test.com",
-  role: "nurse",
+  cpf: "52998224725",
   status: "active",
   phone: "(11) 98765-4321",
   birth_date: "1985-04-12",
+  admission_date: "2024-02-01",
+  position: { id: 2, name: "Enfermeiro" },
+  registry: "COREN 12345",
+  wing: { id: 3, name: "Ala A", type: "wing", floor: "Térreo", status: "active" },
+  access: { id: 12, email: "carlos@test.com", role: "nurse" },
   facility_id: 1,
   photo_url: null,
   created_at: "2024-01-15T10:00:00.000000Z",
@@ -97,16 +106,33 @@ describe("EmployeeDetailView", () => {
     expect(wrapper.find("[data-test='employee-email']").text()).toBe("carlos@test.com");
     expect(wrapper.find("[data-test='employee-phone']").text()).toBe("(11) 98765-4321");
     expect(wrapper.find("[data-test='employee-birth-date']").text()).toContain("12/04/1985");
-    expect(wrapper.text()).toContain("Enfermeiro");
+    expect(wrapper.find("[data-test='employee-cpf']").text()).toContain("529.982.247-25");
+    expect(wrapper.find("[data-test='employee-position']").text()).toContain("Enfermeiro");
+    expect(wrapper.find("[data-test='employee-wing']").text()).toContain("Ala A");
+    expect(wrapper.find("[data-test='employee-registry']").text()).toContain("COREN 12345");
     expect(wrapper.text()).toContain("Ativo");
   });
 
-  it("renders role and status badges", async () => {
+  it("renders position and status badges", async () => {
     const wrapper = mountPage();
     await flushPromises();
 
-    expect(wrapper.find("[data-test='role-badge']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='position-badge']").text()).toContain("Enfermeiro");
     expect(wrapper.find("[data-test='status-badge']").text()).toContain("Ativo");
+  });
+
+  it("renders the linked access account", async () => {
+    const wrapper = mountPage();
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='employee-access-email']").text()).toBe("carlos@test.com");
+  });
+
+  it("renders a placeholder when there is no linked account", async () => {
+    const wrapper = mountPage({ ...baseEmployee, access: null });
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='employee-no-access']").text()).toContain("Sem conta vinculada");
   });
 
   it("renders avatar initials when there is no photo_url", async () => {

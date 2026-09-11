@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AllergyController;
+use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\Api\EmployeePhotoController;
+use App\Http\Controllers\Api\EmployeePositionController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\HealthRecordController;
 use App\Http\Controllers\Api\MedicationController;
@@ -12,6 +15,7 @@ use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
+use App\Http\Controllers\Api\WingController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +46,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('photo', [ResidentPhotoController::class, 'upload']);
         Route::delete('photo', [ResidentPhotoController::class, 'delete']);
     });
+    Route::apiResource('employees', EmployeeController::class);
+    Route::prefix('employees/{employee}')->group(function () {
+        Route::post('photo', [EmployeePhotoController::class, 'upload']);
+        Route::delete('photo', [EmployeePhotoController::class, 'delete']);
+    });
+    Route::apiResource('employee-positions', EmployeePositionController::class);
+    Route::apiResource('wings', WingController::class);
 
     // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);

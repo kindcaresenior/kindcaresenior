@@ -14,6 +14,9 @@ vi.mock("@/modules/funcionarios/api", () => ({
   createEmployee: (...args: unknown[]) => createEmployeeFn(...args),
   updateEmployee: (...args: unknown[]) => updateEmployeeFn(...args),
   deleteEmployee: (...args: unknown[]) => deleteEmployeeFn(...args),
+  listEmployeePositions: vi.fn().mockResolvedValue([]),
+  listWings: vi.fn().mockResolvedValue([]),
+  createWing: vi.fn(),
 }));
 
 vi.mock("@/shared/http", () => ({
@@ -31,12 +34,18 @@ import { setUser } from "@/shared/stores/auth";
 const makeEmployees = (count: number) =>
   Array.from({ length: count }, (_, i) => ({
     id: i + 1,
+    user_id: null,
     name: `Funcionário ${i + 1}`,
     email: `func${i + 1}@test.com`,
-    role: i % 2 === 0 ? "nurse" : "caregiver",
+    cpf: "52998224725",
     status: i % 3 === 0 ? "inactive" : "active",
     phone: null,
     birth_date: "1990-01-01",
+    admission_date: null,
+    position: { id: 1, name: i % 2 === 0 ? "Enfermeiro" : "Cuidador" },
+    registry: null,
+    wing: { id: 1, name: "Ala A", type: "wing", floor: "Térreo", status: "active" },
+    access: null,
     facility_id: 1,
     photo_url: null,
   }));
@@ -98,7 +107,7 @@ describe("EmployeeListView", () => {
     expect(wrapper.find("[data-test='new-employee']").exists()).toBe(true);
   });
 
-  it("renders role and status badges", async () => {
+  it("renders position and status badges", async () => {
     const wrapper = await mountPage();
     const firstRow = wrapper.find("[data-test='employee-row']");
     expect(firstRow.text()).toContain("Enfermeiro");
@@ -107,7 +116,7 @@ describe("EmployeeListView", () => {
 
   it("renders avatar initials when no photo_url", async () => {
     const wrapper = await mountPage([
-      { id: 1, name: "Carlos Silva", email: "carlos@test.com", role: "nurse", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
+      { ...makeEmployees(1)[0], id: 1, name: "Carlos Silva" },
     ]);
     const firstRow = wrapper.find("[data-test='employee-row']");
     expect(firstRow.text()).toContain("CS");
@@ -115,7 +124,12 @@ describe("EmployeeListView", () => {
 
   it("renders avatar image when photo_url is provided", async () => {
     const wrapper = await mountPage([
-      { id: 1, name: "Carlos Silva", email: "carlos@test.com", role: "nurse", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: "https://example.com/photo.jpg" },
+      {
+        ...makeEmployees(1)[0],
+        id: 1,
+        name: "Carlos Silva",
+        photo_url: "https://example.com/photo.jpg",
+      },
     ]);
     const img = wrapper.find("[data-test='employee-row'] img");
     expect(img.exists()).toBe(true);
@@ -124,9 +138,9 @@ describe("EmployeeListView", () => {
 
   it("filters employees via the search input (client-side, debounced)", async () => {
     const employees = [
-      { id: 1, name: "Carlos Silva", email: "carlos@test.com", role: "nurse", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
-      { id: 2, name: "Ana Paula", email: "ana@test.com", role: "caregiver", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
-      { id: 3, name: "Beto Lima", email: "beto@test.com", role: "nurse", status: "inactive", phone: null, birth_date: "", facility_id: 1, photo_url: null },
+      { ...makeEmployees(3)[0], id: 1, name: "Carlos Silva" },
+      { ...makeEmployees(3)[1], id: 2, name: "Ana Paula" },
+      { ...makeEmployees(3)[2], id: 3, name: "Beto Lima" },
     ];
     const wrapper = await mountPage(employees);
 
@@ -138,25 +152,24 @@ describe("EmployeeListView", () => {
     expect(wrapper.text()).toContain("Carlos Silva");
   });
 
-  it("filters employees by role", async () => {
+  it("filters employees by position", async () => {
+    const base = makeEmployees(3);
     const employees = [
-      { id: 1, name: "Enfermeiro 1", email: "e1@test.com", role: "nurse", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
-      { id: 2, name: "Cuidador 1", email: "c1@test.com", role: "caregiver", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
-      { id: 3, name: "Enfermeiro 2", email: "e2@test.com", role: "nurse", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
+      { ...base[0], id: 1, name: "Enfermeiro 1", position: { id: 2, name: "Enfermeiro" } },
+      { ...base[1], id: 2, name: "Cuidador 1", position: { id: 1, name: "Cuidador" } },
+      { ...base[2], id: 3, name: "Enfermeiro 2", position: { id: 2, name: "Enfermeiro" } },
     ];
     const wrapper = await mountPage(employees);
 
     await wrapper.find("[data-test='filter-btn']").trigger("click");
-    await wrapper.find("[data-test='filter-role']").setValue("nurse");
+    await wrapper.find("[data-test='filter-position']").setValue("Enfermeiro");
     await flushPromises();
 
     expect(wrapper.findAll("[data-test='employee-row']").length).toBe(2);
   });
 
   it("shows detail and edit action buttons", async () => {
-    const wrapper = await mountPage([
-      { id: 1, name: "Carlos Silva", email: "carlos@test.com", role: "nurse", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
-    ]);
+    const wrapper = await mountPage([{ ...makeEmployees(1)[0], id: 1, name: "Carlos Silva" }]);
     expect(wrapper.find("[data-test='detail-employee-1']").exists()).toBe(true);
     expect(wrapper.find("[data-test='edit-employee-1']").exists()).toBe(true);
   });
@@ -189,10 +202,7 @@ describe("EmployeeListView", () => {
   });
 
   it("clears filters via empty state button", async () => {
-    const employees = [
-      { id: 1, name: "Carlos Silva", email: "carlos@test.com", role: "nurse", status: "active", phone: null, birth_date: "", facility_id: 1, photo_url: null },
-    ];
-    const wrapper = await mountPage(employees);
+    const wrapper = await mountPage([{ ...makeEmployees(1)[0], id: 1, name: "Carlos Silva" }]);
 
     await wrapper.find("[data-test='search-input']").setValue("nonexistent");
     await new Promise((resolve) => setTimeout(resolve, 350));

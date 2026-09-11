@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
-import { roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { usePermission } from "@/shared/composables/usePermission";
 import { useEmployeeStore } from "@/modules/funcionarios";
 import {
   employeeInitials,
-  employeeRoleBadgeClass,
+  employeePositionBadgeClass,
   employeeStatusBadgeClass,
   employeeStatusDotClass,
   employeeStatusLabel,
@@ -36,7 +36,15 @@ watch(searchInput, (value) => {
 
 /* ---------- Filters (client-side) ---------- */
 const showFilters = ref(false);
-const filters = reactive<{ status: string; role: string }>({ status: "", role: "" });
+const filters = reactive<{ status: string; position: string }>({ status: "", position: "" });
+
+const positionOptions = computed(() => {
+  const names = new Set<string>();
+  for (const emp of store.employees) {
+    if (emp.position?.name) names.add(emp.position.name);
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+});
 
 watch(filters, () => {
   page.value = 1;
@@ -44,14 +52,14 @@ watch(filters, () => {
 
 function clearFilters() {
   filters.status = "";
-  filters.role = "";
+  filters.position = "";
   searchInput.value = "";
   search.value = "";
   page.value = 1;
 }
 
 const hasActiveFilters = computed(
-  () => !!search.value.trim() || !!filters.status || !!filters.role,
+  () => !!search.value.trim() || !!filters.status || !!filters.position,
 );
 
 /* ---------- Derived list + pagination ---------- */
@@ -70,8 +78,8 @@ const filtered = computed(() => {
   if (filters.status) {
     list = list.filter((e) => e.status === filters.status);
   }
-  if (filters.role) {
-    list = list.filter((e) => e.role === filters.role);
+  if (filters.position) {
+    list = list.filter((e) => e.position?.name === filters.position);
   }
   return [...list].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
 });
@@ -148,11 +156,10 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
       class="mt-3 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-4 flex flex-wrap gap-4 items-end"
     >
       <div>
-        <label class="field-label" for="filter-role">Cargo</label>
-        <select id="filter-role" v-model="filters.role" class="field" data-test="filter-role">
+        <label class="field-label" for="filter-position">Cargo</label>
+        <select id="filter-position" v-model="filters.position" class="field" data-test="filter-position">
           <option value="">Todos</option>
-          <option value="nurse">{{ roleLabel("nurse") }}</option>
-          <option value="caregiver">{{ roleLabel("caregiver") }}</option>
+          <option v-for="name in positionOptions" :key="name" :value="name">{{ name }}</option>
         </select>
       </div>
       <div>
@@ -261,9 +268,10 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
               {{ emp.email }}
             </td>
             <td class="px-4 py-4 body-md">
-              <span :class="employeeRoleBadgeClass(emp.role)">
-                {{ roleLabel(emp.role) }}
+              <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
+                {{ emp.position.name }}
               </span>
+              <span v-else class="text-on-surface-variant">—</span>
             </td>
             <td class="px-4 py-4 body-md">
               <span :class="employeeStatusBadgeClass(emp.status)">

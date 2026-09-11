@@ -8,9 +8,10 @@ import { extractApiError } from "@/shared/errors";
 import { formatDate } from "@/shared/utils";
 import type { EmployeeStatus } from "@/modules/funcionarios/types";
 import {
+  employeeCpfLabel,
   employeeDateLabel,
   employeeInitials,
-  employeeRoleBadgeClass,
+  employeePositionBadgeClass,
   employeeStatusBadgeClass,
   employeeStatusDotClass,
   employeeStatusLabel,
@@ -146,8 +147,12 @@ const goBack = () => {
               {{ employee.name }}
             </h1>
             <div class="mt-2 flex flex-wrap items-center gap-2">
-              <span :class="employeeRoleBadgeClass(employee.role)" data-test="role-badge">
-                {{ roleLabel(employee.role) }}
+              <span
+                v-if="employee.position"
+                :class="employeePositionBadgeClass(employee.position.name)"
+                data-test="position-badge"
+              >
+                {{ employee.position.name }}
               </span>
               <span :class="employeeStatusBadgeClass(employee.status)" data-test="status-badge">
                 <span
@@ -199,14 +204,68 @@ const goBack = () => {
             </div>
           </div>
           <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant">fingerprint</span>
+            <div>
+              <dt class="text-label-sm text-on-surface-variant">CPF</dt>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-cpf">{{ employeeCpfLabel(employee.cpf) }}</dd>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">badge</span>
             <div>
               <dt class="text-label-sm text-on-surface-variant">Cargo</dt>
-              <dd class="body-md text-on-surface font-semibold">{{ roleLabel(employee.role) }}</dd>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-position">{{ employee.position?.name || "—" }}</dd>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant">meeting_room</span>
+            <div>
+              <dt class="text-label-sm text-on-surface-variant">Ala / Posto</dt>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-wing">
+                {{ employee.wing ? employee.wing.name : "—" }}
+              </dd>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant">today</span>
+            <div>
+              <dt class="text-label-sm text-on-surface-variant">Admissão</dt>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-admission-date">{{ employeeDateLabel(employee.admission_date) }}</dd>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant">clinical_notes</span>
+            <div>
+              <dt class="text-label-sm text-on-surface-variant">Registro / CBO</dt>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-registry">{{ employee.registry || "—" }}</dd>
             </div>
           </div>
         </dl>
       </section>
+
+      <!-- Vínculo de Acesso -->
+        <section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-6 mb-6">
+          <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
+            <span class="material-symbols-outlined">lock_person</span> Vínculo de Acesso
+          </h2>
+          <div v-if="employee.access" class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant">alternate_email</span>
+            <div>
+              <dt class="text-label-sm text-on-surface-variant">Login vinculado</dt>
+              <dd class="body-md text-on-surface font-semibold break-all" data-test="employee-access-email">{{ employee.access.email }}</dd>
+              <dd class="body-sm text-on-surface-variant mt-1">{{ roleLabel(employee.access.role) }}</dd>
+            </div>
+          </div>
+          <div v-else class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant">person_off</span>
+            <div>
+              <dt class="text-label-sm text-on-surface-variant">Conta de acesso</dt>
+              <dd class="body-md text-on-surface font-semibold mt-1" data-test="employee-no-access">
+                Sem conta vinculada
+              </dd>
+            </div>
+          </div>
+        </section>
 
       <!-- Status + Ações Rápidas -->
       <section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-6">

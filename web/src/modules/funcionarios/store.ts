@@ -10,8 +10,6 @@ import {
 import type { Employee, EmployeePayload } from "./types";
 import { extractApiError } from "@/shared/errors";
 
-const EMPLOYEE_ROLES = ["nurse", "caregiver"] as const;
-
 export const useEmployeeStore = defineStore("employees", () => {
   const employees = ref<Employee[]>([]);
   const currentEmployee = ref<Employee | null>(null);
@@ -29,9 +27,7 @@ export const useEmployeeStore = defineStore("employees", () => {
     error.value = null;
     try {
       const result = await listEmployees(page);
-      employees.value = result.data.filter((e) =>
-        EMPLOYEE_ROLES.includes(e.role as typeof EMPLOYEE_ROLES[number]),
-      );
+      employees.value = result.data;
       pagination.value = {
         page: result.current_page ?? page,
         total: result.total || 0,

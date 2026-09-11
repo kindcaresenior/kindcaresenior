@@ -1,10 +1,12 @@
 import { formatDate } from "@/shared/utils";
 
-export function employeeRoleBadgeClass(role: string): string {
-  switch (role) {
-    case "nurse":
+export function employeePositionBadgeClass(positionName?: string): string {
+  switch (positionName?.toLowerCase()) {
+    case "enfermeiro":
+    case "enfermeiro chefe":
       return "badge badge-success";
-    case "caregiver":
+    case "cuidador":
+    case "cuidador sênior":
       return "badge badge-warning";
     default:
       return "badge badge-muted";
@@ -59,4 +61,11 @@ export function employeeDateLabel(value: string | null | undefined): string {
     return `${d}/${m}/${y}`;
   }
   return formatDate(value);
+}
+
+export function employeeCpfLabel(value: string | null | undefined): string {
+  if (!value) return "—";
+  const digits = value.replace(/\D/g, "");
+  if (digits.length !== 11) return value;
+  return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, "$1.$2.$3-$4");
 }
