@@ -5,6 +5,7 @@
 Você está trabalhando no repositório **KindCareSenior**, um software open-source de gestão para ILPIs. Stack: Laravel 13 (Backend) e Vue 3 + TS + Pinia + Tailwind v4 (Frontend).
 
 Pressupostos:
+
 - A estrutura do módulo `funcionarios` (api, store, rotas) já foi implementada na TASK-505.
 - O backend `/api/users` já está funcional e validado.
 - O design segue o Google Stitch (estilo limpo, cores institucionais, bordas arredondadas).
@@ -37,12 +38,12 @@ Implementar a view de listagem de funcionários, permitindo a visualização rá
 
 ### Critérios de Aceite
 
-- [ ] Tabela exibe corretamente os funcionários da facility logada.
-- [ ] Badges de Cargo e Status seguem as cores do design system.
-- [ ] Busca e filtro por cargo funcionam reativamente (ou via trigger de busca).
-- [ ] Clique no ícone de detalhes leva para `/funcionarios/:id`.
-- [ ] Clique no ícone de editar leva para `/funcionarios/:id/editar`.
-- [ ] `npm run lint` e `npm run test` passam.
+- [x] Tabela exibe corretamente os funcionários da facility logada.
+- [x] Badges de Cargo e Status seguem as cores do design system.
+- [x] Busca e filtro por cargo funcionam reativamente (ou via trigger de busca).
+- [x] Clique no ícone de detalhes leva para `/funcionarios/:id`.
+- [x] Clique no ícone de editar leva para `/funcionarios/:id/editar`.
+- [x] `npm run lint` e `npm run test` passam.
 
 ### O que NÃO fazer
 

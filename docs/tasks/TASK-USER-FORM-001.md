@@ -101,9 +101,9 @@ O formulário está implementado como um **modal** (`UserFormModal.vue` em `web/
 
 ## ✅ Critérios de Aceite
 
-- [ ] O valor de `role` no payload do formulário é estritamente em inglês (`admin`, `nurse`, `caregiver`, `familiar`).
-- [ ] O campo `photo_url` aceita URLs válidas e renderiza dinamicamente o preview ou as iniciais.
-- [ ] O formulário não envia `facility_id` na requisição.
-- [ ] Não há seletores ou opções para cargos legados como `farmaceutico` ou `social`.
-- [ ] Na edição, deixar os campos de senha em branco não sobrescreve nem zera a senha atual no backend.
-- [ ] A tela se integra perfeitamente dentro do `AppLayout` sem quebrar o layout responsivo.
+- [x] O valor de `role` no payload do formulário é estritamente em inglês (`admin`, `nurse`, `caregiver`, `familiar`).
+- [x] O campo `photo_url` aceita URLs válidas e renderiza dinamicamente o preview ou as iniciais.
+- [x] O formulário não envia `facility_id` na requisição.
+- [x] Não há seletores ou opções para cargos legados como `farmaceutico` ou `social`.
+- [x] Na edição, deixar os campos de senha em branco não sobrescreve nem zera a senha atual no backend.
+- [x] A tela se integra perfeitamente dentro do `AppLayout` sem quebrar o layout responsivo.

@@ -32,10 +32,10 @@ Implementar a tela de visualização detalhada do funcionário ("Ficha"), consol
 
 ### Critérios de Aceite
 
-- [ ] Exibição clara e organizada de todos os campos do `Employee` resource.
-- [ ] Botão de edição redireciona corretamente para o formulário com o ID.
-- [ ] Alteração de status (Ativo <-> Inativo) funciona instantaneamente na tela e na API.
-- [ ] `npm run lint` e `npm run test` passam.
+- [x] Exibição clara e organizada de todos os campos do `Employee` resource.
+- [x] Botão de edição redireciona corretamente para o formulário com o ID.
+- [x] Alteração de status (Ativo <-> Inativo) funciona instantaneamente na tela e na API.
+- [x] `npm run lint` e `npm run test` passam.
 
 ### O que NÃO fazer
 

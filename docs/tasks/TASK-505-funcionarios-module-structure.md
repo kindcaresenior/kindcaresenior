@@ -73,13 +73,13 @@ Criar a estrutura mínima do módulo `funcionarios` para suportar as funcionalid
 
 ### Critérios de Aceite
 
-- [ ] `npm run test` passa, incluindo testes de novo store e rotas
-- [ ] `npm run lint` e `npm run build` passam sem erros
-- [ ] Módulo `funcionarios` criado com estrutura `api.ts`, `store.ts`, `index.ts`
-- [ ] Rota `funcionarios-list` acessível apenas por `admin` (restrito à administração)
-- [ ] Sidebar "Funcionários" aponta para rota `funcionarios-list`
-- [ ] Breadcrumbs configurados para todas as rotas de funcionários
-- [ ] Store expõe método `loadAll` que retorna lista de funcionários filtrando apenas por `nurse` e `caregiver` roles
+- [x] `npm run test` passa, incluindo testes de novo store e rotas
+- [x] `npm run lint` e `npm run build` passam sem erros
+- [x] Módulo `funcionarios` criado com estrutura `api.ts`, `store.ts`, `index.ts`
+- [x] Rota `funcionarios-list` acessível apenas por `admin` (restrito à administração)
+- [x] Sidebar "Funcionários" aponta para rota `funcionarios-list`
+- [x] Breadcrumbs configurados para todas as rotas de funcionários
+- [x] Store expõe método `loadAll` que retorna lista de funcionários filtrando apenas por `nurse` e `caregiver` roles
 
 ### O que NÃO fazer nesta tarefa
 

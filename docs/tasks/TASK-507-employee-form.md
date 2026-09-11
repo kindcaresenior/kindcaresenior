@@ -40,11 +40,11 @@ Implementar a interface de formulário para criar e editar funcionários, garant
 
 ### Critérios de Aceite
 
-- [ ] Formulário valida campos obrigatórios antes de enviar.
-- [ ] Modo de edição carrega os dados corretamente do funcionário selecionado.
-- [ ] Criação e atualização de funcionários refletem no banco de dados via API.
-- [ ] Feedback visual de "Salvando..." e "Sucesso/Erro" implementados.
-- [ ] `npm run lint` e `npm run test` passam.
+- [x] Formulário valida campos obrigatórios antes de enviar.
+- [x] Modo de edição carrega os dados corretamente do funcionário selecionado.
+- [x] Criação e atualização de funcionários refletem no banco de dados via API.
+- [x] Feedback visual de "Salvando..." e "Sucesso/Erro" implementados.
+- [x] `npm run lint` e `npm run test` passam.
 
 ### O que NÃO fazer
 
