@@ -4,6 +4,8 @@ import { useRoute } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import AppSidebar from "@/components/AppSidebar.vue";
 import AppTopbar from "@/components/AppTopbar.vue";
+import AppBottomNav from "@/components/AppBottomNav.vue";
+import MobileSecondaryMenu from "@/components/MobileSecondaryMenu.vue";
 import AppToastContainer from "@/shared/components/AppToastContainer.vue";
 
 const route = useRoute();
@@ -33,11 +35,13 @@ const ready = computed(() => !authStore.hydrating);
       <AppSidebar />
       <div class="app-main flex-1 flex flex-col min-h-0">
         <AppTopbar />
-        <main class="flex-1">
+        <main class="flex-1 pb-20 md:pb-0">
           <router-view />
         </main>
       </div>
     </div>
+    <AppBottomNav />
+    <MobileSecondaryMenu />
     <AppToastContainer />
   </template>
 </template>

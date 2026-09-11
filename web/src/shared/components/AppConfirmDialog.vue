@@ -21,13 +21,13 @@ const emit = defineEmits<{ (e: "confirm"): void; (e: "close"): void }>();
     <p class="body-md text-on-surface-variant">{{ message }}</p>
 
     <template #footer>
-      <button type="button" class="btn-secondary" data-test="cancel-action" @click="emit('close')">
+      <button type="button" class="btn-secondary w-full sm:w-auto" data-test="cancel-action" @click="emit('close')">
         {{ cancelText }}
       </button>
       <button
         type="button"
         data-test="confirm-action"
-        :class="tone === 'danger' ? 'btn-tertiary' : 'btn-primary'"
+        :class="tone === 'danger' ? 'btn-tertiary w-full sm:w-auto' : 'btn-primary w-full sm:w-auto'"
         @click="emit('confirm')"
       >
         {{ confirmText }}

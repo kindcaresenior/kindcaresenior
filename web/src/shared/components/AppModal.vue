@@ -55,14 +55,14 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
     >
       <div
         v-if="title || $slots.header"
-        class="flex items-center justify-between px-6 py-4 border-b border-outline-variant/40"
+        class="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-outline-variant/40"
       >
         <slot name="header">
-          <h2 class="headline-md text-on-surface">{{ title }}</h2>
+          <h2 class="headline-md text-on-surface truncate pr-2">{{ title }}</h2>
         </slot>
         <button
           type="button"
-          class="text-on-surface-variant hover:text-on-surface transition-colors rounded-full p-1"
+          class="text-on-surface-variant hover:text-on-surface transition-colors rounded-full p-1 flex-shrink-0"
           aria-label="Fechar"
           @click="close"
         >
@@ -70,13 +70,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         </button>
       </div>
 
-      <div class="px-6 py-5 overflow-y-auto">
+      <div class="px-4 sm:px-6 py-5 overflow-y-auto min-w-0">
         <slot />
       </div>
 
       <div
         v-if="$slots.footer"
-        class="px-6 py-4 border-t border-outline-variant/40 flex justify-end gap-3"
+        class="px-4 sm:px-6 py-4 border-t border-outline-variant/40 flex flex-col-reverse sm:flex-row justify-end gap-3"
       >
         <slot name="footer" />
       </div>

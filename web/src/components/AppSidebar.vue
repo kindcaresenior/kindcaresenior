@@ -81,7 +81,7 @@ async function handleLogout() {
 
 <template>
   <nav
-    class="app-sidebar hidden lg:flex flex-col w-64 bg-surface-container-low shadow-sm h-screen sticky top-0 border-r border-outline-variant/30 flex-shrink-0 z-40"
+    class="app-sidebar hidden md:flex flex-col w-64 bg-surface-container-low shadow-sm h-screen sticky top-0 border-r border-outline-variant/30 flex-shrink-0 z-40"
   >
     <div class="p-6 flex items-center gap-3">
       <span class="material-symbols-outlined text-primary text-3xl">favorite</span>

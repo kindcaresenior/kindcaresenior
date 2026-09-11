@@ -363,9 +363,9 @@ async function submit() {
       </select>
     </div>
 
-    <div class="flex gap-3 justify-end pt-2">
-      <button type="button" class="btn-secondary" @click="emit('close')">Cancelar</button>
-      <button type="submit" class="btn-primary" data-test="submit-user" :disabled="isSaving">
+    <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
+      <button type="button" class="btn-secondary w-full sm:w-auto" @click="emit('close')">Cancelar</button>
+      <button type="submit" class="btn-primary w-full sm:w-auto" data-test="submit-user" :disabled="isSaving">
         {{ isSaving ? "Salvando..." : "Salvar" }}
       </button>
     </div>

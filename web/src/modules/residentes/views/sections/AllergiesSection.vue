@@ -222,11 +222,11 @@ const onRemove = async (allergyId: number) => {
             />
           </div>
 
-          <div class="flex gap-3 justify-end pt-2">
-            <button type="button" class="btn-secondary" @click="closeForm">Cancelar</button>
+          <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
+            <button type="button" class="btn-secondary w-full sm:w-auto" @click="closeForm">Cancelar</button>
             <button
               type="submit"
-              class="btn-primary"
+              class="btn-primary w-full sm:w-auto"
               :disabled="loading"
               data-test="submit-allergy"
             >

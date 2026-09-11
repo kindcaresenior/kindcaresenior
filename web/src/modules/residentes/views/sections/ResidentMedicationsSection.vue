@@ -175,7 +175,98 @@
               </div>
             </div>
 
-            <div class="flex-1 overflow-x-auto">
+            <div class="flex-1">
+              <!-- Cards (Mobile) -->
+              <div class="md:hidden divide-y divide-surface-container" data-test="medication-cards">
+                <div
+                  v-for="prescription in filteredPrescriptions"
+                  :key="prescription.id"
+                  class="p-4 space-y-3"
+                  data-test="medication-card"
+                >
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-on-surface break-words">
+                        {{ medicationName(prescription) }}
+                      </p>
+                      <p class="body-sm text-on-surface-variant break-words">
+                        {{ prescription.dosage }} • {{ frequencyLabel(prescription) }}
+                      </p>
+                      <p class="body-sm text-on-surface-variant">
+                        {{ routeLabel(prescription.route) }}
+                      </p>
+                    </div>
+                    <span
+                      class="px-2 py-1 rounded-full text-xs font-semibold shrink-0"
+                      :class="statusBadgeClass(prescription)"
+                    >
+                      {{ statusLabel(prescription) }}
+                    </span>
+                  </div>
+                  <div class="flex justify-end">
+                    <div class="relative inline-block text-left">
+                      <button
+                        class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-full transition-colors flex items-center justify-center"
+                        :title="`Ações para ${medicationName(prescription)}`"
+                        :data-test="`btn-medication-menu-card-${prescription.id}`"
+                        @click="toggleMenu(prescription.id)"
+                      >
+                        <span class="material-symbols-outlined text-sm">more_vert</span>
+                      </button>
+                      <div
+                        v-if="openMenuId === prescription.id"
+                        class="absolute right-0 mt-2 w-56 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/30 py-1.5 z-40 text-left"
+                        data-test="medication-actions-menu-card"
+                      >
+                        <button
+                          class="w-full px-4 py-2 body-sm text-on-surface hover:bg-surface-variant flex items-center gap-3 transition-colors"
+                          @click="viewDetails(prescription)"
+                        >
+                          <span class="material-symbols-outlined text-base text-on-surface-variant"
+                            >visibility</span
+                          >
+                          <span>Visualizar Detalhes</span>
+                        </button>
+                        <button
+                          v-if="canConfirm"
+                          class="w-full px-4 py-2 body-sm font-semibold text-primary hover:bg-primary/10 flex items-center gap-3 transition-colors"
+                          @click="confirmFromMenu(prescription)"
+                        >
+                          <span class="material-symbols-outlined text-base text-primary"
+                            >check_circle</span
+                          >
+                          <span>Confirmar Administração</span>
+                        </button>
+                        <button
+                          v-if="canManage"
+                          class="w-full px-4 py-2 body-sm text-on-surface hover:bg-surface-variant flex items-center gap-3 transition-colors"
+                          @click="editPrescription(prescription)"
+                        >
+                          <span class="material-symbols-outlined text-base text-on-surface-variant"
+                            >edit</span
+                          >
+                          <span>Editar Agendamento</span>
+                        </button>
+                        <hr v-if="canManage" class="border-outline-variant/30 my-1" />
+                        <button
+                          v-if="canManage"
+                          class="w-full px-4 py-2 body-sm text-secondary hover:bg-secondary/10 flex items-center gap-3 transition-colors"
+                          :data-test="`btn-suspend-prescription-card-${prescription.id}`"
+                          @click="suspend(prescription)"
+                        >
+                          <span class="material-symbols-outlined text-base text-secondary"
+                            >pause_circle</span
+                          >
+                          <span>Suspender Medicamento</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tabela (Desktop) -->
+              <div class="hidden md:block overflow-x-auto">
               <table class="w-full text-left border-collapse min-w-[640px]">
                 <thead>
                   <tr
@@ -278,6 +369,7 @@
                   </tr>
                 </tbody>
               </table>
+              </div>
 
               <div
                 v-if="!filteredPrescriptions.length"

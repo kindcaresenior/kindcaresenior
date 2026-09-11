@@ -1,11 +1,18 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
+import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 
 const route = useRoute();
+const { isOpen, open } = useMobileMenu();
 
 const isDark = ref(false);
 const showMobileSearch = ref(false);
+
+function openMobileMenu() {
+  showMobileSearch.value = false;
+  open();
+}
 
 function toggleTheme() {
   isDark.value = !isDark.value;
@@ -72,11 +79,13 @@ const breadcrumb = computed(
       :class="{ 'hidden lg:flex': showMobileSearch }"
     >
       <!-- Lado Esquerdo: Hamburguer + Breadcrumbs -->
-      <div class="flex items-center gap-2 overflow-hidden mr-2">
+      <div class="flex items-center gap-2 overflow-hidden min-w-0 mr-2">
         <button
           class="md:hidden text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-lg flex-shrink-0"
           type="button"
           aria-label="Abrir menu"
+          :aria-expanded="isOpen"
+          @click="openMobileMenu"
         >
           <span class="material-symbols-outlined text-[24px]">menu</span>
         </button>
@@ -87,7 +96,7 @@ const breadcrumb = computed(
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">{{
             breadcrumb.icon
           }}</span>
-          <span class="font-semibold text-on-surface">{{ breadcrumb.crumb }}</span>
+          <span class="font-semibold text-on-surface truncate">{{ breadcrumb.crumb }}</span>
           <span
             v-if="breadcrumb.sub"
             class="material-symbols-outlined text-outline text-[16px] hidden sm:inline-block"

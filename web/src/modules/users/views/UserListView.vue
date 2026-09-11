@@ -304,94 +304,176 @@ async function confirmStatusChange() {
       </button>
     </div>
 
-    <!-- Table -->
+    <!-- Table (Desktop >= 768px) -->
     <div
-      v-else
-      class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] overflow-x-auto"
+      v-else-if="paged.length > 0"
+      class="mt-6"
     >
-      <table data-test="user-table" class="w-full text-left border-collapse">
-        <thead>
-          <tr class="text-on-surface-variant body-sm uppercase">
-            <th class="px-4 py-3 font-semibold">Nome</th>
-            <th class="px-4 py-3 font-semibold">E-mail</th>
-            <th class="px-4 py-3 font-semibold">Função</th>
-            <th class="px-4 py-3 font-semibold">Status</th>
-            <th class="px-4 py-3 font-semibold text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="user in paged"
-            :key="user.id"
-            data-test="user-row"
-            class="border-t border-outline-variant/40"
-          >
-            <td class="px-4 py-4">
-              <div class="flex items-center gap-3">
-                <img
-                  v-if="user.photo_url"
-                  :src="user.photo_url"
-                  :alt="user.name"
-                  class="w-10 h-10 rounded-full object-cover flex-shrink-0"
-                />
-                <div
-                  v-else
-                  class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
-                  aria-hidden="true"
-                >
-                  {{ initials(user.name) }}
-                </div>
-                <span class="body-md text-on-surface truncate">{{ user.name }}</span>
+      <!-- Mobile Cards List (< 768px) -->
+      <div
+        class="space-y-3 md:hidden"
+        data-test="user-cards"
+      >
+        <div
+          v-for="user in paged"
+          :key="user.id"
+          data-test="user-card"
+          class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-4 space-y-3"
+        >
+          <!-- Header: Avatar, Name & Actions -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img
+                v-if="user.photo_url"
+                :src="user.photo_url"
+                :alt="user.name"
+                class="w-10 h-10 rounded-full object-cover flex-shrink-0"
+              />
+              <div
+                v-else
+                class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
+                aria-hidden="true"
+              >
+                {{ initials(user.name) }}
               </div>
-            </td>
-            <td class="px-4 py-4 body-md text-on-surface-variant max-w-[16rem] truncate">
-              {{ user.email }}
-            </td>
-            <td class="px-4 py-4 body-md">
-              <span :class="roleBadgeClass(primaryRole(user.roles))">
-                {{ roleLabel(primaryRole(user.roles)) }}
-              </span>
-            </td>
-            <td class="px-4 py-4 body-md">
-              <span :class="statusBadgeClass(user.status)">
-                <span
-                  class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
-                  :class="user.status === 'active' ? 'bg-primary' : 'bg-outline'"
-                ></span>
-                {{ user.status === "active" ? "Ativo" : "Inativo" }}
-              </span>
-            </td>
-            <td class="px-4 py-4 text-right whitespace-nowrap">
+              <div class="min-w-0">
+                <p class="body-md font-bold text-on-surface truncate">{{ user.name }}</p>
+                <p class="body-sm text-on-surface-variant truncate">{{ user.email }}</p>
+              </div>
+            </div>
+            <!-- Actions -->
+            <div class="flex items-center gap-1 flex-shrink-0">
               <RouterLink
                 :to="{ name: 'user-edit', params: { id: user.id } }"
-                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
                 :aria-label="`Editar ${user.name}`"
-                :data-test="`edit-user-${user.id}`"
+                :data-test="`edit-user-card-${user.id}`"
               >
-                <span class="material-symbols-outlined">edit</span>
+                <span class="material-symbols-outlined text-lg">edit</span>
               </RouterLink>
               <button
                 v-if="user.status === 'active'"
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors"
                 :aria-label="`Desativar ${user.name}`"
-                :data-test="`deactivate-user-${user.id}`"
+                :data-test="`deactivate-user-card-${user.id}`"
                 @click="askDeactivate(user.id)"
               >
-                <span class="material-symbols-outlined">block</span>
+                <span class="material-symbols-outlined text-lg">block</span>
               </button>
               <button
                 v-else
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
                 :aria-label="`Reativar ${user.name}`"
-                :data-test="`reactivate-user-${user.id}`"
+                :data-test="`reactivate-user-card-${user.id}`"
                 @click="askReactivate(user.id)"
               >
-                <span class="material-symbols-outlined">settings_backup_restore</span>
+                <span class="material-symbols-outlined text-lg">settings_backup_restore</span>
               </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </div>
+
+          <!-- Footer details -->
+          <div class="pt-2 border-t border-outline-variant/30 flex items-center justify-between text-xs gap-2">
+            <span :class="roleBadgeClass(primaryRole(user.roles))">
+              {{ roleLabel(primaryRole(user.roles)) }}
+            </span>
+            <span :class="statusBadgeClass(user.status)">
+              <span
+                class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
+                :class="user.status === 'active' ? 'bg-primary' : 'bg-outline'"
+              ></span>
+              {{ user.status === "active" ? "Ativo" : "Inativo" }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Table (>= 768px) -->
+      <div class="hidden md:block bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] overflow-x-auto">
+        <table data-test="user-table" class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-on-surface-variant body-sm uppercase">
+              <th class="px-4 py-3 font-semibold">Nome</th>
+              <th class="px-4 py-3 font-semibold">E-mail</th>
+              <th class="px-4 py-3 font-semibold">Função</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+              <th class="px-4 py-3 font-semibold text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="user in paged"
+              :key="user.id"
+              data-test="user-row"
+              class="border-t border-outline-variant/40"
+            >
+              <td class="px-4 py-4">
+                <div class="flex items-center gap-3">
+                  <img
+                    v-if="user.photo_url"
+                    :src="user.photo_url"
+                    :alt="user.name"
+                    class="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                  />
+                  <div
+                    v-else
+                    class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
+                    aria-hidden="true"
+                  >
+                    {{ initials(user.name) }}
+                  </div>
+                  <span class="body-md text-on-surface truncate">{{ user.name }}</span>
+                </div>
+              </td>
+              <td class="px-4 py-4 body-md text-on-surface-variant max-w-[16rem] truncate">
+                {{ user.email }}
+              </td>
+              <td class="px-4 py-4 body-md">
+                <span :class="roleBadgeClass(primaryRole(user.roles))">
+                  {{ roleLabel(primaryRole(user.roles)) }}
+                </span>
+              </td>
+              <td class="px-4 py-4 body-md">
+                <span :class="statusBadgeClass(user.status)">
+                  <span
+                    class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
+                    :class="user.status === 'active' ? 'bg-primary' : 'bg-outline'"
+                  ></span>
+                  {{ user.status === "active" ? "Ativo" : "Inativo" }}
+                </span>
+              </td>
+              <td class="px-4 py-4 text-right whitespace-nowrap">
+                <RouterLink
+                  :to="{ name: 'user-edit', params: { id: user.id } }"
+                  class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                  :aria-label="`Editar ${user.name}`"
+                  :data-test="`edit-user-${user.id}`"
+                >
+                  <span class="material-symbols-outlined">edit</span>
+                </RouterLink>
+                <button
+                  v-if="user.status === 'active'"
+                  class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors"
+                  :aria-label="`Desativar ${user.name}`"
+                  :data-test="`deactivate-user-${user.id}`"
+                  @click="askDeactivate(user.id)"
+                >
+                  <span class="material-symbols-outlined">block</span>
+                </button>
+                <button
+                  v-else
+                  class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                  :aria-label="`Reativar ${user.name}`"
+                  :data-test="`reactivate-user-${user.id}`"
+                  @click="askReactivate(user.id)"
+                >
+                  <span class="material-symbols-outlined">settings_backup_restore</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Pagination -->

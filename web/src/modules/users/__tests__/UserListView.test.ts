@@ -81,7 +81,7 @@ describe("UserListView", () => {
     const img = wrapper.find("img[src='https://example.com/maria.jpg']");
     expect(img.exists()).toBe(true);
     expect(img.attributes("alt")).toBe("Maria Souza");
-    expect(wrapper.find("img[src='https://example.com/maria.jpg'] + div").exists()).toBe(false);
+    expect(wrapper.find("[data-test='user-table'] img[src='https://example.com/maria.jpg'] + div").exists()).toBe(false);
   });
 
   it("renders initials when users have no photo_url", async () => {

@@ -210,13 +210,13 @@
 
       <!-- Barra de ações -->
       <footer
-        class="flex justify-end gap-4 pt-6 border-t border-surface-variant"
+        class="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4 pt-6 border-t border-surface-variant"
       >
         <button
           type="button"
           @click="goBack"
           :disabled="loading"
-          class="btn-secondary"
+          class="btn-secondary w-full sm:w-auto"
           title="Cancelar"
         >
           Cancelar
@@ -224,7 +224,7 @@
         <button
           type="submit"
           :disabled="!canEdit || loading"
-          class="btn-primary"
+          class="btn-primary w-full sm:w-auto"
           :title="isEditing ? 'Atualizar residente' : 'Criar residente'"
         >
           <template v-if="loading">Salvando...</template>

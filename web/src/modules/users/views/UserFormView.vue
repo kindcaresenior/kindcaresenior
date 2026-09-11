@@ -561,11 +561,11 @@ const goBack = () => {
       </div>
 
       <!-- Ações -->
-      <footer class="flex justify-end gap-4 pt-6 border-t border-surface-variant">
-        <button type="button" class="btn-secondary" :disabled="saving" data-test="btn-cancel" @click="goBack">
+      <footer class="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4 pt-6 border-t border-surface-variant">
+        <button type="button" class="btn-secondary w-full sm:w-auto" :disabled="saving" data-test="btn-cancel" @click="goBack">
           Cancelar
         </button>
-        <button type="submit" class="btn-primary" :disabled="saving" data-test="btn-submit">
+        <button type="submit" class="btn-primary w-full sm:w-auto" :disabled="saving" data-test="btn-submit">
           <template v-if="saving">Salvando...</template>
           <template v-else>Salvar</template>
         </button>

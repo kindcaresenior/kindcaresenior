@@ -703,16 +703,16 @@ onMounted(() => {
           </form>
 
           <div
-            class="flex items-center justify-end gap-3 p-6 border-t border-outline-variant/30 bg-surface-container-low"
+            class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 p-6 border-t border-outline-variant/30 bg-surface-container-low"
           >
             <button
-              class="px-4 py-2 border border-outline-variant/50 rounded-lg text-label-md font-semibold text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+              class="w-full sm:w-auto px-4 py-2 border border-outline-variant/50 rounded-lg text-label-md font-semibold text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
               @click="closeModal"
             >
               Cancelar
             </button>
             <button
-              class="px-5 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold flex items-center gap-2 transition-colors shadow-sm"
+              class="w-full sm:w-auto px-5 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
               :disabled="loading"
               @click="onSubmit"
             >

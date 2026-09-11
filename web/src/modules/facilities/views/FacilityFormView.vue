@@ -77,9 +77,9 @@ const submit = async () => {
           </select>
         </div>
 
-        <div class="flex gap-3 justify-end pt-4">
-          <button type="submit" class="btn-primary" data-test="submit-facility">Salvar</button>
-          <button type="button" class="btn-secondary" @click="router.push('/instituicoes')">Cancelar</button>
+        <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-4">
+          <button type="submit" class="btn-primary w-full sm:w-auto" data-test="submit-facility">Salvar</button>
+          <button type="button" class="btn-secondary w-full sm:w-auto" @click="router.push('/instituicoes')">Cancelar</button>
         </div>
       </form>
     </section>

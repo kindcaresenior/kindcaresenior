@@ -224,85 +224,159 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
       </button>
     </div>
 
-    <!-- Table -->
+    <!-- Table (Desktop >= 768px) and Cards (Mobile < 768px) -->
     <div
-      v-else
-      class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] overflow-x-auto"
+      v-else-if="paged.length > 0"
+      class="mt-6"
     >
-      <table data-test="employee-table" class="w-full text-left border-collapse">
-        <thead>
-          <tr class="text-on-surface-variant body-sm uppercase">
-            <th class="px-4 py-3 font-semibold">Nome</th>
-            <th class="px-4 py-3 font-semibold">E-mail</th>
-            <th class="px-4 py-3 font-semibold">Cargo</th>
-            <th class="px-4 py-3 font-semibold">Status</th>
-            <th class="px-4 py-3 font-semibold text-right">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="emp in paged"
-            :key="emp.id"
-            data-test="employee-row"
-            class="border-t border-outline-variant/40"
-          >
-            <td class="px-4 py-4">
-              <div class="flex items-center gap-3">
-                <img
-                  v-if="emp.photo_url"
-                  :src="emp.photo_url"
-                  :alt="emp.name"
-                  class="w-10 h-10 rounded-full object-cover flex-shrink-0"
-                />
-                <div
-                  v-else
-                  class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
-                  aria-hidden="true"
-                >
-                  {{ employeeInitials(emp.name) }}
-                </div>
-                <span class="body-md text-on-surface truncate">{{ emp.name }}</span>
+      <!-- Mobile Cards List (< 768px) -->
+      <div
+        class="space-y-3 md:hidden"
+        data-test="employee-cards"
+      >
+        <div
+          v-for="emp in paged"
+          :key="emp.id"
+          data-test="employee-card"
+          class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-4 space-y-3"
+        >
+          <!-- Header: Photo, Name, Actions -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img
+                v-if="emp.photo_url"
+                :src="emp.photo_url"
+                :alt="emp.name"
+                class="w-10 h-10 rounded-full object-cover flex-shrink-0"
+              />
+              <div
+                v-else
+                class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
+                aria-hidden="true"
+              >
+                {{ employeeInitials(emp.name) }}
               </div>
-            </td>
-            <td class="px-4 py-4 body-md text-on-surface-variant max-w-[16rem] truncate">
-              {{ emp.email }}
-            </td>
-            <td class="px-4 py-4 body-md">
-              <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
-                {{ emp.position.name }}
-              </span>
-              <span v-else class="text-on-surface-variant">—</span>
-            </td>
-            <td class="px-4 py-4 body-md">
-              <span :class="employeeStatusBadgeClass(emp.status)">
-                <span
-                  class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
-                  :class="employeeStatusDotClass(emp.status)"
-                ></span>
-                {{ employeeStatusLabel(emp.status) }}
-              </span>
-            </td>
-            <td class="px-4 py-4 text-right whitespace-nowrap">
+              <div class="min-w-0">
+                <p class="body-md font-bold text-on-surface truncate">{{ emp.name }}</p>
+                <p class="body-sm text-on-surface-variant truncate">{{ emp.email }}</p>
+              </div>
+            </div>
+            <!-- Actions -->
+            <div class="flex items-center gap-1 flex-shrink-0">
               <RouterLink
                 :to="{ name: 'funcionarios-detail', params: { id: emp.id } }"
-                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
                 :aria-label="`Detalhes de ${emp.name}`"
-                :data-test="`detail-employee-${emp.id}`"
+                :data-test="`detail-employee-card-${emp.id}`"
               >
-                <span class="material-symbols-outlined">visibility</span>
+                <span class="material-symbols-outlined text-lg">visibility</span>
               </RouterLink>
               <RouterLink
                 :to="{ name: 'funcionarios-edit', params: { id: emp.id } }"
-                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
                 :aria-label="`Editar ${emp.name}`"
-                :data-test="`edit-employee-${emp.id}`"
+                :data-test="`edit-employee-card-${emp.id}`"
               >
-                <span class="material-symbols-outlined">edit</span>
+                <span class="material-symbols-outlined text-lg">edit</span>
               </RouterLink>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </div>
+
+          <!-- Footer details -->
+          <div class="pt-2 border-t border-outline-variant/30 flex items-center justify-between text-xs gap-2">
+            <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
+              {{ emp.position.name }}
+            </span>
+            <span v-else class="text-on-surface-variant">—</span>
+
+            <span :class="employeeStatusBadgeClass(emp.status)">
+              <span
+                class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
+                :class="employeeStatusDotClass(emp.status)"
+              ></span>
+              {{ employeeStatusLabel(emp.status) }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Table (>= 768px) -->
+      <div class="hidden md:block bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] overflow-x-auto">
+        <table data-test="employee-table" class="w-full text-left border-collapse">
+          <thead>
+            <tr class="text-on-surface-variant body-sm uppercase">
+              <th class="px-4 py-3 font-semibold">Nome</th>
+              <th class="px-4 py-3 font-semibold">E-mail</th>
+              <th class="px-4 py-3 font-semibold">Cargo</th>
+              <th class="px-4 py-3 font-semibold">Status</th>
+              <th class="px-4 py-3 font-semibold text-right">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="emp in paged"
+              :key="emp.id"
+              data-test="employee-row"
+              class="border-t border-outline-variant/40"
+            >
+              <td class="px-4 py-4">
+                <div class="flex items-center gap-3">
+                  <img
+                    v-if="emp.photo_url"
+                    :src="emp.photo_url"
+                    :alt="emp.name"
+                    class="w-10 h-10 rounded-full object-cover flex-shrink-0"
+                  />
+                  <div
+                    v-else
+                    class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center text-on-primary-container font-bold flex-shrink-0"
+                    aria-hidden="true"
+                  >
+                    {{ employeeInitials(emp.name) }}
+                  </div>
+                  <span class="body-md text-on-surface truncate">{{ emp.name }}</span>
+                </div>
+              </td>
+              <td class="px-4 py-4 body-md text-on-surface-variant max-w-[16rem] truncate">
+                {{ emp.email }}
+              </td>
+              <td class="px-4 py-4 body-md">
+                <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
+                  {{ emp.position.name }}
+                </span>
+                <span v-else class="text-on-surface-variant">—</span>
+              </td>
+              <td class="px-4 py-4 body-md">
+                <span :class="employeeStatusBadgeClass(emp.status)">
+                  <span
+                    class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
+                    :class="employeeStatusDotClass(emp.status)"
+                  ></span>
+                  {{ employeeStatusLabel(emp.status) }}
+                </span>
+              </td>
+              <td class="px-4 py-4 text-right whitespace-nowrap">
+                <RouterLink
+                  :to="{ name: 'funcionarios-detail', params: { id: emp.id } }"
+                  class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                  :aria-label="`Detalhes de ${emp.name}`"
+                  :data-test="`detail-employee-${emp.id}`"
+                >
+                  <span class="material-symbols-outlined">visibility</span>
+                </RouterLink>
+                <RouterLink
+                  :to="{ name: 'funcionarios-edit', params: { id: emp.id } }"
+                  class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                  :aria-label="`Editar ${emp.name}`"
+                  :data-test="`edit-employee-${emp.id}`"
+                >
+                  <span class="material-symbols-outlined">edit</span>
+                </RouterLink>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <!-- Pagination -->
