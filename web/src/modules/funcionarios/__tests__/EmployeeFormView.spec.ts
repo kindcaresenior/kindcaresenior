@@ -83,9 +83,33 @@ const employeeWithData = {
   position: { id: 1, name: "Cuidador" },
   registry: "CBO 5162-10",
   wing: { id: 1, name: "Ala A", type: "wing", floor: "Térreo", status: "active" },
-  access: { id: 20, email: "carlos@test.com", role: "caregiver" },
+  access: { id: 20, email: "carlos@test.com", role: "caregiver", status: "active" },
   facility_id: 1,
   photo_url: "https://example.com/carlos.jpg",
+};
+
+const employeeWithoutAccess = {
+  id: 6,
+  user_id: null,
+  name: "Sem Acesso",
+  email: "sem.acesso@test.com",
+  cpf: "52998224725",
+  status: "active",
+  phone: null,
+  birth_date: "1980-05-22T00:00:00.000000Z",
+  admission_date: "2023-01-10",
+  position: { id: 1, name: "Cuidador" },
+  registry: null,
+  wing: null,
+  access: null,
+  facility_id: 1,
+  photo_url: null,
+};
+
+const employeeWithDisabledAccess = {
+  ...employeeWithData,
+  user_id: 21,
+  access: { id: 21, email: "carlos@test.com", role: "caregiver", status: "inactive" },
 };
 
 describe("EmployeeFormView", () => {
@@ -301,7 +325,76 @@ describe("EmployeeFormView", () => {
     expect(payload).toHaveProperty("role", "caregiver");
   });
 
-  it("sends a new password when provided in edit mode", async () => {
+  it("does not show a password field when editing a linked user", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='input-password']").exists()).toBe(false);
+    expect(wrapper.text()).toContain("Senha definida");
+    expect(wrapper.text()).toContain("A senha atual não é exibida por segurança.");
+    expect(wrapper.find("[data-test='btn-reset-password']").exists()).toBe(true);
+  });
+
+  it("shows the creation block when editing an employee without a linked user", async () => {
+    routeParams.id = "6";
+    fetchEmployeeFn.mockResolvedValue(employeeWithoutAccess);
+    updateEmployeeFn.mockResolvedValue({ id: 6 });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Acesso ao Sistema");
+    expect(wrapper.text()).toContain("Opcional. Crie uma conta para permitir que este funcionário acesse o sistema.");
+    expect(wrapper.find("[data-test='input-access-enabled']").exists()).toBe(true);
+
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+    await wrapper.find("[data-test='input-access-role']").setValue("nurse");
+    await wrapper.find("[data-test='input-password']").setValue("primeiro-acesso-123");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).toHaveProperty("access_enabled", true);
+    expect(payload).toHaveProperty("role", "nurse");
+    expect(payload).toHaveProperty("password", "primeiro-acesso-123");
+  });
+
+  it("submits without access fields when editing an employee without a linked user", async () => {
+    routeParams.id = "6";
+    fetchEmployeeFn.mockResolvedValue(employeeWithoutAccess);
+    updateEmployeeFn.mockResolvedValue({ id: 6 });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).not.toHaveProperty("access_enabled");
+    expect(payload).not.toHaveProperty("role");
+    expect(payload).not.toHaveProperty("password");
+  });
+
+  it("shows management mode (Ativo) for a linked active user", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Vínculo de Acesso ao Sistema");
+    expect(wrapper.text()).toContain("Usuário vinculado a este funcionário.");
+    expect(wrapper.text()).toContain("Ativo");
+    expect(wrapper.text()).not.toContain("Criar acesso");
+    expect(wrapper.text()).not.toContain("Enviar e-mail com instruções de primeiro acesso");
+  });
+
+  it("sends access_enabled false when the toggle is turned off", async () => {
     routeParams.id = "5";
     fetchEmployeeFn.mockResolvedValue(employeeWithData);
     updateEmployeeFn.mockResolvedValue({ id: 5 });
@@ -309,12 +402,105 @@ describe("EmployeeFormView", () => {
     const wrapper = mountForm();
     await flushPromises();
 
-    await wrapper.find("[data-test='input-password']").setValue("nova-senha-123");
+    await wrapper.find("[data-test='input-access-enabled']").setValue(false);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).toHaveProperty("access_enabled", false);
+    expect(payload).not.toHaveProperty("role");
+    expect(payload).not.toHaveProperty("password");
+  });
+
+  it("shows the disabled state and reactivates without a new password", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithDisabledAccess);
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Desabilitado");
+    expect(wrapper.text()).toContain(
+      "Este usuário está vinculado ao funcionário, mas o acesso está desabilitado.",
+    );
+    expect((wrapper.find("[data-test='input-access-enabled']").element as HTMLInputElement).checked).toBe(false);
+    expect((wrapper.find("[data-test='input-access-login']").element as HTMLInputElement).value).toBe(
+      "carlos@test.com",
+    );
+
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).toHaveProperty("access_enabled", true);
+    expect(payload).toHaveProperty("role", "caregiver");
+    expect(payload).not.toHaveProperty("password");
+  });
+
+  it("hides the reset password action when access is disabled", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithDisabledAccess);
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='btn-reset-password']").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("Redefinir senha");
+  });
+
+  it("sends the new password through the reset flow and applies it on save", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='btn-reset-password']").trigger("click");
+    await wrapper.find("[data-test='input-new-password']").setValue("nova-senha-123");
+    await wrapper.find("[data-test='input-new-password-confirmation']").setValue("nova-senha-123");
+    await wrapper.find("[data-test='btn-apply-reset-password']").trigger("click");
+
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
     const payload = updateEmployeeFn.mock.calls[0][1];
     expect(payload).toHaveProperty("password", "nova-senha-123");
+    expect(payload).toHaveProperty("access_enabled", true);
+  });
+
+  it("rejects password reset when passwords do not match", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='btn-reset-password']").trigger("click");
+    await wrapper.find("[data-test='input-new-password']").setValue("nova-senha-123");
+    await wrapper.find("[data-test='input-new-password-confirmation']").setValue("diferente");
+    await wrapper.find("[data-test='btn-apply-reset-password']").trigger("click");
+
+    expect(wrapper.text()).toContain("As senhas não coincidem.");
+  });
+
+  it("rejects password reset with a short password", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='btn-reset-password']").trigger("click");
+    await wrapper.find("[data-test='input-new-password']").setValue("curta");
+    await wrapper.find("[data-test='input-new-password-confirmation']").setValue("curta");
+    await wrapper.find("[data-test='btn-apply-reset-password']").trigger("click");
+
+    expect(wrapper.text()).toContain("A nova senha deve ter no mínimo 8 caracteres.");
   });
 
   /* ---------- Validation ---------- */

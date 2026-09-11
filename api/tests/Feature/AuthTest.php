@@ -42,6 +42,23 @@ class AuthTest extends TestCase
         $this->assertEquals('The provided credentials are incorrect.', $data['message']);
     }
 
+    public function test_login_for_disabled_user_is_rejected(): void
+    {
+        $user = \App\Models\User::factory()->inactive()->create();
+
+        $response = $this->post('/api/login', [
+            'email' => $user->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertStatus(422);
+
+        $data = $response->json();
+
+        $this->assertArrayHasKey('message', $data);
+        $this->assertEquals('The provided credentials are incorrect.', $data['message']);
+    }
+
     public function test_api_me_without_session_returns_401(): void
     {
         $response = $this->get('/api/me');

@@ -316,6 +316,124 @@ it('updates the linked user password and role through the employee endpoint', fu
         ->and($user->getRoleNames()->count())->toBe(1);
 });
 
+it('exposes the linked user status in the employee resource', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $created = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'caregiver',
+        'password' => 'senha-segura-123',
+    ])->assertStatus(201);
+
+    expect($created->json('data.access.status'))->toBe('active');
+
+    $disabled = $this->actingAs($admin)->putJson("/api/employees/{$created->json('data.id')}", [
+        'access_enabled' => false,
+    ])->assertStatus(200);
+
+    expect($disabled->json('data.access.status'))->toBe('inactive');
+
+    $reactivated = $this->actingAs($admin)->putJson("/api/employees/{$created->json('data.id')}", [
+        'access_enabled' => true,
+        'role' => 'caregiver',
+    ])->assertStatus(200);
+
+    expect($reactivated->json('data.access.status'))->toBe('active');
+});
+
+it('disables the linked user without unlinking or deleting it', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $created = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'nurse',
+        'password' => 'senha-segura-123',
+    ])->assertStatus(201);
+
+    $employeeId = $created->json('data.id');
+    $userId = $created->json('data.user_id');
+
+    $response = $this->actingAs($admin)->putJson("/api/employees/{$employeeId}", [
+        'access_enabled' => false,
+    ])->assertStatus(200);
+
+    expect(User::where('email', 'beto.lima@kindcaresenior.com')->count())->toBe(1)
+        ->and(User::withTrashed()->where('email', 'beto.lima@kindcaresenior.com')->count())->toBe(1)
+        ->and($response->json('data.user_id'))->toBe($userId)
+        ->and($response->json('data.access.id'))->toBe($userId)
+        ->and(User::find($userId)->status->value)->toBe('inactive')
+        ->and(User::find($userId)->hasRole('nurse'))->toBeTrue();
+});
+
+it('reactivates the same user without creating a duplicate', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $created = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'nurse',
+        'password' => 'senha-segura-123',
+    ])->assertStatus(201);
+
+    $employeeId = $created->json('data.id');
+    $userId = $created->json('data.user_id');
+
+    $this->actingAs($admin)->putJson("/api/employees/{$employeeId}", [
+        'access_enabled' => false,
+    ])->assertStatus(200);
+
+    $response = $this->actingAs($admin)->putJson("/api/employees/{$employeeId}", [
+        'access_enabled' => true,
+        'role' => 'nurse',
+    ])->assertStatus(200);
+
+    expect($response->json('data.user_id'))->toBe($userId)
+        ->and($response->json('data.access.status'))->toBe('active')
+        ->and(User::where('email', 'beto.lima@kindcaresenior.com')->count())->toBe(1)
+        ->and(User::find($userId)->status->value)->toBe('active');
+});
+
+it('does not duplicate the user when the employee is updated repeatedly with access enabled', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $created = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(),
+        'access_enabled' => true,
+        'role' => 'caregiver',
+        'password' => 'senha-segura-123',
+    ])->assertStatus(201);
+
+    $employeeId = $created->json('data.id');
+
+    for ($i = 0; $i < 3; $i++) {
+        $this->actingAs($admin)->putJson("/api/employees/{$employeeId}", [
+            'access_enabled' => true,
+            'role' => 'caregiver',
+        ])->assertStatus(200);
+    }
+
+    expect(User::where('email', 'beto.lima@kindcaresenior.com')->count())->toBe(1);
+});
+
+it('links an existing user through the employee update without a password', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $created = $this->actingAs($admin)->postJson('/api/employees', employeePayload())->assertStatus(201);
+    $employeeId = $created->json('data.id');
+
+    $response = $this->actingAs($admin)->putJson("/api/employees/{$employeeId}", [
+        'access_enabled' => true,
+        'role' => 'nurse',
+        'password' => 'primeiro-acesso-123',
+    ])->assertStatus(200);
+
+    expect($response->json('data.user_id'))->not->toBeNull()
+        ->and(User::where('email', 'beto.lima@kindcaresenior.com')->count())->toBe(1)
+        ->and(User::where('email', 'beto.lima@kindcaresenior.com')->first()->hasRole('nurse'))->toBeTrue();
+});
+
 it('ignores facility_id changes sent by the client on update', function () {
     $admin = User::factory()->withRole('admin')->create();
     $employee = Employee::factory()->create(['facility_id' => $admin->facility_id]);

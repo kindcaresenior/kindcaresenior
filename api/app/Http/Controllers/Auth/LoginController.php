@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +25,14 @@ class LoginController extends Controller
         }
 
         $user = $request->user();
+
+        if ($user->status !== Status::Active) {
+            Auth::guard('web')->logout();
+
+            return response()->json([
+                'message' => 'The provided credentials are incorrect.',
+            ], 422);
+        }
 
         if ($request->hasSession()) {
             $request->session()->regenerate();

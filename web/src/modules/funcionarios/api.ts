@@ -36,7 +36,7 @@ interface EmployeeApiDto {
   status: string;
   registry: string | null;
   wing: { id: number; name: string; type: string; floor: string | null } | null;
-  access: { id: number; email: string; role: string } | null;
+  access: { id: number; email: string; role: string; status: string } | null;
   facility_id: number | null;
   photo_url: string | null;
   created_at?: string;
@@ -92,7 +92,16 @@ function toEmployee(raw: EmployeeApiDto): Employee {
           status: "active",
         }
       : null,
-    access: raw.access ?? null,
+    access: raw.access
+      ? {
+          id: raw.access.id,
+          email: raw.access.email,
+          role: raw.access.role,
+          status: EMPLOYEE_STATUSES.includes(raw.access.status as EmployeeStatus)
+            ? (raw.access.status as EmployeeStatus)
+            : "active",
+        }
+      : null,
     facility_id: raw.facility_id ?? null,
     photo_url: raw.photo_url,
     created_at: raw.created_at,

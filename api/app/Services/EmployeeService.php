@@ -45,8 +45,12 @@ class EmployeeService
         return DB::transaction(function () use ($employee, $data) {
             $employee->update(Arr::only($data, self::EMPLOYEE_FIELDS));
 
-            if (($data['access_enabled'] ?? false) === true) {
-                $this->linkUser($employee, $data, $employee->user);
+            if (array_key_exists('access_enabled', $data)) {
+                if ($data['access_enabled'] === true) {
+                    $this->linkUser($employee, $data, $employee->user);
+                } else {
+                    $this->deactivateUser($employee);
+                }
             }
 
             if ($employee->user) {
@@ -77,21 +81,25 @@ class EmployeeService
     private function linkUser(Employee $employee, array $data, ?User $existing = null): void
     {
         if ($existing !== null) {
+            $updates = ['status' => Status::Active->value];
+
             if (($data['role'] ?? null) !== null && $data['role'] !== $existing->getRoleNames()->first()) {
                 $existing->syncRoles($data['role']);
             }
 
             if (($data['password'] ?? null) !== null) {
-                $existing->update(['password' => $data['password'], 'status' => Status::Active->value]);
+                $updates['password'] = $data['password'];
             }
+
+            $existing->update($updates);
 
             return;
         }
 
         $user = new User;
         $user->forceFill([
-            'name' => $data['name'],
-            'email' => $data['email'],
+            'name' => $employee->name,
+            'email' => $employee->email,
             'password' => $data['password'],
             'facility_id' => $employee->facility_id,
             'status' => Status::Active->value,
@@ -101,5 +109,12 @@ class EmployeeService
         $user->assignRole($data['role'] ?? 'caregiver');
 
         $employee->update(['user_id' => $user->id]);
+    }
+
+    private function deactivateUser(Employee $employee): void
+    {
+        if ($employee->user !== null) {
+            $employee->user->update(['status' => Status::Inactive->value]);
+        }
     }
 }

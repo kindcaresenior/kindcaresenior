@@ -37,6 +37,7 @@ class EmployeeResource extends JsonResource
                 'id' => $this->user->id,
                 'email' => $this->user->email,
                 'role' => $this->user->getRoleNames()->first(),
+                'status' => $this->user->status?->value,
             ] : null,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

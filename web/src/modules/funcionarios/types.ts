@@ -18,6 +18,7 @@ export interface EmployeeAccess {
   id: number;
   email: string;
   role: string;
+  status: EmployeeStatus;
 }
 
 export interface Employee {

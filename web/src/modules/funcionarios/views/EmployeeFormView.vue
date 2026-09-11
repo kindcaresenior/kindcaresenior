@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import {
+  Listbox,
+  ListboxButton,
+  ListboxOption,
+  ListboxOptions,
+} from "@headlessui/vue";
 import AppModal from "@/shared/components/AppModal.vue";
 import { roleLabel } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
@@ -38,6 +44,10 @@ const deletingPhoto = ref(false);
 const photoFailed = ref(false);
 const pendingPhoto = ref<File | null>(null);
 const resettingPassword = ref(false);
+const resetPasswordOpen = ref(false);
+const newPassword = ref("");
+const newPasswordConfirmation = ref("");
+const resetPasswordError = ref("");
 
 const positions = ref<EmployeePosition[]>([]);
 const wings = ref<Wing[]>([]);
@@ -67,6 +77,43 @@ const roleOptions: { value: EmployeeRole; label: string }[] = [
   { value: "caregiver", label: roleLabel("caregiver")! },
 ];
 
+const statusOptions = [
+  { value: "active", label: "Ativo (Regular)" },
+  { value: "inactive", label: "Inativo / Desligado" },
+];
+
+const wingTypeOptions: { value: WingType; label: string }[] = [
+  { value: "wing", label: "Ala" },
+  { value: "care_station", label: "Posto de Atendimento" },
+];
+
+const selectedPositionLabel = computed(() => {
+  if (!formData.position_id) return "Selecione o cargo...";
+  const pos = positions.value.find((p) => String(p.id) === String(formData.position_id));
+  return pos ? pos.name : "Selecione o cargo...";
+});
+
+const selectedStatusLabel = computed(() => {
+  const opt = statusOptions.find((s) => s.value === formData.status);
+  return opt ? opt.label : "Ativo (Regular)";
+});
+
+const selectedWingLabel = computed(() => {
+  if (!formData.wing_id) return "Selecione a ala...";
+  const wing = wings.value.find((w) => String(w.id) === String(formData.wing_id));
+  return wing ? `${wing.name}${wing.floor ? ` (${wing.floor})` : ""}` : "Selecione a ala...";
+});
+
+const selectedRoleLabel = computed(() => {
+  const role = roleOptions.find((r) => r.value === formData.access_role);
+  return role ? role.label : "Selecione o perfil...";
+});
+
+const selectedWingTypeLabel = computed(() => {
+  const t = wingTypeOptions.find((opt) => opt.value === wingForm.type);
+  return t ? t.label : "Ala";
+});
+
 const DEFAULT_ROLE: EmployeeRole = "caregiver";
 
 const emptyForm = (): EmployeeForm => ({
@@ -88,6 +135,8 @@ const emptyForm = (): EmployeeForm => ({
 
 const formData = reactive<EmployeeForm>(emptyForm());
 const fieldErrors = reactive<Record<string, string>>({});
+
+const hasLinkedUser = computed(() => store.currentEmployee?.access != null);
 
 const cpfModel = computed({
   get: () => formData.cpf,
@@ -156,6 +205,10 @@ const resetForm = () => {
     fieldErrors[key] = "";
   }
   resettingPassword.value = false;
+  resetPasswordOpen.value = false;
+  newPassword.value = "";
+  newPasswordConfirmation.value = "";
+  resetPasswordError.value = "";
   store.clearCurrent();
 };
 
@@ -181,8 +234,12 @@ const loadEmployee = async (id: number) => {
           : DEFAULT_ROLE;
       formData.password = "";
       formData.send_instructions = false;
-      formData.access_enabled = employee.access != null;
+      formData.access_enabled = employee.access?.status === "active";
       resettingPassword.value = false;
+      resetPasswordOpen.value = false;
+      newPassword.value = "";
+      newPasswordConfirmation.value = "";
+      resetPasswordError.value = "";
     }
   } catch (e: unknown) {
     loadError.value = extractApiError(e, "Erro ao carregar funcionário");
@@ -313,7 +370,7 @@ function validate(): boolean {
   if (!formData.position_id) fieldErrors.position_id = "Cargo é obrigatório.";
   if (formData.access_enabled) {
     if (!formData.access_role) fieldErrors.access_role = "Perfil de permissão é obrigatório.";
-    if (!isEditing.value && !formData.password) fieldErrors.password = "Defina uma senha para o primeiro acesso.";
+    if (!hasLinkedUser.value && !formData.password) fieldErrors.password = "Defina uma senha para o primeiro acesso.";
   }
 
   return (
@@ -412,7 +469,9 @@ const onSubmit = async () => {
     payload.access_enabled = true;
     payload.role = formData.access_role;
     if (formData.password) payload.password = formData.password;
-    if (formData.send_instructions) payload.send_instructions = true;
+    if (!hasLinkedUser.value && formData.send_instructions) payload.send_instructions = true;
+  } else if (hasLinkedUser.value) {
+    payload.access_enabled = false;
   }
 
   try {
@@ -447,6 +506,33 @@ const onSubmit = async () => {
   } finally {
     saving.value = false;
   }
+};
+
+const toggleResetPassword = () => {
+  resetPasswordOpen.value = !resetPasswordOpen.value;
+  resetPasswordError.value = "";
+  if (!resetPasswordOpen.value) {
+    newPassword.value = "";
+    newPasswordConfirmation.value = "";
+    formData.password = "";
+  }
+};
+
+const applyResetPassword = () => {
+  resetPasswordError.value = "";
+  if (newPassword.value.length < 8) {
+    resetPasswordError.value = "A nova senha deve ter no mínimo 8 caracteres.";
+    return;
+  }
+  if (newPassword.value !== newPasswordConfirmation.value) {
+    resetPasswordError.value = "As senhas não coincidem.";
+    return;
+  }
+  formData.password = newPassword.value;
+  resetPasswordOpen.value = false;
+  newPassword.value = "";
+  newPasswordConfirmation.value = "";
+  push("Redefinição de senha pronta. Salve para aplicar.", "success");
 };
 
 const deactivate = () => {
@@ -740,17 +826,71 @@ const goBack = () => {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
             <!-- Cargo / Função -->
             <div class="space-y-1.5">
-              <label for="position_id" class="block text-xs font-bold text-on-surface">
+              <label id="label_position_id" class="block text-xs font-bold text-on-surface">
                 Cargo / Função <span class="text-error">*</span>
               </label>
               <div class="relative">
-                <span class="form-icon material-symbols-outlined">health_and_safety</span>
+                <Listbox v-model="formData.position_id" :disabled="loadingCatalogs" as="div" class="relative">
+                  <span class="form-icon material-symbols-outlined z-10">health_and_safety</span>
+                  <ListboxButton
+                    class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
+                    :class="{ 'form-field-error': fieldErrors.position_id }"
+                    :aria-invalid="!!fieldErrors.position_id"
+                    aria-labelledby="label_position_id"
+                  >
+                    <span class="block truncate" :class="{ 'text-outline': !formData.position_id }">
+                      {{ selectedPositionLabel }}
+                    </span>
+                    <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
+                  </ListboxButton>
+
+                  <transition
+                    leave-active-class="transition duration-100 ease-in"
+                    leave-from-class="opacity-100"
+                    leave-to-class="opacity-0"
+                  >
+                    <ListboxOptions
+                      class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
+                    >
+                      <ListboxOption v-slot="{ active }" value="" as="template">
+                        <li
+                          :class="[
+                            active ? 'bg-primary/10 text-primary' : 'text-on-surface-variant',
+                            'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                          ]"
+                        >
+                          <span class="font-normal block truncate">Selecione o cargo...</span>
+                        </li>
+                      </ListboxOption>
+                      <ListboxOption
+                        v-slot="{ active, selected }"
+                        v-for="p in activePositions"
+                        :key="p.id"
+                        :value="String(p.id)"
+                        as="template"
+                      >
+                        <li
+                          :class="[
+                            active ? 'bg-primary/10 text-primary' : 'text-on-surface',
+                            'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                          ]"
+                        >
+                          <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
+                            {{ p.name }}
+                          </span>
+                          <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
+                        </li>
+                      </ListboxOption>
+                    </ListboxOptions>
+                  </transition>
+                </Listbox>
+
                 <select
                   id="position_id"
                   v-model="formData.position_id"
-                  class="form-field form-field-icon form-field-select"
-                  :class="{ 'form-field-error': fieldErrors.position_id }"
-                  :aria-invalid="!!fieldErrors.position_id"
+                  class="sr-only"
+                  tabindex="-1"
+                  aria-hidden="true"
                   data-test="input-position"
                   :disabled="loadingCatalogs"
                 >
@@ -759,7 +899,6 @@ const goBack = () => {
                     {{ p.name }}
                   </option>
                 </select>
-                <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
               </div>
               <p v-if="fieldErrors.position_id" class="mt-1 body-sm text-error" data-test="error-position">
                 {{ fieldErrors.position_id }}
@@ -768,19 +907,62 @@ const goBack = () => {
 
             <!-- Status Operacional -->
             <div class="space-y-1.5">
-              <label for="status" class="block text-xs font-bold text-on-surface">Status Operacional</label>
+              <label id="label_status" class="block text-xs font-bold text-on-surface">Status Operacional</label>
               <div class="relative">
-                <span class="form-icon material-symbols-outlined">toggle_on</span>
+                <Listbox v-model="formData.status" as="div" class="relative">
+                  <span class="form-icon material-symbols-outlined z-10">toggle_on</span>
+                  <ListboxButton
+                    class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
+                    aria-labelledby="label_status"
+                  >
+                    <span class="block truncate">
+                      {{ selectedStatusLabel }}
+                    </span>
+                    <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
+                  </ListboxButton>
+
+                  <transition
+                    leave-active-class="transition duration-100 ease-in"
+                    leave-from-class="opacity-100"
+                    leave-to-class="opacity-0"
+                  >
+                    <ListboxOptions
+                      class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
+                    >
+                      <ListboxOption
+                        v-slot="{ active, selected }"
+                        v-for="s in statusOptions"
+                        :key="s.value"
+                        :value="s.value"
+                        as="template"
+                      >
+                        <li
+                          :class="[
+                            active ? 'bg-primary/10 text-primary' : 'text-on-surface',
+                            'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                          ]"
+                        >
+                          <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
+                            {{ s.label }}
+                          </span>
+                          <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
+                        </li>
+                      </ListboxOption>
+                    </ListboxOptions>
+                  </transition>
+                </Listbox>
+
                 <select
                   id="status"
                   v-model="formData.status"
-                  class="form-field form-field-icon form-field-select"
+                  class="sr-only"
+                  tabindex="-1"
+                  aria-hidden="true"
                   data-test="input-status"
                 >
                   <option value="active">Ativo (Regular)</option>
                   <option value="inactive">Inativo / Desligado</option>
                 </select>
-                <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
               </div>
             </div>
 
@@ -802,25 +984,78 @@ const goBack = () => {
 
             <!-- Ala / Posto de Atendimento Principal -->
             <div class="space-y-1.5">
-              <label for="wing_id" class="block text-xs font-bold text-on-surface">
+              <label id="label_wing_id" class="block text-xs font-bold text-on-surface">
                 Ala / Posto de Atendimento Principal
               </label>
               <div class="flex items-center gap-2">
                 <div class="relative flex-1">
-                  <span class="form-icon material-symbols-outlined">meeting_room</span>
+                  <Listbox v-model="formData.wing_id" :disabled="loadingCatalogs" as="div" class="relative">
+                    <span class="form-icon material-symbols-outlined z-10">meeting_room</span>
+                    <ListboxButton
+                      class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
+                      aria-labelledby="label_wing_id"
+                    >
+                      <span class="block truncate" :class="{ 'text-outline': !formData.wing_id }">
+                        {{ selectedWingLabel }}
+                      </span>
+                      <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
+                    </ListboxButton>
+
+                    <transition
+                      leave-active-class="transition duration-100 ease-in"
+                      leave-from-class="opacity-100"
+                      leave-to-class="opacity-0"
+                    >
+                      <ListboxOptions
+                        class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
+                      >
+                        <ListboxOption v-slot="{ active }" value="" as="template">
+                          <li
+                            :class="[
+                              active ? 'bg-primary/10 text-primary' : 'text-on-surface-variant',
+                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                            ]"
+                          >
+                            <span class="font-normal block truncate">Selecione a ala...</span>
+                          </li>
+                        </ListboxOption>
+                        <ListboxOption
+                          v-slot="{ active, selected }"
+                          v-for="w in activeWings"
+                          :key="w.id"
+                          :value="String(w.id)"
+                          as="template"
+                        >
+                          <li
+                            :class="[
+                              active ? 'bg-primary/10 text-primary' : 'text-on-surface',
+                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                            ]"
+                          >
+                            <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
+                              {{ w.name }}{{ w.floor ? ` (${w.floor})` : "" }}
+                            </span>
+                            <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
+                          </li>
+                        </ListboxOption>
+                      </ListboxOptions>
+                    </transition>
+                  </Listbox>
+
                   <select
                     id="wing_id"
                     v-model="formData.wing_id"
-                    class="form-field form-field-icon form-field-select"
-                    :disabled="loadingCatalogs"
+                    class="sr-only"
+                    tabindex="-1"
+                    aria-hidden="true"
                     data-test="input-wing"
+                    :disabled="loadingCatalogs"
                   >
                     <option value="">Selecione a ala...</option>
                     <option v-for="w in activeWings" :key="w.id" :value="String(w.id)">
                       {{ w.name }}{{ w.floor ? ` (${w.floor})` : "" }}
                     </option>
                   </select>
-                  <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
                 </div>
                 <button
                   type="button"
@@ -836,7 +1071,7 @@ const goBack = () => {
         </div>
       </section>
 
-      <!-- CARD 3: Vínculo de Acesso ao Sistema & Credenciais -->
+      <!-- CARD 3: Acesso ao Sistema / Vínculo de Acesso -->
       <section
         class="bg-surface-container-lowest rounded-card border border-outline-variant/50 shadow-sm p-6 sm:p-7"
         data-test="card-system-access"
@@ -847,13 +1082,24 @@ const goBack = () => {
               <div class="w-8 h-8 rounded-field bg-primary/10 flex items-center justify-center text-primary">
                 <span class="material-symbols-outlined text-lg">lock_person</span>
               </div>
-              <h2 class="text-base font-bold text-on-surface">Vínculo de Acesso ao Sistema &amp; Credenciais</h2>
+              <h2 class="text-base font-bold text-on-surface">
+                {{ hasLinkedUser ? "Vínculo de Acesso ao Sistema" : "Acesso ao Sistema" }}
+              </h2>
             </div>
             <p class="text-xs text-on-surface-variant mt-1">
-              Opcional. Crie uma conta de acesso para este funcionário no aplicativo beira-leito.
+              {{
+                hasLinkedUser
+                  ? "Usuário vinculado a este funcionário."
+                  : "Opcional. Crie uma conta para permitir que este funcionário acesse o sistema."
+              }}
             </p>
           </div>
-          <label class="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+
+          <!-- Sem usuário vinculado: ação de CRIAR acesso -->
+          <label
+            v-if="!hasLinkedUser"
+            class="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none mt-1"
+          >
             <input
               id="access_enabled"
               v-model="formData.access_enabled"
@@ -864,94 +1110,348 @@ const goBack = () => {
             <div
               class="peer relative w-11 h-6 rounded-full bg-slate-200 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:border-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full peer-checked:after:border-white"
             ></div>
-            <span class="text-xs font-semibold text-on-surface">Habilitar Acesso</span>
+            <span class="text-xs font-semibold text-on-surface">Criar acesso</span>
           </label>
+
+          <!-- Com usuário vinculado: status + toggle ATIVAR/DESATIVAR -->
+          <div v-else class="flex items-center gap-3 mt-1">
+            <span
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-field text-xs font-medium border"
+              :class="formData.access_enabled ? 'bg-emerald-50 border-emerald-100 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-600'"
+            >
+              <span
+                class="w-1.5 h-1.5 rounded-full"
+                :class="formData.access_enabled ? 'bg-emerald-500' : 'bg-slate-400'"
+              ></span>
+              {{ formData.access_enabled ? "Ativo" : "Desabilitado" }}
+            </span>
+            <label class="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
+              <input
+                id="access_enabled"
+                v-model="formData.access_enabled"
+                type="checkbox"
+                class="sr-only peer"
+                data-test="input-access-enabled"
+              />
+              <div
+                class="peer relative w-11 h-6 rounded-full bg-slate-200 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:border-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full peer-checked:after:border-white"
+              ></div>
+              <span class="sr-only">{{
+                formData.access_enabled ? "Desabilitar acesso" : "Habilitar acesso"
+              }}</span>
+            </label>
+          </div>
         </div>
 
         <div class="space-y-6">
-          <div v-if="formData.access_enabled" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-            <!-- Login de Acesso Sugerido -->
-            <div class="space-y-1.5">
-              <label for="suggested_login" class="block text-xs font-bold text-on-surface">Login de Acesso Sugerido</label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">alternate_email</span>
-                <input
-                  id="suggested_login"
-                  :value="formData.email"
-                  type="text"
-                  readonly
-                  class="form-field form-field-icon bg-surface-container-low text-on-surface-variant"
-                  data-test="suggested-login"
-                />
+          <!-- ESTADO 1: criar conta (funcionário sem usuário vinculado) -->
+          <template v-if="!hasLinkedUser">
+            <p v-if="!formData.access_enabled" class="text-sm text-on-surface-variant">
+              Nenhum acesso configurado. O acesso é opcional.
+            </p>
+
+            <div v-if="formData.access_enabled" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <!-- Login de Acesso -->
+              <div class="space-y-1.5">
+                <label for="suggested_login" class="block text-xs font-bold text-on-surface">Login de Acesso</label>
+                <div class="relative">
+                  <span class="form-icon material-symbols-outlined">alternate_email</span>
+                  <input
+                    id="suggested_login"
+                    :value="formData.email"
+                    type="text"
+                    readonly
+                    class="form-field form-field-icon bg-surface-container-low text-on-surface-variant"
+                    data-test="suggested-login"
+                  />
+                </div>
+                <span class="text-[11px] text-outline block">O login será o e-mail cadastrado.</span>
               </div>
-              <span class="text-[11px] text-outline block">O login será o e-mail cadastrado.</span>
+
+              <!-- Perfil de Permissão -->
+              <div class="space-y-1.5">
+                <label id="label_access_role_create" class="block text-xs font-bold text-on-surface">
+                  Perfil de Permissão <span class="text-error">*</span>
+                </label>
+                <div class="relative">
+                  <Listbox v-model="formData.access_role" as="div" class="relative">
+                    <span class="form-icon material-symbols-outlined z-10">verified_user</span>
+                    <ListboxButton
+                      class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
+                      :class="{ 'form-field-error': fieldErrors.access_role }"
+                      :aria-invalid="!!fieldErrors.access_role"
+                      aria-labelledby="label_access_role_create"
+                    >
+                      <span class="block truncate">
+                        {{ selectedRoleLabel }}
+                      </span>
+                      <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
+                    </ListboxButton>
+
+                    <transition
+                      leave-active-class="transition duration-100 ease-in"
+                      leave-from-class="opacity-100"
+                      leave-to-class="opacity-0"
+                    >
+                      <ListboxOptions
+                        class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
+                      >
+                        <ListboxOption
+                          v-slot="{ active, selected }"
+                          v-for="r in roleOptions"
+                          :key="r.value"
+                          :value="r.value"
+                          as="template"
+                        >
+                          <li
+                            :class="[
+                              active ? 'bg-primary/10 text-primary' : 'text-on-surface',
+                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                            ]"
+                          >
+                            <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
+                              {{ r.label }}
+                            </span>
+                            <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
+                          </li>
+                        </ListboxOption>
+                      </ListboxOptions>
+                    </transition>
+                  </Listbox>
+
+                  <select
+                    id="access_role"
+                    v-model="formData.access_role"
+                    class="sr-only"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    data-test="input-access-role"
+                  >
+                    <option v-for="r in roleOptions" :key="r.value" :value="r.value">
+                      {{ r.label }}
+                    </option>
+                  </select>
+                </div>
+                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">
+                  {{ fieldErrors.access_role }}
+                </p>
+              </div>
+
+              <!-- Senha -->
+              <div class="space-y-1.5" data-test="password-block">
+                <label for="password" class="block text-xs font-bold text-on-surface">
+                  Senha <span class="text-error">*</span>
+                </label>
+                <div class="relative">
+                  <span class="form-icon material-symbols-outlined">key</span>
+                  <input
+                    id="password"
+                    v-model="formData.password"
+                    type="password"
+                    autocomplete="new-password"
+                    class="form-field form-field-icon"
+                    :class="{ 'form-field-error': fieldErrors.password }"
+                    :aria-invalid="!!fieldErrors.password"
+                    minlength="8"
+                    placeholder="Mín. 8 caracteres"
+                    data-test="input-password"
+                  />
+                </div>
+                <p v-if="fieldErrors.password" class="mt-1 body-sm text-error" data-test="error-password">
+                  {{ fieldErrors.password }}
+                </p>
+              </div>
+
+              <!-- Enviar instruções -->
+              <div class="sm:col-span-2 pt-2">
+                <label class="flex items-center gap-2.5 cursor-pointer text-xs text-on-surface">
+                  <input
+                    v-model="formData.send_instructions"
+                    type="checkbox"
+                    class="rounded border-outline-variant text-primary focus:ring-primary"
+                    data-test="input-send-instructions"
+                  />
+                  Enviar e-mail com instruções de primeiro acesso
+                </label>
+              </div>
+            </div>
+          </template>
+
+          <!-- ESTADO 2/3: gerenciar acesso existente -->
+          <template v-else>
+            <div
+              v-if="!formData.access_enabled"
+              class="p-4 rounded-field bg-slate-50 border border-slate-200 text-sm text-slate-600"
+              data-test="access-disabled-note"
+            >
+              Este usuário está vinculado ao funcionário, mas o acesso está desabilitado.
             </div>
 
-            <!-- Perfil de Permissão -->
-            <div class="space-y-1.5">
-              <label for="access_role" class="block text-xs font-bold text-on-surface">
-                Perfil de Permissão <span class="text-error">*</span>
-              </label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">verified_user</span>
-                <select
-                  id="access_role"
-                  v-model="formData.access_role"
-                  class="form-field form-field-icon form-field-select"
-                  :class="{ 'form-field-error': fieldErrors.access_role }"
-                  :aria-invalid="!!fieldErrors.access_role"
-                  data-test="input-access-role"
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <!-- Login de acesso -->
+              <div class="space-y-1.5">
+                <label for="employee_access_login" class="block text-xs font-bold text-on-surface">Login de Acesso</label>
+                <div class="relative">
+                  <span class="form-icon material-symbols-outlined">alternate_email</span>
+                  <input
+                    id="employee_access_login"
+                    :value="store.currentEmployee?.access?.email ?? formData.email"
+                    type="text"
+                    readonly
+                    class="form-field form-field-icon bg-surface-container-low text-on-surface-variant"
+                    data-test="input-access-login"
+                  />
+                </div>
+              </div>
+
+              <!-- Perfil de Permissão -->
+              <div class="space-y-1.5">
+                <label id="label_access_role_manage" class="block text-xs font-bold text-on-surface">Perfil de Permissão</label>
+                <div class="relative">
+                  <Listbox v-model="formData.access_role" as="div" class="relative">
+                    <span class="form-icon material-symbols-outlined z-10">verified_user</span>
+                    <ListboxButton
+                      class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
+                      :class="{ 'form-field-error': fieldErrors.access_role }"
+                      :aria-invalid="!!fieldErrors.access_role"
+                      aria-labelledby="label_access_role_manage"
+                    >
+                      <span class="block truncate">
+                        {{ selectedRoleLabel }}
+                      </span>
+                      <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
+                    </ListboxButton>
+
+                    <transition
+                      leave-active-class="transition duration-100 ease-in"
+                      leave-from-class="opacity-100"
+                      leave-to-class="opacity-0"
+                    >
+                      <ListboxOptions
+                        class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
+                      >
+                        <ListboxOption
+                          v-slot="{ active, selected }"
+                          v-for="r in roleOptions"
+                          :key="r.value"
+                          :value="r.value"
+                          as="template"
+                        >
+                          <li
+                            :class="[
+                              active ? 'bg-primary/10 text-primary' : 'text-on-surface',
+                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                            ]"
+                          >
+                            <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
+                              {{ r.label }}
+                            </span>
+                            <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
+                          </li>
+                        </ListboxOption>
+                      </ListboxOptions>
+                    </transition>
+                  </Listbox>
+
+                  <select
+                    id="access_role"
+                    v-model="formData.access_role"
+                    class="sr-only"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    data-test="input-access-role"
+                  >
+                    <option v-for="r in roleOptions" :key="r.value" :value="r.value">
+                      {{ r.label }}
+                    </option>
+                  </select>
+                </div>
+                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">
+                  {{ fieldErrors.access_role }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Senha definida + Redefinir senha (apenas com acesso ativo) -->
+            <div v-if="formData.access_enabled">
+              <div
+                class="flex items-center justify-between gap-4 p-4 rounded-field bg-surface-container-low border border-outline-variant/70"
+              >
+                <div class="flex items-center gap-3">
+                  <span class="material-symbols-outlined text-xl text-primary">lock</span>
+                  <div>
+                    <p class="text-sm font-bold text-on-surface">Senha definida</p>
+                    <p class="text-xs text-on-surface-variant">A senha atual não é exibida por segurança.</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="px-3 py-2 text-xs font-semibold rounded-field border border-outline-variant text-primary hover:bg-primary/5 transition-colors inline-flex items-center gap-1.5 shrink-0"
+                  data-test="btn-reset-password"
+                  @click="toggleResetPassword"
                 >
-                  <option v-for="r in roleOptions" :key="r.value" :value="r.value">
-                    {{ r.label }}
-                  </option>
-                </select>
-                <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
+                  <span class="material-symbols-outlined text-sm">key</span>
+                  Redefinir senha
+                </button>
               </div>
-              <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">
-                {{ fieldErrors.access_role }}
-              </p>
-            </div>
 
-            <!-- Senha -->
-            <div class="space-y-1.5" data-test="password-block">
-              <label for="password" class="block text-xs font-bold text-on-surface">
-                Senha
-                <span v-if="!isEditing && !store.currentEmployee?.access" class="text-error">*</span>
-              </label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">key</span>
-                <input
-                  id="password"
-                  v-model="formData.password"
-                  type="password"
-                  autocomplete="new-password"
-                  class="form-field form-field-icon"
-                  :class="{ 'form-field-error': fieldErrors.password }"
-                  :aria-invalid="!!fieldErrors.password"
-                  minlength="8"
-                  :placeholder="store.currentEmployee?.access ? 'Nova senha (mín. 8 caracteres)' : ''"
-                  data-test="input-password"
-                />
+              <div
+                v-if="resetPasswordOpen"
+                class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mt-5 pt-5 border-t border-outline-variant/50"
+              >
+                <!-- Nova senha -->
+                <div class="space-y-1.5">
+                  <label for="new_password" class="block text-xs font-bold text-on-surface">Nova senha</label>
+                  <div class="relative">
+                    <span class="form-icon material-symbols-outlined">key</span>
+                    <input
+                      id="new_password"
+                      v-model="newPassword"
+                      type="password"
+                      autocomplete="new-password"
+                      placeholder="Mín. 8 caracteres"
+                      class="form-field form-field-icon"
+                      data-test="input-new-password"
+                    />
+                  </div>
+                </div>
+
+                <!-- Confirmar nova senha -->
+                <div class="space-y-1.5">
+                  <label for="new_password_confirmation" class="block text-xs font-bold text-on-surface">
+                    Confirmar nova senha
+                  </label>
+                  <div class="relative">
+                    <span class="form-icon material-symbols-outlined">verified_user</span>
+                    <input
+                      id="new_password_confirmation"
+                      v-model="newPasswordConfirmation"
+                      type="password"
+                      autocomplete="new-password"
+                      placeholder="Repita a nova senha"
+                      class="form-field form-field-icon"
+                      data-test="input-new-password-confirmation"
+                    />
+                  </div>
+                </div>
+
+                <p v-if="resetPasswordError" class="sm:col-span-2 body-sm text-error" data-test="error-reset-password">
+                  {{ resetPasswordError }}
+                </p>
+
+                <div class="sm:col-span-2 flex justify-end">
+                  <button
+                    type="button"
+                    class="px-5 py-2 rounded-field bg-primary hover:bg-primary-container hover:text-on-primary-container text-white text-sm font-bold transition-colors"
+                    data-test="btn-apply-reset-password"
+                    @click="applyResetPassword"
+                  >
+                    Salvar nova senha
+                  </button>
+                </div>
               </div>
-              <p v-if="fieldErrors.password" class="mt-1 body-sm text-error" data-test="error-password">
-                {{ fieldErrors.password }}
-              </p>
             </div>
-
-            <!-- Enviar instruções -->
-            <div class="sm:col-span-2 pt-2">
-              <label class="flex items-center gap-2.5 cursor-pointer text-xs text-on-surface">
-                <input
-                  v-model="formData.send_instructions"
-                  type="checkbox"
-                  class="rounded border-outline-variant text-primary focus:ring-primary"
-                  data-test="input-send-instructions"
-                />
-                Enviar e-mail com instruções de primeiro acesso
-              </label>
-            </div>
-          </div>
+          </template>
         </div>
       </section>
 
@@ -1019,18 +1519,61 @@ const goBack = () => {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div class="space-y-1.5">
-            <label for="wing_type" class="block text-xs font-bold text-on-surface">Tipo</label>
+            <label id="label_wing_type" class="block text-xs font-bold text-on-surface">Tipo</label>
             <div class="relative">
+              <Listbox v-model="wingForm.type" as="div" class="relative">
+                <ListboxButton
+                  class="form-field form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none pr-9"
+                  aria-labelledby="label_wing_type"
+                >
+                  <span class="block truncate">
+                    {{ selectedWingTypeLabel }}
+                  </span>
+                  <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
+                </ListboxButton>
+
+                <transition
+                  leave-active-class="transition duration-100 ease-in"
+                  leave-from-class="opacity-100"
+                  leave-to-class="opacity-0"
+                >
+                  <ListboxOptions
+                    class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
+                  >
+                    <ListboxOption
+                      v-slot="{ active, selected }"
+                      v-for="opt in wingTypeOptions"
+                      :key="opt.value"
+                      :value="opt.value"
+                      as="template"
+                    >
+                      <li
+                        :class="[
+                          active ? 'bg-primary/10 text-primary' : 'text-on-surface',
+                          'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
+                        ]"
+                      >
+                        <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
+                          {{ opt.label }}
+                        </span>
+                        <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
+                      </li>
+                    </ListboxOption>
+                  </ListboxOptions>
+                </transition>
+              </Listbox>
+
               <select
                 id="wing_type"
                 v-model="wingForm.type"
-                class="form-field form-field-select pr-9"
+                class="sr-only"
+                tabindex="-1"
+                aria-hidden="true"
                 data-test="input-wing-type"
               >
                 <option value="wing">Ala</option>
                 <option value="care_station">Posto de Atendimento</option>
               </select>
-              <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
             </div>
           </div>
           <div class="space-y-1.5">
