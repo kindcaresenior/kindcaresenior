@@ -7,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="grid grid-cols-3 gap-2.5 md:gap-6">
+  <div class="grid grid-cols-3 gap-2.5 sm:gap-4 md:gap-6">
     <!-- Pendentes hoje -->
     <div
       class="bg-surface-container-lowest rounded-xl p-3 md:p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border border-outline-variant/30 md:border-0 border-t-4 border-t-outline-variant flex flex-col md:flex-row items-center gap-2 md:gap-4 text-center md:text-left"

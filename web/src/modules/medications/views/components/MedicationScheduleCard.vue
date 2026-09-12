@@ -85,19 +85,21 @@ const initials = (name?: string | null): string =>
 
 <template>
   <div class="flex flex-col h-full">
-    <!-- Topo: título + toggle de turno -->
+    <!-- Header: título + toggle de turno -->
     <div
-      class="p-6 border-b border-surface-variant bg-surface-container-lowest flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+      class="p-4 sm:p-6 border-b border-surface-variant bg-surface-container-lowest flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
     >
-      <h3 class="headline-md text-on-surface m-0">Agendamentos do dia</h3>
+      <h3 class="headline-md text-on-surface m-0" data-test="schedule-title">
+        Agendamentos do dia
+      </h3>
       <div
-        class="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5"
+        class="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5 scrollbar-hide"
       >
         <button
           v-for="tab in shiftTabs"
           :key="tab.id"
           type="button"
-          class="px-3.5 py-1 rounded-full label-md transition-colors border border-surface-variant whitespace-nowrap"
+          class="px-3 py-1.5 rounded-full label-sm transition-colors border border-surface-variant whitespace-nowrap shrink-0"
           :class="
             activeShift === tab.id
               ? 'bg-primary text-on-primary shadow-sm'
@@ -112,7 +114,7 @@ const initials = (name?: string | null): string =>
     </div>
 
     <!-- Busca -->
-    <div class="px-6 py-3 border-b border-surface-variant bg-surface-container-lowest">
+    <div class="px-4 sm:px-6 py-3 border-b border-surface-variant bg-surface-container-lowest">
       <div class="relative w-full">
         <span
           class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]"
@@ -122,18 +124,22 @@ const initials = (name?: string | null): string =>
           v-model="search"
           type="text"
           placeholder="Filtrar por nome"
-          class="pl-10 pr-4 py-2 rounded-full border border-surface-variant bg-surface-container-low text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-full transition-all"
+          class="pl-10 pr-4 py-2 rounded-full border border-surface-variant bg-surface-container-low text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all w-full max-w-full min-w-0"
           data-test="agenda-search"
         />
       </div>
     </div>
 
-    <!-- Lista (Mobile) -->
-    <div class="lg:hidden divide-y divide-outline-variant/20 flex-1">
-      <div
+    <!-- Lista (Mobile) — vertical cards -->
+    <ul
+      v-if="filteredSchedules.length > 0"
+      class="lg:hidden divide-y divide-outline-variant/20 flex-1"
+      data-test="schedule-list-mobile"
+    >
+      <li
         v-for="sched in filteredSchedules"
         :key="sched.id"
-        class="p-3.5 flex items-center justify-between gap-3 hover:bg-surface-container-low/40 transition-colors"
+        class="p-4 sm:p-5 flex flex-col gap-3 hover:bg-surface-container-low/40 transition-colors"
         :class="{
           'bg-secondary/5 border-l-4 border-l-secondary': sched.status === 'late',
           'border-l-4 border-l-primary/60': sched.status === 'pending',
@@ -142,41 +148,13 @@ const initials = (name?: string | null): string =>
         }"
         data-test="schedule-item-mobile"
       >
-        <div class="flex items-center gap-3 min-w-0">
+        <!-- Top row: hora + status badge -->
+        <div class="flex items-center justify-between">
           <span
-            class="text-xs font-bold w-10 shrink-0"
+            class="text-xs font-bold w-10"
             :class="timeClass(sched.status)"
+            >{{ timeLabel(sched.scheduled_at) }}</span
           >
-            {{ timeLabel(sched.scheduled_at) }}
-          </span>
-          <div
-            class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center label-md shrink-0"
-            :class="{ 'grayscale': sched.status === 'administered' }"
-          >
-            {{ initials(sched.resident?.name) }}
-          </div>
-          <div class="min-w-0">
-            <p class="text-xs font-bold text-on-surface truncate">
-              {{ sched.resident?.name ?? `Residente #${sched.resident_id}` }}
-            </p>
-            <p class="text-[11px] text-on-surface-variant truncate">
-              <template v-if="sched.medication">{{ sched.medication.name }}</template>
-              <template v-else>Medicamento #{{ sched.medication_id }}</template>
-              <span
-                v-if="sched.prescription && (sched.prescription as any)?.dosage"
-                class="font-medium text-primary"
-              >
-                {{ (sched.prescription as any).dosage }}
-              </span>
-              <span
-                v-if="sched.prescription && (sched.prescription as any)?.route"
-              >
-                • {{ routeLabelPortuguês((sched.prescription as any).route) }}
-              </span>
-            </p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
           <span
             v-if="statusBadge(sched.status)"
             class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
@@ -189,39 +167,72 @@ const initials = (name?: string | null): string =>
             >
             <span
               v-else-if="sched.status === 'administered'"
-              class="material-symbols-outlined text-[13px] fill-icon"
+              class="material-symbols-outlined text-[13px]"
               >done_all</span
             >
             {{ statusBadge(sched.status)!.text }}
           </span>
-          <div class="flex items-center gap-1">
-            <button
-              v-if="canConfirm && sched.status === 'pending'"
-              type="button"
-              class="w-8 h-8 rounded-lg text-primary hover:bg-primary/15 flex items-center justify-center transition-colors"
-              :data-test="`btn-confirm-schedule-${sched.id}`"
-              title="Checar dose"
-              @click="emit('confirm', sched)"
+        </div>
+
+        <!-- Resident avatar + name + medication -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center label-md shrink-0"
+            :class="{ 'grayscale': sched.status === 'administered' }"
+          >
+            {{ initials(sched.resident?.name) }}
+          </div>
+          <div class="min-w-0 flex-1">
+            <p
+              class="text-sm font-bold text-on-surface truncate"
             >
-              <span class="material-symbols-outlined text-[18px]">check_circle</span>
-            </button>
-            <button
-              type="button"
-              class="w-8 h-8 rounded-lg text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-colors"
-              title="Mais opções"
-            >
-              <span class="material-symbols-outlined text-[18px]">more_vert</span>
-            </button>
+              {{ sched.resident?.name ?? `Residente #${sched.resident_id}` }}
+            </p>
+            <p class="text-[11px] text-on-surface-variant truncate">
+              <template v-if="sched.medication">{{ sched.medication.name }}</template>
+              <template v-else>Medicamento #{{ sched.medication_id }}</template>
+              <span
+                v-if="sched.prescription && (sched.prescription as any)?.dosage"
+                class="font-medium text-primary"
+                >{{ (sched.prescription as any).dosage }}</span
+              >
+              <span
+                v-if="sched.prescription && (sched.prescription as any)?.route"
+                >• {{ routeLabelPortuguês((sched.prescription as any).route) }}</span
+              >
+            </p>
           </div>
         </div>
-      </div>
-      <div
-        v-if="filteredSchedules.length === 0"
-        class="px-6 py-8 body-md text-on-surface-variant text-center"
-        data-test="schedules-empty"
-      >
-        Nenhum agendamento para este turno.
-      </div>
+
+        <!-- Full-width admin button -->
+        <div class="flex gap-2">
+          <button
+            v-if="canConfirm && sched.status === 'pending'"
+            type="button"
+            class="flex-1 h-10 px-3 rounded-lg bg-primary text-on-primary label-sm flex items-center justify-center gap-1 transition-colors"
+            :data-test="`btn-confirm-schedule-${sched.id}`"
+            title="Checar dose"
+            @click="emit('confirm', sched)"
+          >
+            <span class="material-symbols-outlined text-[18px]">check_circle</span>
+            Checar
+          </button>
+          <button
+            type="button"
+            class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-colors"
+            title="Mais opções"
+          >
+            <span class="material-symbols-outlined text-[18px]">more_vert</span>
+          </button>
+        </div>
+      </li>
+    </ul>
+    <div
+      v-else
+      class="lg:hidden px-4 sm:px-6 py-8 body-md text-on-surface-variant text-center flex-1"
+      data-test="schedules-empty"
+    >
+      Nenhum agendamento para este turno.
     </div>
 
     <!-- Tabela (Desktop) -->
@@ -344,3 +355,13 @@ const initials = (name?: string | null): string =>
     </div>
   </div>
 </template>
+
+<style scoped>
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+</style>
