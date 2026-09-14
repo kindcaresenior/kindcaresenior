@@ -78,17 +78,14 @@ const breadcrumb = computed(
       class="flex justify-between items-center w-full"
       :class="{ 'hidden lg:flex': showMobileSearch }"
     >
-      <!-- Lado Esquerdo: Hamburguer + Breadcrumbs -->
+      <!-- Lado Esquerdo: Logo -->
       <div class="flex items-center gap-2 overflow-hidden min-w-0 mr-2">
-        <button
-          class="md:hidden text-on-surface-variant hover:text-primary transition-colors p-1.5 rounded-lg flex-shrink-0"
-          type="button"
-          aria-label="Abrir menu"
-          :aria-expanded="isOpen"
-          @click="openMobileMenu"
-        >
-          <span class="material-symbols-outlined text-[24px]">menu</span>
-        </button>
+        <div class="md:hidden p-1 flex items-center gap-3">
+          <span class="material-symbols-outlined text-primary text-3xl">heart_plus</span
+          ><span class="text-headline-md font-bold text-primary tracking-tight"
+            >&nbsp;</span
+          >
+        </div>
 
         <div
           class="flex items-center gap-1.5 text-on-surface-variant text-body-sm whitespace-nowrap overflow-hidden text-ellipsis"
@@ -151,10 +148,7 @@ const breadcrumb = computed(
     </div>
 
     <!-- 2. Visão de Busca Expandida (Mobile) -->
-    <div
-      class="items-center gap-2 w-full lg:hidden"
-      :class="showMobileSearch ? 'flex' : 'hidden'"
-    >
+    <div class="items-center gap-2 w-full lg:hidden" :class="showMobileSearch ? 'flex' : 'hidden'">
       <!-- Container onde a barra de busca será exibida no mobile -->
       <div id="topbar-search-target-mobile" class="flex-1"></div>
 
