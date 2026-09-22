@@ -85,7 +85,7 @@ async function handleLogout() {
   >
     <div class="p-6 flex items-center gap-3">
       <span class="material-symbols-outlined text-primary text-3xl">favorite</span>
-      <span class="text-headline-md font-bold text-primary tracking-tight">KindCareSenior</span>
+      <span class="headline-md font-bold text-primary tracking-tight">KindCareSenior</span>
     </div>
 
     <div class="flex-1 overflow-y-auto py-4 px-2">
@@ -105,7 +105,7 @@ async function handleLogout() {
       <!-- Emergency Button -->
       <div class="mt-8 px-2">
         <button
-          class="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg border border-secondary text-secondary font-label-md text-label-md hover:bg-secondary/10 transition-colors"
+          class="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg border border-secondary text-secondary font-label label-md hover:bg-secondary/10 transition-colors"
         >
           <span class="material-symbols-outlined">emergency</span> EMERGÊNCIA
         </button>
@@ -121,10 +121,10 @@ async function handleLogout() {
           {{ userInitials }}
         </div>
         <div class="min-w-0">
-          <p class="font-label-md text-label-md text-on-surface truncate">
+          <p class="font-label label-md text-on-surface truncate">
             {{ user?.name }}
           </p>
-          <p class="font-body-sm text-body-sm text-on-surface-variant truncate">
+          <p class="font-body-sm body-sm text-on-surface-variant truncate">
             {{ userRoleLabel }}
           </p>
         </div>

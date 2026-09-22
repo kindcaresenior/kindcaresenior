@@ -68,6 +68,7 @@ TASK-505
 | [TASK-205](completed/TASK-205-overdue-medication-job.md) | Job de Medicação em Atraso | Concluída |
 | [TASK-410](completed/TASK-410-medications-api-fields-sync.md) | Sincronização de Campos de API de Medicações | Concluída |
 | [TASK-407](completed/TASK-407-nursing-notes-tab.md) | Aba de Notas de Enfermagem | Concluída |
+| [TASK-FIX-MEDICATIONS-MOBILE-003](completed/TASK-FIX-MEDICATIONS-MOBILE-003-agenda-responsive.md) | Ajuste Mobile da Agenda | Concluída |
 
 ### Infraestrutura e Configuração (Infra/Scaffold)
 

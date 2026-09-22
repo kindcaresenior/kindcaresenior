@@ -124,7 +124,7 @@ const initials = (name?: string | null): string =>
           v-model="search"
           type="text"
           placeholder="Filtrar por nome"
-          class="pl-10 pr-4 py-2 rounded-full border border-surface-variant bg-surface-container-low text-body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all w-full max-w-full min-w-0"
+          class="pl-10 pr-4 py-2 rounded-full border border-surface-variant bg-surface-container-low body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all w-full max-w-full min-w-0"
           data-test="agenda-search"
         />
       </div>

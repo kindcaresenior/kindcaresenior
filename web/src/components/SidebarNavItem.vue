@@ -67,7 +67,7 @@ function isSubItemActive(child: NavSubItem): boolean {
   <li>
     <template v-if="item.children">
       <div
-        class="flex items-center justify-between px-4 py-3 rounded-lg font-label-md text-label-md cursor-pointer transition-colors"
+        class="flex items-center justify-between px-4 py-3 rounded-lg font-label label-md cursor-pointer transition-colors"
         :class="
           isItemActive
             ? 'bg-primary/10 text-primary font-bold border-l-4 border-primary'
@@ -112,7 +112,7 @@ function isSubItemActive(child: NavSubItem): boolean {
     <RouterLink
       v-else-if="item.to"
       :to="item.to"
-      class="flex items-center gap-3 px-4 py-3 rounded-lg font-label-md text-label-md transition-colors"
+      class="flex items-center gap-3 px-4 py-3 rounded-lg font-label label-md transition-colors"
       :class="
         isItemActive
           ? 'bg-primary text-on-primary shadow-sm'
@@ -128,7 +128,7 @@ function isSubItemActive(child: NavSubItem): boolean {
       v-else
       href="#"
       @click.prevent
-      class="flex items-center gap-3 px-4 py-3 rounded-lg font-label-md text-label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors cursor-pointer"
+      class="flex items-center gap-3 px-4 py-3 rounded-lg font-label label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors cursor-pointer"
     >
       <span class="material-symbols-outlined">{{ item.icon }}</span>
       {{ item.label }}

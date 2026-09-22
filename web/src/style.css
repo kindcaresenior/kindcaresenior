@@ -13,6 +13,8 @@
   --color-on-primary-container: #f4fffc;
   --color-primary-fixed: #89f5e7;
   --color-primary-fixed-dim: #6bd8cb;
+  --color-on-primary-fixed: #003530;
+  --color-on-primary-fixed-variant: #004f45;
   --color-inverse-primary: #6bd8cb;
 
   --color-secondary: #b90538;
@@ -24,6 +26,10 @@
   --color-on-tertiary: #ffffff;
   --color-tertiary-container: #a36700;
   --color-on-tertiary-container: #fffbff;
+  --color-tertiary-fixed: #f2dcc8;
+  --color-on-tertiary-fixed: #3a1f00;
+  --color-on-tertiary-fixed-variant: #6b3a00;
+  --color-on-secondary-container: #3e0318;
 
   --color-error: #ba1a1a;
   --color-on-error: #ffffff;
@@ -115,6 +121,52 @@
   font-weight: 600;
   line-height: 20px;
   letter-spacing: 0.01em;
+}
+@utility label-sm {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  letter-spacing: 0.01em;
+}
+@utility headline-sm {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 28px;
+}
+@utility title-sm {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+@utility title-md {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+@utility title-lg {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 32px;
+}
+@utility title-xl {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 36px;
+}
+
+@utility font-body-sm {
+  font-family: var(--font-sans);
+  font-weight: 400;
+}
+@utility font-label {
+  font-family: var(--font-sans);
+  font-weight: 600;
 }
 
 /* ============================================================
@@ -211,6 +263,64 @@
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--color-on-surface-variant);
+}
+@utility form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+@utility form-field {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 2px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  background-color: var(--color-surface-container-lowest);
+  color: var(--color-on-surface);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 20%, transparent);
+  }
+}
+@utility form-icon {
+  position: absolute;
+  left: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-on-surface-variant);
+  pointer-events: none;
+}
+@utility form-icon-right {
+  position: absolute;
+  right: 0.875rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-on-surface-variant);
+  pointer-events: none;
+}
+@utility form-field-icon {
+  padding-left: 2.5rem;
+}
+@utility form-field-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Cpath fill='%236d7a77' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  padding-right: 2.5rem;
+}
+@utility form-field-select-padding {
+  padding-left: 0.875rem;
+  padding-right: 2.5rem;
+}
+@utility form-field-error {
+  border-color: var(--color-error);
+  &:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-error) 20%, transparent);
+  }
 }
 
 @utility badge {

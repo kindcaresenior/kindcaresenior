@@ -648,7 +648,7 @@ const submit = async () => {
       <div class="flex flex-col sm:flex-row justify-end items-stretch sm:items-center gap-3 pt-2">
         <p
           v-if="submitError"
-          class="text-body-sm text-error sm:mr-auto"
+          class="body-sm text-error sm:mr-auto"
           data-test="schedule-submit-error"
         >
           {{ submitError }}

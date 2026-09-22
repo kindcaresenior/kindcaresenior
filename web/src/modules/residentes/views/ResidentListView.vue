@@ -79,7 +79,7 @@ watch([statusFilter, careStatusFilter], () => {
         v-model="searchTerm"
         type="text"
         placeholder="Buscar residente..."
-        class="w-full bg-surface-container-low border border-outline-variant/50 rounded-full py-2 pl-10 pr-10 text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm"
+        class="w-full bg-surface-container-low border border-outline-variant/50 rounded-full py-2 pl-10 pr-10 body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm"
         data-test="search-input-desktop"
       />
       <button
@@ -105,7 +105,7 @@ watch([statusFilter, careStatusFilter], () => {
         v-model="searchTerm"
         type="text"
         placeholder="Buscar residente..."
-        class="w-full bg-surface-container-low border border-outline-variant/50 rounded-full py-2 pl-10 pr-10 text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm"
+        class="w-full bg-surface-container-low border border-outline-variant/50 rounded-full py-2 pl-10 pr-10 body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm"
         data-test="search-input-mobile"
         autofocus
       />
@@ -124,7 +124,7 @@ watch([statusFilter, careStatusFilter], () => {
     <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
         <h1 class="headline-lg text-on-surface tracking-tight">Listagem de Residentes</h1>
-        <p class="text-body-md text-on-surface-variant mt-1">
+        <p class="body-md text-on-surface-variant mt-1">
           Gerencie os perfis e prontuários ativos na instituição.
         </p>
       </div>
@@ -133,7 +133,7 @@ watch([statusFilter, careStatusFilter], () => {
         <!-- Botão para Alternar a Exibição dos Filtros -->
         <button
           type="button"
-          class="flex items-center gap-2 px-4 h-12 rounded-lg border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label text-label-md transition-colors relative"
+          class="flex items-center gap-2 px-4 h-12 rounded-lg border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label label-md transition-colors relative"
           :class="{ 'border-primary text-primary font-bold': activeFiltersCount > 0 }"
           @click="showFilters = !showFilters"
         >
@@ -176,13 +176,13 @@ watch([statusFilter, careStatusFilter], () => {
         data-test="filter-bar"
       >
         <div class="flex justify-between items-center mb-4 pb-2 border-b border-outline-variant/20">
-          <span class="font-label text-label-md font-semibold text-on-surface">Filtrar por:</span>
+          <span class="font-label label-md font-semibold text-on-surface">Filtrar por:</span>
 
           <!-- Botão para Limpar Filtros -->
           <button
             v-if="activeFiltersCount > 0"
             type="button"
-            class="text-body-sm text-primary hover:underline font-semibold"
+            class="body-sm text-primary hover:underline font-semibold"
             @click="clearFilters"
           >
             Limpar filtros
@@ -269,7 +269,7 @@ watch([statusFilter, careStatusFilter], () => {
 
     <div
       v-if="!loading && !error && pagination.total > pagination.per_page"
-      class="text-body-sm text-on-surface-variant text-center mt-8"
+      class="body-sm text-on-surface-variant text-center mt-8"
     >
       Página {{ pagination.page }} de {{ pagination.last_page }}
     </div>

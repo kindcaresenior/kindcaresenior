@@ -1,18 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
-import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 
 const route = useRoute();
-const { isOpen, open } = useMobileMenu();
 
 const isDark = ref(false);
 const showMobileSearch = ref(false);
-
-function openMobileMenu() {
-  showMobileSearch.value = false;
-  open();
-}
 
 function toggleTheme() {
   isDark.value = !isDark.value;
@@ -82,13 +75,13 @@ const breadcrumb = computed(
       <div class="flex items-center gap-2 overflow-hidden min-w-0 mr-2">
         <div class="md:hidden p-1 flex items-center gap-3">
           <span class="material-symbols-outlined text-primary text-3xl">heart_plus</span
-          ><span class="text-headline-md font-bold text-primary tracking-tight"
+          ><span class="headline-md font-bold text-primary tracking-tight"
             >&nbsp;</span
           >
         </div>
 
         <div
-          class="flex items-center gap-1.5 text-on-surface-variant text-body-sm whitespace-nowrap overflow-hidden text-ellipsis"
+          class="flex items-center gap-1.5 text-on-surface-variant body-sm whitespace-nowrap overflow-hidden text-ellipsis"
         >
           <span class="material-symbols-outlined text-[20px] flex-shrink-0">{{
             breadcrumb.icon

@@ -86,7 +86,7 @@ const goToEdit = () => {
 <template>
   <div class="resident-detail-view max-w-7xl mx-auto w-full p-4 md:p-10">
     <!-- Breadcrumb (Padrão Google Stitch) -->
-    <nav class="mb-6 flex items-center text-on-surface-variant text-body-sm">
+    <nav class="mb-6 flex items-center text-on-surface-variant body-sm">
       <button
         @click="goBack"
         class="hover:text-primary transition-colors flex items-center gap-1 font-medium"
@@ -107,7 +107,7 @@ const goToEdit = () => {
     <!-- State: Error -->
     <section
       v-else-if="residentError"
-      class="rounded-xl p-4 bg-error-container text-on-error-container text-body-md"
+      class="rounded-xl p-4 bg-error-container text-on-error-container body-md"
       role="alert"
     >
       {{ residentError }}
@@ -131,7 +131,7 @@ const goToEdit = () => {
           :key="tab.id"
           type="button"
           @click="activeTab = tab.id"
-          class="px-6 py-3 font-label text-body-md whitespace-nowrap transition-colors relative"
+          class="px-6 py-3 font-label body-md whitespace-nowrap transition-colors relative"
           :class="[
             activeTab === tab.id
               ? 'font-bold text-primary border-b-2 border-primary'
@@ -157,39 +157,39 @@ const goToEdit = () => {
         >
           <div class="flex items-center gap-2 mb-4">
             <span class="material-symbols-outlined text-primary">medical_information</span>
-            <h2 class="text-title-lg font-bold text-on-surface">Diagnósticos Principais</h2>
+            <h2 class="title-lg font-bold text-on-surface">Diagnósticos Principais</h2>
           </div>
           <div class="space-y-3">
             <div
               class="flex justify-between items-center p-3 bg-surface rounded-lg border border-outline-variant/20"
             >
-              <span class="text-body-md font-semibold text-on-surface"
+              <span class="body-md font-semibold text-on-surface"
                 >Hipertensão Arterial Sistêmica</span
               >
               <span
-                class="text-label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
+                class="label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
                 >Crônico</span
               >
             </div>
             <div
               class="flex justify-between items-center p-3 bg-surface rounded-lg border border-outline-variant/20"
             >
-              <span class="text-body-md font-semibold text-on-surface"
+              <span class="body-md font-semibold text-on-surface"
                 >Osteoartrite (Joelho Direito)</span
               >
               <span
-                class="text-label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
+                class="label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
                 >Crônico</span
               >
             </div>
             <div
               class="flex justify-between items-center p-3 bg-surface rounded-lg border border-outline-variant/20"
             >
-              <span class="text-body-md font-semibold text-on-surface"
+              <span class="body-md font-semibold text-on-surface"
                 >Declínio Cognitivo Leve</span
               >
               <span
-                class="text-label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
+                class="label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
                 >Em Acompanhamento</span
               >
             </div>
@@ -202,18 +202,18 @@ const goToEdit = () => {
         >
           <div class="flex items-center gap-2 mb-4">
             <span class="material-symbols-outlined text-error">warning</span>
-            <h2 class="text-title-lg font-bold text-on-surface">Alergias</h2>
+            <h2 class="title-lg font-bold text-on-surface">Alergias</h2>
           </div>
           <div v-if="allergies && allergies.length > 0" class="flex flex-wrap gap-2">
             <span
               v-for="allergy in allergies"
               :key="allergy.id"
-              class="px-3 py-1 bg-error-container text-on-error-container text-label-md font-semibold rounded-full"
+              class="px-3 py-1 bg-error-container text-on-error-container label-md font-semibold rounded-full"
             >
               {{ allergy.name }}
             </span>
           </div>
-          <p v-else class="text-body-sm text-on-surface-variant">Nenhuma alergia registrada.</p>
+          <p v-else class="body-sm text-on-surface-variant">Nenhuma alergia registrada.</p>
         </div>
 
         <!-- Últimos Sinais Vitais -->
@@ -223,38 +223,38 @@ const goToEdit = () => {
           <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-2">
               <span class="material-symbols-outlined text-primary">monitor_heart</span>
-              <h2 class="text-title-lg font-bold text-on-surface">Últimos Sinais Vitais</h2>
+              <h2 class="title-lg font-bold text-on-surface">Últimos Sinais Vitais</h2>
             </div>
-            <span class="text-label-sm text-on-surface-variant">Aferido hoje às 08:00</span>
+            <span class="label-sm text-on-surface-variant">Aferido hoje às 08:00</span>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div
               class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
             >
-              <span class="text-label-sm text-on-surface-variant mb-1">Pressão Arterial</span>
-              <span class="text-headline-sm font-bold text-primary">120/80</span>
-              <span class="text-label-sm text-outline">mmHg</span>
+              <span class="label-sm text-on-surface-variant mb-1">Pressão Arterial</span>
+              <span class="headline-sm font-bold text-primary">120/80</span>
+              <span class="label-sm text-outline">mmHg</span>
             </div>
             <div
               class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
             >
-              <span class="text-label-sm text-on-surface-variant mb-1">Frequência Cardíaca</span>
-              <span class="text-headline-sm font-bold text-primary">72</span>
-              <span class="text-label-sm text-outline">bpm</span>
+              <span class="label-sm text-on-surface-variant mb-1">Frequência Cardíaca</span>
+              <span class="headline-sm font-bold text-primary">72</span>
+              <span class="label-sm text-outline">bpm</span>
             </div>
             <div
               class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
             >
-              <span class="text-label-sm text-on-surface-variant mb-1">Temperatura</span>
-              <span class="text-headline-sm font-bold text-primary">36.5</span>
-              <span class="text-label-sm text-outline">°C</span>
+              <span class="label-sm text-on-surface-variant mb-1">Temperatura</span>
+              <span class="headline-sm font-bold text-primary">36.5</span>
+              <span class="label-sm text-outline">°C</span>
             </div>
             <div
               class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
             >
-              <span class="text-label-sm text-on-surface-variant mb-1">Saturação O2</span>
-              <span class="text-headline-sm font-bold text-primary">98</span>
-              <span class="text-label-sm text-outline">%</span>
+              <span class="label-sm text-on-surface-variant mb-1">Saturação O2</span>
+              <span class="headline-sm font-bold text-primary">98</span>
+              <span class="label-sm text-outline">%</span>
             </div>
           </div>
         </div>
@@ -265,7 +265,7 @@ const goToEdit = () => {
         >
           <div class="flex items-center gap-2 mb-4">
             <span class="material-symbols-outlined text-primary">contact_phone</span>
-            <h2 class="text-title-lg font-bold text-on-surface">Contatos de Emergência</h2>
+            <h2 class="title-lg font-bold text-on-surface">Contatos de Emergência</h2>
           </div>
           <div class="grid md:grid-cols-2 gap-4">
             <div
@@ -277,8 +277,8 @@ const goToEdit = () => {
                 <span class="material-symbols-outlined">person</span>
               </div>
               <div>
-                <h3 class="text-body-md font-bold text-on-surface">João Silva</h3>
-                <p class="text-label-sm text-on-surface-variant">Filho • (11) 98765-4321</p>
+                <h3 class="body-md font-bold text-on-surface">João Silva</h3>
+                <p class="label-sm text-on-surface-variant">Filho • (11) 98765-4321</p>
               </div>
             </div>
             <div
@@ -290,8 +290,8 @@ const goToEdit = () => {
                 <span class="material-symbols-outlined">person</span>
               </div>
               <div>
-                <h3 class="text-body-md font-bold text-on-surface">Ana Souza</h3>
-                <p class="text-label-sm text-on-surface-variant">Filha • (11) 91234-5678</p>
+                <h3 class="body-md font-bold text-on-surface">Ana Souza</h3>
+                <p class="label-sm text-on-surface-variant">Filha • (11) 91234-5678</p>
               </div>
             </div>
           </div>

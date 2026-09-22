@@ -308,8 +308,8 @@ onMounted(() => {
   <div>
     <div class="flex justify-between items-center mb-4 flex-wrap gap-4">
       <div>
-        <h3 class="text-headline-md font-bold text-on-surface">Evoluções de Enfermagem</h3>
-        <p class="text-body-sm text-on-surface-variant mt-0.5">
+        <h3 class="headline-md font-bold text-on-surface">Evoluções de Enfermagem</h3>
+        <p class="body-sm text-on-surface-variant mt-0.5">
           Registro diário de intercorrências e rotina clínica.
         </p>
       </div>
@@ -321,7 +321,7 @@ onMounted(() => {
           >
           <input
             v-model="dateFilter"
-            class="pl-9 pr-3 py-2 bg-surface-container-lowest border border-outline-variant/30 rounded-lg text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary w-40"
+            class="pl-9 pr-3 py-2 bg-surface-container-lowest border border-outline-variant/30 rounded-lg body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary w-40"
             type="date"
             data-test="date-filter"
           />
@@ -357,7 +357,7 @@ onMounted(() => {
 
     <section
       v-else-if="error"
-      class="rounded-xl p-4 bg-error-container text-on-error-container text-body-md"
+      class="rounded-xl p-4 bg-error-container text-on-error-container body-md"
       role="alert"
       data-test="notes-error"
     >
@@ -427,7 +427,7 @@ onMounted(() => {
               </button>
             </div>
           </div>
-          <p class="text-body-md text-on-surface-variant pl-11 whitespace-pre-wrap">
+          <p class="body-md text-on-surface-variant pl-11 whitespace-pre-wrap">
             {{ cleanNoteText(note.note) }}
           </p>
           <div v-if="hasVitalSigns(note.note)" class="pl-11 mt-2 flex flex-wrap gap-1.5">
@@ -448,10 +448,10 @@ onMounted(() => {
         class="flex flex-col items-center justify-center py-12 text-center"
       >
         <span class="material-symbols-outlined text-[56px] text-outline mb-3">clinical_notes</span>
-        <p class="text-body-lg text-on-surface-variant mb-1">
+        <p class="body-lg text-on-surface-variant mb-1">
           Nenhuma evolução registrada para este residente
         </p>
-        <p class="text-body-sm text-outline mb-4">
+        <p class="body-sm text-outline mb-4">
           {{
             dateFilter
               ? "Nenhuma evolução encontrada para a data selecionada."
@@ -492,10 +492,10 @@ onMounted(() => {
                 <span class="material-symbols-outlined text-2xl">clinical_notes</span>
               </div>
               <div>
-                <h3 class="text-headline-md font-bold text-on-surface leading-tight">
+                <h3 class="headline-md font-bold text-on-surface leading-tight">
                   {{ editingId ? "Editar Evolução" : "Nova Evolução de Enfermagem" }}
                 </h3>
-                <p class="text-body-sm text-on-surface-variant">
+                <p class="body-sm text-on-surface-variant">
                   Registre a evolução clínica, sinais vitais e intercorrências do residente.
                 </p>
               </div>
@@ -517,7 +517,7 @@ onMounted(() => {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label
-                  class="block text-label-md font-semibold text-on-surface mb-1"
+                  class="block label-md font-semibold text-on-surface mb-1"
                   for="note-recorded"
                 >
                   Data e Hora da Evolução *
@@ -525,14 +525,14 @@ onMounted(() => {
                 <input
                   id="note-recorded"
                   v-model="form.recorded_at"
-                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                   type="datetime-local"
                   required
                 />
               </div>
               <div>
                 <label
-                  class="block text-label-md font-semibold text-on-surface mb-1"
+                  class="block label-md font-semibold text-on-surface mb-1"
                   for="note-shift"
                 >
                   Turno *
@@ -540,7 +540,7 @@ onMounted(() => {
                 <select
                   id="note-shift"
                   v-model="form.shift"
-                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                   required
                 >
                   <option value="morning">Matutino (Manhã)</option>
@@ -570,7 +570,7 @@ onMounted(() => {
                   <input
                     id="vital-pa"
                     v-model="form.vitals.pa"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 120/80 mmHg"
                     type="text"
                   />
@@ -585,7 +585,7 @@ onMounted(() => {
                   <input
                     id="vital-fc"
                     v-model="form.vitals.fc"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 72 bpm"
                     type="text"
                   />
@@ -600,7 +600,7 @@ onMounted(() => {
                   <input
                     id="vital-temp"
                     v-model="form.vitals.temp"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 36.5 ºC"
                     type="text"
                   />
@@ -615,7 +615,7 @@ onMounted(() => {
                   <input
                     id="vital-spo2"
                     v-model="form.vitals.spo2"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 98%"
                     type="text"
                   />
@@ -626,7 +626,7 @@ onMounted(() => {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label
-                  class="block text-label-md font-semibold text-on-surface mb-1"
+                  class="block label-md font-semibold text-on-surface mb-1"
                   for="note-category"
                 >
                   Tipo / Categoria de Registro
@@ -634,7 +634,7 @@ onMounted(() => {
                 <select
                   id="note-category"
                   v-model="form.category"
-                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                 >
                   <option value="routine">Evolução de Rotina</option>
                   <option value="clinical_incident">Intercorrência Clínica</option>
@@ -645,7 +645,7 @@ onMounted(() => {
               </div>
               <div>
                 <label
-                  class="block text-label-md font-semibold text-on-surface mb-1"
+                  class="block label-md font-semibold text-on-surface mb-1"
                   for="note-consciousness"
                 >
                   Nível de Consciência / Humor
@@ -653,7 +653,7 @@ onMounted(() => {
                 <select
                   id="note-consciousness"
                   v-model="form.consciousness"
-                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                 >
                   <option value="lucid">Lúcido e orientado</option>
                   <option value="drowsy">Sonolento / Calmo</option>
@@ -664,13 +664,13 @@ onMounted(() => {
             </div>
 
             <div>
-              <label class="block text-label-md font-semibold text-on-surface mb-1" for="note-text">
+              <label class="block label-md font-semibold text-on-surface mb-1" for="note-text">
                 Descrição da Evolução Clínica *
               </label>
               <textarea
                 id="note-text"
                 v-model="form.note"
-                class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary resize-none"
+                class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary resize-none"
                 placeholder="Descreva detalhadamente o estado geral do residente, queixas relatadas, aceitação da dieta, diurese/evacuação, deambulação e condutas adotadas..."
                 rows="4"
                 required
@@ -678,7 +678,7 @@ onMounted(() => {
             </div>
 
             <div>
-              <label class="block text-label-md font-semibold text-on-surface mb-1">
+              <label class="block label-md font-semibold text-on-surface mb-1">
                 Profissional Responsável
               </label>
               <div
@@ -690,7 +690,7 @@ onMounted(() => {
                   {{ userInitials }}
                 </div>
                 <div class="flex-1">
-                  <span class="text-body-sm font-semibold text-on-surface">{{ userName }}</span>
+                  <span class="body-sm font-semibold text-on-surface">{{ userName }}</span>
                 </div>
                 <span
                   class="inline-flex items-center gap-1 text-xs text-primary font-semibold bg-primary-container/10 px-2 py-0.5 rounded-full"
@@ -706,7 +706,7 @@ onMounted(() => {
             class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 p-6 border-t border-outline-variant/30 bg-surface-container-low"
           >
             <button
-              class="w-full sm:w-auto px-4 py-2 border border-outline-variant/50 rounded-lg text-label-md font-semibold text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+              class="w-full sm:w-auto px-4 py-2 border border-outline-variant/50 rounded-lg label-md font-semibold text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
               @click="closeModal"
             >
               Cancelar

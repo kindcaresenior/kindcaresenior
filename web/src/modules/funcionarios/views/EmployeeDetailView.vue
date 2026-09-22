@@ -89,7 +89,7 @@ const goBack = () => {
 <template>
   <section class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-10" data-test="employee-detail">
     <!-- Breadcrumb -->
-    <nav class="mb-6 flex items-center text-on-surface-variant text-body-sm" aria-label="Trilha de navegação">
+    <nav class="mb-6 flex items-center text-on-surface-variant body-sm" aria-label="Trilha de navegação">
       <button
         @click="goBack"
         class="hover:text-primary transition-colors flex items-center gap-1 font-medium"
@@ -110,14 +110,14 @@ const goBack = () => {
     <!-- Error -->
     <div
       v-else-if="loadError"
-      class="rounded-xl p-6 bg-error-container text-on-error-container text-body-md"
+      class="rounded-xl p-6 bg-error-container text-on-error-container body-md"
       role="alert"
     >
       <div class="flex items-start gap-3">
         <span class="material-symbols-outlined">error</span>
         <div>
           <p>{{ loadError }}</p>
-          <button class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-on-error-container/10 text-on-error-container font-semibold" @click="loadEmployee">
+          <button class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-error-container/10 text-on-error-container font-semibold" @click="loadEmployee">
             Tentar novamente
           </button>
         </div>
@@ -178,49 +178,49 @@ const goBack = () => {
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">person</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Nome</dt>
+              <dt class="label-sm text-on-surface-variant">Nome</dt>
               <dd class="body-md text-on-surface font-semibold">{{ employee.name }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">email</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Email</dt>
+              <dt class="label-sm text-on-surface-variant">Email</dt>
               <dd class="body-md text-on-surface font-semibold break-all" data-test="employee-email">{{ employee.email }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">phone</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Telefone</dt>
+              <dt class="label-sm text-on-surface-variant">Telefone</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-phone">{{ employee.phone || "—" }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">cake</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Data de Nascimento</dt>
+              <dt class="label-sm text-on-surface-variant">Data de Nascimento</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-birth-date">{{ employeeDateLabel(employee.birth_date) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">fingerprint</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">CPF</dt>
+              <dt class="label-sm text-on-surface-variant">CPF</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-cpf">{{ employeeCpfLabel(employee.cpf) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">badge</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Cargo</dt>
+              <dt class="label-sm text-on-surface-variant">Cargo</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-position">{{ employee.position?.name || "—" }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">meeting_room</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Ala / Posto</dt>
+              <dt class="label-sm text-on-surface-variant">Ala / Posto</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-wing">
                 {{ employee.wing ? employee.wing.name : "—" }}
               </dd>
@@ -229,14 +229,14 @@ const goBack = () => {
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">today</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Admissão</dt>
+              <dt class="label-sm text-on-surface-variant">Admissão</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-admission-date">{{ employeeDateLabel(employee.admission_date) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">clinical_notes</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Registro / CBO</dt>
+              <dt class="label-sm text-on-surface-variant">Registro / CBO</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-registry">{{ employee.registry || "—" }}</dd>
             </div>
           </div>
@@ -251,7 +251,7 @@ const goBack = () => {
           <div v-if="employee.access" class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">alternate_email</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Login vinculado</dt>
+              <dt class="label-sm text-on-surface-variant">Login vinculado</dt>
               <dd class="body-md text-on-surface font-semibold break-all" data-test="employee-access-email">{{ employee.access.email }}</dd>
               <dd class="body-sm text-on-surface-variant mt-1">{{ roleLabel(employee.access.role) }}</dd>
             </div>
@@ -259,7 +259,7 @@ const goBack = () => {
           <div v-else class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">person_off</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Conta de acesso</dt>
+              <dt class="label-sm text-on-surface-variant">Conta de acesso</dt>
               <dd class="body-md text-on-surface font-semibold mt-1" data-test="employee-no-access">
                 Sem conta vinculada
               </dd>
@@ -276,14 +276,14 @@ const goBack = () => {
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">schedule</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Data de Criação</dt>
+              <dt class="label-sm text-on-surface-variant">Data de Criação</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-created-at">{{ formatDate(employee.created_at) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">update</span>
             <div>
-              <dt class="text-label-sm text-on-surface-variant">Última Atualização</dt>
+              <dt class="label-sm text-on-surface-variant">Última Atualização</dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-updated-at">{{ formatDate(employee.updated_at) }}</dd>
             </div>
           </div>
@@ -291,7 +291,7 @@ const goBack = () => {
 
         <!-- Ações Rápidas -->
         <div v-if="isAdmin" class="mt-6 pt-6 border-t border-outline-variant/40">
-          <h3 class="text-body-md font-semibold text-on-surface mb-3">Ações Rápidas</h3>
+          <h3 class="body-md font-semibold text-on-surface mb-3">Ações Rápidas</h3>
           <button
             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-colors"
             :class="

@@ -62,7 +62,7 @@ const initials = computed(() => {
             :alt="resident.name"
             class="w-full h-full object-cover"
           />
-          <span v-else class="text-headline-sm text-on-surface-variant font-bold">
+          <span v-else class="headline-sm text-on-surface-variant font-bold">
             {{ initials }}
           </span>
         </div>
@@ -70,17 +70,17 @@ const initials = computed(() => {
         <div class="min-w-0 space-y-1">
           <!-- Nome e Idade -->
           <div class="flex items-baseline gap-2 flex-wrap">
-            <h2 class="text-headline-sm font-bold text-on-surface truncate">
+            <h2 class="headline-sm font-bold text-on-surface truncate">
               {{ resident.name }}
             </h2>
-            <span class="text-body-md text-on-surface-variant font-medium">
+            <span class="body-md text-on-surface-variant font-medium">
               {{ resident.age }} anos
               <template v-if="resident.gender">• {{ resident.gender }}</template>
             </span>
           </div>
 
           <!-- Metadados (Quarto, Admissão, Alergias) -->
-          <div class="flex items-center gap-4 text-body-sm text-on-surface-variant flex-wrap pt-1">
+          <div class="flex items-center gap-4 body-sm text-on-surface-variant flex-wrap pt-1">
             <div class="flex items-center gap-1.5" data-test="resident-room">
               <span class="material-symbols-outlined text-[18px]">bed</span>
               <span>Quarto {{ resident.room }}</span>
@@ -108,7 +108,7 @@ const initials = computed(() => {
           <!-- Badge de Status Ativo/Inativo -->
           <span
             data-test="resident-status"
-            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-label-sm font-semibold bg-primary-container text-on-primary-container"
+            class="inline-flex items-center gap-1 px-3 py-1 rounded-full label-sm font-semibold bg-primary-container text-on-primary-container"
           >
             <span class="material-symbols-outlined text-[14px]">check_circle</span>
             {{ resident.statusLabel }}
@@ -117,7 +117,7 @@ const initials = computed(() => {
           <!-- Badge de Condição Clínica (Se existir) -->
           <span
             v-if="resident.careStatusLabel"
-            class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-label-sm font-semibold bg-tertiary-container text-on-tertiary-container"
+            class="inline-flex items-center gap-1 px-3 py-1 rounded-full label-sm font-semibold bg-tertiary-container text-on-tertiary-container"
           >
             {{ resident.careStatusLabel }}
           </span>
@@ -127,7 +127,7 @@ const initials = computed(() => {
         <button
           v-if="showEditButton"
           type="button"
-          class="btn-primary h-10 px-4 text-label-md flex items-center gap-2 rounded-lg"
+          class="btn-primary h-10 px-4 label-md flex items-center gap-2 rounded-lg"
           @click="$emit('edit')"
         >
           <span class="material-symbols-outlined text-[18px]">edit</span>

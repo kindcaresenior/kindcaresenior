@@ -2,7 +2,7 @@
   <div class="resident-form-view p-4 md:p-6">
     <!-- Cabeçalho com trilha de navegação -->
     <header class="mb-8">
-      <nav class="flex text-body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+      <nav class="flex body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
         <ol class="flex items-center gap-2">
           <li>
             <router-link :to="{ name: 'resident-list' }" class="hover:text-primary transition-colors">
@@ -22,7 +22,7 @@
           <h2 class="display-lg font-bold text-on-surface font-headline">
             {{ isEditing ? "Editar Residente" : "Novo Residente" }}
           </h2>
-          <p class="text-body-md text-on-surface-variant mt-1">
+          <p class="body-md text-on-surface-variant mt-1">
             Preencha as informações para {{ isEditing ? "atualizar o" : "registrar um novo" }} residente no sistema.
           </p>
         </div>
@@ -71,7 +71,7 @@
               <span class="material-symbols-outlined text-[32px]">add_a_photo</span>
               <span class="label-md">Upload</span>
             </div>
-            <p class="text-body-sm text-on-surface-variant">Foto de Perfil</p>
+            <p class="body-sm text-on-surface-variant">Foto de Perfil</p>
           </div>
 
           <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">

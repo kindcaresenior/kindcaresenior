@@ -293,7 +293,7 @@ const goBack = () => {
 <template>
   <section class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10">
     <header class="mb-8">
-      <nav class="flex text-body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+      <nav class="flex body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
         <ol class="flex items-center gap-2">
           <li>
             <RouterLink :to="{ name: 'users' }" class="hover:text-primary transition-colors">

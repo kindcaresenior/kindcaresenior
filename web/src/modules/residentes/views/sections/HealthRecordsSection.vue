@@ -220,14 +220,14 @@ const onRemove = async (recordId: number) => {
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
-        <h2 class="text-headline-md font-bold text-on-surface">Histórico de Saúde</h2>
-        <p class="text-body-sm text-on-surface-variant mt-0.5">
+        <h2 class="headline-md font-bold text-on-surface">Histórico de Saúde</h2>
+        <p class="body-sm text-on-surface-variant mt-0.5">
           Condições clínicas, diagnósticos, procedimentos e antecedentes do residente.
         </p>
       </div>
       <button
         v-if="canWrite"
-        class="border-2 border-primary text-primary hover:bg-primary/5 font-semibold text-label-md py-2 px-4 rounded-lg flex items-center gap-1.5 transition-colors h-10 shrink-0 self-start sm:self-auto"
+        class="border-2 border-primary text-primary hover:bg-primary/5 font-semibold label-md py-2 px-4 rounded-lg flex items-center gap-1.5 transition-colors h-10 shrink-0 self-start sm:self-auto"
         data-test="btn-add-health-record"
         @click="openCreate"
       >
@@ -249,7 +249,7 @@ const onRemove = async (recordId: number) => {
     <!-- State: Error -->
     <div
       v-else-if="error"
-      class="rounded-xl p-4 bg-error-container text-on-error-container text-body-md"
+      class="rounded-xl p-4 bg-error-container text-on-error-container body-md"
       role="alert"
       data-test="health-error"
     >
@@ -268,16 +268,16 @@ const onRemove = async (recordId: number) => {
         >
           <span class="material-symbols-outlined text-[32px]">medical_services</span>
         </div>
-        <h3 class="text-title-md font-bold text-on-surface mb-1">
+        <h3 class="title-md font-bold text-on-surface mb-1">
           Nenhum registro de saúde cadastrado
         </h3>
-        <p class="text-body-sm text-on-surface-variant max-w-md mb-4">
+        <p class="body-sm text-on-surface-variant max-w-md mb-4">
           Insira diagnósticos ativos, cirurgias, procedimentos prévios ou antecedentes médicos do
           residente.
         </p>
         <button
           v-if="canWrite"
-          class="bg-primary hover:bg-primary/90 text-on-primary font-semibold text-label-md py-2 px-4 rounded-lg flex items-center gap-1.5 transition-colors"
+          class="bg-primary hover:bg-primary/90 text-on-primary font-semibold label-md py-2 px-4 rounded-lg flex items-center gap-1.5 transition-colors"
           @click="openCreate"
         >
           <span class="material-symbols-outlined text-[20px]">add</span>
@@ -288,7 +288,7 @@ const onRemove = async (recordId: number) => {
       <template v-else>
         <!-- GRUPO 1: Diagnósticos Ativos -->
         <div v-if="activeDiagnoses.length" class="flex flex-col gap-3">
-          <h3 class="text-label-md font-bold text-on-surface-variant uppercase tracking-wider">
+          <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
             Diagnósticos Ativos ({{ activeDiagnoses.length }})
           </h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -308,7 +308,7 @@ const onRemove = async (recordId: number) => {
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <p class="font-bold text-body-md text-on-surface truncate">
+                    <p class="font-bold body-md text-on-surface truncate">
                       {{ record.condition }}
                     </p>
                     <span
@@ -317,12 +317,12 @@ const onRemove = async (recordId: number) => {
                       {{ getStatusLabel(record.status) }}
                     </span>
                   </div>
-                  <p class="text-body-sm text-on-surface-variant mt-0.5">
+                  <p class="body-sm text-on-surface-variant mt-0.5">
                     {{ formatDiagnosedText(record.diagnosed_at) }}
                   </p>
                   <p
                     v-if="record.description"
-                    class="text-body-sm text-on-surface/80 mt-1.5 line-clamp-2"
+                    class="body-sm text-on-surface/80 mt-1.5 line-clamp-2"
                   >
                     {{ record.description }}
                   </p>
@@ -356,7 +356,7 @@ const onRemove = async (recordId: number) => {
 
         <!-- GRUPO 2: Cirurgias e Procedimentos -->
         <div v-if="surgeries.length" class="flex flex-col gap-3">
-          <h3 class="text-label-md font-bold text-on-surface-variant uppercase tracking-wider">
+          <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
             Cirurgias e Procedimentos ({{ surgeries.length }})
           </h3>
           <div
@@ -375,12 +375,12 @@ const onRemove = async (recordId: number) => {
                   <span class="material-symbols-outlined text-[20px]">history_edu</span>
                 </div>
                 <div class="min-w-0">
-                  <span class="text-body-md font-semibold text-on-surface truncate block">
+                  <span class="body-md font-semibold text-on-surface truncate block">
                     {{ record.condition }}
                   </span>
                   <p
                     v-if="record.description"
-                    class="text-body-sm text-on-surface-variant truncate"
+                    class="body-sm text-on-surface-variant truncate"
                   >
                     {{ record.description }}
                   </p>
@@ -388,7 +388,7 @@ const onRemove = async (recordId: number) => {
               </div>
 
               <div class="flex items-center gap-3 shrink-0">
-                <span class="text-body-sm text-on-surface-variant font-medium">
+                <span class="body-sm text-on-surface-variant font-medium">
                   {{ formatYearOrDate(record.diagnosed_at) }}
                 </span>
                 <div v-if="canWrite" class="flex items-center gap-1">
@@ -418,7 +418,7 @@ const onRemove = async (recordId: number) => {
 
         <!-- GRUPO 3: Antecedentes Familiares -->
         <div v-if="familyHistory.length" class="flex flex-col gap-3">
-          <h3 class="text-label-md font-bold text-on-surface-variant uppercase tracking-wider">
+          <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
             Antecedentes Familiares ({{ familyHistory.length }})
           </h3>
           <div class="space-y-3">
@@ -435,15 +435,15 @@ const onRemove = async (recordId: number) => {
                   <span class="material-symbols-outlined text-[20px]">family_restroom</span>
                 </div>
                 <div>
-                  <h4 class="font-bold text-body-md text-on-surface mb-0.5">
+                  <h4 class="font-bold body-md text-on-surface mb-0.5">
                     {{ record.condition }}
                   </h4>
-                  <p class="text-body-md text-on-surface/90 leading-relaxed">
+                  <p class="body-md text-on-surface/90 leading-relaxed">
                     {{ record.description || "Histórico familiar registrado." }}
                   </p>
                   <span
                     v-if="record.diagnosed_at"
-                    class="text-body-sm text-on-surface-variant mt-1 inline-block"
+                    class="body-sm text-on-surface-variant mt-1 inline-block"
                   >
                     Registrado em: {{ formatYearOrDate(record.diagnosed_at) }}
                   </span>
@@ -476,7 +476,7 @@ const onRemove = async (recordId: number) => {
 
         <!-- GRUPO 4: Outras Condições / Histórico Pregresso -->
         <div v-if="otherRecords.length" class="flex flex-col gap-3">
-          <h3 class="text-label-md font-bold text-on-surface-variant uppercase tracking-wider">
+          <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
             Outras Condições e Histórico Pregresso ({{ otherRecords.length }})
           </h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -494,7 +494,7 @@ const onRemove = async (recordId: number) => {
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="font-bold text-body-md text-on-surface truncate">
+                    <span class="font-bold body-md text-on-surface truncate">
                       {{ record.condition }}
                     </span>
                     <span
@@ -503,10 +503,10 @@ const onRemove = async (recordId: number) => {
                       {{ getStatusLabel(record.status) }}
                     </span>
                   </div>
-                  <p v-if="record.diagnosed_at" class="text-body-sm text-on-surface-variant mt-0.5">
+                  <p v-if="record.diagnosed_at" class="body-sm text-on-surface-variant mt-0.5">
                     {{ formatDiagnosedText(record.diagnosed_at) }}
                   </p>
-                  <p v-if="record.description" class="text-body-sm text-on-surface-variant mt-1">
+                  <p v-if="record.description" class="body-sm text-on-surface-variant mt-1">
                     {{ record.description }}
                   </p>
                 </div>
@@ -558,10 +558,10 @@ const onRemove = async (recordId: number) => {
               <span class="material-symbols-outlined text-[28px]">medical_services</span>
             </div>
             <div>
-              <h3 class="text-headline-md font-bold text-on-surface">
+              <h3 class="headline-md font-bold text-on-surface">
                 {{ editingId ? "Editar Registro de Saúde" : "Adicionar Registro ao Histórico" }}
               </h3>
-              <p class="text-body-sm text-on-surface-variant">
+              <p class="body-sm text-on-surface-variant">
                 Insira um novo diagnóstico, cirurgia ou antecedente médico relevante.
               </p>
             </div>
@@ -585,12 +585,12 @@ const onRemove = async (recordId: number) => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Categoria / Tipo -->
             <div class="flex flex-col gap-1.5">
-              <label class="text-label-md font-bold text-on-surface flex items-center gap-1">
+              <label class="label-md font-bold text-on-surface flex items-center gap-1">
                 Categoria / Tipo de Registro <span class="text-secondary">*</span>
               </label>
               <select
                 v-model="form.category"
-                class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 text-body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+                class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               >
                 <option value="diagnostico">Diagnóstico Ativo</option>
                 <option value="cirurgia">Cirurgia / Procedimento</option>
@@ -602,7 +602,7 @@ const onRemove = async (recordId: number) => {
             <!-- Status / Gravidade -->
             <div class="flex flex-col gap-1.5">
               <label
-                class="text-label-md font-bold text-on-surface flex items-center gap-1"
+                class="label-md font-bold text-on-surface flex items-center gap-1"
                 for="health-status"
               >
                 Status / Gravidade <span class="text-secondary">*</span>
@@ -610,7 +610,7 @@ const onRemove = async (recordId: number) => {
               <select
                 id="health-status"
                 v-model="form.status"
-                class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 text-body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+                class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               >
                 <option value="active">Ativo / Em tratamento</option>
                 <option value="controlled">Controlado / Estável</option>
@@ -624,7 +624,7 @@ const onRemove = async (recordId: number) => {
           <!-- Título do Registro -->
           <div class="flex flex-col gap-1.5">
             <label
-              class="text-label-md font-bold text-on-surface flex items-center gap-1"
+              class="label-md font-bold text-on-surface flex items-center gap-1"
               for="health-condition"
             >
               Título do Registro / Diagnóstico <span class="text-secondary">*</span>
@@ -634,7 +634,7 @@ const onRemove = async (recordId: number) => {
               v-model="form.condition"
               type="text"
               required
-              class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 text-body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+              class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               placeholder="Ex: Hipertensão Arterial, Colecistectomia..."
             />
           </div>
@@ -642,7 +642,7 @@ const onRemove = async (recordId: number) => {
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- Data / Ano -->
             <div class="flex flex-col gap-1.5">
-              <label class="text-label-md font-bold text-on-surface" for="health-diagnosed">
+              <label class="label-md font-bold text-on-surface" for="health-diagnosed">
                 Ano ou Data do Evento / Diagnóstico
               </label>
               <div class="relative">
@@ -650,7 +650,7 @@ const onRemove = async (recordId: number) => {
                   id="health-diagnosed"
                   v-model="form.diagnosed_at"
                   type="text"
-                  class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-3 pr-10 py-2 text-body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+                  class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-3 pr-10 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
                   placeholder="Ex: 2021 ou 15/03/2021"
                 />
                 <span
@@ -663,7 +663,7 @@ const onRemove = async (recordId: number) => {
 
             <!-- Profissional Responsável -->
             <div class="flex flex-col gap-1.5">
-              <label class="text-label-md font-bold text-on-surface" for="health-doctor">
+              <label class="label-md font-bold text-on-surface" for="health-doctor">
                 Profissional / Especialista Responsável
               </label>
               <div class="relative">
@@ -671,7 +671,7 @@ const onRemove = async (recordId: number) => {
                   id="health-doctor"
                   v-model="form.doctor"
                   type="text"
-                  class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-3 pr-10 py-2 text-body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+                  class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-3 pr-10 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
                   placeholder="Ex: Dr. Roberto Santos - Cardiologia"
                 />
                 <span
@@ -685,14 +685,14 @@ const onRemove = async (recordId: number) => {
 
           <!-- Observações Clínicas -->
           <div class="flex flex-col gap-1.5">
-            <label class="text-label-md font-bold text-on-surface" for="health-description">
+            <label class="label-md font-bold text-on-surface" for="health-description">
               Observações Clínicas e Detalhes
             </label>
             <textarea
               id="health-description"
               v-model="form.description"
               rows="3"
-              class="w-full bg-surface-container-low border border-surface-variant rounded-lg p-3 text-body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all resize-none"
+              class="w-full bg-surface-container-low border border-surface-variant rounded-lg p-3 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all resize-none"
               placeholder="Descreva particularidades, condutas médicas associadas, sintomas recorrentes ou medicações vinculadas..."
             />
           </div>
@@ -701,14 +701,14 @@ const onRemove = async (recordId: number) => {
           <div class="pt-4 border-t border-surface-variant flex items-center justify-end gap-3">
             <button
               type="button"
-              class="border border-outline text-on-surface hover:bg-surface-container font-semibold text-label-md py-2 px-4 rounded-lg transition-colors h-10"
+              class="border border-outline text-on-surface hover:bg-surface-container font-semibold label-md py-2 px-4 rounded-lg transition-colors h-10"
               @click="cancelEdit"
             >
               Cancelar
             </button>
             <button
               type="submit"
-              class="bg-primary hover:bg-primary/90 text-on-primary font-semibold text-label-md py-2 px-5 rounded-lg flex items-center gap-1.5 transition-colors h-10 shadow-sm"
+              class="bg-primary hover:bg-primary/90 text-on-primary font-semibold label-md py-2 px-5 rounded-lg flex items-center gap-1.5 transition-colors h-10 shadow-sm"
               :disabled="loading"
             >
               <span class="material-symbols-outlined text-[20px]">check</span>

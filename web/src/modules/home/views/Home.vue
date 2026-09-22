@@ -191,7 +191,7 @@ function viewAllHistory() {}
               Alertas de Medicamento
             </p>
             <button
-              class="mt-3 inline-flex items-center gap-1 text-secondary font-label-md hover:underline bg-transparent border-0 cursor-pointer p-0"
+              class="mt-3 inline-flex items-center gap-1 text-secondary font-label hover:underline bg-transparent border-0 cursor-pointer p-0"
               data-test="medication-link"
               @click="goToMedications"
             >
@@ -240,7 +240,7 @@ function viewAllHistory() {}
           </li>
         </ul>
         <button
-          class="w-full mt-4 py-3 text-primary font-label-md border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors"
+          class="w-full mt-4 py-3 text-primary font-label border border-primary/20 rounded-lg hover:bg-primary/5 transition-colors"
           data-test="history-btn"
           @click="viewAllHistory"
         >
@@ -258,17 +258,17 @@ function viewAllHistory() {}
       >
       <div class="flex gap-4">
         <a
-          class="text-label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
+          class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
           >Privacidade</a
         >
         <a
-          class="text-label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
+          class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
           >Termos de Serviço</a
         >
         <a
-          class="text-label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
+          class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
           >Suporte</a
         >

@@ -15,7 +15,7 @@
             :alt="resident.name"
             class="w-full h-full object-cover"
           />
-          <span v-else class="text-headline-md text-on-surface-variant font-bold">
+          <span v-else class="headline-md text-on-surface-variant font-bold">
             {{ resident.getInitials() }}
           </span>
         </div>
@@ -29,7 +29,7 @@
         {{ resident.name }}
       </h3>
 
-      <div class="flex flex-wrap gap-y-2 gap-x-4 text-body-sm text-on-surface-variant mb-4">
+      <div class="flex flex-wrap gap-y-2 gap-x-4 body-sm text-on-surface-variant mb-4">
         <div class="flex items-center gap-1">
           <span class="material-symbols-outlined text-outline text-[18px]">cake</span>
           {{ resident.age }} anos

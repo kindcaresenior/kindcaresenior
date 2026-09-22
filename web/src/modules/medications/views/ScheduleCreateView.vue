@@ -408,10 +408,10 @@ const submit = async () => {
                     </div>
                     <div class="flex flex-col">
                       <span
-                        class="text-body-md font-semibold text-on-surface leading-tight"
+                        class="body-md font-semibold text-on-surface leading-tight"
                         >{{ (item as Medication).name }}</span
                       >
-                      <span class="text-body-sm text-on-surface-variant text-xs">{{
+                      <span class="body-sm text-on-surface-variant text-xs">{{
                         medicationSubtitle(item)
                       }}</span>
                     </div>
@@ -665,7 +665,7 @@ const submit = async () => {
       <div class="flex flex-col sm:flex-row justify-end items-stretch sm:items-center gap-3 pt-2">
         <p
           v-if="submitError"
-          class="text-body-sm text-error sm:mr-auto"
+          class="body-sm text-error sm:mr-auto"
           data-test="schedule-submit-error"
         >
           {{ submitError }}

@@ -888,37 +888,37 @@ Não:
 
 ## 360px
 
-- [ ] página ocupa exatamente a viewport;
-- [ ] nenhum corte horizontal;
-- [ ] nenhum scroll horizontal;
-- [ ] título legível;
-- [ ] ações acessíveis;
-- [ ] data acessível;
-- [ ] filtros acessíveis;
-- [ ] métricas acessíveis;
-- [ ] tabs acessíveis;
-- [ ] busca acessível;
-- [ ] cards de agendamento acessíveis;
-- [ ] ações de administração acessíveis;
-- [ ] Próximas Horas acessível;
-- [ ] Controle Preciso acessível;
-- [ ] Bottom Navigation não cobre o conteúdo.
+- [x] página ocupa exatamente a viewport;
+- [x] nenhum corte horizontal;
+- [x] nenhum scroll horizontal;
+- [x] título legível;
+- [x] ações acessíveis;
+- [x] data acessível;
+- [x] filtros acessíveis;
+- [x] métricas acessíveis;
+- [x] tabs acessíveis;
+- [x] busca acessível;
+- [x] cards de agendamento acessíveis;
+- [x] ações de administração acessíveis;
+- [x] Próximas Horas acessível;
+- [x] Controle Preciso acessível;
+- [x] Bottom Navigation não cobre o conteúdo.
 
 ## 375–430px
 
-- [ ] mesma funcionalidade;
-- [ ] nenhuma quebra visual;
-- [ ] nenhuma largura fixa inadequada;
-- [ ] nenhum overflow.
+- [x] mesma funcionalidade;
+- [x] nenhuma quebra visual;
+- [x] nenhuma largura fixa inadequada;
+- [x] nenhum overflow.
 
 ## Desktop
 
-- [ ] nenhuma regressão visual relevante;
-- [ ] agenda continua em grid;
-- [ ] widgets laterais continuam laterais;
-- [ ] ações continuam funcionando;
-- [ ] filtros continuam funcionando;
-- [ ] administração continua funcionando.
+- [x] nenhuma regressão visual relevante;
+- [x] agenda continua em grid;
+- [x] widgets laterais continuam laterais;
+- [x] ações continuam funcionando;
+- [x] filtros continuam funcionando;
+- [x] administração continua funcionando.
 
 ---
 
