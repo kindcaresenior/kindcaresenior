@@ -313,7 +313,7 @@ const waHref = (phone: string): string => {
       >
         <div class="flex items-center gap-3 min-w-0">
           <div
-            class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 shadow-xs"
+            class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-xs"
           >
             <span class="material-symbols-outlined text-[18px]">person</span>
           </div>
@@ -331,7 +331,7 @@ const waHref = (phone: string): string => {
             </p>
           </div>
         </div>
-        <div v-if="contactPhone" class="flex items-center gap-1.5 flex-shrink-0">
+        <div v-if="contactPhone" class="flex items-center gap-1.5 shrink-0">
           <a
             :aria-label="`Ligar para ${contactName}`"
             class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-primary flex items-center justify-center shadow-xs active:scale-95 transition-all"
