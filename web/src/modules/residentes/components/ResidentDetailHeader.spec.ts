@@ -30,7 +30,7 @@ describe("ResidentDetailHeader", () => {
     expect(wrapper.text()).toContain("82 anos");
     expect(wrapper.text()).toContain("Feminino");
     expect(wrapper.text()).toContain("Quarto 104");
-    expect(wrapper.text()).toContain("Admissão: 12/03/2021");
+    expect(wrapper.text()).toContain("12/03/2021");
     expect(wrapper.text()).toContain("Ativo");
     expect(wrapper.text()).toContain("Estável");
     expect(wrapper.text()).toContain("Alergias: Penicilina, Dipirona");

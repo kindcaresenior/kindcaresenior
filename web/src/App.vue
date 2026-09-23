@@ -33,9 +33,9 @@ const ready = computed(() => !authStore.hydrating);
   <template v-else>
     <div class="app-shell flex min-h-screen bg-background">
       <AppSidebar />
-      <div class="app-main flex-1 flex flex-col min-h-0">
+      <div class="app-main flex-1 flex flex-col min-h-0 min-w-0">
         <AppTopbar />
-        <main class="flex-1 pb-20 md:pb-0">
+        <main class="flex-1 pb-20 md:pb-0 min-w-0 min-h-0">
           <router-view />
         </main>
       </div>

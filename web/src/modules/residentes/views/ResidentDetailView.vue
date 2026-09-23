@@ -49,11 +49,11 @@ const headerResident = computed<ResidentHeader | null>(() => {
 
 // Abas alinhadas ao design do Google Stitch
 const tabs = [
-  { id: "overview", label: "Geral" },
-  { id: "allergies", label: "Alergias" },
-  { id: "health", label: "Histórico de Saúde" },
-  { id: "notes", label: "Evoluções de Enfermagem" },
-  { id: "medications", label: "Medicamentos" },
+  { id: "overview", label: "Geral", icon: "assignment" },
+  { id: "allergies", label: "Alergias", icon: "warning" },
+  { id: "health", label: "Histórico de Saúde", icon: "history" },
+  { id: "notes", label: "Evoluções de Enfermagem", icon: "clinical_notes" },
+  { id: "medications", label: "Medicamentos", icon: "medication" },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -85,17 +85,24 @@ const goToEdit = () => {
 
 <template>
   <div class="resident-detail-view max-w-7xl mx-auto w-full p-4 md:p-10">
-    <!-- Breadcrumb (Padrão Google Stitch) -->
-    <nav class="mb-6 flex items-center text-on-surface-variant body-sm">
+    <!-- BackBreadcrumbBar (Padrão Google Stitch — tab-evo_enf) -->
+    <div class="flex items-center justify-between text-xs font-semibold pt-1 mb-4">
       <button
+        type="button"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/10 text-on-primary-fixed-variant hover:bg-primary hover:text-on-primary transition-all shadow-xs group font-bold"
+        aria-label="Voltar para lista de residentes"
         @click="goBack"
-        class="hover:text-primary transition-colors flex items-center gap-1 font-medium"
       >
-        Residentes
+        <span
+          class="material-symbols-outlined text-lg transition-transform group-hover:-translate-x-0.5"
+          >arrow_back</span
+        >
+        <span>Voltar para Residentes</span>
       </button>
-      <span class="material-symbols-outlined mx-2 text-[16px] text-outline">chevron_right</span>
-      <span class="font-bold text-on-surface">{{ currentResident?.name || "Carregando..." }}</span>
-    </nav>
+      <div class="flex items-center gap-1 text-on-surface-variant text-[11px]">
+        <span>Ficha do Residente</span>
+      </div>
+    </div>
 
     <!-- State: Loading -->
     <section v-if="residentLoading" aria-busy="true" class="space-y-6">
@@ -120,76 +127,100 @@ const goToEdit = () => {
         v-if="headerResident"
         :resident="headerResident"
         :show-edit-button="canEdit"
-        class="mb-6"
+        class="mb-4 md:mb-6"
         @edit="goToEdit"
       />
 
       <!-- Navegação por Abas (Estilo Google Stitch) -->
-      <div class="flex overflow-x-auto border-b border-outline-variant/30 mb-8 no-scrollbar px-2">
+      <nav
+        aria-label="Abas de seções"
+        class="border-b border-outline-variant/30 px-4 md:mx-0 md:px-0 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-4 whitespace-nowrap mb-4 md:mb-6"
+      >
         <button
           v-for="tab in tabs"
           :key="tab.id"
           type="button"
           @click="activeTab = tab.id"
-          class="px-6 py-3 font-label body-md whitespace-nowrap transition-colors relative"
+          class="inline-flex items-center gap-2 px-1 py-3 text-sm font-semibold border-b-2 border-transparent text-on-surface-variant hover:text-on-surface hover:border-outline transition-colors flex-shrink-0 focus:outline-none focus:border-primary focus:text-primary"
           :class="[
             activeTab === tab.id
-              ? 'font-bold text-primary border-b-2 border-primary'
-              : 'text-on-surface-variant hover:text-primary',
+              ? 'font-bold text-primary border-primary'
+              : '',
           ]"
           :data-test="`tab-${tab.id}`"
         >
+          <span class="material-symbols-outlined text-[18px] shrink-0"
+            >{{ tab.icon }}</span
+          >
           {{ tab.label }}
         </button>
-      </div>
+      </nav>
 
       <!-- Conteúdo das Abas -->
 
       <!-- ABA 1: Geral (Visão Geral - Bento Grid) -->
       <div
         v-if="activeTab === 'overview'"
-        class="grid grid-cols-1 md:grid-cols-3 gap-6"
+        class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6"
         data-test="section-overview"
       >
         <!-- Diagnósticos Principais -->
         <div
-          class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/30 shadow-sm md:col-span-2"
+          class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 md:col-span-2"
         >
-          <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-primary">medical_information</span>
-            <h2 class="title-lg font-bold text-on-surface">Diagnósticos Principais</h2>
-          </div>
-          <div class="space-y-3">
-            <div
-              class="flex justify-between items-center p-3 bg-surface rounded-lg border border-outline-variant/20"
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div
+                class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+              >
+                <span
+                  class="material-symbols-outlined text-[18px]"
+                  >medical_information</span
+                >
+              </div>
+              <h2 class="text-sm md:text-2xl font-bold text-on-surface">
+                Diagnósticos Principais
+              </h2>
+            </div>
+            <span
+              class="text-[11px] md:text-xs font-bold text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded-full"
+              >3 Ativos</span
             >
-              <span class="body-md font-semibold text-on-surface"
+          </div>
+          <div class="space-y-2 pt-1">
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface-container-low/60 border border-outline-variant/20 min-w-0"
+            >
+              <span
+                class="text-xs md:text-base font-bold text-on-surface min-w-0"
                 >Hipertensão Arterial Sistêmica</span
               >
               <span
-                class="label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
+                class="text-[10px] md:text-xs font-bold text-on-surface-variant/60 bg-surface-container-high px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 whitespace-nowrap"
                 >Crônico</span
               >
             </div>
             <div
-              class="flex justify-between items-center p-3 bg-surface rounded-lg border border-outline-variant/20"
+              class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface-container-low/60 border border-outline-variant/20 min-w-0"
             >
-              <span class="body-md font-semibold text-on-surface"
+              <span
+                class="text-xs md:text-base font-bold text-on-surface min-w-0"
                 >Osteoartrite (Joelho Direito)</span
               >
               <span
-                class="label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
+                class="text-[10px] md:text-xs font-bold text-on-surface-variant/60 bg-surface-container-high px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 whitespace-nowrap"
                 >Crônico</span
               >
             </div>
             <div
-              class="flex justify-between items-center p-3 bg-surface rounded-lg border border-outline-variant/20"
+              class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface-container-low/60 border border-outline-variant/20 min-w-0"
             >
-              <span class="body-md font-semibold text-on-surface"
+              <span
+                class="text-xs md:text-base font-bold text-on-surface min-w-0"
                 >Declínio Cognitivo Leve</span
               >
               <span
-                class="label-sm text-on-surface-variant bg-surface-container-high px-2 py-1 rounded"
+                class="text-[10px] md:text-xs font-bold text-on-surface-variant/60 bg-surface-container-high px-2 py-0.5 rounded-md uppercase tracking-wider whitespace-nowrap shrink-0"
                 >Em Acompanhamento</span
               >
             </div>
@@ -198,100 +229,198 @@ const goToEdit = () => {
 
         <!-- Alergias Resumo / Alertas Rápidos -->
         <div
-          class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/30 shadow-sm"
+          class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4"
         >
           <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-error">warning</span>
-            <h2 class="title-lg font-bold text-on-surface">Alergias</h2>
+            <div
+              class="w-7 h-7 rounded-lg bg-error/10 text-error flex items-center justify-center"
+            >
+              <span class="material-symbols-outlined text-[18px]">warning</span>
+            </div>
+            <h2 class="text-sm md:text-2xl font-bold text-on-surface">Alergias</h2>
           </div>
-          <div v-if="allergies && allergies.length > 0" class="flex flex-wrap gap-2">
+          <div
+            v-if="allergies && allergies.length > 0"
+            class="flex flex-wrap gap-2"
+          >
             <span
               v-for="allergy in allergies"
               :key="allergy.id"
-              class="px-3 py-1 bg-error-container text-on-error-container label-md font-semibold rounded-full"
+              class="px-2.5 py-0.5 bg-error-container text-on-error-container text-[11px] font-semibold rounded-full shrink-0"
             >
               {{ allergy.name }}
             </span>
           </div>
-          <p v-else class="body-sm text-on-surface-variant">Nenhuma alergia registrada.</p>
+          <p
+            v-else
+            class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 flex items-center gap-2.5"
+          >
+            <span class="material-symbols-outlined text-primary text-[20px]"
+              >verified</span
+            >
+            <span class="text-xs font-medium text-on-surface-variant"
+              >Nenhuma alergia registrada.</span
+            >
+          </p>
         </div>
 
         <!-- Últimos Sinais Vitais -->
         <div
-          class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/30 shadow-sm md:col-span-3"
+          class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 md:col-span-3"
         >
-          <div class="flex items-center justify-between mb-6">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-4">
             <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-primary">monitor_heart</span>
-              <h2 class="title-lg font-bold text-on-surface">Últimos Sinais Vitais</h2>
+              <div
+                class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+              >
+                <span class="material-symbols-outlined text-[18px]"
+                  >monitor_heart</span
+                >
+              </div>
+              <h2 class="text-sm md:text-2xl font-bold text-on-surface">
+                Últimos Sinais Vitais
+              </h2>
             </div>
-            <span class="label-sm text-on-surface-variant">Aferido hoje às 08:00</span>
+            <span
+              class="text-[10px] md:text-xs font-semibold text-on-surface-variant"
+              >Aferido hoje às 08:00</span
+            >
           </div>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
             <div
-              class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
+              class="bg-surface-container-low/60 border border-outline-variant/20 rounded-xl p-3 flex flex-col items-center justify-center text-center"
             >
-              <span class="label-sm text-on-surface-variant mb-1">Pressão Arterial</span>
-              <span class="headline-sm font-bold text-primary">120/80</span>
-              <span class="label-sm text-outline">mmHg</span>
+              <span class="text-[11px] md:text-sm font-semibold text-on-surface-variant mb-1"
+                >Pressão Arterial</span
+              >
+              <span class="text-lg font-black text-primary tracking-tight"
+                >120/80</span
+              >
+              <span class="text-[10px] md:text-xs text-outline font-medium">mmHg</span>
             </div>
             <div
-              class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
+              class="bg-surface-container-low/60 border border-outline-variant/20 rounded-xl p-3 flex flex-col items-center justify-center text-center"
             >
-              <span class="label-sm text-on-surface-variant mb-1">Frequência Cardíaca</span>
-              <span class="headline-sm font-bold text-primary">72</span>
-              <span class="label-sm text-outline">bpm</span>
+              <span class="text-[11px] md:text-sm font-semibold text-on-surface-variant mb-1"
+                >Frequência Cardíaca</span
+              >
+              <span class="text-lg font-black text-primary tracking-tight"
+                >72</span
+              >
+              <span class="text-[10px] md:text-xs text-outline font-medium">bpm</span>
             </div>
             <div
-              class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
+              class="bg-surface-container-low/60 border border-outline-variant/20 rounded-xl p-3 flex flex-col items-center justify-center text-center"
             >
-              <span class="label-sm text-on-surface-variant mb-1">Temperatura</span>
-              <span class="headline-sm font-bold text-primary">36.5</span>
-              <span class="label-sm text-outline">°C</span>
+              <span class="text-[11px] md:text-sm font-semibold text-on-surface-variant mb-1"
+                >Temperatura</span
+              >
+              <span class="text-lg font-black text-primary tracking-tight"
+                >36.5</span
+              >
+              <span class="text-[10px] md:text-xs text-outline font-medium">°C</span>
             </div>
             <div
-              class="p-4 bg-surface rounded-xl border border-outline-variant/20 flex flex-col items-center justify-center text-center"
+              class="bg-surface-container-low/60 border border-outline-variant/20 rounded-xl p-3 flex flex-col items-center justify-center text-center"
             >
-              <span class="label-sm text-on-surface-variant mb-1">Saturação O2</span>
-              <span class="headline-sm font-bold text-primary">98</span>
-              <span class="label-sm text-outline">%</span>
+              <span class="text-[11px] md:text-sm font-semibold text-on-surface-variant mb-1"
+                >Saturação O2</span
+              >
+              <span class="text-lg font-black text-primary tracking-tight"
+                >98</span
+              >
+              <span class="text-[10px] md:text-xs text-outline font-medium">%</span>
             </div>
           </div>
         </div>
 
         <!-- Contatos de Emergência -->
         <div
-          class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/30 shadow-sm md:col-span-3"
+          class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 md:col-span-3"
         >
           <div class="flex items-center gap-2 mb-4">
-            <span class="material-symbols-outlined text-primary">contact_phone</span>
-            <h2 class="title-lg font-bold text-on-surface">Contatos de Emergência</h2>
+            <div
+              class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+            >
+              <span class="material-symbols-outlined text-[18px]"
+                >contact_phone</span
+              >
+            </div>
+            <h2 class="text-sm md:text-2xl font-bold text-on-surface">
+              Contatos de Emergência
+            </h2>
           </div>
           <div class="grid md:grid-cols-2 gap-4">
             <div
-              class="flex items-center p-4 bg-surface rounded-xl border border-outline-variant/20"
+              class="p-3 rounded-xl bg-surface-container-low/60 border border-outline-variant/20 flex items-center justify-between gap-3 min-w-0"
             >
-              <div
-                class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center mr-4"
-              >
-                <span class="material-symbols-outlined">person</span>
+              <div class="flex items-center gap-3 min-w-0">
+                <div
+                  class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 shadow-xs"
+                >
+                  <span class="material-symbols-outlined text-[18px]"
+                    >person</span
+                  >
+                </div>
+                <div class="min-w-0">
+                  <h3
+                    class="text-xs md:text-base font-bold text-on-surface truncate"
+                  >
+                    João Silva
+                  </h3>
+                  <p class="text-[11px] md:text-sm text-on-surface-variant font-medium truncate">
+                    Filho • (11) 98765-4321
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 class="body-md font-bold text-on-surface">João Silva</h3>
-                <p class="label-sm text-on-surface-variant">Filho • (11) 98765-4321</p>
+              <div
+                class="flex items-center gap-1.5 flex-shrink-0"
+              >
+                <a
+                  aria-label="Ligar para João Silva"
+                  class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-primary flex items-center justify-center shadow-xs active:scale-95 transition-all"
+                  href="tel:11987654321"
+                >
+                  <span class="material-symbols-outlined text-[16px]"
+                    >call</span
+                  >
+                </a>
               </div>
             </div>
             <div
-              class="flex items-center p-4 bg-surface rounded-xl border border-outline-variant/20"
+              class="p-3 rounded-xl bg-surface-container-low/60 border border-outline-variant/20 flex items-center justify-between gap-3 min-w-0"
             >
-              <div
-                class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center mr-4"
-              >
-                <span class="material-symbols-outlined">person</span>
+              <div class="flex items-center gap-3 min-w-0">
+                <div
+                  class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 shadow-xs"
+                >
+                  <span class="material-symbols-outlined text-[18px]"
+                    >person</span
+                  >
+                </div>
+                <div class="min-w-0">
+                  <h3
+                    class="text-xs md:text-base font-bold text-on-surface truncate"
+                  >
+                    Ana Souza
+                  </h3>
+                  <p class="text-[11px] md:text-sm text-on-surface-variant font-medium truncate">
+                    Filha • (11) 91234-5678
+                  </p>
+                </div>
               </div>
-              <div>
-                <h3 class="body-md font-bold text-on-surface">Ana Souza</h3>
-                <p class="label-sm text-on-surface-variant">Filha • (11) 91234-5678</p>
+              <div
+                class="flex items-center gap-1.5 flex-shrink-0"
+              >
+                <a
+                  aria-label="Ligar para Ana Souza"
+                  class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-primary flex items-center justify-center shadow-xs active:scale-95 transition-all"
+                  href="tel:11912345678"
+                >
+                  <span class="material-symbols-outlined text-[16px]"
+                    >call</span
+                  >
+                </a>
               </div>
             </div>
           </div>

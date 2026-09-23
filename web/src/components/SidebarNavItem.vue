@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, onUnmounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
 
 export interface NavSubItem {
@@ -15,11 +15,18 @@ export interface NavItem {
   children?: NavSubItem[];
 }
 
-const props = defineProps<{ item: NavItem }>();
+const props = defineProps<{ item: NavItem; collapsed?: boolean; subtle?: boolean }>();
 
 const route = useRoute();
 
 const expanded = ref(false);
+const flyoutOpen = ref(false);
+const rootEl = ref<HTMLElement | null>(null);
+const flyoutButton = ref<HTMLElement | null>(null);
+
+const sectionId = computed(
+  () => `sidebar-submenu-${props.item.label.toLowerCase().replace(/\s+/g, "-")}`,
+);
 
 const MEDICATION_ROUTES = new Set([
   "medications-hub",
@@ -61,77 +68,252 @@ const isItemActive = computed(() => {
 function isSubItemActive(child: NavSubItem): boolean {
   return route.name === child.to.name;
 }
+
+const isCollapsed = computed(() => props.collapsed === true);
+
+const railClass = computed(() => {
+  if (isItemActive.value) {
+    return "bg-primary/10 text-primary ring-1 ring-primary/30 font-medium shadow-sm";
+  }
+  if (props.subtle) {
+    return "text-outline hover:text-primary hover:bg-surface-container";
+  }
+  return "text-on-surface-variant hover:text-primary hover:bg-surface-container";
+});
+
+function toggleFlyout() {
+  flyoutOpen.value = !flyoutOpen.value;
+  if (flyoutOpen.value) {
+    void nextTick(() => flyoutButton.value?.focus());
+  }
+}
+
+function closeFlyout(restoreFocus = false) {
+  if (!flyoutOpen.value) return;
+  flyoutOpen.value = false;
+  if (restoreFocus) flyoutButton.value?.focus();
+}
+
+function onDocumentClick(event: MouseEvent) {
+  if (!rootEl.value?.contains(event.target as Node)) closeFlyout();
+}
+
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") closeFlyout(true);
+}
+
+watch(flyoutOpen, (open) => {
+  if (open) {
+    document.addEventListener("click", onDocumentClick, true);
+    document.addEventListener("keydown", onDocumentKeydown);
+  } else {
+    document.removeEventListener("click", onDocumentClick, true);
+    document.removeEventListener("keydown", onDocumentKeydown);
+  }
+});
+
+watch(() => route.name, () => closeFlyout());
+
+watch(isCollapsed, (nowCollapsed) => {
+  if (!nowCollapsed) closeFlyout();
+});
+
+onUnmounted(() => {
+  document.removeEventListener("click", onDocumentClick, true);
+  document.removeEventListener("keydown", onDocumentKeydown);
+});
 </script>
 
 <template>
-  <li>
-    <template v-if="item.children">
-      <div
-        class="flex items-center justify-between px-4 py-3 rounded-lg font-label label-md cursor-pointer transition-colors"
+  <li ref="rootEl" class="relative">
+    <template v-if="isCollapsed">
+      <template v-if="item.children">
+        <button
+          ref="flyoutButton"
+          type="button"
+          class="relative group w-12 h-12 rounded-xl flex items-center justify-center transition-all focus-ring shrink-0"
+          :class="railClass"
+          :aria-label="item.label"
+          :aria-expanded="flyoutOpen"
+          :aria-controls="flyoutOpen ? sectionId : undefined"
+          data-test="nav-parent"
+          @click="toggleFlyout"
+        >
+          <span
+            class="material-symbols-outlined text-2xl"
+            :class="{ 'fill-icon': isItemActive }"
+            aria-hidden="true"
+            >{{ item.icon }}</span
+          >
+          <span
+            v-if="isItemActive"
+            class="absolute -left-2.5 top-1/2 -translate-y-1/2 w-1.5 h-6 bg-primary rounded-r-full"
+            aria-hidden="true"
+          ></span>
+          <span
+            v-else
+            class="absolute bottom-2 right-2 w-1.5 h-1.5 rounded-full bg-outline"
+            aria-hidden="true"
+          ></span>
+          <span
+            v-if="!flyoutOpen"
+            class="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-inverse-surface text-inverse-on-surface text-xs font-semibold rounded-md shadow-md opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap z-50"
+            aria-hidden="true"
+          >
+            {{ item.label }}
+            <span v-if="isItemActive" class="text-inverse-primary font-normal"
+              >(Ativo)</span
+            >
+            <span v-else class="text-[10px] text-outline"
+              >● {{ item.children.length }} submódulos</span
+            >
+          </span>
+        </button>
+        <ul
+          v-if="flyoutOpen"
+          :id="sectionId"
+          class="absolute left-full top-0 ml-3 min-w-52 bg-surface-container-lowest border border-outline-variant/40 rounded-xl shadow-soft-lg py-2 z-50"
+        >
+          <li v-for="child in item.children" :key="child.label">
+            <RouterLink
+              :to="child.to"
+              class="flex items-center gap-2.5 px-3 py-2.5 text-sm font-semibold transition-colors"
+              :class="
+                isSubItemActive(child)
+                  ? 'text-primary bg-primary/5'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-primary/5'
+              "
+            >
+              <span class="material-symbols-outlined text-base" aria-hidden="true">{{
+                child.icon
+              }}</span>
+              <span>{{ child.label }}</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </template>
+      <RouterLink
+        v-else-if="item.to"
+        :to="item.to"
+        :aria-label="item.label"
+        class="relative group w-12 h-12 rounded-xl flex items-center justify-center transition-all focus-ring shrink-0"
+        :class="railClass"
+      >
+        <span
+          class="material-symbols-outlined text-2xl"
+          :class="{ 'fill-icon': isItemActive }"
+          aria-hidden="true"
+          >{{ item.icon }}</span
+        >
+        <span
+          v-if="isItemActive"
+          class="absolute -left-2.5 top-1/2 -translate-y-1/2 w-1.5 h-6 bg-primary rounded-r-full"
+          aria-hidden="true"
+        ></span>
+        <span
+          class="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-inverse-surface text-inverse-on-surface text-xs font-semibold rounded-md shadow-md opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap z-50"
+          aria-hidden="true"
+        >
+          {{ item.label
+          }}<span v-if="isItemActive" class="text-inverse-primary font-normal">
+            (Ativo)</span
+          >
+        </span>
+      </RouterLink>
+      <button
+        v-else
+        type="button"
+        aria-disabled="true"
+        :aria-label="item.label"
+        class="relative group w-12 h-12 rounded-xl flex items-center justify-center transition-all focus-ring shrink-0"
+        :class="railClass"
+      >
+        <span class="material-symbols-outlined text-2xl" aria-hidden="true">{{
+          item.icon
+        }}</span>
+        <span
+          class="absolute left-full ml-3 top-1/2 -translate-y-1/2 px-2.5 py-1.5 bg-inverse-surface text-inverse-on-surface text-xs font-semibold rounded-md shadow-md opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap z-50"
+          aria-hidden="true"
+          >{{ item.label }}</span
+        >
+      </button>
+    </template>
+    <template v-else>
+      <template v-if="item.children">
+        <button
+          type="button"
+          class="w-full text-left flex items-center justify-between px-4 py-3 rounded-lg font-label label-md cursor-pointer transition-colors"
+          :class="
+            isItemActive
+              ? 'bg-primary/10 text-primary font-bold border-l-4 border-primary'
+              : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
+          "
+          data-test="nav-parent"
+          :aria-expanded="isExpanded"
+          :aria-controls="isExpanded ? sectionId : undefined"
+          @click="toggleExpand"
+        >
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </div>
+          <span
+            class="material-symbols-outlined text-lg transition-transform"
+            :class="{ 'rotate-180': isExpanded }"
+            >expand_more</span
+          >
+        </button>
+        <ul
+          v-if="isExpanded"
+          :id="sectionId"
+          class="mt-1.5 ml-4 pl-3.5 border-l-2 border-outline-variant/40 space-y-1"
+        >
+          <li v-for="child in item.children" :key="child.label">
+            <RouterLink
+              :to="child.to"
+              class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
+              :class="
+                isSubItemActive(child)
+                  ? 'text-primary bg-primary/5'
+                  : 'text-on-surface-variant hover:text-primary hover:bg-primary/5'
+              "
+            >
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-base">{{ child.icon }}</span>
+                <span>{{ child.label }}</span>
+              </div>
+              <span
+                v-if="isSubItemActive(child)"
+                class="w-1.5 h-1.5 rounded-full bg-primary"
+              ></span>
+            </RouterLink>
+          </li>
+        </ul>
+      </template>
+      <RouterLink
+        v-else-if="item.to"
+        :to="item.to"
+        class="flex items-center gap-3 px-4 py-3 rounded-lg font-label label-md transition-colors"
         :class="
           isItemActive
-            ? 'bg-primary/10 text-primary font-bold border-l-4 border-primary'
+            ? 'bg-primary text-on-primary shadow-sm'
             : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
         "
-        data-test="nav-parent"
-        @click="toggleExpand"
       >
-        <div class="flex items-center gap-3">
-          <span class="material-symbols-outlined">{{ item.icon }}</span>
-          <span>{{ item.label }}</span>
-        </div>
-        <span
-          class="material-symbols-outlined text-lg transition-transform"
-          :class="{ 'rotate-180': isExpanded }"
-          >expand_more</span
-        >
-      </div>
-      <ul
-        v-if="isExpanded"
-        class="mt-1.5 ml-4 pl-3.5 border-l-2 border-outline-variant/40 space-y-1"
+        <span class="material-symbols-outlined" :class="{ 'fill-icon': isItemActive }">{{
+          item.icon
+        }}</span>
+        {{ item.label }}
+      </RouterLink>
+      <a
+        v-else
+        href="#"
+        @click.prevent
+        class="flex items-center gap-3 px-4 py-3 rounded-lg font-label label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors cursor-pointer"
       >
-        <li v-for="child in item.children" :key="child.label">
-          <RouterLink
-            :to="child.to"
-            class="flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors"
-            :class="
-              isSubItemActive(child)
-                ? 'text-primary bg-primary/5'
-                : 'text-on-surface-variant hover:text-primary hover:bg-primary/5'
-            "
-          >
-            <div class="flex items-center gap-2.5">
-              <span class="material-symbols-outlined text-base">{{ child.icon }}</span>
-              <span>{{ child.label }}</span>
-            </div>
-            <span v-if="isSubItemActive(child)" class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-          </RouterLink>
-        </li>
-      </ul>
+        <span class="material-symbols-outlined">{{ item.icon }}</span>
+        {{ item.label }}
+      </a>
     </template>
-    <RouterLink
-      v-else-if="item.to"
-      :to="item.to"
-      class="flex items-center gap-3 px-4 py-3 rounded-lg font-label label-md transition-colors"
-      :class="
-        isItemActive
-          ? 'bg-primary text-on-primary shadow-sm'
-          : 'text-on-surface-variant hover:bg-surface-variant hover:text-on-surface'
-      "
-    >
-      <span class="material-symbols-outlined" :class="{ 'fill-icon': isItemActive }">{{
-        item.icon
-      }}</span>
-      {{ item.label }}
-    </RouterLink>
-    <a
-      v-else
-      href="#"
-      @click.prevent
-      class="flex items-center gap-3 px-4 py-3 rounded-lg font-label label-md text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors cursor-pointer"
-    >
-      <span class="material-symbols-outlined">{{ item.icon }}</span>
-      {{ item.label }}
-    </a>
   </li>
 </template>

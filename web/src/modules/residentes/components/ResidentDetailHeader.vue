@@ -39,106 +39,194 @@ const hasAllergies = computed(
 
 const initials = computed(() => {
   const parts = props.resident.name?.trim().split(/\s+/).filter(Boolean) ?? [];
+
   if (parts.length === 0) return "?";
+
   const first = parts[0][0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+  const last =
+    parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "";
+
   return (first + last).toUpperCase();
 });
 </script>
 
 <template>
-  <div
-    class="bg-surface-container-lowest rounded-2xl border-t-8 border-t-primary border-x border-b border-outline-variant/20 p-5 shadow-sm"
+  <section
+    class="relative w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-outline-variant/20 bg-surface-container-lowest p-5 shadow-sm"
+    data-purpose="resident-header-summary"
   >
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-      <!-- Lado Esquerdo: Avatar + Informações Principais -->
-      <div class="flex items-center gap-4 min-w-0">
+    <!-- Barra superior -->
+    <div
+      class="absolute inset-x-0 top-0 h-1.5 rounded-t-2xl bg-primary"
+      aria-hidden="true"
+    />
+
+    <div class="flex min-w-0 w-full flex-col gap-4 pt-1">
+      <!-- Identidade -->
+      <div class="flex min-w-0 w-full items-center gap-4">
+        <!-- Avatar -->
         <div
-          class="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-surface-container-high flex-shrink-0 flex items-center justify-center bg-surface-container-high"
+          class="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-primary-fixed bg-primary-fixed/40 flex items-center justify-center md:h-20 md:w-20"
         >
           <img
             v-if="resident.photoUrl"
             :src="resident.photoUrl"
             :alt="resident.name"
-            class="w-full h-full object-cover"
+            class="h-full w-full object-cover"
           />
-          <span v-else class="headline-sm text-on-surface-variant font-bold">
+
+          <span v-else class="text-xl font-bold text-on-primary-fixed-variant">
             {{ initials }}
           </span>
         </div>
 
-        <div class="min-w-0 space-y-1">
-          <!-- Nome e Idade -->
-          <div class="flex items-baseline gap-2 flex-wrap">
-            <h2 class="headline-sm font-bold text-on-surface truncate">
-              {{ resident.name }}
-            </h2>
-            <span class="body-md text-on-surface-variant font-medium">
-              {{ resident.age }} anos
-              <template v-if="resident.gender">• {{ resident.gender }}</template>
+        <!-- Informações -->
+        <div class="min-w-0 flex-1">
+          <h1
+            class="min-w-0 break-words text-xl font-extrabold tracking-tight leading-snug text-on-surface md:text-2xl"
+          >
+            {{ resident.name }}
+          </h1>
+
+          <p
+            class="mt-0.5 text-xs font-medium text-on-surface-variant md:text-base"
+          >
+            {{ resident.age }} anos
+            <template v-if="resident.gender">
+              • {{ resident.gender }}
+            </template>
+          </p>
+
+          <!-- Status -->
+          <div class="mt-2 flex min-w-0 flex-wrap gap-1.5">
+            <span
+              data-test="resident-status"
+              class="inline-flex max-w-full shrink-0 items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-on-primary md:px-3 md:py-1"
+            >
+              <span
+                class="material-symbols-outlined shrink-0 text-[14px]"
+              >
+                check_circle
+              </span>
+
+              <span class="truncate">
+                {{ resident.statusLabel }}
+              </span>
+            </span>
+
+            <span
+              v-if="resident.careStatusLabel"
+              class="inline-flex max-w-full shrink-0 items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-on-secondary md:px-3 md:py-1"
+            >
+              <span class="truncate">
+                {{ resident.careStatusLabel }}
+              </span>
             </span>
           </div>
+        </div>
+      </div>
 
-          <!-- Metadados (Quarto, Admissão, Alergias) -->
-          <div class="flex items-center gap-4 body-sm text-on-surface-variant flex-wrap pt-1">
-            <div class="flex items-center gap-1.5" data-test="resident-room">
-              <span class="material-symbols-outlined text-[18px]">bed</span>
-              <span>Quarto {{ resident.room }}</span>
-            </div>
+      <!-- Divisor -->
+      <div
+        class="h-px w-full bg-outline-variant/20"
+        aria-hidden="true"
+      />
 
-            <div v-if="resident.admissionDate" class="flex items-center gap-1.5">
-              <span class="material-symbols-outlined text-[18px]">calendar_today</span>
-              <span>Admissão: {{ resident.admissionDate }}</span>
-            </div>
+      <!-- Acomodação / Admissão -->
+      <div
+        class="grid min-w-0 w-full grid-cols-2 gap-3 rounded-2xl border border-outline-variant/20 bg-surface-container-low p-3 text-xs text-on-surface-variant md:text-sm"
+      >
+        <!-- Acomodação -->
+        <div
+          class="flex min-w-0 items-start gap-2.5"
+          data-test="resident-room"
+        >
+          <span
+            class="material-symbols-outlined shrink-0 text-lg mt-0.5 text-on-surface-variant"
+          >
+            bed
+          </span>
 
-            <!-- Alerta de Alergia -->
-            <div v-if="hasAllergies" class="flex items-center gap-1.5 text-error font-semibold">
-              <span class="material-symbols-outlined text-[18px]">warning</span>
-              <span>Alergias: {{ resident.allergies?.join(", ") }}</span>
-            </div>
+          <div class="min-w-0 flex-1">
+            <span
+              class="block truncate text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60 md:text-xs"
+            >
+              Acomodação
+            </span>
+
+            <span
+              class="block truncate font-bold text-on-surface"
+              :title="`Quarto ${resident.room}`"
+            >
+              Quarto {{ resident.room }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Admissão -->
+        <div
+          class="flex min-w-0 items-start gap-2.5"
+        >
+          <span
+            class="material-symbols-outlined shrink-0 text-lg mt-0.5 text-on-surface-variant"
+          >
+            calendar_today
+          </span>
+
+          <div class="min-w-0 flex-1">
+            <span
+              class="block truncate text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60 md:text-xs"
+            >
+              Admissão
+            </span>
+
+            <span
+              class="block truncate font-semibold text-on-surface"
+            >
+              {{ resident.admissionDate || "—" }}
+            </span>
           </div>
         </div>
       </div>
 
-      <!-- Lado Direito: Badges de Status + Ação -->
+      <!-- Alergias -->
       <div
-        class="flex flex-col sm:flex-row md:flex-col items-start sm:items-center md:items-end gap-3 flex-shrink-0"
+        v-if="hasAllergies"
+        class="flex min-w-0 items-center gap-2 rounded-xl border border-error/30 bg-error-container/60 px-3 py-2 text-xs font-bold text-error md:text-sm"
       >
-        <div class="flex items-center gap-2">
-          <!-- Badge de Status Ativo/Inativo -->
-          <span
-            data-test="resident-status"
-            class="inline-flex items-center gap-1 px-3 py-1 rounded-full label-sm font-semibold bg-primary-container text-on-primary-container"
-          >
-            <span class="material-symbols-outlined text-[14px]">check_circle</span>
-            {{ resident.statusLabel }}
-          </span>
-
-          <!-- Badge de Condição Clínica (Se existir) -->
-          <span
-            v-if="resident.careStatusLabel"
-            class="inline-flex items-center gap-1 px-3 py-1 rounded-full label-sm font-semibold bg-tertiary-container text-on-tertiary-container"
-          >
-            {{ resident.careStatusLabel }}
-          </span>
-        </div>
-
-        <!-- Botão Editar -->
-        <button
-          v-if="showEditButton"
-          type="button"
-          class="btn-primary h-10 px-4 label-md flex items-center gap-2 rounded-lg"
-          @click="$emit('edit')"
+        <span
+          class="material-symbols-outlined shrink-0 text-base text-error"
         >
-          <span class="material-symbols-outlined text-[18px]">edit</span>
-          <span>Editar Perfil</span>
-        </button>
+          warning
+        </span>
+
+        <span class="min-w-0 break-words">
+          Alergias: {{ resident.allergies?.join(", ") }}
+        </span>
       </div>
+
+      <!-- Editar -->
+      <button
+        v-if="showEditButton"
+        type="button"
+        class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-xs font-bold text-on-primary shadow-sm transition-colors hover:bg-primary-container sm:w-auto sm:self-auto sm:py-2.5 sm:text-sm"
+        data-test="btn-edit-resident"
+        @click="$emit('edit')"
+      >
+        <span class="material-symbols-outlined shrink-0 text-[16px]">
+          edit
+        </span>
+
+        Editar Perfil Completo
+      </button>
     </div>
 
-    <!-- Slot Opcional para Navegação por Abas (Se for a página interna do prontuário) -->
-    <div v-if="$slots.navigation" class="mt-6 pt-4 border-t border-outline-variant/20">
+    <!-- Slot opcional -->
+    <div
+      v-if="$slots.navigation"
+      class="mt-4 min-w-0 border-t border-outline-variant/20 pt-3"
+    >
       <slot name="navigation" />
     </div>
-  </div>
+  </section>
 </template>

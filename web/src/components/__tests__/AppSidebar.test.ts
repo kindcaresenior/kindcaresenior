@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
 import { createPinia, setActivePinia } from "pinia";
@@ -30,6 +30,7 @@ describe("AppSidebar", () => {
   let pinia: ReturnType<typeof createPinia>;
 
   beforeEach(() => {
+    localStorage.setItem("sidebar-collapsed", "false");
     pinia = createPinia();
     setActivePinia(pinia);
     setUser({
@@ -42,10 +43,20 @@ describe("AppSidebar", () => {
     });
   });
 
+  afterEach(() => {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    document.body.innerHTML = "";
+    localStorage.removeItem("sidebar-collapsed");
+  });
+
   async function mountSidebar(routePath = "/dashboard") {
     const router = buildRouter();
+    const host = document.createElement("div");
+    document.body.appendChild(host);
     const wrapper = mount(AppSidebar, {
       global: { plugins: [router, pinia] },
+      attachTo: host,
     });
     await router.isReady();
     await router.push(routePath);
@@ -204,5 +215,154 @@ describe("AppSidebar", () => {
 
     expect(funcionariosLink?.attributes("href")).toBe("/funcionarios");
     expect(usuariosLink?.attributes("href")).toBe("/usuarios");
+  });
+
+  describe("modo colapsado", () => {
+    beforeEach(() => {
+      localStorage.removeItem("sidebar-collapsed");
+    });
+
+    it("inicia recolhido por padrão com trilho w-20 e sem rótulos de texto", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      expect(wrapper.classes()).toContain("w-20");
+      expect(wrapper.classes()).not.toContain("w-64");
+      expect(wrapper.text()).not.toContain("Administração");
+      expect(wrapper.text()).not.toContain("EMERGÊNCIA");
+      expect(wrapper.find("#sidebar-menu").exists()).toBe(true);
+    });
+
+    it("expande, persiste no localStorage e recolhe novamente", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      const toggle = wrapper.find("[data-test='sidebar-toggle']");
+      expect(toggle.attributes("aria-expanded")).toBe("false");
+      expect(toggle.attributes("aria-label")).toBe("Expandir barra de navegação");
+      expect(toggle.attributes("aria-controls")).toBe("sidebar-menu");
+
+      await toggle.trigger("click");
+      await flushPromises();
+
+      expect(wrapper.classes()).toContain("w-64");
+      expect(localStorage.getItem("sidebar-collapsed")).toBe("false");
+      const expandedToggle = wrapper.find("[data-test='sidebar-toggle']");
+      expect(expandedToggle.attributes("aria-expanded")).toBe("true");
+      expect(expandedToggle.attributes("aria-label")).toBe("Recolher barra de navegação");
+
+      await expandedToggle.trigger("click");
+      await flushPromises();
+
+      expect(wrapper.classes()).toContain("w-20");
+      expect(localStorage.getItem("sidebar-collapsed")).toBe("true");
+    });
+
+    it("exibe itens do trilho com aria-label, indicador ativo e pill em /residentes", async () => {
+      const { wrapper } = await mountSidebar("/residentes");
+
+      const residentesLink = wrapper.find("a[aria-label='Residentes']");
+      expect(residentesLink.exists()).toBe(true);
+      expect(residentesLink.attributes("aria-current")).toBe("page");
+      expect(residentesLink.text()).toContain("(Ativo)");
+      expect(residentesLink.find(".rounded-r-full").exists()).toBe(true);
+      expect(residentesLink.classes()).toContain("ring-1");
+
+      expect(wrapper.find("a[aria-label='Dashboard']").exists()).toBe(true);
+      expect(wrapper.find("button[aria-label='Escalas']").exists()).toBe(true);
+      expect(wrapper.find("button[aria-label='Relatórios']").exists()).toBe(true);
+    });
+
+    it("abre o flyout de Medicamentos ao clicar e mostra os submódulos", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      expect(wrapper.text()).not.toContain("Agenda de Medicamentos");
+
+      const parent = wrapper.find("[data-test='nav-parent']");
+      expect(parent.attributes("aria-label")).toBe("Medicamentos");
+      expect(parent.attributes("aria-expanded")).toBe("false");
+
+      await parent.trigger("click");
+      await flushPromises();
+
+      const opened = wrapper.find("[data-test='nav-parent']");
+      expect(opened.attributes("aria-expanded")).toBe("true");
+      expect(opened.attributes("aria-controls")).toBe("sidebar-submenu-medicamentos");
+      expect(wrapper.find("#sidebar-submenu-medicamentos").exists()).toBe(true);
+
+      const links = wrapper.findAll("a");
+      const agendaLink = links.find((l) => l.text().includes("Agenda de Medicamentos"));
+      expect(agendaLink?.attributes("href")).toBe("/medicamentos/agenda");
+      expect(wrapper.text()).toContain("Visão Geral");
+      expect(wrapper.text()).toContain("Farmácia");
+    });
+
+    it("fecha o flyout com Escape e devolve o foco ao gatilho", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      const parent = wrapper.find("[data-test='nav-parent']");
+      await parent.trigger("click");
+      await flushPromises();
+      expect(wrapper.text()).toContain("Agenda de Medicamentos");
+
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='nav-parent']").attributes("aria-expanded")).toBe(
+        "false",
+      );
+      expect(wrapper.text()).not.toContain("Agenda de Medicamentos");
+      expect(document.activeElement).toBe(
+        wrapper.find("[data-test='nav-parent']").element,
+      );
+    });
+
+    it("fecha o flyout ao clicar fora da sidebar", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      await wrapper.find("[data-test='nav-parent']").trigger("click");
+      await flushPromises();
+      expect(wrapper.text()).toContain("Agenda de Medicamentos");
+
+      document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await flushPromises();
+
+      expect(wrapper.text()).not.toContain("Agenda de Medicamentos");
+    });
+
+    it("abre o flyout de Cadastros com sub-links do módulo admin", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      const cadastros = wrapper
+        .findAll("[data-test='nav-parent']")
+        .find((el) => el.attributes("aria-label") === "Cadastros")!;
+      await cadastros.trigger("click");
+      await flushPromises();
+
+      const links = wrapper.findAll("a");
+      expect(
+        links.find((l) => l.text().includes("Funcionários"))?.attributes("href"),
+      ).toBe("/funcionarios");
+      expect(
+        links.find((l) => l.text().includes("Usuários"))?.attributes("href"),
+      ).toBe("/usuarios");
+
+      document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await flushPromises();
+      expect(wrapper.text()).not.toContain("Funcionários");
+    });
+
+    it("exibe rodapé colapsado com emergência, avatar e logout acessíveis", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      const emergency = wrapper.find("button[aria-label='Emergência médica']");
+      expect(emergency.exists()).toBe(true);
+      expect(emergency.find(".emergency-pulse").exists() || emergency.classes().includes("emergency-pulse")).toBe(true);
+
+      const logout = wrapper.find("button[aria-label='Sair']");
+      expect(logout.exists()).toBe(true);
+
+      const avatar = wrapper.find("[role='img'][aria-label='Ana Souza']");
+      expect(avatar.exists()).toBe(true);
+      expect(avatar.text()).toBe("AS");
+    });
   });
 });

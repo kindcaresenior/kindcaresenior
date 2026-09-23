@@ -135,6 +135,16 @@ const parseVitalSigns = (noteText: string): { label: string; value: string }[] =
   return parseVitalSignsFromNote(noteText) ?? [];
 };
 
+const vitalSignIcons: Record<string, string> = {
+  PA: "ecg_heart",
+  FC: "vital_signs",
+  Temp: "device_thermostat",
+  SpO2: "air",
+};
+
+const vitalSignIcon = (label: string): string =>
+  vitalSignIcons[label] ?? "monitor_heart";
+
 const hasVitalSigns = (noteText: string): boolean => {
   return parseVitalSignsFromNote(noteText) !== null;
 };
@@ -151,6 +161,29 @@ const cleanNoteText = (noteText: string): string => {
     .replace(/\[CATEGORIA\]([\s\S]*?)\[\/CATEGORIA\]/g, "")
     .replace(/\[CONSCIENCIA\]([\s\S]*?)\[\/CONSCIENCIA\]/g, "")
     .trim();
+};
+
+const noteTitle = (noteText: string): string => {
+  const [first] = cleanNoteText(noteText).split("\n");
+  return first?.trim() ?? "";
+};
+
+const noteBody = (noteText: string): string => {
+  const parts = cleanNoteText(noteText).split("\n");
+  return parts.length > 1 ? parts.slice(1).join("\n").trim() : "";
+};
+
+const toFilterDate = (d: Date): string => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+const shiftDateFilter = (days: number) => {
+  const base = dateFilter.value
+    ? new Date(`${dateFilter.value}T12:00:00`)
+    : new Date();
+  base.setDate(base.getDate() + days);
+  dateFilter.value = toFilterDate(base);
 };
 
 const nowLocal = (): string => {
@@ -306,42 +339,69 @@ onMounted(() => {
 
 <template>
   <div>
-    <div class="flex justify-between items-center mb-4 flex-wrap gap-4">
-      <div>
-        <h3 class="headline-md font-bold text-on-surface">Evoluções de Enfermagem</h3>
-        <p class="body-sm text-on-surface-variant mt-0.5">
+    <div class="mb-4">
+      <div class="flex flex-col">
+        <h3 class="text-xl md:text-2xl font-extrabold tracking-tight text-on-surface">
+          Evoluções de Enfermagem
+        </h3>
+        <p class="text-xs md:text-sm text-on-surface-variant mt-0.5">
           Registro diário de intercorrências e rotina clínica.
         </p>
       </div>
-      <div class="flex items-center gap-4">
-        <div class="relative">
-          <span
-            class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-sm"
-            >filter_alt</span
+      <div class="mt-4 flex items-center gap-2">
+        <div
+          class="flex items-center flex-1 bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-0.5 shadow-xs focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all"
+        >
+          <button
+            aria-label="Dia anterior"
+            title="Dia anterior"
+            type="button"
+            class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+            data-test="btn-prev-day"
+            @click="shiftDateFilter(-1)"
           >
+            <span class="material-symbols-outlined text-xl">chevron_left</span>
+          </button>
           <input
             v-model="dateFilter"
-            class="pl-9 pr-3 py-2 bg-surface-container-lowest border border-outline-variant/30 rounded-lg body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary w-40"
+            class="w-full text-center py-1.5 text-xs font-medium text-on-surface bg-transparent border-0 focus:outline-none"
             type="date"
             data-test="date-filter"
           />
+          <button
+            v-if="dateFilter"
+            aria-label="Limpar filtro"
+            title="Limpar filtro"
+            type="button"
+            class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+            data-test="btn-clear-filter"
+            @click="dateFilter = ''"
+          >
+            <span class="material-symbols-outlined text-base">close</span>
+          </button>
+          <span
+            v-else
+            class="material-symbols-outlined text-base text-outline pointer-events-none shrink-0 pr-2"
+            >calendar_month</span
+          >
+          <button
+            aria-label="Próximo dia"
+            title="Próximo dia"
+            type="button"
+            class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
+            data-test="btn-next-day"
+            @click="shiftDateFilter(1)"
+          >
+            <span class="material-symbols-outlined text-xl">chevron_right</span>
+          </button>
         </div>
         <button
-          v-if="dateFilter"
-          class="text-on-surface-variant hover:text-on-surface transition-colors"
-          title="Limpar filtro"
-          data-test="btn-clear-filter"
-          @click="dateFilter = ''"
-        >
-          <span class="material-symbols-outlined text-xl">close</span>
-        </button>
-        <button
           v-if="canWrite"
-          class="bg-primary text-on-primary px-4 py-2 rounded-lg font-semibold flex items-center gap-2 hover:bg-primary-container transition-colors shadow-sm h-10"
+          class="shrink-0 bg-primary hover:bg-primary-container text-on-primary font-bold text-xs md:text-sm h-10 px-3.5 md:px-4 rounded-xl flex items-center gap-1.5 shadow-sm transition-colors"
           data-test="btn-add-nursing-note"
           @click="openCreate"
         >
-          <span class="material-symbols-outlined text-xl">add</span>
+          <span class="hidden md:inline material-symbols-outlined text-base">add</span>
           Nova evolução
         </button>
       </div>
@@ -369,43 +429,49 @@ onMounted(() => {
         <div
           v-for="note in filteredNotes"
           :key="note.id"
-          class="bg-surface-container-lowest rounded-xl shadow-sm p-4 md:p-5 border border-outline-variant/30 hover:border-primary/40 transition-all"
+          class="bg-surface-container-lowest rounded-2xl shadow-sm p-4 md:p-5 border border-outline-variant/30 hover:border-primary/40 transition-all space-y-3.5"
           data-test="nursing-note-item"
         >
-          <div class="flex justify-between items-start mb-2">
-            <div class="flex items-center gap-3">
-              <div class="bg-primary-container/10 p-2 rounded-lg">
-                <span class="material-symbols-outlined text-primary text-sm">edit_document</span>
+          <div class="flex items-start justify-between min-w-0">
+            <div class="flex items-start gap-3 min-w-0">
+              <div
+                class="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0"
+              >
+                <span class="material-symbols-outlined text-[20px]"
+                  >edit_document</span
+                >
               </div>
-              <div>
-                <p class="font-semibold text-on-surface">
+              <div class="min-w-0">
+                <p class="text-sm md:text-base font-bold text-on-surface leading-tight truncate">
                   {{ authorDisplay(note) }}
                 </p>
-                <p class="text-[12px] text-on-surface-variant">
+                <p class="text-[11px] md:text-xs text-on-surface-variant mt-0.5">
                   {{ formatNoteDateTime(note.recorded_at) }}
+                </p>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">
                   <span
                     v-if="note.shift"
-                    class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-surface-container-high text-on-surface-variant"
+                    class="px-2 py-0.5 rounded-md text-[10px] md:text-[11px] font-semibold bg-surface-container-high text-on-surface-variant"
                   >
                     {{ shiftLabel(note.shift) }}
                   </span>
                   <span
                     v-if="extractCategory(note.note)"
-                    class="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-semibold bg-primary-container/10 text-primary"
+                    class="px-2 py-0.5 rounded-md text-[10px] md:text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20"
                   >
                     {{ extractCategory(note.note) }}
                   </span>
-                </p>
+                </div>
               </div>
             </div>
-            <div class="flex gap-1">
+            <div class="flex items-center gap-0.5 shrink-0">
               <button
                 class="p-1.5 text-outline hover:text-primary hover:bg-primary-container/10 rounded-lg transition-colors"
                 title="Visualizar"
                 data-test="btn-view-note"
                 @click="viewNote(note)"
               >
-                <span class="material-symbols-outlined text-[20px]">visibility</span>
+                <span class="material-symbols-outlined text-lg">visibility</span>
               </button>
               <button
                 v-if="canManage"
@@ -414,7 +480,7 @@ onMounted(() => {
                 data-test="btn-edit-note"
                 @click="openEdit(note)"
               >
-                <span class="material-symbols-outlined text-[20px]">edit</span>
+                <span class="material-symbols-outlined text-lg">edit</span>
               </button>
               <button
                 v-if="canManage"
@@ -423,22 +489,39 @@ onMounted(() => {
                 data-test="btn-remove-note"
                 @click="onRemove(note.id)"
               >
-                <span class="material-symbols-outlined text-[20px]">delete</span>
+                <span class="material-symbols-outlined text-lg">delete</span>
               </button>
             </div>
           </div>
-          <p class="body-md text-on-surface-variant pl-11 whitespace-pre-wrap">
-            {{ cleanNoteText(note.note) }}
-          </p>
-          <div v-if="hasVitalSigns(note.note)" class="pl-11 mt-2 flex flex-wrap gap-1.5">
-            <span
+          <div
+            class="text-xs md:text-base leading-relaxed bg-surface-container-low/40 p-2.5 rounded-xl border border-outline-variant/20"
+          >
+            <p class="font-medium text-on-surface">{{ noteTitle(note.note) }}</p>
+            <p
+              v-if="noteBody(note.note)"
+              class="mt-0.5 text-on-surface-variant whitespace-pre-wrap"
+            >
+              {{ noteBody(note.note) }}
+            </p>
+          </div>
+          <div
+            v-if="hasVitalSigns(note.note)"
+            class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1"
+            data-purpose="vital-signs-group"
+          >
+            <div
               v-for="sign in parseVitalSigns(note.note)"
               :key="sign.label"
-              class="inline-flex items-center gap-1 px-2 py-0.5 bg-primary-container/10 text-primary text-[12px] font-medium rounded-full"
+              class="flex items-center gap-1.5 bg-primary/10 border border-primary/20 px-2.5 py-1.5 rounded-full text-on-primary-fixed min-w-0"
             >
-              <span class="material-symbols-outlined text-[14px]">vital_signs</span>
-              {{ sign.label }}: {{ sign.value }}
-            </span>
+              <span
+                class="material-symbols-outlined text-primary text-base shrink-0"
+                >{{ vitalSignIcon(sign.label) }}</span
+              >
+              <span class="text-xs font-bold truncate min-w-0">
+                {{ sign.label }}: {{ sign.value }}
+              </span>
+            </div>
           </div>
         </div>
       </div>
@@ -460,11 +543,11 @@ onMounted(() => {
         </p>
         <button
           v-if="canWrite && !dateFilter"
-          class="bg-primary text-on-primary px-4 py-2 rounded-lg font-semibold flex items-center gap-2 hover:bg-primary-container transition-colors shadow-sm"
+          class="bg-primary hover:bg-primary-container text-on-primary font-bold text-xs md:text-sm h-10 px-3.5 md:px-4 rounded-xl flex items-center gap-1.5 shadow-sm transition-colors"
           data-test="btn-add-nursing-note-empty"
           @click="openCreate"
         >
-          <span class="material-symbols-outlined text-xl">add</span>
+          <span class="material-symbols-outlined text-base">add</span>
           Nova evolução
         </button>
       </div>

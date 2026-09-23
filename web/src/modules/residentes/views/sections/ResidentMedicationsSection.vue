@@ -43,7 +43,7 @@
             <div
               class="absolute top-0 right-0 opacity-10 pointer-events-none transform translate-x-1/4 -translate-y-1/4"
             >
-              <span class="material-symbols-outlined text-[120px]">medication</span>
+              <span class="material-symbols-outlined text-[80px] md:text-[120px]">medication</span>
             </div>
 
             <template v-if="nextDose">

@@ -102,7 +102,7 @@ const breadcrumb = computed(
       <div id="topbar-search-target" class="flex-1 max-w-xl mx-4 hidden lg:block"></div>
 
       <!-- Lado Direito: Ícone de Busca Mobile + Outras Ações -->
-      <div class="flex items-center gap-1 md:gap-2 flex-shrink-0">
+      <div class="flex items-center gap-1 md:gap-2 shrink-0">
         <!-- Botão de Lupa (Apenas no Mobile) -->
         <button
           class="lg:hidden p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant"
@@ -122,7 +122,7 @@ const breadcrumb = computed(
             <span class="material-symbols-outlined">notifications</span>
           </button>
           <button
-            class="p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant hidden sm:inline-flex"
+            class="p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant"
             type="button"
             title="Ajuda"
           >
