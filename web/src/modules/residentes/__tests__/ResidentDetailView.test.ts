@@ -55,6 +55,7 @@ vi.mock("@/modules/allergies", () => ({
     loading: false,
     error: mockAllergiesError,
     loadAll: vi.fn().mockImplementation(async () => {}),
+    clearError: vi.fn(),
     add: vi.fn(),
     remove: vi.fn(),
   }),
@@ -71,22 +72,31 @@ vi.mock("@/modules/health-records", () => ({
     loading: false,
     error: mockHealthRecordsError,
     loadAll: vi.fn().mockImplementation(async () => {}),
+    clearError: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
   }),
 }));
 
+// OverviewSection uses health-records + nursing-notes; keep loadAll spies available
+
 vi.mock("@/modules/nursing-notes", () => ({
   useNursingNotesStore: () => ({
     notes: mockNursingNotes,
     loading: false,
+    loadingMore: false,
     error: null,
+    page: 1,
+    lastPage: 1,
     loadAll: vi.fn().mockImplementation(async () => {}),
+    loadMore: vi.fn().mockImplementation(async () => {}),
+    clearError: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
   }),
+  parseVitalSignsFromNote: () => [],
 }));
 
 vi.mock("@/modules/prescriptions", () => ({

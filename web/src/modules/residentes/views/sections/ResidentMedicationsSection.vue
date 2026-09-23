@@ -6,7 +6,13 @@
         v-if="canManage"
         class="bg-primary text-on-primary label-md font-semibold py-2 px-4 rounded-md shadow-sm hover:shadow-md transition-shadow flex items-center gap-2"
         data-test="btn-add-prescription"
-        title="Criar agendamento de medicamento (em breve)"
+        title="Criar agendamento de medicamento"
+        @click="
+          router.push({
+            name: 'medication-schedule-new',
+            query: { resident: String(props.residentId) },
+          })
+        "
       >
         <span class="material-symbols-outlined text-sm">more_time</span>
         <span>Novo Agendamento</span>
@@ -69,8 +75,16 @@
 
             <template v-else>
               <div class="flex flex-col items-center justify-center h-full text-center py-4">
-                <span class="material-symbols-outlined text-[56px] opacity-70 mb-3">done_all</span>
-                <p class="body-md font-semibold">Todas as doses de hoje foram administradas</p>
+                <span class="material-symbols-outlined text-[56px] opacity-70 mb-3">
+                  {{ schedules.length ? "done_all" : "event_busy" }}
+                </span>
+                <p class="body-md font-semibold">
+                  {{
+                    schedules.length
+                      ? "Todas as doses de hoje foram administradas"
+                      : "Nenhuma dose agendada para hoje."
+                  }}
+                </p>
               </div>
             </template>
           </div>
@@ -209,13 +223,14 @@
                         class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-full transition-colors flex items-center justify-center"
                         :title="`Ações para ${medicationName(prescription)}`"
                         :data-test="`btn-medication-menu-card-${prescription.id}`"
-                        @click="toggleMenu(prescription.id)"
+                        @click="openActionMenu(prescription.id, $event)"
                       >
                         <span class="material-symbols-outlined text-sm">more_vert</span>
                       </button>
                       <div
                         v-if="openMenuId === prescription.id"
-                        class="absolute right-0 mt-2 w-56 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/30 py-1.5 z-40 text-left"
+                        class="fixed w-56 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/30 py-1.5 z-40 text-left"
+                        :style="menuStyle"
                         data-test="medication-actions-menu-card"
                       >
                         <button
@@ -311,13 +326,14 @@
                           class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-full transition-colors flex items-center justify-center"
                           :title="`Ações para ${medicationName(prescription)}`"
                           :data-test="`btn-medication-menu-${prescription.id}`"
-                          @click="toggleMenu(prescription.id)"
+                          @click="openActionMenu(prescription.id, $event)"
                         >
                           <span class="material-symbols-outlined text-sm">more_vert</span>
                         </button>
                         <div
                           v-if="openMenuId === prescription.id"
-                          class="absolute right-0 mt-2 w-56 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/30 py-1.5 z-40 text-left"
+                          class="fixed w-56 bg-surface-container-lowest rounded-xl shadow-lg border border-outline-variant/30 py-1.5 z-40 text-left"
+                          :style="menuStyle"
                           data-test="medication-actions-menu"
                         >
                           <button
@@ -529,7 +545,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePrescriptionsStore } from "@/modules/prescriptions";
 import type { Prescription } from "@/modules/prescriptions";
@@ -537,6 +554,7 @@ import { usePermission } from "@/shared/composables/usePermission";
 
 const props = defineProps<{ residentId: number }>();
 
+const router = useRouter();
 const { hasRole } = usePermission();
 const store = usePrescriptionsStore();
 const { prescriptions, schedules, medicationsCatalog, loading, error } = storeToRefs(store);
@@ -546,6 +564,104 @@ const canConfirm = computed(() => hasRole(["admin", "nurse", "caregiver"]));
 
 const filterOpen = ref(false);
 const openMenuId = ref<number | null>(null);
+
+const ACTION_MENU_WIDTH = 224;
+const ACTION_MENU_MARGIN = 12;
+const ACTION_MENU_GAP = 8;
+const ACTION_MENU_FALLBACK_HEIGHT = 220;
+
+interface MenuViewportPosition {
+  top: number;
+  left: number;
+}
+
+const menuPosition = ref<MenuViewportPosition | null>(null);
+const menuAnchorEl = ref<HTMLElement | null>(null);
+
+const calculateMenuPosition = (
+  anchor: DOMRect,
+  menuHeight: number,
+  viewport: { width: number; height: number },
+): MenuViewportPosition => {
+  const maxTop = Math.max(
+    ACTION_MENU_MARGIN,
+    viewport.height - menuHeight - ACTION_MENU_MARGIN,
+  );
+  let top = anchor.bottom + ACTION_MENU_GAP;
+  if (top + menuHeight > viewport.height - ACTION_MENU_MARGIN) {
+    const above = anchor.top - ACTION_MENU_GAP - menuHeight;
+    top = above >= ACTION_MENU_MARGIN ? above : maxTop;
+  }
+  top = Math.min(Math.max(ACTION_MENU_MARGIN, top), maxTop);
+
+  const maxLeft = Math.max(
+    ACTION_MENU_MARGIN,
+    viewport.width - ACTION_MENU_WIDTH - ACTION_MENU_MARGIN,
+  );
+  const left = Math.min(
+    Math.max(ACTION_MENU_MARGIN, anchor.right - ACTION_MENU_WIDTH),
+    maxLeft,
+  );
+
+  return { top, left };
+};
+
+const menuStyle = computed(() => {
+  if (!menuPosition.value) {
+    return { display: "none" };
+  }
+  return {
+    top: `${menuPosition.value.top}px`,
+    left: `${menuPosition.value.left}px`,
+  };
+});
+
+const syncMenuPosition = () => {
+  const anchor = menuAnchorEl.value;
+  if (!anchor || openMenuId.value === null) return;
+
+  const menuEl = anchor.parentElement?.querySelector<HTMLElement>(
+    "[data-test='medication-actions-menu'], [data-test='medication-actions-menu-card']",
+  );
+  const menuHeight =
+    menuEl?.offsetHeight ||
+    menuEl?.getBoundingClientRect().height ||
+    ACTION_MENU_FALLBACK_HEIGHT;
+
+  menuPosition.value = calculateMenuPosition(
+    anchor.getBoundingClientRect(),
+    menuHeight,
+    { width: window.innerWidth, height: window.innerHeight },
+  );
+};
+
+const closeActionMenu = () => {
+  openMenuId.value = null;
+  menuPosition.value = null;
+  menuAnchorEl.value = null;
+  window.removeEventListener("resize", syncMenuPosition);
+  window.removeEventListener("scroll", syncMenuPosition, true);
+};
+
+const openActionMenu = (id: number, event: Event) => {
+  if (openMenuId.value === id) {
+    closeActionMenu();
+    return;
+  }
+
+  window.removeEventListener("resize", syncMenuPosition);
+  window.removeEventListener("scroll", syncMenuPosition, true);
+  openMenuId.value = id;
+  menuAnchorEl.value = event.currentTarget as HTMLElement;
+  syncMenuPosition();
+  window.addEventListener("resize", syncMenuPosition);
+  window.addEventListener("scroll", syncMenuPosition, true);
+  void nextTick(syncMenuPosition);
+};
+
+onBeforeUnmount(() => {
+  closeActionMenu();
+});
 
 type StatusFilterValue = "active" | "suspended" | "closed";
 
@@ -718,7 +834,7 @@ const nextDose = computed<NextDoseInfo | null>(() => {
 
 const confirmNextDose = async () => {
   if (!nextDose.value) return;
-  openMenuId.value = null;
+  closeActionMenu();
   try {
     await store.confirmSchedule(nextDose.value.scheduleId);
   } catch {
@@ -727,7 +843,7 @@ const confirmNextDose = async () => {
 };
 
 const confirmFromMenu = async (prescription: Prescription) => {
-  openMenuId.value = null;
+  closeActionMenu();
   if (prescription.frequency_type === "sos") {
     try {
       await store.registerSosDose(props.residentId, prescription.id);
@@ -749,14 +865,20 @@ const confirmFromMenu = async (prescription: Prescription) => {
 };
 
 const firstPendingScheduleId = (prescriptionId: number): number | null => {
-  const pending = schedules.value.find(
-    (s) => s.prescription_id === prescriptionId && s.status === "pending"
-  );
-  return pending ? pending.id : null;
+  const eligible = schedules.value
+    .filter(
+      (s) =>
+        s.prescription_id === prescriptionId &&
+        (s.status === "pending" || s.status === "late"),
+    )
+    .sort(
+      (a, b) => new Date(a.scheduled_at).getTime() - new Date(b.scheduled_at).getTime(),
+    );
+  return eligible.length ? eligible[0].id : null;
 };
 
 const suspend = async (prescription: Prescription) => {
-  openMenuId.value = null;
+  closeActionMenu();
   const confirmed = window.confirm(`Suspender o medicamento ${medicationName(prescription)}?`);
   if (!confirmed) return;
   try {
@@ -767,17 +889,16 @@ const suspend = async (prescription: Prescription) => {
 };
 
 const viewDetails = (prescription: Prescription) => {
-  openMenuId.value = null;
+  closeActionMenu();
   detailPrescription.value = prescription;
 };
 
-const editPrescription = (_prescription: Prescription) => {
-  openMenuId.value = null;
-  // Edição completa será implementada na tarefa da página de agendamento.
-};
-
-const toggleMenu = (id: number) => {
-  openMenuId.value = openMenuId.value === id ? null : id;
+const editPrescription = (prescription: Prescription) => {
+  closeActionMenu();
+  void router.push({
+    name: "medication-schedule-edit",
+    params: { residentId: props.residentId, id: prescription.id },
+  });
 };
 
 const detailPrescription = ref<Prescription | null>(null);

@@ -26,23 +26,85 @@ describe("useNursingNotesStore", () => {
 
   it("loadAll populates notes from API", async () => {
     const store = useNursingNotesStore();
-    listNursingNotes.mockResolvedValue([
-      {
-        id: 1,
-        resident_id: 1,
-        author_id: 1,
-        note: "Paciente estável",
-        shift: "morning",
-        recorded_at: "2024-01-15T08:00:00Z",
-        created_at: "2024-01-15T08:00:00Z",
-        updated_at: "2024-01-15T08:00:00Z",
-      },
-    ]);
+    listNursingNotes.mockResolvedValue({
+      items: [
+        {
+          id: 1,
+          resident_id: 1,
+          author_id: 1,
+          note: "Paciente estável",
+          shift: "morning",
+          recorded_at: "2024-01-15T08:00:00Z",
+          created_at: "2024-01-15T08:00:00Z",
+          updated_at: "2024-01-15T08:00:00Z",
+        },
+      ],
+      meta: { currentPage: 1, lastPage: 1, total: 1 },
+    });
 
     await store.loadAll(1);
     expect(store.notes).toHaveLength(1);
     expect(store.notes[0].note).toBe("Paciente estável");
     expect(store.loading).toBe(false);
+    expect(store.page).toBe(1);
+    expect(store.lastPage).toBe(1);
+  });
+
+  it("loadMore appends the next page", async () => {
+    const store = useNursingNotesStore();
+    listNursingNotes.mockResolvedValueOnce({
+      items: [
+        {
+          id: 2,
+          resident_id: 1,
+          author_id: 1,
+          note: "Nota page 1",
+          shift: "morning",
+          recorded_at: "2024-01-16T08:00:00Z",
+          created_at: "",
+          updated_at: "",
+        },
+      ],
+      meta: { currentPage: 1, lastPage: 2, total: 2 },
+    });
+
+    await store.loadAll(1);
+    expect(store.notes).toHaveLength(1);
+    expect(store.lastPage).toBe(2);
+
+    listNursingNotes.mockResolvedValueOnce({
+      items: [
+        {
+          id: 1,
+          resident_id: 1,
+          author_id: 1,
+          note: "Nota page 2",
+          shift: "night",
+          recorded_at: "2024-01-15T08:00:00Z",
+          created_at: "",
+          updated_at: "",
+        },
+      ],
+      meta: { currentPage: 2, lastPage: 2, total: 2 },
+    });
+
+    await store.loadMore();
+    expect(store.notes).toHaveLength(2);
+    expect(store.page).toBe(2);
+    expect(listNursingNotes).toHaveBeenCalledWith(1, 2);
+  });
+
+  it("loadMore is a no-op when already on the last page", async () => {
+    const store = useNursingNotesStore();
+    listNursingNotes.mockResolvedValue({
+      items: [],
+      meta: { currentPage: 1, lastPage: 1, total: 0 },
+    });
+
+    await store.loadAll(1);
+    listNursingNotes.mockClear();
+    await store.loadMore();
+    expect(listNursingNotes).not.toHaveBeenCalled();
   });
 
   it("create unshifts new note", async () => {

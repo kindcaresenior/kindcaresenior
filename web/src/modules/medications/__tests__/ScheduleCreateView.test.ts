@@ -6,6 +6,7 @@ import { useToast } from "@/shared/composables/useToast";
 
 const listMedications = vi.fn();
 const listResidents = vi.fn();
+const getResident = vi.fn();
 const createPrescription = vi.fn();
 
 vi.mock("../api", () => ({
@@ -15,6 +16,7 @@ vi.mock("../api", () => ({
 
 vi.mock("@/modules/residentes/api", () => ({
   listResidents: (...args: unknown[]) => listResidents(...args),
+  getResident: (...args: unknown[]) => getResident(...args),
 }));
 
 import ScheduleCreateView from "../views/ScheduleCreateView.vue";
@@ -27,6 +29,11 @@ const createTestRouter = () =>
         path: "/medicamentos",
         name: "medications-hub",
         component: { template: "<div>medications</div>" },
+      },
+      {
+        path: "/medicamentos/agendamento/novo",
+        name: "medication-schedule-new",
+        component: { template: "<div>schedule-create</div>" },
       },
     ],
   });
@@ -42,6 +49,7 @@ describe("ScheduleCreateView", () => {
     vi.spyOn(router, "push");
     listMedications.mockReset();
     listResidents.mockReset();
+    getResident.mockReset();
     createPrescription.mockReset();
     createPrescription.mockResolvedValue({ id: 99 });
 
@@ -69,7 +77,15 @@ describe("ScheduleCreateView", () => {
     vi.useRealTimers();
   });
 
-  async function mountView() {
+  async function mountView(options: { residentQuery?: string | number } = {}) {
+    if (options.residentQuery !== undefined) {
+      await router.push({
+        name: "medication-schedule-new",
+        query: { resident: String(options.residentQuery) },
+      });
+    } else {
+      await router.push("/medicamentos");
+    }
     const wrapper = mount(ScheduleCreateView, {
       global: {
         plugins: [router],
@@ -77,6 +93,7 @@ describe("ScheduleCreateView", () => {
     });
     await router.isReady();
     await flushPromises();
+    vi.mocked(router.push).mockClear();
     return wrapper;
   }
 
@@ -181,6 +198,87 @@ describe("ScheduleCreateView", () => {
 
     const options = wrapper.findAll("[role='option']");
     expect(options.length).toBe(5);
+  });
+
+  it("pré-preenche o residente a partir de ?resident= na query", async () => {
+    getResident.mockResolvedValue({
+      id: 2,
+      name: "Marilena Pereira",
+      room: "102",
+    });
+
+    const wrapper = await mountView({ residentQuery: 2 });
+
+    expect(getResident).toHaveBeenCalledWith(2);
+    expect(
+      (
+        wrapper.get("[data-test='schedule-resident'] input").element as HTMLInputElement
+      ).value,
+    ).toBe("Marilena Pereira");
+  });
+
+  it("usa o residente pré-preenchido no submit sem nova busca", async () => {
+    vi.useFakeTimers();
+    getResident.mockResolvedValue({
+      id: 2,
+      name: "Marilena Pereira",
+      room: "102",
+    });
+
+    const wrapper = await mountView({ residentQuery: 2 });
+    await typeAndPick(wrapper, "[data-test='schedule-medication']", "losa");
+    await wrapper.get("[data-test='schedule-dosage']").setValue("50mg");
+    await wrapper.get("[data-test='schedule-route']").setValue("oral");
+    await wrapper.get("[data-test='schedule-frequency']").setValue("daily");
+    await wrapper.get("[data-test='schedule-start']").setValue("2026-09-05");
+    await wrapper.get("[data-test='schedule-first-time']").setValue("08:00");
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createPrescription).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ medication_id: 1 }),
+    );
+  });
+
+  it("mantém o residente pré-preenchido ao clicar em Criar novo registro", async () => {
+    vi.useFakeTimers();
+    getResident.mockResolvedValue({
+      id: 2,
+      name: "Marilena Pereira",
+      room: "102",
+    });
+
+    const wrapper = await mountView({ residentQuery: 2 });
+    await fillRequiredFields(wrapper);
+
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    await wrapper.find("[data-test='btn-new-schedule']").trigger("click");
+    await flushPromises();
+
+    expect(
+      (
+        wrapper.get("[data-test='schedule-resident'] input").element as HTMLInputElement
+      ).value,
+    ).toBe("Marilena Pereira");
+    expect(
+      (
+        wrapper.get("[data-test='schedule-medication'] input").element as HTMLInputElement
+      ).value,
+    ).toBe("");
+  });
+
+  it("deixa o residente vazio quando ?resident= é inválido", async () => {
+    const wrapper = await mountView({ residentQuery: "abc" });
+
+    expect(getResident).not.toHaveBeenCalled();
+    expect(
+      (
+        wrapper.get("[data-test='schedule-resident'] input").element as HTMLInputElement
+      ).value,
+    ).toBe("");
   });
 
   it("exibe estado vazio quando a busca de medicamentos falha", async () => {

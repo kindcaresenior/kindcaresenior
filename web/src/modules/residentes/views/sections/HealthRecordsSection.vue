@@ -114,15 +114,9 @@ const getStatusLabel = (status: string | null): string => {
     case "active":
     case "ativo":
       return "Ativo";
-    case "controlled":
-    case "controlado":
-      return "Controlado";
     case "resolved":
     case "curado":
       return "Resolvido";
-    case "chronic":
-    case "cronico":
-      return "Crônico";
     case "in_monitoring":
       return "Em acompanhamento";
     default:
@@ -151,8 +145,18 @@ const formatDiagnosedText = (dateStr?: string | null): string => {
   return `Diagnosticado em ${formatted}`;
 };
 
+const stripDoctorLine = (description: string): string =>
+  description.replace(/\n?Profissional:[^\n]*/g, "").replace(/\n{2,}/g, "\n").trim();
+
+const extractDoctor = (description: string | null | undefined): string => {
+  if (!description) return "";
+  const match = description.match(/(?:^|\n)Profissional:\s*([^\n]+)/);
+  return match ? match[1].trim() : "";
+};
+
 const openCreate = () => {
   editingId.value = null;
+  store.clearError();
   form.category = "diagnostico";
   form.condition = "";
   form.description = "";
@@ -164,22 +168,24 @@ const openCreate = () => {
 
 const openEdit = (record: HealthRecord) => {
   editingId.value = record.id;
+  store.clearError();
   form.category = detectCategory(record);
   form.condition = record.condition;
-  form.description = record.description ?? "";
-  form.diagnosed_at = record.diagnosed_at ?? "";
+  form.doctor = extractDoctor(record.description);
+  form.description = stripDoctorLine(record.description ?? "");
+  form.diagnosed_at = record.diagnosed_at ? record.diagnosed_at.slice(0, 10) : "";
   form.status = record.status ?? "active";
-  form.doctor = "";
   editing.value = true;
 };
 
 const cancelEdit = () => {
   editing.value = false;
   editingId.value = null;
+  store.clearError();
 };
 
 const onSubmit = async () => {
-  let combinedDescription = form.description || "";
+  let combinedDescription = stripDoctorLine(form.description || "");
   if (form.doctor?.trim()) {
     combinedDescription = combinedDescription
       ? `${combinedDescription}\nProfissional: ${form.doctor.trim()}`
@@ -201,7 +207,7 @@ const onSubmit = async () => {
     }
     cancelEdit();
   } catch {
-    // Erro é capturado no store
+    // error reflected in store error and displayed inside the modal
   }
 };
 
@@ -613,10 +619,8 @@ const onRemove = async (recordId: number) => {
                 class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               >
                 <option value="active">Ativo / Em tratamento</option>
-                <option value="controlled">Controlado / Estável</option>
-                <option value="resolved">Curado / Resolvido</option>
-                <option value="chronic">Crônico</option>
                 <option value="in_monitoring">Em acompanhamento</option>
+                <option value="resolved">Resolvido</option>
               </select>
             </div>
           </div>
@@ -643,15 +647,14 @@ const onRemove = async (recordId: number) => {
             <!-- Data / Ano -->
             <div class="flex flex-col gap-1.5">
               <label class="label-md font-bold text-on-surface" for="health-diagnosed">
-                Ano ou Data do Evento / Diagnóstico
+                Data do Evento / Diagnóstico
               </label>
               <div class="relative">
                 <input
                   id="health-diagnosed"
                   v-model="form.diagnosed_at"
-                  type="text"
+                  type="date"
                   class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-3 pr-10 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
-                  placeholder="Ex: 2021 ou 15/03/2021"
                 />
                 <span
                   class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none"
@@ -695,6 +698,16 @@ const onRemove = async (recordId: number) => {
               class="w-full bg-surface-container-low border border-surface-variant rounded-lg p-3 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all resize-none"
               placeholder="Descreva particularidades, condutas médicas associadas, sintomas recorrentes ou medicações vinculadas..."
             />
+          </div>
+
+          <!-- Modal error (visible above the footer, never behind the backdrop) -->
+          <div
+            v-if="error"
+            class="rounded-lg bg-error-container text-on-error-container body-sm p-3"
+            role="alert"
+            data-test="health-modal-error"
+          >
+            {{ error }}
           </div>
 
           <!-- Modal Footer -->

@@ -1,0 +1,373 @@
+<script setup lang="ts">
+import { computed, onMounted } from "vue";
+import { storeToRefs } from "pinia";
+import { useHealthRecordsStore } from "@/modules/health-records";
+import { useNursingNotesStore, parseVitalSignsFromNote } from "@/modules/nursing-notes";
+import { useResidentAllergies } from "@/modules/allergies";
+import { useResidentsStore } from "../../store";
+
+const props = defineProps<{ residentId: number }>();
+
+const healthStore = useHealthRecordsStore();
+const notesStore = useNursingNotesStore();
+const residentsStore = useResidentsStore();
+const { records, loading: healthLoading, error: healthError } = storeToRefs(healthStore);
+const { notes, loading: notesLoading, error: notesError } = storeToRefs(notesStore);
+const { allergies, loading: allergiesLoading, error: allergiesError } =
+  useResidentAllergies(computed(() => props.residentId));
+
+const currentResident = computed(() => residentsStore.currentResident);
+const contactName = computed(() =>
+  currentResident.value?.id === props.residentId
+    ? currentResident.value.emergency_contact_name
+    : null,
+);
+const contactPhone = computed(() =>
+  currentResident.value?.id === props.residentId
+    ? currentResident.value.emergency_contact_phone
+    : null,
+);
+
+onMounted(() => {
+  healthStore.loadAll(props.residentId);
+  notesStore.loadAll(props.residentId);
+});
+
+const healthStatusLabel = (status: string | null): string => {
+  switch (status) {
+    case "active":
+      return "Ativo";
+    case "resolved":
+      return "Resolvido";
+    case "in_monitoring":
+      return "Em acompanhamento";
+    default:
+      return status || "Ativo";
+  }
+};
+
+const activeDiagnoses = computed(() =>
+  records.value.filter((r) => r.status !== "resolved"),
+);
+
+const diagnosisCount = computed(() => activeDiagnoses.value.length);
+
+const latestVitals = computed(() => {
+  for (const note of notes.value) {
+    const vitals = parseVitalSignsFromNote(note.note);
+    if (vitals.length > 0) {
+      return {
+        recordedAt: note.recorded_at,
+        signs: vitals,
+      };
+    }
+  }
+  return null;
+});
+
+const formatVitalTime = (value: string): string => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const time = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+  return `Aferido em ${new Intl.DateTimeFormat("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(date)} às ${time}`;
+};
+
+const telHref = (phone: string): string => `tel:${phone.replace(/\D/g, "")}`;
+
+const waHref = (phone: string): string => {
+  let digits = phone.replace(/\D/g, "").replace(/^0+/, "");
+  if (!digits.startsWith("55") && (digits.length === 10 || digits.length === 11)) {
+    digits = `55${digits}`;
+  }
+  return `https://wa.me/${digits}`;
+};
+</script>
+
+<template>
+  <div
+    class="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6"
+    data-test="section-overview"
+  >
+    <!-- Diagnósticos Principais -->
+    <div
+      class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 md:col-span-2"
+    >
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div
+            class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+          >
+            <span class="material-symbols-outlined text-[18px]"
+              >medical_information</span
+            >
+          </div>
+          <h2 class="text-sm md:text-2xl font-bold text-on-surface">
+            Diagnósticos Principais
+          </h2>
+        </div>
+        <span
+          class="text-[11px] md:text-xs font-bold text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded-full"
+          >{{ diagnosisCount }} Ativos</span
+        >
+      </div>
+
+      <div
+        v-if="healthError"
+        class="mt-3 rounded-xl p-3 bg-error-container text-on-error-container body-sm"
+        role="alert"
+        data-test="overview-health-error"
+      >
+        {{ healthError }}
+      </div>
+
+      <div v-else-if="healthLoading" class="space-y-2 pt-1" aria-busy="true">
+        <div class="h-12 bg-surface-container-high rounded-xl animate-pulse" />
+        <div class="h-12 bg-surface-container-high rounded-xl animate-pulse" />
+      </div>
+
+      <div v-else-if="activeDiagnoses.length === 0" class="pt-3">
+        <p
+          class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant"
+        >
+          Nenhum diagnóstico registrado.
+        </p>
+      </div>
+
+      <div v-else class="space-y-2 pt-1">
+        <div
+          v-for="record in activeDiagnoses"
+          :key="record.id"
+          class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-surface-container-low/60 border border-outline-variant/20 min-w-0"
+        >
+          <span class="text-xs md:text-base font-bold text-on-surface min-w-0">{{
+            record.condition
+          }}</span>
+          <span
+            class="text-[10px] md:text-xs font-bold text-on-surface-variant/60 bg-surface-container-high px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 whitespace-nowrap"
+            >{{ healthStatusLabel(record.status) }}</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- Alergias Resumo -->
+    <div
+      class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4"
+    >
+      <div class="flex items-center gap-2 mb-4">
+        <div
+          class="w-7 h-7 rounded-lg bg-error/10 text-error flex items-center justify-center"
+        >
+          <span class="material-symbols-outlined text-[18px]">warning</span>
+        </div>
+        <h2 class="text-sm md:text-2xl font-bold text-on-surface">Alergias</h2>
+      </div>
+
+      <div
+        v-if="allergiesError"
+        class="rounded-xl p-3 bg-error-container text-on-error-container body-sm"
+        role="alert"
+        data-test="overview-allergies-error"
+      >
+        {{ allergiesError }}
+      </div>
+
+      <div
+        v-else-if="allergiesLoading"
+        class="flex flex-wrap gap-2"
+        aria-busy="true"
+      >
+        <div class="h-6 w-20 bg-surface-container-high rounded-full animate-pulse" />
+        <div class="h-6 w-24 bg-surface-container-high rounded-full animate-pulse" />
+      </div>
+
+      <div
+        v-else-if="allergies && allergies.length > 0"
+        class="flex flex-wrap gap-2"
+      >
+        <span
+          v-for="allergy in allergies"
+          :key="allergy.id"
+          class="px-2.5 py-0.5 bg-error-container text-on-error-container text-[11px] font-semibold rounded-full shrink-0"
+        >
+          {{ allergy.name }}
+        </span>
+      </div>
+
+      <p
+        v-else
+        class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 flex items-center gap-2.5"
+      >
+        <span class="material-symbols-outlined text-primary text-[20px]"
+          >verified</span
+        >
+        <span class="text-xs font-medium text-on-surface-variant"
+          >Nenhuma alergia registrada.</span
+        >
+      </p>
+    </div>
+
+    <!-- Últimos Sinais Vitais -->
+    <div
+      class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 md:col-span-3"
+    >
+      <div class="flex items-center justify-between gap-2 flex-wrap mb-4">
+        <div class="flex items-center gap-2">
+          <div
+            class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+          >
+            <span class="material-symbols-outlined text-[18px]"
+              >monitor_heart</span
+            >
+          </div>
+          <h2 class="text-sm md:text-2xl font-bold text-on-surface">
+            Últimos Sinais Vitais
+          </h2>
+        </div>
+        <span
+          v-if="latestVitals"
+          class="text-[10px] md:text-xs font-semibold text-on-surface-variant"
+          >{{ formatVitalTime(latestVitals.recordedAt) }}</span
+        >
+      </div>
+
+      <div
+        v-if="notesError"
+        class="rounded-xl p-3 bg-error-container text-on-error-container body-sm"
+        role="alert"
+        data-test="overview-notes-error"
+      >
+        {{ notesError }}
+      </div>
+
+      <div
+        v-else-if="notesLoading"
+        class="grid grid-cols-2 md:grid-cols-4 gap-2.5"
+        aria-busy="true"
+      >
+        <div
+          v-for="n in 4"
+          :key="n"
+          class="h-24 bg-surface-container-high rounded-xl animate-pulse"
+        />
+      </div>
+
+      <div
+        v-else-if="latestVitals"
+        class="grid grid-cols-2 md:grid-cols-4 gap-2.5"
+      >
+        <div
+          v-for="sign in latestVitals.signs"
+          :key="sign.key"
+          class="bg-surface-container-low/60 border border-outline-variant/20 rounded-xl p-3 flex flex-col items-center justify-center text-center"
+        >
+          <span
+            class="text-[11px] md:text-sm font-semibold text-on-surface-variant mb-1"
+            >{{ sign.label }}</span
+          >
+          <span class="text-lg font-black text-primary tracking-tight">{{
+            sign.value
+          }}</span>
+          <span class="text-[10px] md:text-xs text-outline font-medium">{{
+            sign.unit
+          }}</span>
+        </div>
+      </div>
+
+      <p
+        v-else
+        class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant"
+      >
+        Nenhum sinal vital registrado nas evoluções.
+      </p>
+    </div>
+
+    <!-- Contato de Emergência -->
+    <div
+      class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 md:col-span-3"
+    >
+      <div class="flex items-center gap-2 mb-4">
+        <div
+          class="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center"
+        >
+          <span class="material-symbols-outlined text-[18px]"
+            >contact_phone</span
+          >
+        </div>
+        <h2 class="text-sm md:text-2xl font-bold text-on-surface">
+          Contato de Emergência
+        </h2>
+      </div>
+
+      <div
+        v-if="contactName"
+        class="p-3 rounded-xl bg-surface-container-low/60 border border-outline-variant/20 flex items-center justify-between gap-3 min-w-0 max-w-md"
+      >
+        <div class="flex items-center gap-3 min-w-0">
+          <div
+            class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center flex-shrink-0 shadow-xs"
+          >
+            <span class="material-symbols-outlined text-[18px]">person</span>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-xs md:text-base font-bold text-on-surface truncate">
+              {{ contactName }}
+            </h3>
+            <p
+              class="text-[11px] md:text-sm text-on-surface-variant font-medium truncate"
+            >
+              Emergência
+              <template v-if="contactPhone">
+                • {{ contactPhone }}
+              </template>
+            </p>
+          </div>
+        </div>
+        <div v-if="contactPhone" class="flex items-center gap-1.5 flex-shrink-0">
+          <a
+            :aria-label="`Ligar para ${contactName}`"
+            class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-primary flex items-center justify-center shadow-xs active:scale-95 transition-all"
+            :href="telHref(contactPhone)"
+            data-test="contact-tel"
+          >
+            <span class="material-symbols-outlined text-[16px]">call</span>
+          </a>
+          <a
+            :aria-label="`Conversar no WhatsApp com ${contactName}`"
+            class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-[#25D366] flex items-center justify-center shadow-xs active:scale-95 transition-all"
+            :href="waHref(contactPhone)"
+            target="_blank"
+            rel="noopener noreferrer"
+            data-test="contact-whatsapp"
+          >
+            <svg
+              class="w-4 h-4"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.435 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"
+              />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <p
+        v-else
+        class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant"
+      >
+        Nenhum contato de emergência cadastrado.
+      </p>
+    </div>
+  </div>
+</template>

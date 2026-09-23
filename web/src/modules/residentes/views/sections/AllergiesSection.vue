@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref } from "vue";
 import { storeToRefs } from "pinia";
 import AppModal from "@/shared/components/AppModal.vue";
 import { useAllergiesStore } from "@/modules/allergies";
@@ -17,6 +17,7 @@ const showForm = ref(false);
 const form = reactive({ name: "", severity: "mild", notes: "", identified_at: "" });
 
 const openForm = () => {
+  store.clearError();
   form.name = "";
   form.notes = "";
   form.severity = "mild";
@@ -26,6 +27,7 @@ const openForm = () => {
 
 const closeForm = () => {
   showForm.value = false;
+  store.clearError();
 };
 
 const catalog = [
@@ -143,6 +145,10 @@ const onRemove = async (allergyId: number) => {
     // erro refletido em error
   }
 };
+
+onMounted(() => {
+  store.loadAll(props.residentId).catch(() => {});
+});
 </script>
 <template>
   <div>
@@ -172,71 +178,8 @@ const onRemove = async (allergyId: number) => {
       {{ error }}
     </section>
 
-    <template v-else>
-      <AppModal :open="showForm" title="Adicionar Alergia" @close="closeForm">
-        <form data-test="allergy-form" class="flex flex-col gap-4" @submit.prevent="onSubmit">
-          <div class="form-group">
-            <label class="field-label" for="allergy-name">Nome da Alergia</label>
-            <input
-              id="allergy-name"
-              v-model="form.name"
-              type="text"
-              list="allergy-catalog"
-              class="field"
-              placeholder="Ex: Amendoim"
-              required
-              autofocus
-            />
-            <datalist id="allergy-catalog">
-              <option v-for="item in catalog" :key="item" :value="item" />
-            </datalist>
-          </div>
-
-          <div class="form-group">
-            <label class="field-label" for="allergy-severity">Nível de Gravidade</label>
-            <select id="allergy-severity" v-model="form.severity" class="field" required>
-              <option value="mild">Leve</option>
-              <option value="moderate">Moderada</option>
-              <option value="severe">Grave</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="field-label" for="allergy-identified-at">Data de Identificação</label>
-            <input
-              id="allergy-identified-at"
-              v-model="form.identified_at"
-              type="date"
-              class="field"
-            />
-          </div>
-
-          <div class="form-group">
-            <label class="field-label" for="allergy-notes">Descrição da Reação</label>
-            <textarea
-              id="allergy-notes"
-              v-model="form.notes"
-              class="field resize-none"
-              rows="3"
-              placeholder="Descreva os sintomas..."
-            />
-          </div>
-
-          <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
-            <button type="button" class="btn-secondary w-full sm:w-auto" @click="closeForm">Cancelar</button>
-            <button
-              type="submit"
-              class="btn-primary w-full sm:w-auto"
-              :disabled="loading"
-              data-test="submit-allergy"
-            >
-              {{ loading ? "Salvando..." : "Salvar" }}
-            </button>
-          </div>
-        </form>
-      </AppModal>
-
-      <div v-if="allergies.length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <template v-else-if="allergies.length">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <div
           v-for="allergy in allergies"
           :key="allergy.id"
@@ -285,8 +228,80 @@ const onRemove = async (allergyId: number) => {
           </button>
         </div>
       </div>
-
-      <p v-else class="body-md text-on-surface-variant">Nenhuma alergia registrada.</p>
     </template>
+
+    <p v-else class="body-md text-on-surface-variant">Nenhuma alergia registrada.</p>
+
+    <AppModal :open="showForm" title="Adicionar Alergia" @close="closeForm">
+      <form data-test="allergy-form" class="flex flex-col gap-4" @submit.prevent="onSubmit">
+        <div class="form-group">
+          <label class="field-label" for="allergy-name">Nome da Alergia</label>
+          <input
+            id="allergy-name"
+            v-model="form.name"
+            type="text"
+            list="allergy-catalog"
+            class="field"
+            placeholder="Ex: Amendoim"
+            required
+            autofocus
+          />
+          <datalist id="allergy-catalog">
+            <option v-for="item in catalog" :key="item" :value="item" />
+          </datalist>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="allergy-severity">Nível de Gravidade</label>
+          <select id="allergy-severity" v-model="form.severity" class="field" required>
+            <option value="mild">Leve</option>
+            <option value="moderate">Moderada</option>
+            <option value="severe">Grave</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="allergy-identified-at">Data de Identificação</label>
+          <input
+            id="allergy-identified-at"
+            v-model="form.identified_at"
+            type="date"
+            class="field"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="allergy-notes">Descrição da Reação</label>
+          <textarea
+            id="allergy-notes"
+            v-model="form.notes"
+            class="field resize-none"
+            rows="3"
+            placeholder="Descreva os sintomas..."
+          />
+        </div>
+
+        <div
+          v-if="error"
+          class="rounded-lg bg-error-container text-on-error-container body-sm p-3"
+          role="alert"
+          data-test="allergies-modal-error"
+        >
+          {{ error }}
+        </div>
+
+        <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
+          <button type="button" class="btn-secondary w-full sm:w-auto" @click="closeForm">Cancelar</button>
+          <button
+            type="submit"
+            class="btn-primary w-full sm:w-auto"
+            :disabled="loading"
+            data-test="submit-allergy"
+          >
+            {{ loading ? "Salvando..." : "Salvar" }}
+          </button>
+        </div>
+      </form>
+    </AppModal>
   </div>
 </template>

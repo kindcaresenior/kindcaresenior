@@ -1,0 +1,52 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+
+const get = vi.fn();
+
+vi.mock("@/shared/http", () => ({
+  default: { get: (...args: unknown[]) => get(...args) },
+}));
+
+import { listMedications } from "../api";
+
+describe("listMedications", () => {
+  beforeEach(() => {
+    get.mockReset();
+  });
+
+  it("concatenates all pages until last_page", async () => {
+    get.mockResolvedValueOnce({
+      data: {
+        data: [{ id: 1, name: "Losartana" }],
+        meta: { last_page: 2, per_page: 20, total: 21 },
+      },
+    });
+    get.mockResolvedValueOnce({
+      data: {
+        data: [{ id: 21, name: "Metformina" }],
+        meta: { last_page: 2, per_page: 20, total: 21 },
+      },
+    });
+
+    const items = await listMedications();
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenNthCalledWith(1, "/medications", {
+      params: { page: 1 },
+    });
+    expect(get).toHaveBeenNthCalledWith(2, "/medications", {
+      params: { page: 2 },
+    });
+    expect(items).toHaveLength(2);
+    expect(items[0].name).toBe("Losartana");
+    expect(items[1].name).toBe("Metformina");
+  });
+
+  it("stops after one page when meta is absent", async () => {
+    get.mockResolvedValueOnce({ data: { data: [{ id: 1, name: "A" }] } });
+
+    const items = await listMedications();
+
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(items).toHaveLength(1);
+  });
+});

@@ -208,6 +208,69 @@ it('recorded_at nao pode ser futuro', function () {
         ->assertStatus(422);
 });
 
+it('aceita recorded_at datetime de hoje com hora na criacao', function () {
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
+            'note' => 'Evolucao de agora',
+            'shift' => 'morning',
+            'recorded_at' => now()->setTime(15, 30)->toIso8601String(),
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.note', 'Evolucao de agora');
+});
+
+it('aceita recorded_at datetime de hoje com hora na atualizacao', function () {
+    $note = NursingNote::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/nursing-notes/{$note->id}", [
+            'note' => 'Nota editada hoje',
+            'shift' => 'night',
+            'recorded_at' => now()->setTime(21, 45)->toIso8601String(),
+        ])
+        ->assertStatus(200)
+        ->assertJsonPath('data.note', 'Nota editada hoje');
+});
+
+it('rejeita recorded_at datetime de amanhao com hora', function () {
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
+            'note' => 'Amanha com hora',
+            'shift' => 'morning',
+            'recorded_at' => now()->addDay()->setTime(10, 0)->toIso8601String(),
+        ])
+        ->assertStatus(422);
+});
+
+it('index retorna autor da nota', function () {
+    NursingNote::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+        'note' => 'Nota com autor',
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->getJson("/api/residents/{$this->residentA->id}/nursing-notes")
+        ->assertStatus(200)
+        ->assertJsonPath('data.0.author.id', $this->nurseA->id)
+        ->assertJsonPath('data.0.author.name', $this->nurseA->name);
+});
+
+it('store retorna autor carregado', function () {
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
+            'note' => 'Autor no create',
+            'shift' => 'morning',
+            'recorded_at' => now()->toDateString(),
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.author.id', $this->nurseA->id)
+        ->assertJsonPath('data.author.name', $this->nurseA->name);
+});
+
 it('soft delete esconde nota do index', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,

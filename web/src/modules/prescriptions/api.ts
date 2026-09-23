@@ -143,8 +143,19 @@ export async function administerPrn(
 }
 
 export async function listMedications(): Promise<Medication[]> {
-  const { data } = await api.get<PaginatedResponse<Medication>>("/medications");
-  return data.data;
+  const items: Medication[] = [];
+  let page = 1;
+  let lastPage = 1;
+  do {
+    const { data } = await api.get<PaginatedResponse<Medication>>(
+      "/medications",
+      { params: { page } },
+    );
+    items.push(...data.data);
+    lastPage = data.meta?.last_page ?? page;
+    page += 1;
+  } while (page <= lastPage);
+  return items;
 }
 
 export async function listMedicationSchedules(

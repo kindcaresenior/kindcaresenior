@@ -13,13 +13,23 @@ import { extractApiError } from "@/shared/errors";
 export const useNursingNotesStore = defineStore("nursingNotes", () => {
   const notes = ref<NursingNote[]>([]);
   const loading = ref(false);
+  const loadingMore = ref(false);
   const error = ref<string | null>(null);
+  const page = ref(1);
+  const lastPage = ref(1);
+  const total = ref(0);
+  const residentId = ref<number | null>(null);
 
-  const loadAll = async (residentId: number) => {
+  const loadAll = async (id: number) => {
+    residentId.value = id;
     loading.value = true;
     error.value = null;
     try {
-      notes.value = await listNursingNotes(residentId);
+      const result = await listNursingNotes(id, 1);
+      notes.value = result.items;
+      page.value = result.meta.currentPage;
+      lastPage.value = result.meta.lastPage;
+      total.value = result.meta.total;
     } catch (e) {
       error.value = extractApiError(e, "Erro ao carregar evoluções de enfermagem");
     } finally {
@@ -27,12 +37,34 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     }
   };
 
-  const create = async (residentId: number, payload: NursingNotePayload) => {
+  const loadMore = async () => {
+    if (residentId.value === null) return;
+    if (loading.value || loadingMore.value || page.value >= lastPage.value) return;
+    loadingMore.value = true;
+    try {
+      const result = await listNursingNotes(residentId.value, page.value + 1);
+      notes.value = [...notes.value, ...result.items];
+      page.value = result.meta.currentPage;
+      lastPage.value = result.meta.lastPage;
+      total.value = result.meta.total;
+    } catch (e) {
+      error.value = extractApiError(e, "Erro ao carregar evoluções de enfermagem");
+    } finally {
+      loadingMore.value = false;
+    }
+  };
+
+  const clearError = () => {
+    error.value = null;
+  };
+
+  const create = async (id: number, payload: NursingNotePayload) => {
     loading.value = true;
     error.value = null;
     try {
-      const note = await createNursingNote(residentId, payload);
+      const note = await createNursingNote(id, payload);
       notes.value.unshift(note);
+      total.value += 1;
       return note;
     } catch (e) {
       error.value = extractApiError(e, "Erro ao criar evolução de enfermagem");
@@ -42,15 +74,11 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     }
   };
 
-  const update = async (
-    residentId: number,
-    noteId: number,
-    payload: NursingNotePayload,
-  ) => {
+  const update = async (id: number, noteId: number, payload: NursingNotePayload) => {
     loading.value = true;
     error.value = null;
     try {
-      const note = await updateNursingNote(residentId, noteId, payload);
+      const note = await updateNursingNote(id, noteId, payload);
       const index = notes.value.findIndex((n) => n.id === noteId);
       if (index !== -1) {
         notes.value[index] = note;
@@ -64,12 +92,13 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     }
   };
 
-  const remove = async (residentId: number, noteId: number) => {
+  const remove = async (id: number, noteId: number) => {
     loading.value = true;
     error.value = null;
     try {
-      await deleteNursingNote(residentId, noteId);
+      await deleteNursingNote(id, noteId);
       notes.value = notes.value.filter((n) => n.id !== noteId);
+      total.value = Math.max(0, total.value - 1);
     } catch (e) {
       error.value = extractApiError(e, "Erro ao excluir evolução de enfermagem");
       throw e;
@@ -78,5 +107,19 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     }
   };
 
-  return { notes, loading, error, loadAll, create, update, remove };
+  return {
+    notes,
+    loading,
+    loadingMore,
+    error,
+    page,
+    lastPage,
+    total,
+    loadAll,
+    loadMore,
+    clearError,
+    create,
+    update,
+    remove,
+  };
 });

@@ -10,7 +10,7 @@ const props = defineProps<{ residentId: number }>();
 
 const { hasRole } = usePermission();
 const store = useNursingNotesStore();
-const { notes, loading, error } = storeToRefs(store);
+const { notes, loading, loadingMore, error, page, lastPage } = storeToRefs(store);
 const authStore = useAuthStore();
 
 const canWrite = computed(() => hasRole(["admin", "nurse", "caregiver"]));
@@ -18,6 +18,8 @@ const canManage = computed(() => hasRole(["admin", "nurse"]));
 
 const showModal = ref(false);
 const editingId = ref<number | null>(null);
+const viewing = ref(false);
+const viewingId = ref<number | null>(null);
 const dateFilter = ref("");
 
 const form = reactive({
@@ -76,27 +78,19 @@ const categoryLabel = (category: string) => {
 
 const filteredNotes = computed(() => {
   if (!dateFilter.value) return notes.value;
+  const [year, month, day] = dateFilter.value.split("-").map(Number);
   return notes.value.filter((note) => {
     const noteDate = new Date(note.recorded_at);
-    const filterDate = new Date(dateFilter.value);
     return (
-      noteDate.getFullYear() === filterDate.getFullYear() &&
-      noteDate.getMonth() === filterDate.getMonth() &&
-      noteDate.getDate() === filterDate.getDate()
+      noteDate.getFullYear() === year &&
+      noteDate.getMonth() === month - 1 &&
+      noteDate.getDate() === day
     );
   });
 });
 
-const authorDisplay = (note: NursingNote) => {
-  const authorName = (note as unknown as Record<string, unknown>).author;
-  if (authorName && typeof authorName === "object") {
-    const author = authorName as Record<string, unknown>;
-    if (typeof author.name === "string" && author.name) {
-      return author.name;
-    }
-  }
-  return `Usuário #${note.author_id}`;
-};
+const authorDisplay = (note: NursingNote): string =>
+  note.author?.name || `Usuário #${note.author_id}`;
 
 const formatNoteDateTime = (value: string): string => {
   if (!value) return "";
@@ -265,6 +259,9 @@ const extractFormFromNote = (noteText: string) => {
 
 const openCreate = () => {
   editingId.value = null;
+  viewing.value = false;
+  viewingId.value = null;
+  store.clearError();
   form.note = "";
   form.shift = "morning";
   form.recorded_at = nowLocal();
@@ -276,6 +273,9 @@ const openCreate = () => {
 
 const openEdit = (note: NursingNote) => {
   editingId.value = note.id;
+  viewing.value = false;
+  viewingId.value = null;
+  store.clearError();
   form.recorded_at = toLocalDateTime(note.recorded_at);
   form.shift = note.shift;
 
@@ -289,6 +289,9 @@ const openEdit = (note: NursingNote) => {
 
 const viewNote = (note: NursingNote) => {
   editingId.value = null;
+  viewing.value = true;
+  viewingId.value = note.id;
+  store.clearError();
   form.recorded_at = toLocalDateTime(note.recorded_at);
   form.shift = note.shift;
 
@@ -300,12 +303,26 @@ const viewNote = (note: NursingNote) => {
   showModal.value = true;
 };
 
+const editFromView = () => {
+  const note = notes.value.find((n) => n.id === viewingId.value);
+  if (note) openEdit(note);
+};
+
 const closeModal = () => {
   showModal.value = false;
   editingId.value = null;
+  viewing.value = false;
+  viewingId.value = null;
+  store.clearError();
 };
 
+const modalTitle = computed(() => {
+  if (viewing.value) return "Visualizar Evolução";
+  return editingId.value ? "Editar Evolução" : "Nova Evolução de Enfermagem";
+});
+
 const onSubmit = async () => {
+  if (viewing.value) return;
   const payload = {
     note: buildNotePayload(),
     shift: form.shift,
@@ -319,7 +336,7 @@ const onSubmit = async () => {
     }
     closeModal();
   } catch {
-    // error reflected in store error
+    // error reflected in store error and displayed inside the modal
   }
 };
 
@@ -526,6 +543,18 @@ onMounted(() => {
         </div>
       </div>
 
+      <div v-if="page < lastPage" class="flex justify-center pt-2">
+        <button
+          type="button"
+          class="px-4 py-2 rounded-xl label-md font-semibold text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 transition-colors disabled:opacity-60"
+          data-test="btn-load-more-notes"
+          :disabled="loadingMore"
+          @click="store.loadMore()"
+        >
+          {{ loadingMore ? "Carregando..." : "Carregar mais evoluções" }}
+        </button>
+      </div>
+
       <div
         v-if="!filteredNotes.length && !loading"
         class="flex flex-col items-center justify-center py-12 text-center"
@@ -563,7 +592,7 @@ onMounted(() => {
           class="bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden border border-outline-variant/30 flex flex-col max-h-[92vh]"
           role="dialog"
           aria-modal="true"
-          :aria-label="editingId ? 'Editar Evolução' : 'Nova Evolução de Enfermagem'"
+          :aria-label="modalTitle"
         >
           <div
             class="flex items-center justify-between p-6 border-b border-outline-variant/30 bg-surface-container-low"
@@ -576,10 +605,13 @@ onMounted(() => {
               </div>
               <div>
                 <h3 class="headline-md font-bold text-on-surface leading-tight">
-                  {{ editingId ? "Editar Evolução" : "Nova Evolução de Enfermagem" }}
+                  {{ modalTitle }}
                 </h3>
-                <p class="body-sm text-on-surface-variant">
+                <p v-if="!viewing" class="body-sm text-on-surface-variant">
                   Registre a evolução clínica, sinais vitais e intercorrências do residente.
+                </p>
+                <p v-else class="body-sm text-on-surface-variant">
+                  Detalhes da evolução registrada.
                 </p>
               </div>
             </div>
@@ -593,6 +625,7 @@ onMounted(() => {
           </div>
 
           <form
+            id="note-form"
             class="p-6 space-y-4 overflow-y-auto flex-1"
             data-test="note-form"
             @submit.prevent="onSubmit"
@@ -610,6 +643,7 @@ onMounted(() => {
                   v-model="form.recorded_at"
                   class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                   type="datetime-local"
+                  :disabled="viewing"
                   required
                 />
               </div>
@@ -624,6 +658,7 @@ onMounted(() => {
                   id="note-shift"
                   v-model="form.shift"
                   class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  :disabled="viewing"
                   required
                 >
                   <option value="morning">Matutino (Manhã)</option>
@@ -656,6 +691,7 @@ onMounted(() => {
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 120/80 mmHg"
                     type="text"
+                    :disabled="viewing"
                   />
                 </div>
                 <div>
@@ -671,6 +707,7 @@ onMounted(() => {
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 72 bpm"
                     type="text"
+                    :disabled="viewing"
                   />
                 </div>
                 <div>
@@ -686,6 +723,7 @@ onMounted(() => {
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 36.5 ºC"
                     type="text"
+                    :disabled="viewing"
                   />
                 </div>
                 <div>
@@ -701,6 +739,7 @@ onMounted(() => {
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                     placeholder="Ex: 98%"
                     type="text"
+                    :disabled="viewing"
                   />
                 </div>
               </div>
@@ -718,6 +757,7 @@ onMounted(() => {
                   id="note-category"
                   v-model="form.category"
                   class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  :disabled="viewing"
                 >
                   <option value="routine">Evolução de Rotina</option>
                   <option value="clinical_incident">Intercorrência Clínica</option>
@@ -737,6 +777,7 @@ onMounted(() => {
                   id="note-consciousness"
                   v-model="form.consciousness"
                   class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+                  :disabled="viewing"
                 >
                   <option value="lucid">Lúcido e orientado</option>
                   <option value="drowsy">Sonolento / Calmo</option>
@@ -756,6 +797,7 @@ onMounted(() => {
                 class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary resize-none"
                 placeholder="Descreva detalhadamente o estado geral do residente, queixas relatadas, aceitação da dieta, diurese/evacuação, deambulação e condutas adotadas..."
                 rows="4"
+                :disabled="viewing"
                 required
               />
             </div>
@@ -786,18 +828,40 @@ onMounted(() => {
           </form>
 
           <div
+            v-if="error"
+            class="mx-6 mb-2 rounded-lg bg-error-container text-on-error-container body-sm p-3"
+            role="alert"
+            data-test="notes-modal-error"
+          >
+            {{ error }}
+          </div>
+
+          <div
             class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3 p-6 border-t border-outline-variant/30 bg-surface-container-low"
           >
             <button
+              type="button"
               class="w-full sm:w-auto px-4 py-2 border border-outline-variant/50 rounded-lg label-md font-semibold text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
               @click="closeModal"
             >
-              Cancelar
+              {{ viewing ? "Fechar" : "Cancelar" }}
             </button>
             <button
+              v-if="viewing && canManage"
+              type="button"
+              class="w-full sm:w-auto px-4 py-2 border border-primary/40 rounded-lg label-md font-semibold text-primary hover:bg-primary/10 transition-colors"
+              data-test="btn-edit-from-view"
+              @click="editFromView"
+            >
+              Editar
+            </button>
+            <button
+              v-if="!viewing"
+              type="submit"
+              form="note-form"
               class="w-full sm:w-auto px-5 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
+              data-test="btn-save-note"
               :disabled="loading"
-              @click="onSubmit"
             >
               <span v-if="loading" class="material-symbols-outlined text-lg animate-spin"
                 >progress_activity</span

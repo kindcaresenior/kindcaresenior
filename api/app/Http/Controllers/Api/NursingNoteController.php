@@ -21,6 +21,7 @@ class NursingNoteController extends Controller
         $this->authorizeResident('view', $resident, auth()->user());
 
         $notes = $resident->nursingNotes()
+            ->with('author')
             ->latest('recorded_at')
             ->paginate(15);
 
@@ -64,6 +65,8 @@ class NursingNoteController extends Controller
             'create'
         );
 
+        $note->load('author');
+
         return (new NursingNoteResource($note))
             ->response()
             ->setStatusCode(201);
@@ -85,6 +88,8 @@ class NursingNoteController extends Controller
             auth()->id(),
             'update'
         );
+
+        $nursingNote->load('author');
 
         return (new NursingNoteResource($nursingNote))->response();
     }

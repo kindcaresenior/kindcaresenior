@@ -41,6 +41,10 @@ export const useAllergiesStore = defineStore("allergies", () => {
     }
   };
 
+  const clearError = () => {
+    error.value = null;
+  };
+
   const remove = async (residentId: number, allergyId: number) => {
     loading.value = true;
     error.value = null;
@@ -55,5 +59,5 @@ export const useAllergiesStore = defineStore("allergies", () => {
     }
   };
 
-  return { allergies, loading, error, loadAll, add, remove };
+  return { allergies, loading, error, loadAll, clearError, add, remove };
 });

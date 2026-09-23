@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
 import { createPrescription, listMedications } from "../api";
 import type { Medication, PrescriptionRouteValue } from "../api";
-import { listResidents } from "@/modules/residentes";
+import { getResident, listResidents } from "@/modules/residentes";
 import type { Resident } from "@/modules/residentes";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useToast } from "@/shared/composables/useToast";
@@ -20,6 +20,7 @@ import {
   getStorageConditionsLabel,
 } from "../constants";
 
+const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const { push } = useToast();
@@ -28,6 +29,8 @@ const treatmentType = ref<"continuo" | "periodo">("continuo");
 const showDuration = ref(false);
 
 const residentQuery = ref("");
+const prefilledResidentId = ref<number | null>(null);
+const prefilledResidentName = ref("");
 const residentSearching = ref(false);
 const selectedResidentId = ref<number | null>(null);
 
@@ -231,11 +234,27 @@ const validate = (): string | null => {
   return null;
 };
 
+const applyResidentPrefill = async () => {
+  const raw = route.query.resident;
+  const id = Number(Array.isArray(raw) ? raw[0] : raw);
+  if (!Number.isFinite(id) || id <= 0) return;
+
+  try {
+    const resident = await getResident(id);
+    prefilledResidentId.value = resident.id;
+    prefilledResidentName.value = resident.name;
+    selectedResidentId.value = resident.id;
+    residentQuery.value = resident.name;
+  } catch {
+    // leave empty so the user can search manually
+  }
+};
+
 const resetForm = () => {
   treatmentType.value = "continuo";
   showDuration.value = false;
-  residentQuery.value = "";
-  selectedResidentId.value = null;
+  residentQuery.value = prefilledResidentName.value;
+  selectedResidentId.value = prefilledResidentId.value;
   medicationQuery.value = "";
   selectedMedicationId.value = null;
   dosage.value = "";
@@ -251,6 +270,10 @@ const resetForm = () => {
   submitting.value = false;
   saved.value = false;
 };
+
+onMounted(() => {
+  void applyResidentPrefill();
+});
 
 const submit = async () => {
   if (submitting.value || saved.value) return;

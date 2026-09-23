@@ -17,7 +17,8 @@ class StoreNursingNoteRequest extends FormRequest
         return [
             'note' => ['required', 'string', 'max:65535'],
             'shift' => ['required', 'in:'.implode(',', Shift::values())],
-            'recorded_at' => ['required', 'date', 'before_or_equal:today'],
+            // "today" alone means midnight; allow any time within today.
+            'recorded_at' => ['required', 'date', 'before_or_equal:today 23:59:59'],
         ];
     }
 }

@@ -1,9 +1,15 @@
 import api from "@/shared/http";
 
+export interface NursingNoteAuthor {
+  id: number;
+  name: string;
+}
+
 export interface NursingNote {
   id: number;
   resident_id: number;
   author_id: number;
+  author?: NursingNoteAuthor | null;
   note: string;
   shift: string;
   recorded_at: string;
@@ -20,19 +26,38 @@ export type NursingNotePayload = {
 interface PaginatedResponse<T> {
   data: T[];
   meta?: {
-    total?: number;
+    current_page?: number;
     per_page?: number;
+    total?: number;
     last_page?: number;
+  };
+}
+
+export interface NursingNotesPage {
+  items: NursingNote[];
+  meta: {
+    currentPage: number;
+    lastPage: number;
+    total: number;
   };
 }
 
 export async function listNursingNotes(
   residentId: number,
-): Promise<NursingNote[]> {
+  page = 1,
+): Promise<NursingNotesPage> {
   const { data } = await api.get<PaginatedResponse<NursingNote>>(
     `/residents/${residentId}/nursing-notes`,
+    { params: { page } },
   );
-  return data.data;
+  return {
+    items: data.data,
+    meta: {
+      currentPage: data.meta?.current_page ?? page,
+      lastPage: data.meta?.last_page ?? 1,
+      total: data.meta?.total ?? data.data.length,
+    },
+  };
 }
 
 export async function createNursingNote(

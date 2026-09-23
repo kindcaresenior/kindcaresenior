@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 
 const listPrescriptions = vi.fn();
@@ -30,6 +30,10 @@ describe("usePrescriptionsStore", () => {
     updateMedicationSchedule.mockReset();
     updatePrescription.mockReset();
     administerPrn.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("loadAll populates prescriptions, schedules and medications catalog", async () => {
@@ -216,5 +220,25 @@ describe("usePrescriptionsStore", () => {
 
     expect(administerPrn).toHaveBeenCalledWith(1, 2);
     expect(result.status).toBe("administered");
+  });
+
+  it("loadAll uses the local calendar date for today's schedules", async () => {
+    const store = usePrescriptionsStore();
+    listPrescriptions.mockResolvedValue([]);
+    listMedicationSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([]);
+
+    vi.setSystemTime(new Date("2026-01-01T22:30:00-03:00"));
+    try {
+      await store.loadAll(1);
+
+      const now = new Date();
+      const pad = (n: number) => String(n).padStart(2, "0");
+      const localToday = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+      expect(listMedicationSchedules).toHaveBeenCalledWith(localToday, 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

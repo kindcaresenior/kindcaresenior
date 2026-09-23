@@ -64,6 +64,10 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
     }
   };
 
+  const clearError = () => {
+    error.value = null;
+  };
+
   const remove = async (residentId: number, recordId: number) => {
     loading.value = true;
     error.value = null;
@@ -78,5 +82,5 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
     }
   };
 
-  return { records, loading, error, loadAll, create, update, remove };
+  return { records, loading, error, loadAll, clearError, create, update, remove };
 });

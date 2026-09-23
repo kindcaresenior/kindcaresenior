@@ -17,7 +17,8 @@ class UpdateNursingNoteRequest extends FormRequest
         return [
             'note' => ['sometimes', 'required', 'string', 'max:65535'],
             'shift' => ['sometimes', 'required', 'in:'.implode(',', Shift::values())],
-            'recorded_at' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
+            // "today" alone means midnight; allow any time within today.
+            'recorded_at' => ['sometimes', 'required', 'date', 'before_or_equal:today 23:59:59'],
         ];
     }
 }
