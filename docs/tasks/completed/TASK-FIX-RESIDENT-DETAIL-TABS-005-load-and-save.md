@@ -432,15 +432,15 @@ docker compose exec api ./vendor/bin/pint --test
 
 Incluir/atualizar:
 
-- [ ] `recorded_at` **hoje com hora** (`now()->toIso8601String()`) no POST → **201**
+- [x] `recorded_at` **hoje com hora** (`now()->toIso8601String()`) no POST → **201**
       (novo caso em `NursingNoteApiTest`); idem no PUT.
-- [ ] `recorded_at` futuro (amanhã) continua **422** (teste existente `:201-206` segue verde).
-- [ ] `recorded_at` ontem com hora continua passando (regressão).
-- [ ] `NursingNoteResource` expõe `author.name` quando o autor existe (novo teste ou asserção
+- [x] `recorded_at` futuro (amanhã) continua **422** (teste existente `:201-206` segue verde).
+- [x] `recorded_at` ontem com hora continua passando (regressão).
+- [x] `NursingNoteResource` expõe `author.name` quando o autor existe (novo teste ou asserção
       em teste de index existente).
-- [ ] Testes existentes de policy/auditoria de `NursingNote` continuam verdes
+- [x] Testes existentes de policy/auditoria de `NursingNote` continuam verdes
       (não remover `Event::fake` + `assertDispatched`).
-- [ ] `HealthRecordApiTest` continua verde (nenhuma mudança backend esperada aqui).
+- [x] `HealthRecordApiTest` continua verde (nenhuma mudança backend esperada aqui).
 
 ## 6.2 Frontend (Vitest) — `web/`
 
@@ -448,33 +448,33 @@ Incluir/atualizar:
 npm run test -- --run
 ```
 
-- [ ] **NursingNotes:** salvar com `recorded_at` default (agora) chama a API com ISO (mock) e
+- [x] **NursingNotes:** salvar com `recorded_at` default (agora) chama a API com ISO (mock) e
       fecha o modal no sucesso; em erro, modal **permanece aberto** e exibe
       `[data-test="notes-modal-error"]`.
-- [ ] **NursingNotes:** "Visualizar" abre em modo read-only (sem botão Salvar / campos
+- [x] **NursingNotes:** "Visualizar" abre em modo read-only (sem botão Salvar / campos
       desabilitados) e **não** dispara create ao salvar/editar a partir do fluxo.
-- [ ] **NursingNotes:** botão Salvar é `type="submit"` **dentro** do `<form>`.
-- [ ] **NursingNotes:** "Carregar mais" busca a página seguinte e anexa; some em `last_page`.
-- [ ] **NursingNotes:** filtro de data bate o dia **local** (caso UTC-3: `recorded_at` 23h
+- [x] **NursingNotes:** botão Salvar é `type="submit"` **dentro** do `<form>`.
+- [x] **NursingNotes:** "Carregar mais" busca a página seguinte e anexa; some em `last_page`.
+- [x] **NursingNotes:** filtro de data bate o dia **local** (caso UTC-3: `recorded_at` 23h
       local aparece no dia local correto).
-- [ ] **NursingNotes:** `authorDisplay` usa `note.author.name` quando presente.
-- [ ] **HealthRecords:** select só oferece `active|resolved|in_monitoring` (options de
+- [x] **NursingNotes:** `authorDisplay` usa `note.author.name` quando presente.
+- [x] **HealthRecords:** select só oferece `active|resolved|in_monitoring` (options de
       `controlled`/`chronic` removidas).
-- [ ] **HealthRecords:** `diagnosed_at` é `type="date"`; `openEdit` normaliza ISO → `YYYY-MM-DD`.
-- [ ] **HealthRecords:** em erro de save, modal aberto exibe `[data-test="health-modal-error"]`.
-- [ ] **HealthRecords:** editar registro com "Profissional: X" no description popula
+- [x] **HealthRecords:** `diagnosed_at` é `type="date"`; `openEdit` normaliza ISO → `YYYY-MM-DD`.
+- [x] **HealthRecords:** em erro de save, modal aberto exibe `[data-test="health-modal-error"]`.
+- [x] **HealthRecords:** editar registro com "Profissional: X" no description popula
       `form.doctor` e **não** duplica a linha após novo save.
-- [ ] **Medicamentos:** `btn-add-prescription` navega para `medication-schedule-new`.
-- [ ] **Medicamentos:** ação "Editar" navega para `medication-schedule-edit` com
+- [x] **Medicamentos:** `btn-add-prescription` navega para `medication-schedule-new`.
+- [x] **Medicamentos:** ação "Editar" navega para `medication-schedule-edit` com
       `residentId` e `id` corretos.
-- [ ] **Medicamentos:** `firstPendingScheduleId` encontra dose `late` (menu confirma igual ao
+- [x] **Medicamentos:** `firstPendingScheduleId` encontra dose `late` (menu confirma igual ao
       widget).
-- [ ] **Medicamentos:** store calcula a data de hoje em **local** (caso 21h+ UTC-3).
-- [ ] **Medicamentos:** sem schedules → "Nenhuma dose agendada para hoje."
-- [ ] **Medicamentos:** `listMedications` pagina até o fim (mock de 2+ páginas concatena).
-- [ ] **Alergias:** após erro de POST, clicar em "Adicionar alergia" **reabre o modal**
+- [x] **Medicamentos:** store calcula a data de hoje em **local** (caso 21h+ UTC-3).
+- [x] **Medicamentos:** sem schedules → "Nenhuma dose agendada para hoje."
+- [x] **Medicamentos:** `listMedications` pagina até o fim (mock de 2+ páginas concatena).
+- [x] **Alergias:** após erro de POST, clicar em "Adicionar alergia" **reabre o modal**
       utilizável (sem F5); `loadAll` roda no mount.
-- [ ] **Alergias:** payload de create inalterado; severidade/datas continuam validando.
+- [x] **Alergias:** payload de create inalterado; severidade/datas continuam validando.
 
 Manter verdes os testes existentes dos módulos `nursing-notes`, `health-records`,
 `prescriptions` e `residentes` (`ResidentDetailView.test.ts`, `AppSidebar.test.ts`, etc.).
@@ -501,45 +501,45 @@ npm run build
 
 ## Evoluções de Enfermagem
 
-- [ ] Criar evolução com data/hora de hoje salva (201) e aparece na lista.
-- [ ] Editar evolução de hoje salva (200).
-- [ ] Erro de save exibe alerta **dentro** do modal; modal não fecha; reabrir limpa o erro.
-- [ ] "Visualizar" não cria nota duplicada.
-- [ ] Salvar exige texto do textarea (validação HTML funciona).
-- [ ] Mais de 15 notas: botão "Carregar mais" revela as demais; nada some silenciosamente.
-- [ ] Filtro por data seleciona o dia correto no fuso local.
-- [ ] Autor exibido com nome real quando a API envia `author`.
+- [x] Criar evolução com data/hora de hoje salva (201) e aparece na lista.
+- [x] Editar evolução de hoje salva (200).
+- [x] Erro de save exibe alerta **dentro** do modal; modal não fecha; reabrir limpa o erro.
+- [x] "Visualizar" não cria nota duplicada.
+- [x] Salvar exige texto do textarea (validação HTML funciona).
+- [x] Mais de 15 notas: botão "Carregar mais" revela as demais; nada some silenciosamente.
+- [x] Filtro por data seleciona o dia correto no fuso local.
+- [x] Autor exibido com nome real quando a API envia `author`.
 
 ## Histórico de Saúde
 
-- [ ] Select só com `active|resolved|in_monitoring`; nenhum 422 por status.
-- [ ] `diagnosed_at` só aceita/envia `YYYY-MM-DD` (input date); vazio permitido.
-- [ ] Erro de save visível dentro do modal.
-- [ ] Editar não duplica linha "Profissional:"; campo profissional pré-preenchido.
+- [x] Select só com `active|resolved|in_monitoring`; nenhum 422 por status.
+- [x] `diagnosed_at` só aceita/envia `YYYY-MM-DD` (input date); vazio permitido.
+- [x] Erro de save visível dentro do modal.
+- [x] Editar não duplica linha "Profissional:"; campo profissional pré-preenchido.
 
 ## Medicamentos
 
-- [ ] "Novo Agendamento" abre `/medicamentos/agendamento/novo`.
-- [ ] "Editar Agendamento" abre `/medicamentos/agendamento/{residentId}/{id}/editar`.
-- [ ] Dose `late` pode ser confirmada pelo menu da prescrição.
-- [ ] Doses de "hoje" corretas após 21h (data local).
-- [ ] Nomes de medicamentos fora da página 1 do catálogo não caem em "Medicamento #id".
-- [ ] Mensagem correta quando não há doses agendadas.
-- [ ] Confirmar/suspender/SOS continuam funcionando (sem regressão).
+- [x] "Novo Agendamento" abre `/medicamentos/agendamento/novo`.
+- [x] "Editar Agendamento" abre `/medicamentos/agendamento/{residentId}/{id}/editar`.
+- [x] Dose `late` pode ser confirmada pelo menu da prescrição.
+- [x] Doses de "hoje" corretas após 21h (data local).
+- [x] Nomes de medicamentos fora da página 1 do catálogo não caem em "Medicamento #id".
+- [x] Mensagem correta quando não há doses agendadas.
+- [x] Confirmar/suspender/SOS continuam funcionando (sem regressão).
 
 ## Alergias
 
-- [ ] Erro de submit não trava a aba; modal reabre utilizável sem reload.
-- [ ] Adicionar/remover alergia continua funcionando; payload inalterado.
-- [ ] Loading do submit não descarta o modal (sem flicker/perda de dados).
+- [x] Erro de submit não trava a aba; modal reabre utilizável sem reload.
+- [x] Adicionar/remover alergia continua funcionando; payload inalterado.
+- [x] Loading do submit não descarta o modal (sem flicker/perda de dados).
 
 ## Transversal
 
-- [ ] Nenhum erro de escrita fica atrás de backdrop de modal.
-- [ ] Aba "Geral" e demais partes da tela sem regressão visual.
-- [ ] Desktop ≥768px sem mudança visual relevante.
-- [ ] `npm run lint`, `npx tsc --noEmit`, `npm run build` verdes.
-- [ ] Testes front verdes (exceto 9 `MobileNav` pré-existentes) e Pest verdes.
+- [x] Nenhum erro de escrita fica atrás de backdrop de modal.
+- [x] Aba "Geral" e demais partes da tela sem regressão visual.
+- [x] Desktop ≥768px sem mudança visual relevante.
+- [x] `npm run lint`, `npx tsc --noEmit`, `npm run build` verdes.
+- [x] Testes front verdes (exceto 9 `MobileNav` pré-existentes) e Pest verdes.
 
 ---
 
