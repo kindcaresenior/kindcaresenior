@@ -47,7 +47,13 @@ TASK-505
 | [TASK-408](completed/TASK-408-resident-medications-tab.md) | Aba de Medicações do Residente | Concluída |
 | [TASK-409](completed/TASK-409-medications-view.md) | Visualização de Medicações | Concluída |
 | [TASK-501](completed/TASK-501-resident-domain-model.md) | Modelo de Domínio do Residente | Concluída |
-| [TASK-FIX-RESIDENT-DETAIL-TABS-005](TASK-FIX-RESIDENT-DETAIL-TABS-005-load-and-save.md) | Carregamento e Salvamento das Abas do Detalhe | Planejada |
+| [TASK-FIX-RESIDENT-DETAIL-TABS-005](completed/TASK-FIX-RESIDENT-DETAIL-TABS-005-load-and-save.md) | Carregamento e Salvamento das Abas do Detalhe | Concluída |
+
+### Módulo de Dashboard
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-FIX-DASHBOARD-006](completed/TASK-FIX-DASHBOARD-006-data.md) | Dados Reais do Dashboard | Concluída |
 
 ### Módulo de Saúde (Saúde)
 

@@ -49,7 +49,12 @@ interface ResidentListResponse {
 
 export async function listResidents(
   page: number = 1,
-  options?: { status?: string; care_status?: string; search?: string },
+  options?: {
+    status?: string;
+    care_status?: string;
+    search?: string;
+    birthday?: string;
+  },
 ): Promise<{
   data: Resident[];
   total: number;
@@ -66,6 +71,9 @@ export async function listResidents(
   }
   if (options?.search) {
     params.append("search", options.search);
+  }
+  if (options?.birthday) {
+    params.append("birthday", options.birthday);
   }
 
   const { data } = await api.get<ResidentListResponse>(

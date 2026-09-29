@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AllergyController;
+use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\EmployeePhotoController;
 use App\Http\Controllers\Api\EmployeePositionController;
@@ -63,6 +64,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/medication-schedules', 'index');
         Route::patch('/medication-schedules/{medicationSchedule}', 'update');
     });
+
+    // Dashboard feed (read-only)
+    Route::get('/dashboard/activity', [AuditLogController::class, 'index']);
 
     // Resident sub-resources
     Route::prefix('residents/{resident}')->group(function () {

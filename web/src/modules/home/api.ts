@@ -1,0 +1,47 @@
+import api from "@/shared/http";
+import { listResidents } from "@/modules/residentes/api";
+import { listMedicationSchedules } from "@/modules/prescriptions/api";
+import { listStockAlerts } from "@/modules/medications/api";
+
+export interface DashboardActivity {
+  id: number;
+  action: string;
+  model_type: string;
+  user: { id: number | null; name: string | null } | null;
+  resident: { id: number | null; name: string | null } | null;
+  created_at: string | null;
+}
+
+export function toLocalDate(date: Date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+export function toMonthDay(date: Date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${month}-${day}`;
+}
+
+export async function fetchBirthdayCount(birthday: string): Promise<number> {
+  const result = await listResidents(1, { status: "active", birthday });
+  return result.total;
+}
+
+export async function fetchLateMedicationDoses(date: string): Promise<number> {
+  const schedules = await listMedicationSchedules(date, undefined, "late");
+  return schedules.length;
+}
+
+export async function fetchActiveStockAlerts(): Promise<number> {
+  const alerts = await listStockAlerts();
+  return alerts.filter((alert) => alert.status === "active").length;
+}
+
+export async function fetchDashboardActivity(): Promise<DashboardActivity[]> {
+  const { data } = await api.get<{ data: DashboardActivity[] }>(
+    "/dashboard/activity",
+  );
+  return data.data;
+}

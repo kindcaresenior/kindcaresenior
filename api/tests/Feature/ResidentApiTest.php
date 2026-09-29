@@ -405,3 +405,40 @@ it('filtra residentes por care_status no index', function () {
         ->assertJsonFragment(['name' => 'Em Observação'])
         ->assertDontSee('Cuidados Especiais');
 });
+
+it('filtra residentes por aniversário no index (birthday=mm-dd)', function () {
+    Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'name' => 'Aniversariante Hoje',
+        'birth_date' => '1980-05-20',
+    ]);
+    Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'name' => 'Nascido Outro Dia',
+        'birth_date' => '1991-01-05',
+    ]);
+
+    $response = $this->actingAs($this->adminA)->getJson('/api/residents?birthday=05-20');
+
+    $response->assertStatus(200)
+        ->assertJsonFragment(['name' => 'Aniversariante Hoje'])
+        ->assertDontSee('Nascido Outro Dia');
+});
+
+it('filtro de aniversário respeita o isolamento entre facilities', function () {
+    Resident::factory()->create([
+        'facility_id' => $this->facilityB->id,
+        'name' => 'Aniversariante da Facility B',
+        'birth_date' => '1975-05-20',
+    ]);
+
+    $response = $this->actingAs($this->adminA)->getJson('/api/residents?birthday=05-20');
+
+    $response->assertStatus(200)->assertDontSee('Aniversariante da Facility B');
+});
+
+it('birthday em formato inválido retorna 422', function () {
+    $response = $this->actingAs($this->adminA)->getJson('/api/residents?birthday=2025-05-20');
+
+    $response->assertStatus(422);
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
+import { reactive } from "vue";
 import { setUser } from "@/shared/stores/auth";
 
 const listResidents = vi.fn();
@@ -13,6 +14,25 @@ vi.mock("@/modules/residentes/api", () => ({
   updateResident: vi.fn(),
   getResident: vi.fn(),
   deleteResident: vi.fn(),
+}));
+
+const dashboardStore = reactive({
+  attention: 0 as number | null,
+  attentionLoading: false,
+  attentionError: null as string | null,
+  alertCount: 0 as number | null,
+  alertLoading: false,
+  alertError: null as string | null,
+  activity: [] as Array<Record<string, unknown>>,
+  activityLoading: false,
+  activityError: null as string | null,
+  loadAttention: vi.fn(),
+  loadAlerts: vi.fn(),
+  loadActivity: vi.fn(),
+});
+
+vi.mock("@/modules/home/store", () => ({
+  useDashboardStore: () => dashboardStore,
 }));
 
 vi.mock("vue-router", () => ({
@@ -40,6 +60,17 @@ describe("Dashboard (HomeView)", () => {
     vi.clearAllMocks();
     hasRoute.mockReturnValue(false);
     setUser(authedUser);
+    Object.assign(dashboardStore, {
+      attention: 0,
+      attentionLoading: false,
+      attentionError: null,
+      alertCount: 0,
+      alertLoading: false,
+      alertError: null,
+      activity: [],
+      activityLoading: false,
+      activityError: null,
+    });
   });
 
   it("exibe saudação com o primeiro nome do usuário autenticado", () => {
@@ -77,19 +108,78 @@ describe("Dashboard (HomeView)", () => {
     expect(wrapper.find("[data-test=active-count]").text()).toContain("—");
   });
 
-  it("renderiza os valores mock dos cards de atenção e medicamento", () => {
+  it("exibe a contagem de atenção e alertas a partir do store do dashboard", () => {
+    dashboardStore.attention = 7;
+    dashboardStore.alertCount = 2;
+
     const wrapper = mount(HomeView, {
       global: { plugins: [pinia] },
     });
-    expect(wrapper.find("[data-test=attention-count]").text()).toBe("5");
-    expect(wrapper.find("[data-test=medication-count]").text()).toBe("3");
+
+    expect(wrapper.find("[data-test=attention-count]").text()).toContain("7");
+    expect(wrapper.find("[data-test=medication-count]").text()).toContain("2");
   });
 
-  it("renderiza a lista de atividade recente com 3 itens", () => {
+  it("exibe '—' quando a carga de atenção falha", () => {
+    dashboardStore.attention = null;
+    dashboardStore.attentionError = "Erro ao carregar atenção do dia";
+
     const wrapper = mount(HomeView, {
       global: { plugins: [pinia] },
     });
-    expect(wrapper.findAll("[data-test=activity-card] .activity-item")).toHaveLength(3);
+
+    expect(wrapper.find("[data-test=attention-count]").text()).toContain("—");
+  });
+
+  it("renderiza a lista de atividade recente a partir do store", () => {
+    dashboardStore.activity = [
+      {
+        id: 1,
+        action: "create",
+        model_type: "App\\Models\\NursingNote",
+        user: { id: 1, name: "Maria Silva" },
+        resident: { id: 2, name: "João Pereira" },
+        created_at: "2026-09-25T14:32:00.000000Z",
+      },
+      {
+        id: 2,
+        action: "update",
+        model_type: "App\\Models\\HealthRecord",
+        user: { id: 3, name: "Paula Costa" },
+        resident: null,
+        created_at: "2026-09-25T09:00:00.000000Z",
+      },
+    ];
+
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.findAll("[data-test=activity-card] .activity-item")).toHaveLength(2);
+    expect(wrapper.text()).toContain("Registro de Evolução");
+    expect(wrapper.text()).toContain("Atualização de Histórico de saúde");
+    expect(wrapper.text()).toContain("João Pereira");
+    expect(wrapper.text()).toContain("por Maria Silva");
+  });
+
+  it("exibe mensagem de erro quando o feed de atividade falha", () => {
+    dashboardStore.activity = [];
+    dashboardStore.activityError = "Erro ao carregar atividade recente";
+
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.find("[data-test=activity-error]").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Erro ao carregar atividade recente");
+  });
+
+  it("exibe estado vazio quando não há atividade recente", () => {
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.find("[data-test=activity-empty]").exists()).toBe(true);
   });
 
   it("botão Novo Registro navega para o cadastro de residente", async () => {

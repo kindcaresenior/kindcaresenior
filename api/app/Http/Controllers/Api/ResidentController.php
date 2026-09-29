@@ -25,6 +25,7 @@ class ResidentController extends Controller
             'status' => ['sometimes', 'string', 'in:'.implode(',', ResidentStatus::values())],
             'care_status' => ['sometimes', 'string', 'in:'.implode(',', ResidentCareStatus::values())],
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'birthday' => ['sometimes', 'nullable', 'date_format:m-d'],
             'withTrashed' => ['sometimes', 'boolean'],
         ]);
 
@@ -46,6 +47,11 @@ class ResidentController extends Controller
                 $search = $request->input('search');
                 $escaped = addcslashes($search, '%_\\');
                 $q->where('name', 'like', "%{$escaped}%");
+            })
+            ->when($request->filled('birthday'), function ($q) use ($request) {
+                [$birthMonth, $birthDay] = explode('-', $request->input('birthday'));
+                $q->whereMonth('birth_date', (int) $birthMonth)
+                    ->whereDay('birth_date', (int) $birthDay);
             })
             ->latest('admission_date');
 

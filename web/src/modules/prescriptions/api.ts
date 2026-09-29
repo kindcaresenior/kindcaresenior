@@ -161,10 +161,14 @@ export async function listMedications(): Promise<Medication[]> {
 export async function listMedicationSchedules(
   date: string,
   residentId?: number,
+  status?: MedicationScheduleStatus,
 ): Promise<MedicationSchedule[]> {
   const params: Record<string, string> = { date };
   if (residentId !== undefined) {
     params.resident_id = String(residentId);
+  }
+  if (status !== undefined) {
+    params.status = status;
   }
   const { data } = await api.get<PaginatedResponse<MedicationSchedule>>(
     "/medication-schedules",
