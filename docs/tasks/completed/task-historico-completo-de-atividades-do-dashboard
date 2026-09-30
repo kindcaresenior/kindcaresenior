@@ -676,32 +676,32 @@ Atualizar os testes existentes do Dashboard se necessário.
 
 A tarefa só está concluída quando:
 
-* [ ] `/dashboard/history` existe.
-* [ ] A rota exige autenticação.
-* [ ] A página usa o layout atual do Dashboard.
-* [ ] "Ver todo o histórico" navega corretamente para a nova página.
-* [ ] O histórico utiliza dados reais.
-* [ ] Não existem dados mockados na nova página.
-* [ ] O backend fornece histórico completo.
-* [ ] O histórico é paginado.
-* [ ] A ordenação é do mais recente para o mais antigo.
-* [ ] Cada atividade mostra data e hora.
-* [ ] Atividades são agrupadas por dia.
-* [ ] `Hoje` é exibido corretamente.
-* [ ] `Ontem` é exibido corretamente.
-* [ ] Datas anteriores são exibidas em português.
-* [ ] A identidade visual da timeline do Dashboard é preservada.
-* [ ] O histórico respeita o isolamento por facility.
-* [ ] O histórico respeita as permissões existentes.
-* [ ] Não há vazamento de dados de outra instituição.
-* [ ] Loading está implementado.
-* [ ] Estado vazio está implementado.
-* [ ] Erro + retry estão implementados.
-* [ ] A tela funciona em mobile a partir de 360px.
-* [ ] Não existe overflow horizontal.
-* [ ] Testes backend passam.
-* [ ] Testes frontend passam.
-* [ ] TypeScript/build passam sem novos erros.
+* [x] `/dashboard/history` existe.
+* [x] A rota exige autenticação.
+* [x] A página usa o layout atual do Dashboard.
+* [x] "Ver todo o histórico" navega corretamente para a nova página.
+* [x] O histórico utiliza dados reais.
+* [x] Não existem dados mockados na nova página.
+* [x] O backend fornece histórico completo.
+* [x] O histórico é paginado.
+* [x] A ordenação é do mais recente para o mais antigo.
+* [x] Cada atividade mostra data e hora.
+* [x] Atividades são agrupadas por dia.
+* [x] `Hoje` é exibido corretamente.
+* [x] `Ontem` é exibido corretamente.
+* [x] Datas anteriores são exibidas em português.
+* [x] A identidade visual da timeline do Dashboard é preservada.
+* [x] O histórico respeita o isolamento por facility.
+* [x] O histórico respeita as permissões existentes.
+* [x] Não há vazamento de dados de outra instituição.
+* [x] Loading está implementado.
+* [x] Estado vazio está implementado.
+* [x] Erro + retry estão implementados.
+* [x] A tela funciona em mobile a partir de 360px.
+* [x] Não existe overflow horizontal.
+* [x] Testes backend passam.
+* [x] Testes frontend passam.
+* [x] TypeScript/build passam sem novos erros.
 
 ---
 
