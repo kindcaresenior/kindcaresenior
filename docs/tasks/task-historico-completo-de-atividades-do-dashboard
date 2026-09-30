@@ -1,0 +1,774 @@
+# TASK — Histórico completo de atividades do Dashboard
+
+## Objetivo
+
+Implementar a página **Histórico de Atividades** dentro do módulo Dashboard, acessível pela ação **“Ver todo o histórico”** existente na seção **“Atividade Recente”**.
+
+A nova tela deve utilizar a mesma origem de dados da atividade do Dashboard, mas apresentar o histórico de forma completa, paginada e organizada cronologicamente.
+
+A solução deve **reutilizar a infraestrutura existente de auditoria e atividade** do projeto, evitando criar uma segunda fonte de dados ou uma implementação paralela.
+
+---
+
+## Contexto atual
+
+O projeto é um monorepo:
+
+```text
+KindCareSenior/
+├── api/   # Laravel
+└── web/   # Vue 3 + TypeScript + Pinia
+```
+
+O Dashboard está em:
+
+```text
+web/src/modules/home/
+```
+
+O Dashboard já possui estado para atividade:
+
+```text
+activity
+activityLoading
+activityError
+loadActivity
+```
+
+e o backend já possui:
+
+```http
+GET /dashboard/activity
+```
+
+atendido pelo `AuditLogController`.
+
+**Antes de implementar, inspecione as implementações atuais de:**
+
+```text
+web/src/modules/home/views/Home.vue
+web/src/modules/home/store.ts
+web/src/modules/home/api.ts
+```
+
+e no backend:
+
+```text
+AuditLogController
+AuditLog model
+RecordAuditLog
+rotas relacionadas a /dashboard/activity
+Resources/DTOs utilizados pela atividade
+Policies/permissões relacionadas
+```
+
+Não duplicar lógica que já exista.
+
+---
+
+# 1. Nova rota
+
+Criar uma rota autenticada:
+
+```text
+/dashboard/history
+```
+
+com nome:
+
+```text
+dashboard-history
+```
+
+A tela deve pertencer ao contexto do Dashboard/Home.
+
+Criar uma view apropriada, seguindo a organização existente do projeto, preferencialmente:
+
+```text
+web/src/modules/home/views/HistoryView.vue
+```
+
+ou a estrutura equivalente encontrada no código atual.
+
+A rota deve utilizar o mesmo layout autenticado do Dashboard, incluindo:
+
+* sidebar;
+* topbar;
+* navegação mobile;
+* breadcrumb/contexto atual;
+* estilos e tokens existentes.
+
+Não criar um layout novo.
+
+---
+
+# 2. Botão "Ver todo o histórico"
+
+Na seção **Atividade Recente** do Dashboard existe a ação:
+
+```text
+Ver todo o histórico
+```
+
+Ela atualmente deve passar a navegar para:
+
+```text
+/dashboard/history
+```
+
+Usar Vue Router.
+
+Não colocar a lógica de carregamento do histórico dentro de `Home.vue`.
+
+O Dashboard deve continuar responsável apenas pelo resumo das atividades recentes.
+
+---
+
+# 3. Conceito visual da nova tela
+
+A nova página deve manter a linguagem visual da seção **Atividade Recente** existente.
+
+Não transformar o histórico em uma tabela.
+
+Usar uma **timeline vertical**, mantendo:
+
+* marcador lateral;
+* linha vertical;
+* título da atividade;
+* descrição;
+* residente;
+* autor;
+* papel do autor;
+* horário;
+* data;
+* ícones Material Symbols já utilizados pelo projeto;
+* cards/superfícies existentes;
+* tipografia e espaçamento do design system atual.
+
+A página deve parecer uma evolução natural da seção do Dashboard, e não uma tela de administração diferente.
+
+---
+
+# 4. Cabeçalho da página
+
+Criar um cabeçalho semelhante a:
+
+```text
+Histórico de atividades
+
+Acompanhe as atividades registradas na instituição.
+```
+
+Adicionar uma ação de retorno para o Dashboard:
+
+```text
+← Voltar ao Dashboard
+```
+
+ou equivalente visual já utilizado pelo projeto.
+
+Não inventar um novo componente de navegação se já existir um padrão reutilizável.
+
+---
+
+# 5. Agrupamento por data
+
+Esta é uma diferença importante em relação ao Dashboard.
+
+No Dashboard, as atividades recentes podem exibir somente o horário:
+
+```text
+14:32
+11:15
+09:00
+```
+
+No histórico completo, cada atividade deve apresentar **data e horário**.
+
+Agrupar visualmente as atividades por dia.
+
+Exemplo:
+
+```text
+Hoje
+────────────────────────────────
+
+● Evolução registrada para Maria Silva
+  Pressão arterial aferida...
+  João Silva · Enfermeiro
+  14:32
+
+
+● Novo residente cadastrado: João Pereira
+  Perfil inicial criado...
+  Ana Souza · Administradora
+  11:15
+
+
+Ontem
+────────────────────────────────
+
+● Prescrição atualizada para Carlos Oliveira
+  ...
+  João Silva · Enfermeiro
+  16:40
+
+
+23 de setembro
+────────────────────────────────
+
+● ...
+```
+
+Regras:
+
+* data do dia atual → `Hoje`;
+* dia anterior → `Ontem`;
+* demais datas → formato localizado em português, por exemplo:
+
+  * `23 de setembro`;
+  * `22 de setembro`;
+* manter o horário em formato `HH:mm`.
+
+O backend deve fornecer um timestamp real.
+
+A transformação para `Hoje`, `Ontem` e datas localizadas deve ser responsabilidade do frontend.
+
+Não armazenar strings como `"Hoje"` no banco.
+
+---
+
+# 6. Dados exibidos em cada atividade
+
+Cada atividade deve apresentar, quando disponível:
+
+```text
+Título da ação
+Descrição/resumo
+Residente
+Autor
+Papel do autor
+Data
+Hora
+```
+
+Exemplo:
+
+```text
+Evolução registrada para Maria Silva
+
+Pressão arterial aferida (120/80 mmHg).
+Residente reporta sentir-se bem após o almoço.
+
+Maria Silva
+João Souza · Enfermeiro
+
+29 de setembro · 14:32
+```
+
+**Importante:** não inventar informações que a API não fornece.
+
+Antes de criar novos campos, verificar o contrato atual retornado por `/dashboard/activity` e a estrutura de `AuditLog`.
+
+Se o backend já possui dados suficientes, reutilizá-los.
+
+Se determinado dado precisar ser acrescentado para a nova tela, alterar o Resource/DTO de forma consistente com o projeto.
+
+---
+
+# 7. Backend — histórico completo
+
+Criar um endpoint:
+
+```http
+GET /dashboard/history
+```
+
+Esse endpoint deve reutilizar a infraestrutura atual de auditoria.
+
+Não criar uma tabela nova de histórico.
+
+Não criar uma segunda implementação independente de `AuditLog`.
+
+O fluxo esperado é:
+
+```text
+AuditLog
+   ↓
+consulta de histórico
+   ↓
+autorização / facility
+   ↓
+Resource/DTO
+   ↓
+paginação
+```
+
+Antes de implementar, estudar como:
+
+```http
+GET /dashboard/activity
+```
+
+já consulta `AuditLog`.
+
+Se houver uma query/service reutilizável, extrair/reutilizar essa lógica.
+
+---
+
+# 8. Paginação
+
+O histórico completo deve ser **paginado no backend**.
+
+Não carregar todos os registros de uma vez.
+
+Usar o mecanismo de paginação já adotado pelo projeto.
+
+A API deve retornar o formato de paginação compatível com os demais endpoints do frontend.
+
+O frontend já possui padrões semelhantes a:
+
+```ts
+interface PaginatedResponse<T> {
+  data: T[];
+  meta?: {
+    total?: number;
+    per_page?: number;
+    last_page?: number;
+  };
+}
+```
+
+Não criar um formato de paginação incompatível.
+
+A tela pode utilizar:
+
+```text
+Anterior
+1  2  3  4
+Próxima
+```
+
+ou o componente/padrão de paginação já existente no projeto.
+
+Se já existir um componente reutilizável de paginação, utilizá-lo.
+
+---
+
+# 9. Ordenação
+
+As atividades devem aparecer:
+
+```text
+mais recente
+        ↓
+mais antiga
+```
+
+A ordenação deve acontecer no backend.
+
+O frontend não deve carregar uma página e tentar reconstruir a ordem global de todas as atividades.
+
+---
+
+# 10. Facility / isolamento de dados
+
+Esta regra é obrigatória.
+
+O usuário autenticado somente pode visualizar atividades pertencentes à sua própria instituição/facility.
+
+Não confiar em:
+
+```http
+?facility_id=...
+```
+
+enviado pelo frontend para definir o escopo.
+
+O backend deve derivar a facility a partir do usuário autenticado, seguindo a arquitetura existente.
+
+Não permitir que um usuário consulte histórico de outra facility alterando parâmetros da URL.
+
+---
+
+# 11. Permissões
+
+O histórico deve respeitar as permissões existentes no sistema.
+
+Não assumir que:
+
+```text
+usuário da facility
+=
+usuário pode ver todos os audit_logs
+```
+
+Verificar como as Policies/permissions atuais tratam os recursos envolvidos.
+
+Uma atividade referente a uma entidade que o usuário não pode visualizar não deve vazar informações através do histórico.
+
+Exemplo conceitual:
+
+```text
+AuditLog
+   ↓
+entidade relacionada
+   ↓
+usuário pode visualizar?
+   ├── sim → incluir
+   └── não → não incluir
+```
+
+Reutilizar as regras de autorização existentes sempre que possível.
+
+Não criar uma matriz de permissões nova sem necessidade.
+
+---
+
+# 12. Filtros
+
+**Não implementar filtros nesta V1.**
+
+A primeira versão deve ser somente:
+
+```text
+Histórico completo
++
+agrupamento por data
++
+paginação
+```
+
+Não adicionar:
+
+* filtro por residente;
+* filtro por autor;
+* filtro por período;
+* filtro por tipo de atividade.
+
+Esses recursos podem ser adicionados posteriormente.
+
+---
+
+# 13. Loading
+
+Implementar estado de carregamento coerente com o padrão atual do projeto.
+
+Durante o carregamento inicial:
+
+* mostrar skeleton/loading apropriado;
+* não apresentar uma lista vazia como se não houvesse atividades.
+
+Se já existir componente de skeleton no projeto, reutilizá-lo.
+
+---
+
+# 14. Estado vazio
+
+Caso não existam atividades:
+
+```text
+Nenhuma atividade encontrada
+
+Ainda não há atividades registradas para exibir.
+```
+
+Utilizar o padrão visual existente para empty states.
+
+Não mostrar uma timeline vazia.
+
+---
+
+# 15. Erro da API
+
+Caso o carregamento falhe:
+
+```text
+Não foi possível carregar o histórico de atividades.
+```
+
+Oferecer ação:
+
+```text
+Tentar novamente
+```
+
+Reutilizar o tratamento de erros já existente no projeto.
+
+Não criar um sistema de toast ou error handler paralelo.
+
+---
+
+# 16. Responsividade
+
+A página precisa funcionar corretamente em:
+
+```text
+360px
+390px
+768px
+1024px
+1440px+
+```
+
+Especialmente no mobile.
+
+Não permitir:
+
+* overflow horizontal;
+* textos cortados;
+* horários saindo do card;
+* timeline ultrapassando a viewport;
+* botões inacessíveis;
+* conteúdo escondido atrás da navegação inferior.
+
+Considerar o `AppBottomNav` existente no mobile.
+
+A timeline deve se adaptar:
+
+### Desktop
+
+```text
+●  Título                                      14:32
+│  descrição
+│  autor · papel
+│
+●  Título                                      11:15
+```
+
+### Mobile
+
+```text
+●
+│  Título
+│  descrição
+│  autor · papel
+│  14:32
+│
+●
+│  Título
+│  ...
+```
+
+No mobile, **não tentar manter uma coluna rígida de horário à direita** se isso provocar corte.
+
+---
+
+# 17. Não criar dados fake
+
+A nova página deve consumir dados reais.
+
+Não criar:
+
+```ts
+const activities = [...]
+```
+
+com dados estáticos.
+
+Não usar mocks para simular o histórico.
+
+O Dashboard atual já possui uma fonte real de atividade; a página deve consumir a API real.
+
+---
+
+# 18. Reutilização do código existente
+
+Antes de criar novos arquivos, procurar:
+
+* tipos de Activity;
+* API/fetcher de activity;
+* store do Dashboard;
+* componentes da timeline;
+* componentes de loading;
+* componentes de empty state;
+* paginação;
+* helpers de data;
+* tratamento de erros;
+* Resource de AuditLog.
+
+Preferir reutilização.
+
+Não duplicar:
+
+```text
+Activity interface
+API client
+formatadores
+paginação
+autorização
+```
+
+sem necessidade.
+
+---
+
+# 19. Testes Backend
+
+Adicionar/atualizar testes para garantir:
+
+### Endpoint
+
+```text
+✓ GET /dashboard/history funciona
+✓ retorna registros paginados
+✓ ordena do mais recente para o mais antigo
+```
+
+### Isolamento
+
+```text
+✓ usuário só vê atividades da própria facility
+✓ não consegue mudar a facility pelo request
+✓ atividades de outra facility não aparecem
+```
+
+### Autorização
+
+```text
+✓ usuário não recebe atividades de recursos que não pode visualizar
+```
+
+### Paginação
+
+```text
+✓ page=1 retorna primeira página
+✓ page=2 retorna próxima página
+✓ metadata de paginação é correta
+```
+
+### Autenticação
+
+```text
+✓ usuário não autenticado não acessa endpoint
+```
+
+Usar Pest e as factories/seeders existentes.
+
+---
+
+# 20. Testes Frontend
+
+Adicionar testes para:
+
+```text
+✓ HistoryView renderiza
+✓ carrega atividades da API
+✓ mostra loading
+✓ mostra estado vazio
+✓ mostra erro
+✓ botão "Tentar novamente" recarrega
+✓ agrupa atividades por dia
+✓ mostra "Hoje"
+✓ mostra "Ontem"
+✓ mostra datas antigas em português
+✓ mostra horário
+✓ pagina corretamente
+✓ botão "Ver todo o histórico" navega para dashboard-history
+✓ funciona em estado sem atividades
+```
+
+Atualizar os testes existentes do Dashboard se necessário.
+
+---
+
+# 21. Critérios de aceite
+
+A tarefa só está concluída quando:
+
+* [ ] `/dashboard/history` existe.
+* [ ] A rota exige autenticação.
+* [ ] A página usa o layout atual do Dashboard.
+* [ ] "Ver todo o histórico" navega corretamente para a nova página.
+* [ ] O histórico utiliza dados reais.
+* [ ] Não existem dados mockados na nova página.
+* [ ] O backend fornece histórico completo.
+* [ ] O histórico é paginado.
+* [ ] A ordenação é do mais recente para o mais antigo.
+* [ ] Cada atividade mostra data e hora.
+* [ ] Atividades são agrupadas por dia.
+* [ ] `Hoje` é exibido corretamente.
+* [ ] `Ontem` é exibido corretamente.
+* [ ] Datas anteriores são exibidas em português.
+* [ ] A identidade visual da timeline do Dashboard é preservada.
+* [ ] O histórico respeita o isolamento por facility.
+* [ ] O histórico respeita as permissões existentes.
+* [ ] Não há vazamento de dados de outra instituição.
+* [ ] Loading está implementado.
+* [ ] Estado vazio está implementado.
+* [ ] Erro + retry estão implementados.
+* [ ] A tela funciona em mobile a partir de 360px.
+* [ ] Não existe overflow horizontal.
+* [ ] Testes backend passam.
+* [ ] Testes frontend passam.
+* [ ] TypeScript/build passam sem novos erros.
+
+---
+
+## Restrições importantes
+
+**Não:**
+
+* criar uma tabela nova para histórico;
+* criar dados mockados;
+* duplicar o mecanismo de auditoria;
+* colocar a lógica do histórico dentro de `Home.vue`;
+* implementar filtros nesta V1;
+* alterar o layout global sem necessidade;
+* criar um novo sistema de permissões;
+* aceitar `facility_id` arbitrário do cliente;
+* quebrar o contrato atual de `/dashboard/activity`;
+* remover ou alterar funcionalidades existentes do Dashboard.
+
+**Priorizar:**
+
+```text
+infraestrutura existente
+        ↓
+AuditLog
+        ↓
+consulta reutilizável
+        ↓
+API paginada
+        ↓
+HistoryView
+```
+
+---
+
+### Resultado esperado
+
+Ao final, o fluxo deve ser:
+
+```text
+/dashboard
+     │
+     │ "Ver todo o histórico"
+     ▼
+/dashboard/history
+     │
+     ▼
+GET /dashboard/history?page=1
+     │
+     ▼
+Histórico paginado
+     │
+     ├── Hoje
+     │    ├── atividade
+     │    └── atividade
+     │
+     ├── Ontem
+     │    └── atividade
+     │
+     ├── 28 de setembro
+     │    ├── atividade
+     │    └── atividade
+     │
+     └── paginação
+```
+
+**A implementação deve partir do código atual encontrado no repositório e não de suposições sobre a arquitetura. Antes de alterar qualquer arquivo, inspecione os arquivos e contratos existentes e adapte a solução aos padrões já utilizados pelo projeto.**
+
+---
+
+

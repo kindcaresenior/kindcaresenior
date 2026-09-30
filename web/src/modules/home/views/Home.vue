@@ -3,32 +3,33 @@ import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useResidentsStore } from "@/modules/residentes";
-import { useDashboardStore, type DashboardActivity } from "@/modules/home";
+import { useDashboardStore } from "@/modules/home";
+import {
+  formatActivityTitle,
+  formatActivityTime,
+  formatActivityCategory,
+  formatAuthorIcon,
+  formatUserRole,
+} from "@/modules/home/utils";
 
 const router = useRouter();
 const authStore = useAuthStore();
 const residentsStore = useResidentsStore();
 const dashboardStore = useDashboardStore();
 
-// Saudação: usa apenas o primeiro nome do usuário autenticado.
-const firstName = computed(
-  () => authStore.user?.name?.trim().split(/\s+/)[0] ?? "usuário",
-);
+const firstName = computed(() => authStore.user?.name?.trim().split(/\s+/)[0] ?? "usuário");
 
-// Data atual por extenso em pt-BR, com a primeira letra do dia da semana
-// capitalizada.
-const todayLabel = (() => {
-  const formatted = new Intl.DateTimeFormat("pt-BR", {
+const todayLabel = computed(() => {
+  const date = new Date();
+  const label = date.toLocaleDateString("pt-BR", {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
-  }).format(new Date());
-  return formatted.charAt(0).toUpperCase() + formatted.slice(1);
-})();
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+});
 
-// Dados do dashboard: contagem real de residentes ativos + cards de
-// atenção/alertas e o feed de atividade recente (carregados da API).
 onMounted(() => {
   residentsStore.fetchActiveCount();
   dashboardStore.loadAttention();
@@ -40,62 +41,6 @@ const activeCount = computed(() => residentsStore.activeCount);
 const activeLoading = computed(() => residentsStore.activeCountLoading);
 const activeError = computed(() => residentsStore.activeCountError);
 
-// ---------------------------------------------------------------------------
-// Atividade Recente: deriva o título/descrição/hora a partir do audit log
-// retornado por GET /dashboard/activity.
-// ---------------------------------------------------------------------------
-const MODEL_LABELS: Record<string, string> = {
-  "App\\Models\\NursingNote": "Evolução",
-  "App\\Models\\HealthRecord": "Histórico de saúde",
-  "App\\Models\\Resident": "Residente",
-  "App\\Models\\Allergy": "Alergia",
-  "App\\Models\\MedicationSchedule": "Medicação",
-  "App\\Models\\Medication": "Medicamento",
-  "App\\Models\\Prescription": "Prescrição",
-  "App\\Models\\Employee": "Funcionário",
-  "App\\Models\\User": "Usuário",
-  "App\\Models\\Facility": "Instituição",
-};
-
-const ACTION_LABELS: Record<string, { label: string; preposition: string }> = {
-  create: { label: "Registro", preposition: "de" },
-  update: { label: "Atualização", preposition: "de" },
-  delete: { label: "Remoção", preposition: "de" },
-  view: { label: "Acesso", preposition: "a" },
-};
-
-function formatActivityTitle(item: DashboardActivity): string {
-  const model = MODEL_LABELS[item.model_type] ?? "Registro";
-  const action = ACTION_LABELS[item.action];
-  if (!action) return `${model} (${item.action})`;
-  return `${action.label} ${action.preposition} ${model}`;
-}
-
-function formatActivityDescription(item: DashboardActivity): string {
-  const parts: string[] = [];
-  if (item.resident?.name) parts.push(item.resident.name);
-  if (item.user?.name) parts.push(`por ${item.user.name}`);
-  return parts.join(" · ");
-}
-
-function formatActivityTime(createdAt: string | null): string {
-  if (!createdAt) return "";
-  return new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(createdAt));
-}
-
-const activityItems = computed(() =>
-  dashboardStore.activity.map((item) => ({
-    id: item.id,
-    title: formatActivityTitle(item),
-    description: formatActivityDescription(item),
-    time: formatActivityTime(item.created_at),
-    dot: "bg-primary-container",
-  })),
-);
-
 function goToNewResident() {
   router.push({ name: "resident-new" });
 }
@@ -106,8 +51,9 @@ function goToMedications() {
   }
 }
 
-// TODO: "Ver todo o histórico" depende de uma página própria (fora do escopo).
-function viewAllHistory() {}
+function viewAllHistory() {
+  router.push({ name: "dashboard-history" });
+}
 </script>
 
 <template>
@@ -177,9 +123,9 @@ function viewAllHistory() {}
               <div
                 class="p-3 bg-tertiary-container/20 rounded-lg text-tertiary-container"
               >
-                <span class="material-symbols-outlined fill-icon text-3xl"
-                  >notifications_active</span
-                >
+                <span class="material-symbols-outlined fill-icon text-3xl">
+                  notifications_active
+                </span>
               </div>
             </div>
             <h2 class="display-lg text-on-surface mb-1" data-test="attention-count">
@@ -210,9 +156,9 @@ function viewAllHistory() {}
           <div class="p-6 relative z-10">
             <div class="flex justify-between items-start mb-4">
               <div class="p-3 bg-secondary/20 rounded-lg text-secondary">
-                <span class="material-symbols-outlined fill-icon text-3xl"
-                  >medical_services</span
-                >
+                <span class="material-symbols-outlined fill-icon text-3xl">
+                  medical_services
+                </span>
               </div>
             </div>
             <h2 class="display-lg text-on-surface mb-1" data-test="medication-count">
@@ -236,9 +182,9 @@ function viewAllHistory() {}
               @click="goToMedications"
             >
               Ver Alertas
-              <span class="material-symbols-outlined text-sm align-middle"
-                >arrow_forward</span
-              >
+              <span class="material-symbols-outlined text-sm align-middle">
+                arrow_forward
+              </span>
             </button>
           </div>
         </div>
@@ -271,31 +217,52 @@ function viewAllHistory() {}
         </div>
         <template v-else>
           <ul
-            v-if="activityItems.length"
-            class="relative border-l-2 border-surface-variant ml-4 space-y-6 pb-2"
+            v-if="dashboardStore.activity.length"
+            class="relative pl-6 space-y-3.5 before:absolute before:left-2.5 before:top-3 before:bottom-3 before:w-0.5 before:bg-outline-variant/60 pb-2"
           >
             <li
-              v-for="item in activityItems"
-              :key="item.id"
-              class="activity-item relative pl-8"
+              v-for="activity in dashboardStore.activity"
+              :key="activity.id"
+              class="activity-item relative bg-surface-container-lowest p-4 rounded-lg border border-outline-variant/40 shadow-soft hover:shadow-soft-lg transition-shadow"
             >
               <span
-                class="absolute -left-[11px] top-1 w-5 h-5 rounded-full border-4 border-surface-container-lowest"
-                :class="item.dot"
+                class="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full border-2 border-surface-container-lowest"
+                :class="formatActivityCategory(activity).dotClass"
               ></span>
-              <div
-                class="flex-1 bg-surface border border-outline-variant/30 rounded-md p-3 md:p-4"
-              >
-                <div class="flex justify-between items-start mb-1 gap-2">
-                  <p class="body-md text-on-surface font-semibold">{{ item.title }}</p>
-                  <span
-                    class="body-sm text-outline flex items-center gap-1 whitespace-nowrap"
-                  >
-                    <span class="material-symbols-outlined text-[16px]">schedule</span>
-                    {{ item.time }}
+              <div class="flex items-start justify-between gap-2">
+                <span
+                  class="px-2 py-0.5 text-[11px] font-semibold tracking-wide rounded-md"
+                  :class="formatActivityCategory(activity).chipClass"
+                >
+                  {{ formatActivityCategory(activity).label }}
+                </span>
+                <div class="flex items-center gap-1 text-xs text-outline font-medium">
+                  <span class="material-symbols-outlined text-[15px]">schedule</span>
+                  <span>{{ formatActivityTime(activity.created_at) }}</span>
+                </div>
+              </div>
+              <p class="text-[15px] font-semibold text-on-surface mt-1.5 leading-snug">
+                {{ formatActivityTitle(activity) }}
+              </p>
+              <div class="mt-2 pt-2 border-t border-outline-variant/40 text-xs space-y-1">
+                <div v-if="activity.resident" class="flex items-center gap-1.5 text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[15px] text-outline">person</span>
+                  <span>
+                    Residente:
+                    <strong class="font-semibold text-on-surface">{{ activity.resident.name }}</strong>
                   </span>
                 </div>
-                <p class="body-sm text-on-surface-variant">{{ item.description }}</p>
+                <div v-if="activity.user" class="flex items-center gap-1.5 text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[15px] text-outline">
+                    {{ formatAuthorIcon(activity.user.role) }}
+                  </span>
+                  <span>
+                    {{ activity.user.name }}
+                    <template v-if="activity.user.role">
+                      · {{ formatUserRole(activity.user.role) }}
+                    </template>
+                  </span>
+                </div>
               </div>
             </li>
           </ul>
@@ -317,24 +284,24 @@ function viewAllHistory() {}
     <footer
       class="mt-auto flex flex-col md:flex-row justify-between items-center w-full py-4 px-4 md:px-10 gap-2 bg-surface-container-low border-t border-outline-variant/30"
     >
-      <span class="body-md text-on-surface-variant"
-        >© 2024 KindCareSenior. Todos os direitos reservados.</span
-      >
+      <span class="body-md text-on-surface-variant">
+        © 2024 KindCareSenior. Todos os direitos reservados.
+      </span>
       <div class="flex gap-4">
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
-          >Privacidade</a
+        >Privacidade</a
         >
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
-          >Termos de Serviço</a
+        >Termos de Serviço</a
         >
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
-          >Suporte</a
+        >Suporte</a
         >
       </div>
     </footer>

@@ -14,7 +14,11 @@ class AuditLogResource extends JsonResource
             'action' => $this->action,
             'model_type' => $this->model_type,
             'user' => $this->whenLoaded('user', function () {
-                return $this->user ? ['id' => $this->user->id, 'name' => $this->user->name] : null;
+                return $this->user ? [
+                    'id' => $this->user->id,
+                    'name' => $this->user->name,
+                    'role' => $this->user->roles->pluck('name')->first(),
+                ] : null;
             }),
             'resident' => $this->whenLoaded('resident', function () {
                 return $this->resident ? ['id' => $this->resident->id, 'name' => $this->resident->name] : null;

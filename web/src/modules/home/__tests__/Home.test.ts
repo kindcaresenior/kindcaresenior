@@ -159,7 +159,7 @@ describe("Dashboard (HomeView)", () => {
     expect(wrapper.text()).toContain("Registro de Evolução");
     expect(wrapper.text()).toContain("Atualização de Histórico de saúde");
     expect(wrapper.text()).toContain("João Pereira");
-    expect(wrapper.text()).toContain("por Maria Silva");
+    expect(wrapper.text()).toContain("Maria Silva");
   });
 
   it("exibe mensagem de erro quando o feed de atividade falha", () => {
@@ -196,5 +196,22 @@ describe("Dashboard (HomeView)", () => {
     });
     await wrapper.find("[data-test=medication-link]").trigger("click");
     expect(push).not.toHaveBeenCalled();
+  });
+
+  it("botão de histórico navega para o histórico completo", async () => {
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia] },
+    });
+    await wrapper.find("[data-test=history-btn]").trigger("click");
+    expect(push).toHaveBeenCalledWith({ name: "dashboard-history" });
+  });
+
+  it("capitaliza o dia da semana na saudação de data", () => {
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia] },
+    });
+    const label = wrapper.text();
+    const match = label.match(/([A-ZÀ-ÚÇ][a-zà-úç]+-[a-zà-úç]+,)/);
+    expect(match).not.toBeNull();
   });
 });

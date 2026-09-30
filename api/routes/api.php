@@ -67,6 +67,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Dashboard feed (read-only)
     Route::get('/dashboard/activity', [AuditLogController::class, 'index']);
+    Route::get('/dashboard/history', [AuditLogController::class, 'history'])->name('dashboard-history');
 
     // Resident sub-resources
     Route::prefix('residents/{resident}')->group(function () {

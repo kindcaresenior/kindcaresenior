@@ -19,6 +19,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/dashboard/history",
+    name: "dashboard-history",
+    component: () => import("@/modules/home/views/HistoryView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
     path: "/login",
     name: "login",
     component: LoginView,

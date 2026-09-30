@@ -7,9 +7,19 @@ export interface DashboardActivity {
   id: number;
   action: string;
   model_type: string;
-  user: { id: number | null; name: string | null } | null;
+  user: { id: number | null; name: string | null; role?: string | null } | null;
   resident: { id: number | null; name: string | null } | null;
   created_at: string | null;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta?: {
+    current_page?: number;
+    total?: number;
+    per_page?: number;
+    last_page?: number;
+  };
 }
 
 export function toLocalDate(date: Date = new Date()): string {
@@ -44,4 +54,33 @@ export async function fetchDashboardActivity(): Promise<DashboardActivity[]> {
     "/dashboard/activity",
   );
   return data.data;
+}
+
+export interface HistoryFilters {
+  action?: string;
+  modelType?: string[];
+}
+
+export async function fetchDashboardHistory(
+  page: number = 1,
+  perPage: number = 10,
+  filters: HistoryFilters = {},
+): Promise<PaginatedResponse<DashboardActivity>> {
+  const { data } = await api.get<{
+    data: DashboardActivity[];
+    meta?: {
+      current_page: number;
+      total: number;
+      per_page: number;
+      last_page: number;
+    };
+  }>("/dashboard/history", {
+    params: {
+      page,
+      per_page: perPage,
+      action: filters.action ?? undefined,
+      model_type: filters.modelType ?? undefined,
+    },
+  });
+  return data;
 }
