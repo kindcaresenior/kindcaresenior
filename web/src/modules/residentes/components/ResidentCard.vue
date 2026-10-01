@@ -10,10 +10,11 @@
           class="w-16 h-16 rounded-full overflow-hidden border-2 border-surface-container-low flex-shrink-0 flex items-center justify-center bg-surface-container-high"
         >
           <img
-            v-if="resident.photo_url"
+            v-if="resident.photo_url && !photoFailed"
             :src="resident.photo_url"
             :alt="resident.name"
             class="w-full h-full object-cover"
+            @error="photoFailed = true"
           />
           <span v-else class="headline-md text-on-surface-variant font-bold">
             {{ resident.getInitials() }}
@@ -66,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref } from "vue"
 import type { ResidentModel } from "../domain"
 import ResidentStatusBadge from "./ResidentStatusBadge.vue"
 import ResidentCareStatusBadge from "./ResidentCareStatusBadge.vue"
@@ -75,6 +76,8 @@ import { usePermission } from "@/shared/composables/usePermission"
 const props = defineProps<{
   resident: ResidentModel
 }>()
+
+const photoFailed = ref(false)
 
 const { hasRole } = usePermission()
 const canEdit = computed(() => hasRole(["admin", "nurse"]))

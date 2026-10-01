@@ -6,6 +6,8 @@ import { setUser } from "../../../shared/stores/auth";
 const createResident = vi.fn();
 const updateResident = vi.fn();
 const getResident = vi.fn();
+const updateResidentPhoto = vi.fn();
+const deleteResidentPhoto = vi.fn();
 
 const push = vi.fn();
 
@@ -15,6 +17,8 @@ vi.mock("../api", () => ({
   updateResident: (...args: unknown[]) => updateResident(...args),
   getResident: (...args: unknown[]) => getResident(...args),
   deleteResident: vi.fn(),
+  updateResidentPhoto: (...args: unknown[]) => updateResidentPhoto(...args),
+  deleteResidentPhoto: (...args: unknown[]) => deleteResidentPhoto(...args),
 }));
 
 vi.mock("vue-router", () => ({
@@ -229,5 +233,230 @@ describe("ResidentFormView", () => {
     expect(createResident).toHaveBeenCalledWith(
       expect.objectContaining({ discharge_date: null }),
     );
+  });
+
+  it("masks CPF and phone fields via imask", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    createResident.mockResolvedValue({ id: 10, name: "Maria" });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [pinia] },
+    });
+
+    await wrapper.find("#nome").setValue("Maria Costa");
+    await wrapper.find("#data-nascimento").setValue("1985-08-20");
+    await wrapper.find("#data-admissao").setValue("2020-01-01");
+    await wrapper.find("#cpf").setValue("12345678900");
+    await wrapper.find("#contato-telefone").setValue("11999999999");
+
+    expect(
+      (wrapper.find("#cpf").element as HTMLInputElement).value,
+    ).toBe("123.456.789-00");
+    expect(
+      (wrapper.find("#contato-telefone").element as HTMLInputElement).value,
+    ).toBe("(11) 99999-9999");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createResident).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cpf: "12345678900",
+        emergency_contact_phone: "11999999999",
+      }),
+    );
+  });
+
+  it("masks a landline phone (10 digits)", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [pinia] },
+    });
+
+    await wrapper.find("#contato-telefone").setValue("1133334444");
+
+    expect(
+      (wrapper.find("#contato-telefone").element as HTMLInputElement).value,
+    ).toBe("(11) 3333-4444");
+  });
+
+it("masks a mobile phone (11 digits)", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [pinia] },
+    });
+
+    await wrapper.find("#contato-telefone").setValue("11987654321");
+
+    expect(
+      (wrapper.find("#contato-telefone").element as HTMLInputElement).value,
+    ).toBe("(11) 98765-4321");
+  });
+
+  it("previews a selected photo and uploads it after creating the resident", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    createResident.mockResolvedValue({ id: 10, name: "Maria" });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [pinia] },
+    });
+
+    await wrapper.find("#nome").setValue("Maria Costa");
+    await wrapper.find("#data-nascimento").setValue("1985-08-20");
+    await wrapper.find("#data-admissao").setValue("2020-01-01");
+
+    const file = new File(["x"], "foto.jpg", { type: "image/jpeg" });
+    Object.defineProperty(wrapper.find("#photoFileInput").element, "files", {
+      value: [file],
+    });
+    await wrapper.find("#photoFileInput").trigger("change");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateResidentPhoto).toHaveBeenCalledWith(10, file);
+    expect(push).toHaveBeenCalledWith({ name: "resident-list" });
+  });
+
+  it("rejects an unsupported photo format and keeps the placeholder", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    createResident.mockResolvedValue({ id: 10, name: "Maria" });
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [pinia] },
+    });
+
+    const file = new File(["x"], "foto.gif", { type: "image/gif" });
+    Object.defineProperty(wrapper.find("#photoFileInput").element, "files", {
+      value: [file],
+    });
+    await wrapper.find("#photoFileInput").trigger("change");
+
+    expect(updateResidentPhoto).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("Foto de Perfil");
+  });
+
+  it("uploads the photo immediately when editing and updates the preview", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    routeParams.id = "1";
+    getResident.mockResolvedValue({
+      id: 1,
+      name: "Antigo",
+      birth_date: "1970-01-01",
+      cpf: null,
+      admission_date: "2000-01-01",
+      discharge_date: null,
+      room: "1",
+      status: "active",
+      care_status: "stable",
+      photo_url: "https://example.com/old.jpg",
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+    });
+    updateResidentPhoto.mockResolvedValue("https://example.com/new.jpg");
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [pinia] },
+    });
+    await flushPromises();
+
+    const file = new File(["x"], "nova.jpg", { type: "image/jpeg" });
+    Object.defineProperty(wrapper.find("#photoFileInput").element, "files", {
+      value: [file],
+    });
+    await wrapper.find("#photoFileInput").trigger("change");
+    await flushPromises();
+
+    expect(updateResidentPhoto).toHaveBeenCalledWith(1, file);
+    expect(
+      wrapper.find("img").attributes("src"),
+    ).toBe("https://example.com/new.jpg");
+  });
+
+  it("removes the photo when editing and falls back to the placeholder", async () => {
+    setUser({
+      id: 1,
+      name: "Admin",
+      email: "admin@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["admin"],
+    });
+    routeParams.id = "1";
+    getResident.mockResolvedValue({
+      id: 1,
+      name: "Antigo",
+      birth_date: "1970-01-01",
+      cpf: null,
+      admission_date: "2000-01-01",
+      discharge_date: null,
+      room: "1",
+      status: "active",
+      care_status: "stable",
+      photo_url: "https://example.com/old.jpg",
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+    });
+    deleteResidentPhoto.mockResolvedValue(undefined);
+
+    const wrapper = mount(ResidentFormView, {
+      global: { plugins: [pinia] },
+    });
+    await flushPromises();
+
+    const removeBtn = wrapper
+      .findAll("button")
+      .find((b) => b.text() === "Remover");
+    expect(removeBtn).toBeDefined();
+    await removeBtn!.trigger("click");
+    await flushPromises();
+
+    expect(deleteResidentPhoto).toHaveBeenCalledWith(1);
+    expect(wrapper.find("img").exists()).toBe(false);
+    expect(wrapper.text()).toContain("Foto de Perfil");
   });
 });

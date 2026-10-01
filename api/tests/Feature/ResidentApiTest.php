@@ -195,6 +195,25 @@ it('envio de facility_id no payload de update é IGNORADO', function () {
     $response->assertStatus(200)->assertJsonFragment(['facility_id' => $this->residentA->facility_id]);
 });
 
+it('atualiza residente com cpf null sem erro de validação', function () {
+    $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, [
+        'name' => 'Sem CPF Atualizado',
+        'cpf' => null,
+    ]);
+
+    $response->assertStatus(200)->assertJsonFragment(['name' => 'Sem CPF Atualizado', 'cpf' => null]);
+});
+
+it('cria residente com cpf null', function () {
+    $response = $this->actingAs($this->adminA)->postJson('/api/residents', [
+        'name' => 'Maria Sem Cpf',
+        'birth_date' => '1990-01-01',
+        'cpf' => null,
+    ]);
+
+    $response->assertStatus(201)->assertJsonFragment(['name' => 'Maria Sem Cpf', 'cpf' => null]);
+});
+
 it('admin de facility A soft delete de residente da facility A', function () {
     $response = $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentA->id);
 

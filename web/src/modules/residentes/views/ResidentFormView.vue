@@ -63,15 +63,49 @@
         </h3>
 
         <div class="flex flex-col md:flex-row gap-8">
-          <!-- Foto (placeholder visual — upload em tarefa futura) -->
-          <div class="flex flex-col items-center gap-2 shrink-0">
+          <!-- Foto de perfil -->
+          <div class="flex flex-col items-center gap-3 shrink-0">
             <div
-              class="w-32 h-32 rounded-full bg-surface-container border-2 border-dashed border-outline-variant flex flex-col items-center justify-center text-on-surface-variant transition-colors"
+              class="relative w-32 h-32 rounded-full bg-surface-container border-2 border-dashed border-outline-variant flex flex-col items-center justify-center text-on-surface-variant transition-colors overflow-hidden"
             >
-              <span class="material-symbols-outlined text-[32px]">add_a_photo</span>
-              <span class="label-md">Upload</span>
+              <img
+                v-if="photoUrl && !photoFailed"
+                :src="photoUrl"
+                :alt="formData.name"
+                class="w-full h-full object-cover rounded-full"
+                @error="photoFailed = true"
+              />
+              <template v-else>
+                <span class="material-symbols-outlined text-[32px]">add_a_photo</span>
+                <span class="label-md">Foto</span>
+              </template>
             </div>
             <p class="body-sm text-on-surface-variant">Foto de Perfil</p>
+            <div v-if="canEdit" class="flex items-center gap-2">
+              <label
+                for="photoFileInput"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
+              >
+                <span class="material-symbols-outlined text-sm">photo_camera</span>
+                {{ uploading ? "Enviando..." : photoUrl ? "Alterar" : "Upload" }}
+              </label>
+              <input
+                type="file"
+                id="photoFileInput"
+                accept="image/png, image/jpeg, image/webp"
+                class="hidden"
+                @change="handlePhotoUpload"
+              />
+              <button
+                v-if="photoUrl"
+                type="button"
+                :disabled="deletingPhoto"
+                class="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 transition-colors"
+                @click="handlePhotoDelete"
+              >
+                {{ deletingPhoto ? "Removendo..." : "Remover" }}
+              </button>
+            </div>
           </div>
 
           <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -109,11 +143,12 @@
               <input
                 id="cpf"
                 v-model="formData.cpf"
+                v-mask="maskCpf"
                 type="text"
                 class="field"
                 placeholder="000.000.000-00"
                 autocomplete="cc-number"
-                @input="formatCpf"
+                inputmode="numeric"
               />
             </div>
 
@@ -199,10 +234,12 @@
             <input
               id="contato-telefone"
               v-model="formData.emergency_contact_phone"
+              v-mask="maskPhoneBR"
               type="tel"
               class="field"
-              placeholder="(00) 00000-0000"
+              placeholder="(00) 0000-0000 / (00) 00000-0000"
               autocomplete="telephone"
+              inputmode="tel"
             />
           </div>
         </div>
@@ -238,13 +275,16 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useResidentsStore } from "../store";
-import type { ResidentStatus, ResidentCareStatus } from "../api";
+import { deleteResidentPhoto, updateResidentPhoto, type ResidentStatus, type ResidentCareStatus } from "../api";
 import { useRoute, useRouter } from "vue-router";
 import { usePermission } from "../../../shared/composables/usePermission";
+import { useToast } from "../../../shared/composables/useToast";
+import { vMask, maskCpf, maskPhoneBR } from "../../../shared/directives/mask";
 
 const route = useRoute();
 const router = useRouter();
 const { hasRole } = usePermission();
+const { push } = useToast();
 const store = useResidentsStore();
 
 const isEditing = computed(() => route.params.id !== undefined);
@@ -252,6 +292,12 @@ const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
 const loading = ref(false);
 const error = ref<string | null>(null);
+
+const uploading = ref(false);
+const deletingPhoto = ref(false);
+const photoFailed = ref(false);
+const pendingPhoto = ref<File | null>(null);
+const photoUrl = ref("");
 
 // Estado padrão do formulário
 const emptyForm = () => ({
@@ -282,8 +328,18 @@ const toDateInputValue = (value: string | null | undefined): string => {
 };
 
 const resetForm = () => {
+  clearPendingPhoto();
   Object.assign(formData, emptyForm());
   store.clearCurrent();
+};
+
+const clearPendingPhoto = () => {
+  if (photoUrl.value.startsWith("blob:")) {
+    URL.revokeObjectURL(photoUrl.value);
+  }
+  pendingPhoto.value = null;
+  photoUrl.value = "";
+  photoFailed.value = false;
 };
 
 const loadResident = async (id: number) => {
@@ -301,6 +357,7 @@ try {
         formData.care_status = resident.care_status.value;
         formData.emergency_contact_name = resident.emergency_contact_name ?? "";
         formData.emergency_contact_phone = resident.emergency_contact_phone ?? "";
+        photoUrl.value = resident.photo_url ?? "";
       }
     } finally {
       loading.value = false;
@@ -337,13 +394,73 @@ const birthDateError = computed(() => {
   return birth > new Date();
 });
 
-// Format CPF on input
-const formatCpf = (e: Event) => {
+watch(
+  () => photoUrl.value,
+  () => {
+    photoFailed.value = false;
+  },
+);
+
+async function handlePhotoUpload(e: Event) {
   const input = e.target as HTMLInputElement;
-  let value = input.value.replace(/\D/g, "");
-  value = value.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, "$1.$2.$3-$4");
-  input.value = value;
-};
+  const file = input.files?.[0];
+  if (!file) return;
+
+  const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+  if (!allowedTypes.includes(file.type)) {
+    push("Formato de imagem inválido. Use JPEG, PNG ou WebP.", "error");
+    input.value = "";
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    push("Arquivo muito grande. Tamanho máximo: 5MB.", "error");
+    input.value = "";
+    return;
+  }
+
+  if (!isEditing.value) {
+    clearPendingPhoto();
+    pendingPhoto.value = file;
+    photoUrl.value = URL.createObjectURL(file);
+    input.value = "";
+    return;
+  }
+
+  uploading.value = true;
+  try {
+    const newPhotoUrl = await updateResidentPhoto(Number(route.params.id), file);
+    photoUrl.value = newPhotoUrl;
+    store.patchPhotoUrl(Number(route.params.id), newPhotoUrl);
+    push("Foto atualizada com sucesso.", "success");
+  } catch {
+    push("Erro ao fazer upload da foto.", "error");
+  } finally {
+    uploading.value = false;
+    input.value = "";
+  }
+}
+
+async function handlePhotoDelete() {
+  if (isEditing.value && !photoUrl.value) return;
+
+  if (!isEditing.value) {
+    clearPendingPhoto();
+    push("Foto selecionada removida.", "success");
+    return;
+  }
+
+  deletingPhoto.value = true;
+  try {
+    await deleteResidentPhoto(Number(route.params.id));
+    photoUrl.value = "";
+    store.patchPhotoUrl(Number(route.params.id), null);
+    push("Foto removida com sucesso.", "success");
+  } catch {
+    push("Erro ao remover a foto.", "error");
+  } finally {
+    deletingPhoto.value = false;
+  }
+}
 
 // Submit handler
 const onSubmit = async (e: Event) => {
@@ -354,7 +471,7 @@ const onSubmit = async (e: Event) => {
   const payload = {
     name: formData.name,
     birth_date: formData.birth_date,
-    cpf: formData.cpf || null,
+    cpf: formData.cpf ? formData.cpf.replace(/\D/g, "") : null,
     admission_date: formData.admission_date,
     room: formData.room || null,
     status: formData.status,
@@ -365,11 +482,21 @@ const onSubmit = async (e: Event) => {
   };
 
   try {
+    let createdResident: Awaited<ReturnType<typeof store.create>> | null = null;
     if (isEditing.value && currentResident.value?.id) {
       await store.update(currentResident.value.id, payload);
     } else {
-      await store.create(payload);
+      createdResident = await store.create(payload);
     }
+
+    if (createdResident && pendingPhoto.value) {
+      try {
+        await updateResidentPhoto(createdResident.id, pendingPhoto.value);
+      } catch {
+        push("Residente criado, mas houve erro ao enviar a foto.", "error");
+      }
+    }
+    clearPendingPhoto();
     router.push({ name: "resident-list" });
   } catch (e: any) {
     error.value =

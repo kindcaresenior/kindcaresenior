@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import type { ResidentStatus } from "../domain";
+
+const photoFailed = ref(false);
 
 export interface ResidentHeader {
   id: string | number;
@@ -69,10 +71,11 @@ const initials = computed(() => {
           class="h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-primary-fixed bg-primary-fixed/40 flex items-center justify-center md:h-20 md:w-20"
         >
           <img
-            v-if="resident.photoUrl"
+            v-if="resident.photoUrl && !photoFailed"
             :src="resident.photoUrl"
             :alt="resident.name"
             class="h-full w-full object-cover"
+            @error="photoFailed = true"
           />
 
           <span v-else class="text-xl font-bold text-on-primary-fixed-variant">

@@ -18,7 +18,7 @@ class StoreResidentRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'birth_date' => ['required', 'date', 'before_or_equal:today'],
-            'cpf' => ['sometimes', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
+            'cpf' => ['sometimes', 'nullable', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
             'admission_date' => ['sometimes', 'date', 'before_or_equal:today'],
             'discharge_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:admission_date'],
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],

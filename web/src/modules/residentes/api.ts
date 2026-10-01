@@ -110,3 +110,18 @@ export async function getResident(id: number): Promise<Resident> {
 export async function deleteResident(id: number): Promise<void> {
   await api.delete(`/residents/${id}`);
 }
+
+export async function updateResidentPhoto(id: number, file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("photo", file);
+  const { data } = await api.post<{ photo_url: string }>(
+    `/residents/${id}/photo`,
+    formData,
+    { headers: { "Content-Type": "multipart/form-data" } },
+  );
+  return data.photo_url;
+}
+
+export async function deleteResidentPhoto(id: number): Promise<void> {
+  await api.delete(`/residents/${id}/photo`);
+}

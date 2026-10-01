@@ -121,6 +121,16 @@ export const useResidentsStore = defineStore("residents", () => {
     currentResident.value = null;
   };
 
+  const patchPhotoUrl = (id: number, photoUrl: string | null) => {
+    const inList = residents.value.find((r) => r.id === id);
+    if (inList) {
+      inList.photo_url = photoUrl;
+    }
+    if (currentResident.value?.id === id) {
+      currentResident.value.photo_url = photoUrl;
+    }
+  };
+
   const remove = async (id: number) => {
     loading.value = true;
     error.value = null;
@@ -154,5 +164,6 @@ export const useResidentsStore = defineStore("residents", () => {
     update,
     remove,
     clearCurrent,
+    patchPhotoUrl,
   };
 });
