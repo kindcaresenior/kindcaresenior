@@ -2,11 +2,13 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { roleLabel } from "@/shared/composables/usePermission";
+import { roleLabelKey } from "@/shared/composables/usePermission";
+import { useLocale } from "@/i18n";
 import SidebarNavItem, { type NavItem } from "./SidebarNavItem.vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
+const { t } = useLocale();
 
 const collapsed = ref(localStorage.getItem("sidebar-collapsed") !== "false");
 
@@ -26,11 +28,11 @@ const userInitials = computed(() => {
 
 const userRoleLabel = computed(() => {
   const roles = user.value?.roles ?? [];
-  return roles.length ? (roleLabel(roles[0]) ?? "") : "";
+  return roles.length ? t(roleLabelKey(roles[0])) : "";
 });
 
 const toggleLabel = computed(() =>
-  collapsed.value ? "Expandir barra de navegação" : "Recolher barra de navegação",
+  t(collapsed.value ? "common.sidebar.expand" : "common.sidebar.collapse"),
 );
 
 function toggleCollapsed() {
@@ -39,49 +41,49 @@ function toggleCollapsed() {
 }
 
 const nav: NavItem[] = [
-  { label: "Dashboard", icon: "dashboard", to: { name: "dashboard" } },
-  { label: "Residentes", icon: "groups", to: { name: "resident-list" } },
+  { labelKey: "common.nav.dashboard", icon: "dashboard", to: { name: "dashboard" } },
+  { labelKey: "common.nav.residents", icon: "groups", to: { name: "resident-list" } },
   {
-    label: "Medicamentos",
+    labelKey: "common.nav.medications",
     icon: "medication",
     to: { name: "medications-hub" },
     children: [
       {
-        label: "Visão Geral",
+        labelKey: "common.nav.medicationsOverview",
         icon: "dashboard",
         to: { name: "medications-hub" },
       },
       {
-        label: "Agenda de Medicamentos",
+        labelKey: "common.nav.medicationsSchedule",
         icon: "schedule",
         to: { name: "medications-schedule" },
       },
       {
-        label: "Farmácia",
+        labelKey: "common.nav.pharmacy",
         icon: "inventory_2",
         to: { name: "medications-pharmacy" },
       },
     ],
   },
   // TODO: rota 'schedules' será criada pela tarefa de escalas.
-  { label: "Escalas", icon: "calendar_month", to: null },
+  { labelKey: "common.nav.scales", icon: "calendar_month", to: null },
   // TODO: rota 'reports' será criada pela tarefa de relatórios.
-  { label: "Relatórios", icon: "assessment", to: null },
+  { labelKey: "common.nav.reports", icon: "assessment", to: null },
 ];
 
 const adminNav: NavItem[] = [
-  { label: "Instituição", icon: "business", to: { name: "facilities" } },
+  { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" } },
   {
-    label: "Cadastros",
+    labelKey: "common.nav.records",
     icon: "folder",
     to: null,
     children: [
       // TODO: rota 'rooms' será criada pela tarefa de quartos.
-      { label: "Funcionários", icon: "person", to: { name: "funcionarios-list" } },
-      { label: "Usuários", icon: "manage_accounts", to: { name: "users" } },
+      { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" } },
+      { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" } },
     ],
   },
-  { label: "Configurações", icon: "settings", to: null },
+  { labelKey: "common.nav.settings", icon: "settings", to: null },
 ];
 
 async function handleLogout() {
@@ -98,7 +100,7 @@ async function handleLogout() {
         ? 'w-20 items-center bg-surface-container-lowest shadow-[2px_0_12px_rgba(0,0,0,0.02)]'
         : 'w-64 bg-surface-container-low shadow-sm'
     "
-    aria-label="Menu lateral"
+    :aria-label="t('common.sidebar.mainMenu')"
   >
     <!-- Modo colapsado: marca + alternador -->
     <div v-if="collapsed" class="flex flex-col items-center gap-3 w-full px-2 pt-4">
@@ -162,13 +164,13 @@ async function handleLogout() {
       class="flex flex-col items-center gap-1.5 w-full px-2.5 my-auto"
     >
       <ul class="flex flex-col items-center gap-1.5 w-full">
-        <SidebarNavItem v-for="item in nav" :key="item.label" :item="item" :collapsed="true" />
+        <SidebarNavItem v-for="item in nav" :key="item.labelKey" :item="item" :collapsed="true" />
       </ul>
       <div class="w-8 h-px bg-outline-variant/60 my-1"></div>
       <ul class="flex flex-col items-center gap-1.5 w-full">
         <SidebarNavItem
           v-for="item in adminNav"
-          :key="item.label"
+          :key="item.labelKey"
           :item="item"
           :collapsed="true"
           :subtle="true"
@@ -179,15 +181,15 @@ async function handleLogout() {
     <!-- Modo expandido: menu (inalterado) -->
     <div v-else id="sidebar-menu" class="flex-1 overflow-y-auto py-4 px-2">
       <ul class="space-y-2">
-        <SidebarNavItem v-for="item in nav" :key="item.label" :item="item" />
+        <SidebarNavItem v-for="item in nav" :key="item.labelKey" :item="item" />
       </ul>
 
       <div class="pt-4 mt-4 border-t border-outline-variant/30">
-        <span class="px-4 text-xs font-semibold text-outline uppercase tracking-wider mb-2 block"
-          >Administração</span
-        >
+        <span class="px-4 text-xs font-semibold text-outline uppercase tracking-wider mb-2 block">{{
+          t("common.sidebar.administration")
+        }}</span>
         <ul class="space-y-2">
-          <SidebarNavItem v-for="item in adminNav" :key="item.label" :item="item" />
+          <SidebarNavItem v-for="item in adminNav" :key="item.labelKey" :item="item" />
         </ul>
       </div>
 
@@ -196,7 +198,8 @@ async function handleLogout() {
         <button
           class="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg border border-secondary text-secondary font-label label-md hover:bg-secondary/10 transition-colors"
         >
-          <span class="material-symbols-outlined">emergency</span> EMERGÊNCIA
+          <span class="material-symbols-outlined">emergency</span>
+          {{ t("common.sidebar.emergency") }}
         </button>
       </div>
     </div>
@@ -209,8 +212,8 @@ async function handleLogout() {
       <button
         type="button"
         class="relative emergency-pulse w-12 h-12 rounded-xl bg-error-container/60 border border-error/40 text-error hover:bg-error-container fill-icon flex items-center justify-center transition-all active:scale-95 group focus-ring shadow-sm"
-        aria-label="Emergência médica"
-        title="Emergência médica"
+        :aria-label="t('common.sidebar.emergencyMedical')"
+        :title="t('common.sidebar.emergencyMedical')"
       >
         <span class="material-symbols-outlined text-2xl" aria-hidden="true"
           >emergency</span
@@ -218,7 +221,7 @@ async function handleLogout() {
         <span
           class="absolute left-full ml-3 px-3 py-1.5 bg-error text-on-error font-bold text-xs uppercase tracking-wide rounded-md shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap z-50"
           aria-hidden="true"
-          >Emergência Rápida</span
+          >{{ t("common.sidebar.quickEmergency") }}</span
         >
       </button>
       <div class="w-8 h-px bg-outline-variant/60"></div>
@@ -227,7 +230,7 @@ async function handleLogout() {
           <div
             class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-bold text-base shadow-sm focus-ring"
             role="img"
-            :aria-label="user?.name ?? 'Usuário'"
+            :aria-label="user?.name ?? t('common.sidebar.fallbackUser')"
             tabindex="0"
           >
             {{ userInitials }}
@@ -243,15 +246,15 @@ async function handleLogout() {
         <button
           type="button"
           class="relative group w-10 h-10 rounded-lg flex items-center justify-center text-outline hover:text-secondary hover:bg-secondary/10 transition-colors focus-ring"
-          aria-label="Sair"
-          title="Sair do sistema"
+          :aria-label="t('common.sidebar.logout')"
+          :title="t('common.sidebar.logoutSystem')"
           @click="handleLogout"
         >
           <span class="material-symbols-outlined" aria-hidden="true">logout</span>
           <span
             class="absolute left-full ml-3 px-2.5 py-1 bg-inverse-surface text-inverse-on-surface text-xs font-semibold rounded-md shadow-md opacity-0 pointer-events-none group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap z-50"
             aria-hidden="true"
-            >Sair do sistema</span
+            >{{ t("common.sidebar.logoutSystem") }}</span
           >
         </button>
       </div>
@@ -275,7 +278,7 @@ async function handleLogout() {
         </div>
         <button
           class="ml-auto text-on-surface-variant hover:text-secondary transition-colors"
-          aria-label="Sair"
+          :aria-label="t('common.sidebar.logout')"
           @click="handleLogout"
         >
           <span class="material-symbols-outlined">logout</span>

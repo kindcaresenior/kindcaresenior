@@ -2,12 +2,14 @@
 import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
+import { useLocale } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
+const { t } = useLocale();
 const { hasRole, isAdmin } = usePermission();
 const { isOpen, close } = useMobileMenu();
 
@@ -27,7 +29,7 @@ const userInitials = computed(() => {
 
 const userRoleLabel = computed(() => {
   const roles = user.value?.roles ?? [];
-  return roles.length ? (roleLabel(roles[0]) ?? "") : "";
+  return roles.length ? t(roleLabelKey(roles[0])) : "";
 });
 
 function onKeydown(event: KeyboardEvent) {
@@ -101,7 +103,7 @@ async function handleLogout() {
           <button
             type="button"
             class="p-2 rounded-full hover:bg-surface-container text-on-surface-variant transition-colors"
-            aria-label="Fechar menu"
+            :aria-label="t('common.mobile.closeMenu')"
             data-test="more-drawer-close"
             @click="close"
           >
@@ -118,8 +120,8 @@ async function handleLogout() {
           >
             <button
               type="button"
-              aria-label="Botão de Emergência"
-              title="Botão de Emergência"
+              :aria-label="t('common.mobile.emergencyButton')"
+              :title="t('common.mobile.emergencyButton')"
               class="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 active:scale-95 flex flex-col items-center justify-center transition-all shadow-xs group flex-shrink-0"
               data-test="sos-button"
             >
@@ -133,8 +135,8 @@ async function handleLogout() {
               </span>
             </button>
             <div class="min-w-0">
-              <p class="font-medium text-sm text-on-surface">Emergência</p>
-              <p class="text-xs text-on-surface-variant">Botão de emergência</p>
+              <p class="font-medium text-sm text-on-surface">{{ t("common.mobile.emergency") }}</p>
+              <p class="text-xs text-on-surface-variant">{{ t("common.mobile.emergencyButton") }}</p>
             </div>
           </div>
 
@@ -150,7 +152,7 @@ async function handleLogout() {
             @click="router.push({ name: 'funcionarios-list' })"
           >
             <span class="material-symbols-outlined text-primary">person</span>
-            <span>Funcionários</span>
+            <span>{{ t("common.nav.employees") }}</span>
           </button>
 
           <!-- Usuários (Admin only) -->
@@ -163,7 +165,7 @@ async function handleLogout() {
             @click="router.push({ name: 'users' })"
           >
             <span class="material-symbols-outlined text-primary">manage_accounts</span>
-            <span>Usuários</span>
+            <span>{{ t("common.nav.users") }}</span>
           </button>
 
           <!-- Instituição (Admin only) -->
@@ -176,7 +178,7 @@ async function handleLogout() {
             @click="router.push({ name: 'facilities' })"
           >
             <span class="material-symbols-outlined text-primary">business</span>
-            <span>Instituição</span>
+            <span>{{ t("common.nav.facility") }}</span>
           </button>
 
           <!-- Relatórios (Todos) -->
@@ -187,7 +189,7 @@ async function handleLogout() {
             @click="close"
           >
             <span class="material-symbols-outlined text-primary">assessment</span>
-            <span>Relatórios</span>
+            <span>{{ t("common.nav.reports") }}</span>
           </button>
 
           <!-- Configurações (Todos) -->
@@ -198,7 +200,7 @@ async function handleLogout() {
             @click="close"
           >
             <span class="material-symbols-outlined text-primary">settings</span>
-            <span>Configurações</span>
+            <span>{{ t("common.nav.settings") }}</span>
           </button>
 
           <div class="my-2 border-t border-outline-variant/30" />
@@ -211,7 +213,7 @@ async function handleLogout() {
             @click="handleLogout"
           >
             <span class="material-symbols-outlined text-error">logout</span>
-            <span>Sair</span>
+            <span>{{ t("common.sidebar.logout") }}</span>
           </button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLocale } from "@/i18n";
 import AppModal from "./AppModal.vue";
 
 const props = withDefaults(
@@ -10,10 +11,14 @@ const props = withDefaults(
     cancelText?: string;
     tone?: "danger" | "primary";
   }>(),
-  { confirmText: "Confirmar", cancelText: "Cancelar", tone: "danger" },
+  { tone: "danger" },
 );
 
 const emit = defineEmits<{ (e: "confirm"): void; (e: "close"): void }>();
+
+// Os textos padrão vêm do catálogo — `withDefaults` não tem acesso ao `t`,
+// então a resolução acontece no template quando a prop não é informada.
+const { t } = useLocale();
 </script>
 
 <template>
@@ -22,7 +27,7 @@ const emit = defineEmits<{ (e: "confirm"): void; (e: "close"): void }>();
 
     <template #footer>
       <button type="button" class="btn-secondary w-full sm:w-auto" data-test="cancel-action" @click="emit('close')">
-        {{ cancelText }}
+        {{ cancelText ?? t("common.actions.cancel") }}
       </button>
       <button
         type="button"
@@ -30,7 +35,7 @@ const emit = defineEmits<{ (e: "confirm"): void; (e: "close"): void }>();
         :class="tone === 'danger' ? 'btn-tertiary w-full sm:w-auto' : 'btn-primary w-full sm:w-auto'"
         @click="emit('confirm')"
       >
-        {{ confirmText }}
+        {{ confirmText ?? t("common.actions.confirm") }}
       </button>
     </template>
   </AppModal>

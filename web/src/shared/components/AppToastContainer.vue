@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useToast, type ToastType } from "@/shared/composables/useToast";
+import { useLocale } from "@/i18n";
 
 const { toasts, dismiss } = useToast();
+const { t } = useLocale();
 
 function iconFor(type: ToastType): string {
   if (type === "success") return "check_circle";
@@ -36,7 +38,7 @@ function toneFor(type: ToastType): string {
         <button
           type="button"
           class="rounded-full p-0.5 hover:bg-black/10 transition-colors"
-          aria-label="Fechar"
+          :aria-label="t('common.actions.close')"
           @click="dismiss(toast.id)"
         >
           <span class="material-symbols-outlined text-base">close</span>

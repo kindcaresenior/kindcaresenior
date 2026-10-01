@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from "vue";
+import { useLocale } from "@/i18n";
 
 const props = withDefaults(
   defineProps<{
@@ -12,6 +13,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{ (e: "close"): void }>();
 
+const { t } = useLocale();
 const dialog = ref<HTMLElement | null>(null);
 
 function close() {
@@ -63,7 +65,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
         <button
           type="button"
           class="text-on-surface-variant hover:text-on-surface transition-colors rounded-full p-1 flex-shrink-0"
-          aria-label="Fechar"
+          :aria-label="t('common.actions.close')"
           @click="close"
         >
           <span class="material-symbols-outlined">close</span>

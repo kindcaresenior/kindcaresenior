@@ -2,17 +2,20 @@
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
+import { useLocale } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
 const { isOpen, toggle } = useMobileMenu();
+const { t } = useLocale();
 
-// Main bottom navigation items
+// Main bottom navigation items (chave de tradução + ícone; o texto é
+// resolvido no template para acompanhar a troca de idioma).
 const mainNav = [
-  { label: "Início", icon: "home", routeName: "dashboard" },
-  { label: "Residentes", icon: "groups", routeName: "resident-list" },
-  { label: "Medicamentos", icon: "medication", routeName: "medications-hub" },
-  { label: "Escalas", icon: "calendar_month", routeName: "medications-schedule" },
+  { labelKey: "common.mobile.home", icon: "home", routeName: "dashboard" },
+  { labelKey: "common.nav.residents", icon: "groups", routeName: "resident-list" },
+  { labelKey: "common.nav.medications", icon: "medication", routeName: "medications-hub" },
+  { labelKey: "common.nav.scales", icon: "calendar_month", routeName: "medications-schedule" },
 ];
 
 function isNavActive(routeName: string): boolean {
@@ -43,7 +46,7 @@ function navigateTo(routeName: string | null) {
     <nav
       class="fixed bottom-0 left-0 right-0 z-40 bg-surface-container-lowest border-t border-outline-variant/30 md:hidden shadow-lg"
       style="padding-bottom: env(safe-area-inset-bottom, 0px);"
-      aria-label="Navegação móvel"
+      :aria-label="t('common.mobile.nav')"
       data-test="bottom-nav"
     >
       <div class="grid grid-cols-5 h-16 items-center px-1">
@@ -68,7 +71,7 @@ function navigateTo(routeName: string | null) {
             {{ item.icon }}
           </span>
           <span class="text-[11px] leading-tight mt-0.5 truncate max-w-full px-0.5">
-            {{ item.label }}
+            {{ t(item.labelKey) }}
           </span>
         </button>
 
@@ -90,7 +93,7 @@ function navigateTo(routeName: string | null) {
           >
             more_horiz
           </span>
-          <span class="text-[11px] leading-tight mt-0.5">Mais</span>
+          <span class="text-[11px] leading-tight mt-0.5">{{ t("common.mobile.more") }}</span>
         </button>
       </div>
     </nav>

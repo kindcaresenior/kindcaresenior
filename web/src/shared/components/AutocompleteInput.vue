@@ -18,7 +18,7 @@
         v-model="query"
         type="text"
         autocomplete="off"
-        :placeholder="placeholder"
+        :placeholder="placeholder ?? t('common.actions.search') + '…'"
         role="combobox"
         aria-autocomplete="list"
         :aria-expanded="isOpen"
@@ -34,7 +34,7 @@
         v-if="query && !loading"
         type="button"
         class="border-none bg-transparent cursor-pointer text-on-surface-variant p-1 rounded-md hover:text-on-surface hover:bg-surface-container-low flex-shrink-0"
-        aria-label="Limpar"
+        :aria-label="t('common.actions.clear')"
         @click="clear"
       >
         <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -58,7 +58,7 @@
         role="listbox"
       >
         <li v-if="!loading && filtered.length === 0" class="px-3 py-3 text-on-surface-variant text-sm text-center">
-          {{ emptyText }}
+          {{ emptyText ?? t("common.states.noResults") }}
         </li>
 
         <li
@@ -87,6 +87,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onBeforeUnmount, nextTick } from "vue";
+import { useLocale } from "@/i18n";
 
 type OptionLabel = string | ((item: unknown) => string);
 type OptionKey = string | ((item: unknown) => string | number);
@@ -111,9 +112,7 @@ const props = withDefaults(defineProps<Props>(), {
   search: null,
   optionLabel: null,
   optionKey: null,
-  placeholder: "Pesquisar\u2026",
   label: "",
-  emptyText: "Nada encontrado",
   debounceMs: 200,
   minChars: 1,
   maxResults: 8,
@@ -123,6 +122,8 @@ const emit = defineEmits<{
   "update:modelValue": [value: string];
   select: [item: unknown];
 }>();
+
+const { t } = useLocale();
 
 const uid = Math.random().toString(36).slice(2, 9);
 const inputId = `ac-input-${uid}`;

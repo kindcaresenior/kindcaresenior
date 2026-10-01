@@ -285,8 +285,11 @@ describe("AppSidebar", () => {
 
       const opened = wrapper.find("[data-test='nav-parent']");
       expect(opened.attributes("aria-expanded")).toBe("true");
-      expect(opened.attributes("aria-controls")).toBe("sidebar-submenu-medicamentos");
-      expect(wrapper.find("#sidebar-submenu-medicamentos").exists()).toBe(true);
+      // O id do submenu vem da CHAVE de tradução (`common.nav.medications`),
+      // não do texto exibido — por isso continua "medications" em qualquer
+      // idioma (TASK-600).
+      expect(opened.attributes("aria-controls")).toBe("sidebar-submenu-medications");
+      expect(wrapper.find("#sidebar-submenu-medications").exists()).toBe(true);
 
       const links = wrapper.findAll("a");
       const agendaLink = links.find((l) => l.text().includes("Agenda de Medicamentos"));
