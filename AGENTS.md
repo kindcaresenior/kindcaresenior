@@ -153,6 +153,42 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 - Rule of thumb: if removing a function from `shared/` doesn't break imports
   outside its module, it was never truly shared.
 
+## Internationalization (web/, TASK-600)
+
+- The frontend uses **vue-i18n** (`legacy: false`, Composition API). Instance,
+  catalogs and helpers live in `web/src/i18n/` — **not** in `shared/` (the
+  catalog composition knows about feature modules).
+- **Every user-visible string goes in a catalog**, never as a literal in
+  `.vue`/`.ts`. Shell/generic text → `catalogs/pt-BR/common.ts` (+ mirror in
+  `catalogs/en/`); screen text → the owning module's `messages.ts`, registered
+  in `catalogs/*/index.ts` (spread, one entry per namespace).
+- **Message keys are English by design**: when the text labels an API enum
+  value, the key IS the value (`common.roles.admin`, `...status.administristered`).
+  Values coming from the API are never translated — only labels are.
+- In components use `useLocale()` (`t`, `te`, `d`, `n`, `locale`, `setLocale`,
+  `locales`) from `@/i18n`. In `.ts` files (stores, mappers, constants) `t()` is
+  unavailable — export **key maps** (`Record<enum, string>`) and translate at
+  the call site, or have the store return a key the view translates.
+- API errors: `shared/errors.ts` is a **pure** engine (`translateValidationMessage`,
+  `translateApiMessage`, `extractApiErrorLocalized`) that receives the translator
+  as an argument — get it with `const translator = useTranslator()`. Never
+  display `response.data.errors` raw, and never let an English message reach the
+  UI. The legacy `extractApiError`/`localizeApiMessage` (PT-BR literals) exist
+  only for Pinia stores that cannot translate yet.
+- Never hardcode a locale in formatting: use `d()`/`n()` from `useI18n()`, not
+  `toLocaleDateString("pt-BR")` / `Intl.DateTimeFormat("pt-BR")`. Mappers
+  (pure functions) must not format dates — move formatting to the component.
+- Backend stays English-only (see above): no `Accept-Language`, no translated
+  enum values, no i18n in `api/`.
+- Tests: `web/src/test/setup.ts` installs the i18n for every `mount` and resets
+  the locale to PT-BR before each test, so text assertions in Portuguese keep
+  working. `web/src/i18n/__tests__/locales.test.ts` enforces **key parity**
+  between pt-BR and en (missing/extra/empty key fails CI) — mirror every new
+  key in the other locale.
+- Adding a language: create `catalogs/<locale>/`, register it in
+  `SUPPORTED_LOCALES` (`src/i18n/index.ts`) and fill the same keys. The
+  selector in `AppTopbar` picks it up automatically.
+
 ## Constraints from CONTRIBUTING.md
 
 - One task = one PR; scope must be reviewable in a few minutes
