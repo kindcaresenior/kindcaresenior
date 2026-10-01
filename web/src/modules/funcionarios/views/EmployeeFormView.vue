@@ -8,7 +8,7 @@ import {
   ListboxOptions,
 } from "@headlessui/vue";
 import AppModal from "@/shared/components/AppModal.vue";
-import { roleLabel } from "@/shared/composables/usePermission";
+import { roleLabelKey } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { useEmployeeStore } from "@/modules/funcionarios";
 import {
@@ -27,11 +27,14 @@ import type {
   WingPayload,
   WingType,
 } from "@/modules/funcionarios/types";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
+import { useLocale, useTranslator } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
 const store = useEmployeeStore();
+const { t } = useLocale();
+const translator = useTranslator();
 const { push } = useToast();
 
 const isEditing = computed(() => route.params.id !== undefined);
@@ -73,8 +76,8 @@ interface EmployeeForm {
 }
 
 const roleOptions: { value: EmployeeRole; label: string }[] = [
-  { value: "nurse", label: roleLabel("nurse")! },
-  { value: "caregiver", label: roleLabel("caregiver")! },
+  { value: "nurse", label: t(roleLabelKey("nurse")) },
+  { value: "caregiver", label: t(roleLabelKey("caregiver")) },
 ];
 
 const statusOptions = [
@@ -242,7 +245,11 @@ const loadEmployee = async (id: number) => {
       resetPasswordError.value = "";
     }
   } catch (e: unknown) {
-    loadError.value = extractApiError(e, "Erro ao carregar funcionário");
+    loadError.value = extractApiErrorLocalized(
+      translator,
+      e,
+      "errors.api.unknown",
+    );
   } finally {
     loading.value = false;
   }
@@ -330,7 +337,7 @@ const saveWing = async () => {
     wingModalOpen.value = false;
     push("Ala cadastrada com sucesso.", "success");
   } catch (e: unknown) {
-    push(extractApiError(e, "Erro ao cadastrar a ala."), "error");
+    push(extractApiErrorLocalized(translator, e, "errors.api.unknown"), "error");
   } finally {
     wingSaving.value = false;
   }
@@ -498,10 +505,10 @@ const onSubmit = async () => {
     const apiErrors = (e as { response?: { data?: { errors?: Record<string, string[]> } } })?.response?.data?.errors;
     if (apiErrors) {
       for (const [key, messages] of Object.entries(apiErrors)) {
-        fieldErrors[key] = messages[0] ?? "";
+        fieldErrors[key] = translateValidationMessage(translator, key, messages[0]);
       }
     } else {
-      push(extractApiError(e, "Erro ao salvar funcionário."), "error");
+      push(extractApiErrorLocalized(translator, e, "errors.api.unknown"), "error");
     }
   } finally {
     saving.value = false;

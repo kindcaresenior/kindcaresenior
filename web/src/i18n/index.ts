@@ -1,6 +1,6 @@
-// Infraestrutura de internacionalização (TASK-600).
+// Infraestrutura de internacionalização (TASK-108).
 //
-// Decisões (ver `docs/tasks/TASK-600-i18n-frontend.md`):
+// Decisões (ver `docs/tasks/TASK-108-i18n-frontend-estudo.md`):
 // - `legacy: false` (Composition API): todos os componentes do projeto são
 //   `<script setup>`, então `useI18n()` funciona sem `i18n: true`.
 // - O idioma é estado do FRONTEND (localStorage → atributo `lang` do HTML).
@@ -131,7 +131,7 @@ export function useLocale() {
     t: composer.t,
     // `te` (tradução existente?) e `d`/`n` (data/número no idioma ativo) vêm
     // junto porque são o resto da API do vue-i18n que o app usa — e porque a
-    // regra da TASK-600 é "formate com o composer, nunca com Intl fixo".
+    // regra da TASK-108 é "formate com o composer, nunca com Intl fixo".
     te: composer.te,
     d: composer.d,
     n: composer.n,

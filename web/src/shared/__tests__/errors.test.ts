@@ -1,0 +1,159 @@
+// Testes do motor de tradução de erros. O `Translator` é um stub de propósito:
+// `shared/errors.ts` é puro (nunca importa o singleton do vue-i18n), então dá
+// para testar o casamento mensagem→chave sem montar componente.
+import { describe, expect, it } from "vitest";
+import { createI18nInstance } from "@/i18n";
+import {
+  extractApiErrorLocalized,
+  translateApiMessage,
+  translateValidationMessage,
+  type Translator,
+} from "@/shared/errors";
+
+function makeTranslator(locale: "pt-BR" | "en"): Translator {
+  const instance = createI18nInstance(locale);
+  const { t, te } = instance.global;
+  return { t, te };
+}
+
+const pt = makeTranslator("pt-BR");
+const en = makeTranslator("en");
+
+describe("translateValidationMessage", () => {
+  it("traduz o caso real do CPF (regex do Laravel)", () => {
+    // Bug reportado: a tela mostrava "The cpf field format is invalid."
+    expect(translateValidationMessage(pt, "cpf", "The cpf format is invalid.")).toBe(
+      "O campo CPF tem formato inválido.",
+    );
+    expect(translateValidationMessage(en, "cpf", "The cpf format is invalid.")).toBe(
+      "The CPF field format is invalid.",
+    );
+  });
+
+  it("traduz required usando o rótulo do catálogo", () => {
+    expect(translateValidationMessage(pt, "birth_date", "The birth date field is required.")).toBe(
+      "O campo Data de nascimento é obrigatório.",
+    );
+    expect(translateValidationMessage(pt, "email", "The email field is required.")).toBe(
+      "O campo E-mail é obrigatório.",
+    );
+  });
+
+  it("reusa os parâmetros interpolados pela API (max, min, date, values)", () => {
+    expect(translateValidationMessage(pt, "name", "The name field must not be greater than 255 characters.")).toBe(
+      "O campo Nome deve ter no máximo 255 caracteres.",
+    );
+    expect(translateValidationMessage(pt, "password", "The password field must be at least 8 characters.")).toBe(
+      "O campo Senha deve ter ao menos 8 caracteres.",
+    );
+    expect(translateValidationMessage(pt, "birth_date", "The birth date field must be a date before or equal to today.")).toBe(
+      "O campo Data de nascimento deve conter uma data anterior ou igual a today.",
+    );
+    expect(translateValidationMessage(pt, "photo", "The photo field must be a file of type: jpeg,png,webp.")).toBe(
+      "O campo Foto deve ser um arquivo do tipo: jpeg,png,webp.",
+    );
+  });
+
+  it("cobre email, unique, in/exists, integer, boolean e prohibited", () => {
+    expect(translateValidationMessage(pt, "email", "The email field must be a valid email address.")).toBe(
+      "O campo E-mail deve conter um e-mail válido.",
+    );
+    expect(translateValidationMessage(pt, "email", "The email has already been taken.")).toBe(
+      "Já existe outro cadastro com este E-mail.",
+    );
+    expect(translateValidationMessage(pt, "status", "The selected status is invalid.")).toBe(
+      "O valor selecionado para Situação é inválido.",
+    );
+    expect(translateValidationMessage(pt, "interval_hours", "The interval hours field must be an integer.")).toBe(
+      "O campo Intervalo em horas deve ser um número inteiro.",
+    );
+    expect(translateValidationMessage(pt, "access_enabled", "The access enabled field must be true or false.")).toBe(
+      "O campo Acesso ao sistema deve ser verdadeiro ou falso.",
+    );
+    expect(translateValidationMessage(pt, "frequency_times", "The frequency times field is prohibited.")).toBe(
+      "O campo Doses por dia não deve ser enviado.",
+    );
+  });
+
+  it("cai no rótulo que o Laravel interpolou quando o campo não está no catálogo", () => {
+    expect(translateValidationMessage(pt, "campo_inexistente", "The campo inexistente field is required.")).toBe(
+      "O campo campo inexistente é obrigatório.",
+    );
+  });
+
+  it("nunca devolve inglês para mensagem desconhecida", () => {
+    const result = translateValidationMessage(pt, "cpf", "Something totally new.");
+
+    expect(result).toBe("Verifique o campo CPF.");
+    expect(result).not.toContain("Something totally new.");
+  });
+
+  it("trata mensagem vazia como campo inválido", () => {
+    expect(translateValidationMessage(pt, "cpf", null)).toBe("Verifique o campo CPF.");
+    expect(translateValidationMessage(pt, "cpf", "   ")).toBe("Verifique o campo CPF.");
+  });
+});
+
+describe("translateApiMessage", () => {
+  it("traduz as mensagens fixas conhecidas", () => {
+    expect(translateApiMessage(pt, "Unauthenticated.")).toBe(
+      "Sessão expirada. Faça login novamente.",
+    );
+    expect(translateApiMessage(pt, "The given data was invalid.")).toBe("Dados inválidos.");
+    expect(translateApiMessage(en, "The given data was invalid.")).toBe("Invalid data.");
+    expect(
+      translateApiMessage(
+        pt,
+        "The interval hours must be one of: 4, 6, 8, 12, 24, 48.",
+      ),
+    ).toBe("O intervalo deve ser 4, 6, 8, 12, 24 ou 48 horas.");
+  });
+
+  it("usa o fallback genérico em vez de vazar a mensagem original", () => {
+    expect(translateApiMessage(pt, "Brand new backend message.")).toBe(
+      "Não foi possível concluir a operação.",
+    );
+  });
+
+  it("devolve string vazia quando não há mensagem", () => {
+    expect(translateApiMessage(pt, undefined)).toBe("");
+  });
+});
+
+describe("extractApiErrorLocalized", () => {
+  it("concatena os erros de campo já traduzidos", () => {
+    const err = {
+      response: {
+        status: 422,
+        data: {
+          message: "The given data was invalid.",
+          errors: {
+            cpf: ["The cpf format is invalid."],
+            email: ["The email has already been taken."],
+          },
+        },
+      },
+    };
+
+    expect(extractApiErrorLocalized(pt, err, "errors.api.unknown")).toBe(
+      "O campo CPF tem formato inválido. Já existe outro cadastro com este E-mail.",
+    );
+  });
+
+  it("usa a mensagem de topo quando não há erros de campo", () => {
+    const err = { response: { data: { message: "Unauthenticated." } } };
+
+    expect(extractApiErrorLocalized(pt, err, "errors.api.unknown")).toBe(
+      "Sessão expirada. Faça login novamente.",
+    );
+  });
+
+  it("usa a chave de fallback informada quando a API não diz nada", () => {
+    expect(extractApiErrorLocalized(pt, {}, "common.states.error")).toBe(
+      "Ocorreu um erro inesperado.",
+    );
+    expect(extractApiErrorLocalized(pt, new Error("boom"), "common.states.error")).toBe(
+      "Ocorreu um erro inesperado.",
+    );
+  });
+});

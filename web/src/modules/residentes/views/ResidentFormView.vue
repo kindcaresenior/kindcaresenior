@@ -280,11 +280,14 @@ import { useRoute, useRouter } from "vue-router";
 import { usePermission } from "../../../shared/composables/usePermission";
 import { useToast } from "../../../shared/composables/useToast";
 import { vMask, maskCpf, maskPhoneBR } from "../../../shared/directives/mask";
+import { useTranslator } from "@/i18n";
+import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
 
 const route = useRoute();
 const router = useRouter();
 const { hasRole } = usePermission();
 const { push } = useToast();
+const translator = useTranslator();
 const store = useResidentsStore();
 
 const isEditing = computed(() => route.params.id !== undefined);
@@ -498,14 +501,22 @@ const onSubmit = async (e: Event) => {
     }
     clearPendingPhoto();
     router.push({ name: "resident-list" });
-  } catch (e: any) {
-    error.value =
-      e.response?.data?.errors
-        ? Object.values(e.response.data.errors)
-            .flat(Infinity)
-            .join(", ")
-        : e.response?.data?.message ||
-          "Erro ao salvar residente";
+  } catch (e: unknown) {
+    // 422: as mensagens do Laravel vêm em inglês — traduz por campo para não
+    // vazar "The cpf format is invalid." na tela (TASK-600).
+    const apiErrors = (
+      e as { response?: { data?: { errors?: Record<string, string[]> } } }
+    )?.response?.data?.errors;
+
+    if (apiErrors) {
+      error.value = Object.entries(apiErrors)
+        .map(([field, messages]) =>
+          translateValidationMessage(translator, field, messages?.[0]),
+        )
+        .join(" ");
+    } else {
+      error.value = extractApiErrorLocalized(translator, e, "errors.api.unknown");
+    }
   }
 };
 

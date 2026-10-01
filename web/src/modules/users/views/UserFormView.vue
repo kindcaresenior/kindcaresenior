@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AVAILABLE_ROLES, roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { AVAILABLE_ROLES, roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
 import { updateUserPhoto, deleteUserPhoto } from "../api";
 import type { User, UserPayload, UserRole } from "../api";
+import { useLocale, useTranslator } from "@/i18n";
+import { translateValidationMessage } from "@/shared/errors";
 
 const route = useRoute();
 const router = useRouter();
 const store = useUsersStore();
+const { t } = useLocale();
+const translator = useTranslator();
 const { push } = useToast();
 const { isAdmin } = usePermission();
 
@@ -275,7 +279,7 @@ const onSubmit = async () => {
       ?.response?.data?.errors;
     if (apiErrors) {
       for (const [key, messages] of Object.entries(apiErrors)) {
-        fieldErrors[key] = messages[0] ?? "";
+        fieldErrors[key] = translateValidationMessage(translator, key, messages[0]);
       }
     } else {
       push("Não foi possível salvar o usuário.", "error");
@@ -493,7 +497,7 @@ const goBack = () => {
               data-test="role-option"
             />
             <span class="flex flex-col gap-1">
-              <span class="label-md text-on-surface">{{ roleLabel(role) }}</span>
+              <span class="label-md text-on-surface">{{ t(roleLabelKey(role)) }}</span>
               <span class="body-sm text-on-surface-variant">{{ ROLE_DESCRIPTIONS[role as UserRole] }}</span>
             </span>
           </label>

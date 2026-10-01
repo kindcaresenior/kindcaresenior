@@ -7,14 +7,12 @@ import { useAuthStore } from "../stores/auth";
 // Named exports - Oxc/Vite compatible
 export const AVAILABLE_ROLES = ["admin", "nurse", "caregiver", "familiar"];
 
-export function roleLabel(role: string): string | undefined {
-  const labels: Record<string, string> = {
-    admin: "Administrador",
-    nurse: "Enfermeiro",
-    caregiver: "Cuidador",
-    familiar: "Familiar",
-  };
-  return labels[role];
+// Chave de catálogo do rótulo de um role. A chave é o valor do enum
+// UserRole (inglês, vindo da API) — ver AGENTS.md. Role desconhecido
+// devolve o próprio valor da API: em um `t()` ele cai no texto como está,
+// em vez de exibir um caminho de chave na tela.
+export function roleLabelKey(role: string): string {
+  return AVAILABLE_ROLES.includes(role) ? `common.roles.${role}` : role;
 }
 
 // usePermission hook - returned as function for Vue composition API

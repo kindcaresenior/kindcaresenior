@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import { AVAILABLE_ROLES, roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { AVAILABLE_ROLES, roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
 import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
+import { useLocale } from "@/i18n";
 
 const store = useUsersStore();
 const { isAdmin } = usePermission();
 const { push } = useToast();
+const { t } = useLocale();
 
 const PAGE_SIZE = 8;
 
@@ -246,7 +248,7 @@ async function confirmStatusChange() {
         <select id="filter-role" v-model="filters.role" class="field" data-test="filter-role">
           <option value="">Todas</option>
           <option v-for="role in AVAILABLE_ROLES" :key="role" :value="role">
-            {{ roleLabel(role) }}
+            {{ t(roleLabelKey(role)) }}
           </option>
         </select>
       </div>
@@ -375,7 +377,7 @@ async function confirmStatusChange() {
           <!-- Footer details -->
           <div class="pt-2 border-t border-outline-variant/30 flex items-center justify-between text-xs gap-2">
             <span :class="roleBadgeClass(primaryRole(user.roles))">
-              {{ roleLabel(primaryRole(user.roles)) }}
+              {{ t(roleLabelKey(primaryRole(user.roles))) }}
             </span>
             <span :class="statusBadgeClass(user.status)">
               <span
@@ -430,7 +432,7 @@ async function confirmStatusChange() {
               </td>
               <td class="px-4 py-4 body-md">
                 <span :class="roleBadgeClass(primaryRole(user.roles))">
-                  {{ roleLabel(primaryRole(user.roles)) }}
+                  {{ t(roleLabelKey(primaryRole(user.roles))) }}
                 </span>
               </td>
               <td class="px-4 py-4 body-md">

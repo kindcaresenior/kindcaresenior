@@ -107,4 +107,41 @@ describe("UserFormModal", () => {
     const checked = wrapper.find("input[value='nurse']").element as HTMLInputElement;
     expect(checked.checked).toBe(true);
   });
+
+  it("traduz os erros 422 do Laravel por campo", async () => {
+    // Regressão da TASK-600: a tela mostrava o texto cru em inglês
+    // ("The email has already been taken.").
+    createUser.mockRejectedValue({
+      response: {
+        status: 422,
+        data: {
+          message: "The given data was invalid.",
+          errors: {
+            email: ["The email has already been taken."],
+            name: ["The name field must not be greater than 255 characters."],
+          },
+        },
+      },
+    });
+
+    const wrapper = mount(UserFormModal, {
+      props: { open: true, userId: null },
+      global: { plugins: [createPinia()] },
+    });
+
+    await wrapper.find("input[name='name']").setValue("Maria Souza");
+    await wrapper.find("input[name='email']").setValue("maria@saolucas.com.br");
+    await wrapper.find("input[name='password']").setValue("senha-segura-123");
+    await wrapper.find("input[name='password_confirmation']").setValue("senha-segura-123");
+    await wrapper.find("input[value='caregiver']").setValue();
+
+    await wrapper.find("[data-test='user-form']").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Já existe outro cadastro com este E-mail.");
+    expect(wrapper.text()).toContain("O campo Nome deve ter no máximo 255 caracteres.");
+    expect(wrapper.text()).not.toContain("already been taken");
+    expect(wrapper.text()).not.toContain("greater than");
+    expect(wrapper.emitted("saved")).toBeFalsy();
+  });
 });

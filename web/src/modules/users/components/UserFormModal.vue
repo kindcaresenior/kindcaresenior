@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
-import { AVAILABLE_ROLES, roleLabel } from "@/shared/composables/usePermission";
+import { AVAILABLE_ROLES, roleLabelKey } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
+import { useLocale, useTranslator } from "@/i18n";
+import { translateValidationMessage } from "@/shared/errors";
 import {
   createUser,
   fetchUser,
@@ -18,6 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: "saved"): void; (e: "close"): void }>();
 
 const { push } = useToast();
+const { t } = useLocale();
+const translator = useTranslator();
 
 const form = reactive<UserPayload>({
   name: "",
@@ -150,7 +154,7 @@ async function submit() {
       const fieldErrors = response.data.errors;
       const mapped: Record<string, string> = {};
       for (const key of Object.keys(fieldErrors)) {
-        mapped[key] = fieldErrors[key][0];
+        mapped[key] = translateValidationMessage(translator, key, fieldErrors[key][0]);
       }
       errors.value = mapped;
     } else if (passwordMismatch.value) {
@@ -275,7 +279,7 @@ async function submit() {
             data-test="role-option"
           />
           <span class="flex flex-col gap-1">
-            <span class="label-md text-on-surface">{{ roleLabel(role) }}</span>
+            <span class="label-md text-on-surface">{{ t(roleLabelKey(role)) }}</span>
             <span class="body-sm text-on-surface-variant">{{ ROLE_DESCRIPTIONS[role as UserRole] }}</span>
           </span>
         </label>

@@ -1,10 +1,368 @@
 // Localização de mensagens de erro da API.
 //
-// O backend é English-only por decisão (ver AGENTS.md): todos os enums,
-// mensagens de erro e validação vêm em inglês. O frontend é a camada que
-// localiza para PT-BR. Este módulo centraliza a tradução das mensagens
-// conhecidas retornadas pela API e a extração normalizada de erro a partir
-// de exceções do Axios.
+// O backend é English-only por decisão (ver AGENTS.md): enums, mensagens de
+// erro e validação vêm em inglês. O frontend é a camada que localiza, e a
+// regra da TASK-600 é: **nada de inglês na tela**. Este módulo faz o
+// casamento da mensagem que a API devolveu com uma chave do catálogo
+// (`errors.api.*` / `errors.validation.*` + `common.fields.*`).
+//
+// Dois caminhos, porque a API fala de dois jeitos:
+//
+// 1. Texto fixo — mensagens dos FormRequests e dos controllers
+//    ("The interval hours must be one of: ..."). Dicionário exato em
+//    `API_MESSAGE_KEYS`.
+// 2. Template do Laravel (422) — a mesma regra muda de texto conforme o
+//    atributo e os parâmetros ("The cpf format is invalid." / "The birth date
+//    field must not be greater than 255 characters."). Casa-se pela FORMA do
+//    template (`VALIDATION_PATTERNS`) e os parâmetros (`max`, `min`, `date`...)
+//    saem do que a API já interpolou — por isso as traduções também são
+//    interpoladas.
+//
+// Tudo aqui é puro: o tradutor (`t`/`te`) é recebido por parâmetro, nunca
+// importado do singleton. Isso mantém o módulo testável e, principalmente,
+// evita o bug clássico de um store traduzir com a instância do app enquanto o
+// componente está na instância do teste.
+
+export interface Translator {
+  t: (key: string, named?: Record<string, string | number>) => string;
+  te: (key: string) => boolean;
+}
+
+// ---------------------------------------------------------------------------
+// 1. Mensagens de texto fixo
+// ---------------------------------------------------------------------------
+
+const API_MESSAGE_KEYS: Record<string, string> = {
+  // Exceções do framework / autenticação
+  "Unauthenticated.": "errors.api.sessionExpired",
+  "These credentials do not match our records.": "errors.api.invalidCredentials",
+  "This action is unauthorized.": "errors.api.unauthorized",
+  "This operation is not authorized.": "errors.api.unauthorized",
+  "Resource not found.": "errors.api.notFound",
+  "Method not allowed.": "errors.api.notFound",
+  "Route [.*] not found.": "errors.api.notFound",
+  "Too Many Attempts.": "errors.api.rateLimited",
+  "Server error.": "errors.api.serverError",
+  // 422 sem `errors` (abort() manual / validate() do controller)
+  "The given data was invalid.": "errors.api.invalidData",
+  // Regras de negócio
+  "Allergy already associated with this resident.":
+    "errors.api.allergyAlreadyAssociated",
+  "Association not found.": "errors.api.associationNotFound",
+  "PRN administration is only allowed for active SOS prescriptions.":
+    "errors.api.prnRequiresActiveSos",
+  // Mensagens customizadas dos FormRequests de prescrição
+  "The frequency type must be one of: fixed, sos.": "errors.api.frequencyTypeIn",
+  "The interval hours must be one of: 4, 6, 8, 12, 24, 48.":
+    "errors.api.intervalHoursIn",
+  "The interval hours field is required when frequency type is fixed.":
+    "errors.api.intervalHoursRequiredWhenFixed",
+  "The interval hours field must be empty when frequency type is sos.":
+    "errors.api.intervalHoursProhibitedWhenSos",
+  "The first dose time field is required when frequency type is fixed.":
+    "errors.api.firstDoseTimeRequiredWhenFixed",
+  "The first dose time field must be empty when frequency type is sos.":
+    "errors.api.firstDoseTimeProhibitedWhenSos",
+  "The frequency times are calculated by the system and must not be sent.":
+    "errors.api.frequencyTimesProhibited",
+};
+
+// ---------------------------------------------------------------------------
+// 2. Templates de validação do Laravel (422)
+// ---------------------------------------------------------------------------
+
+interface ValidationPattern {
+  key: string;
+  pattern: RegExp;
+  // Parâmetros interpolados pela API que a tradução precisa reusar.
+  params?: (match: RegExpExecArray) => Record<string, string>;
+}
+
+// Ordem importa: as regras mais específicas (max com "characters",
+// before_or_equal) vêm antes das genéricas.
+const VALIDATION_PATTERNS: ValidationPattern[] = [
+  {
+    key: "errors.validation.maxChars",
+    pattern: /^The (.+) field must not be greater than (\d+) characters\.$/,
+    params: (m) => ({ max: m[2] }),
+  },
+  {
+    key: "errors.validation.maxKilobytes",
+    pattern: /^The (.+) field must not be greater than (\d+) kilobytes\.$/,
+    params: (m) => ({ max: m[2] }),
+  },
+  {
+    key: "errors.validation.maxNumber",
+    pattern: /^The (.+) field must not be greater than ([\d.]+)\.$/,
+    params: (m) => ({ max: m[2] }),
+  },
+  {
+    key: "errors.validation.minChars",
+    pattern: /^The (.+) field must be at least (\d+) characters\.$/,
+    params: (m) => ({ min: m[2] }),
+  },
+  {
+    key: "errors.validation.minNumber",
+    pattern: /^The (.+) field must be at least ([\d.]+)\.$/,
+    params: (m) => ({ min: m[2] }),
+  },
+  {
+    key: "errors.validation.size",
+    pattern: /^The (.+) field must be (\d+) characters\.$/,
+    params: (m) => ({ size: m[2] }),
+  },
+  {
+    key: "errors.validation.email",
+    pattern: /^The (.+) field must be a valid email address\.$/,
+  },
+  {
+    key: "errors.validation.unique",
+    pattern: /^The (.+) has already been taken\.$/,
+  },
+  // `exists` e `in` têm o mesmo texto no Laravel.
+  {
+    key: "errors.validation.selected",
+    pattern: /^The selected (.+) is invalid\.$/,
+  },
+  {
+    key: "errors.validation.confirmed",
+    pattern: /^The (.+) field confirmation does not match\.$/,
+  },
+  {
+    key: "errors.validation.afterOrEqual",
+    pattern: /^The (.+) field must be a date after or equal to (.+)\.$/,
+    params: (m) => ({ date: m[2] }),
+  },
+  {
+    key: "errors.validation.beforeOrEqual",
+    pattern: /^The (.+) field must be a date before or equal to (.+)\.$/,
+    params: (m) => ({ date: m[2] }),
+  },
+  {
+    key: "errors.validation.after",
+    pattern: /^The (.+) field must be a date after (.+)\.$/,
+    params: (m) => ({ date: m[2] }),
+  },
+  {
+    key: "errors.validation.before",
+    pattern: /^The (.+) field must be a date before (.+)\.$/,
+    params: (m) => ({ date: m[2] }),
+  },
+  {
+    key: "errors.validation.dateFormat",
+    pattern: /^The (.+) field must match the format (.+)\.$/,
+    params: (m) => ({ format: m[2] }),
+  },
+  {
+    key: "errors.validation.date",
+    pattern: /^The (.+) is not a valid date\.$/,
+  },
+  {
+    key: "errors.validation.mimes",
+    pattern: /^The (.+) field must be a file of type: (.+)\.$/,
+    params: (m) => ({ values: m[2] }),
+  },
+  {
+    key: "errors.validation.image",
+    pattern: /^The (.+) field must be an image\.$/,
+  },
+  {
+    key: "errors.validation.boolean",
+    pattern: /^The (.+) field must be true or false\.$/,
+  },
+  {
+    key: "errors.validation.integer",
+    pattern: /^The (.+) field must be an integer\.$/,
+  },
+  {
+    key: "errors.validation.numeric",
+    pattern: /^The (.+) field must be a number\.$/,
+  },
+  {
+    key: "errors.validation.array",
+    pattern: /^The (.+) field must be an array\.$/,
+  },
+  {
+    key: "errors.validation.accepted",
+    pattern: /^The (.+) must be accepted\.$/,
+  },
+  {
+    key: "errors.validation.prohibitedIf",
+    pattern: /^The (.+) field is prohibited when (.+) is (.+)\.$/,
+  },
+  {
+    key: "errors.validation.prohibited",
+    pattern: /^The (.+) field is prohibited\.$/,
+  },
+  {
+    key: "errors.validation.requiredIf",
+    pattern: /^The (.+) field is required when (.+) is (.+)\.$/,
+  },
+  {
+    key: "errors.validation.requiredWithout",
+    pattern: /^The (.+) field is required when (.+) is not present\.$/,
+  },
+  {
+    key: "errors.validation.required",
+    pattern: /^The (.+) field is required\.$/,
+  },
+  {
+    key: "errors.validation.regex",
+    pattern: /^The (.+) format is invalid\.$/,
+  },
+  {
+    key: "errors.validation.string",
+    pattern: /^The (.+) must be a string\.$/,
+  },
+];
+
+// ---------------------------------------------------------------------------
+// Tradução
+// ---------------------------------------------------------------------------
+
+// Rótulo do campo: `common.fields.<campo_da_api>`. Se o campo não estiver no
+// catálogo, cai no texto que o próprio Laravel interpolou ("birth date") em
+// vez de mostrar a chave ou o snake_case cru.
+function fieldLabel(
+  translator: Translator,
+  field: string,
+  attributeFromMessage?: string,
+): string {
+  const key = `common.fields.${field}`;
+  if (translator.te(key)) return translator.t(key);
+  return attributeFromMessage ?? field;
+}
+
+function warnUntranslated(message: string, field?: string): void {
+  if (import.meta.env.DEV) {
+    //Único `console` do código de produção (regra `no-console` do ESLint):
+    // é o aviso que mostra, em dev, qual mensagem nova precisa de tradução no
+    // catálogo — sem ele, um 422 novo viraria "Verifique o campo X." para
+    // sempre, sem ninguém perceber.
+    // eslint-disable-next-line no-console
+    console.warn(
+      `[errors] mensagem sem tradução no catálogo: "${message}"${
+        field ? ` (campo: ${field})` : ""
+      }`,
+    );
+  }
+}
+
+/**
+ * Traduz a `message` (422) de um campo. Sempre devolve texto localizado:
+ * mensagem desconhecida vira `errors.validation.invalid` com o rótulo do
+ * campo, nunca o inglês original.
+ */
+export function translateValidationMessage(
+  translator: Translator,
+  field: string,
+  message?: string | null,
+): string {
+  const text = message?.trim() ?? "";
+  if (!text) return translator.t("errors.validation.invalid", { field: fieldLabel(translator, field) });
+
+  for (const { key, pattern, params } of VALIDATION_PATTERNS) {
+    const match = pattern.exec(text);
+    if (!match) continue;
+
+    return translator.t(key, {
+      field: fieldLabel(translator, field, match[1]),
+      ...(params?.(match) ?? {}),
+    });
+  }
+
+  warnUntranslated(text, field);
+  return translator.t("errors.validation.invalid", {
+    field: fieldLabel(translator, field),
+  });
+}
+
+/**
+ * Traduz a `message` de topo da resposta (401/403/404/409/422 sem `errors`).
+ * Mensagem desconhecida vira `errors.api.unknown` (o original vai para o
+ * console em dev) — a tela nunca mostra inglês.
+ */
+export function translateApiMessage(
+  translator: Translator,
+  message?: string | null,
+): string {
+  const text = message?.trim() ?? "";
+  if (!text) return "";
+
+  const key = API_MESSAGE_KEYS[text];
+  if (key) return translator.t(key);
+
+  warnUntranslated(text);
+  return translator.t("errors.api.unknown");
+}
+
+export interface ApiErrorLike {
+  response?: {
+    status?: number;
+    data?: {
+      message?: string;
+      errors?: Record<string, unknown> | unknown[];
+    };
+  };
+}
+
+function collectValidationErrors(
+  errors?: Record<string, unknown> | unknown[],
+): Array<[string, string]> {
+  if (!errors) return [];
+
+  if (Array.isArray(errors)) {
+    return errors.map((message): [string, string] => ["", String(message)]);
+  }
+
+  return Object.entries(errors).flatMap(([field, value]) => {
+    const messages = Array.isArray(value) ? value : [value];
+    return messages.map((message): [string, string] => [field, String(message)]);
+  });
+}
+
+export function hasValidationErrors(
+  errors?: Record<string, unknown> | unknown[],
+): boolean {
+  return collectValidationErrors(errors).length > 0;
+}
+
+/**
+ * Equivalente i18n-aware de `extractApiError`, para quem está num componente
+ * e tem `useI18n()` à mão. Os erros de campo (422) saem traduzidos e
+ * concatenados; sem `errors`, cai na `message` traduzida ou no `fallbackKey`.
+ */
+export function extractApiErrorLocalized(
+  translator: Translator,
+  err: unknown,
+  fallbackKey: string,
+): string {
+  const data = (err as ApiErrorLike | undefined)?.response?.data;
+
+  if (data) {
+    const fieldErrors = collectValidationErrors(data.errors).map(
+      ([field, message]) =>
+        field
+          ? translateValidationMessage(translator, field, message)
+          : translateApiMessage(translator, message),
+    );
+
+    if (fieldErrors.length > 0) return fieldErrors.join(" ");
+  }
+
+  const apiMessage = translateApiMessage(translator, data?.message);
+  return apiMessage || translator.t(fallbackKey);
+}
+
+// ---------------------------------------------------------------------------
+// API legada (PT-BR literal) — DEPRECADA
+// ---------------------------------------------------------------------------
+//
+// `extractApiError`/`localizeApiMessage` devolvem texto PT-BR fixo e são
+// usadas por ~45 call sites em stores (Pinia), onde `t()` não existe. A
+// migração completa para chaves (`errors.api.*`) é a Fase 6 da TASK-600; até
+// lá, telas novas devem usar `extractApiErrorLocalized`. Assim que o último
+// store migrar, este bloco é removido junto com as traduções duplicadas.
 
 const API_MESSAGE_TRANSLATIONS: Record<string, string> = {
   "Unauthenticated.": "Sessão expirada. Faça login novamente.",
@@ -25,27 +383,6 @@ export function localizeApiMessage(message?: string | null): string {
   return API_MESSAGE_TRANSLATIONS[message] ?? message;
 }
 
-export interface ApiErrorLike {
-  response?: {
-    data?: {
-      message?: string;
-      errors?: Record<string, unknown> | unknown[];
-    };
-  };
-}
-
-function hasValidationErrors(
-  errors?: Record<string, unknown> | unknown[],
-): boolean {
-  if (!errors) return false;
-  if (Array.isArray(errors)) return errors.length > 0;
-  return Object.keys(errors).length > 0;
-}
-
-// Extrai uma mensagem de erro localizada a partir de uma exceção de
-// requisição. Prioriza erros de validação (422) com uma mensagem genérica
-// PT-BR, depois a mensagem de erro da API (traduzida) e, por fim, o
-// fallback informado pelo chamador.
 export function extractApiError(err: unknown, fallback: string): string {
   const data = (err as ApiErrorLike | undefined)?.response?.data;
 

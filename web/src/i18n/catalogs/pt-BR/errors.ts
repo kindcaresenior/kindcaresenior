@@ -1,0 +1,77 @@
+// Catálogo PT-BR — mensagens de erro da API.
+//
+// A API é English-only (AGENTS.md): as mensagens de validação (422) chegam
+// como templates do Laravel em inglês ("The cpf format is invalid.") e as
+// mensagens de regra/domenio como textos fixos. Este catálogo é a tradução
+// desses textos; `shared/errors.ts` faz o casamento (mensagem → chave +
+// parâmetros) e nunca devolve inglês para a tela.
+//
+// `validation.*` sãoInterpoladas com `{field}` (rótulo em `common.fields.*`)
+// e com os parâmetros que o Laravel interpola na mensagem original (`max`,
+// `min`, `date`, `format`, `size`, `values`).
+export default {
+  errors: {
+    // Mensagens de resposta da API (401/403/404/409/422) e mensagens
+    // customizadas dos FormRequests — casadas por texto exato.
+    api: {
+      associationNotFound: "Vínculo não encontrado.",
+      allergyAlreadyAssociated: "Esta alergia já está associada a este residente.",
+      firstDoseTimeProhibitedWhenSos: "O horário da primeira dose deve ficar vazio quando a frequência é SOS.",
+      firstDoseTimeRequiredWhenFixed: "Informe o horário da primeira dose quando a frequência é fixa.",
+      frequencyTimesProhibited: "As doses por dia são calculadas pelo sistema e não devem ser enviadas.",
+      frequencyTypeIn: "O tipo de frequência deve ser fixed ou sos.",
+      intervalHoursIn: "O intervalo deve ser 4, 6, 8, 12, 24 ou 48 horas.",
+      intervalHoursProhibitedWhenSos: "O intervalo em horas deve ficar vazio quando a frequência é SOS.",
+      intervalHoursRequiredWhenFixed: "Informe o intervalo em horas quando a frequência é fixa.",
+      invalidCredentials: "Credenciais inválidas. Verifique e-mail e senha.",
+      invalidData: "Dados inválidos.",
+      notFound: "Registro não encontrado.",
+      prnRequiresActiveSos: "Administração PRN só é permitida em prescrições SOS ativas.",
+      rateLimited: "Muitas tentativas. Aguarde alguns instantes e tente novamente.",
+      serverError: "Erro no servidor. Tente novamente mais tarde.",
+      sessionExpired: "Sessão expirada. Faça login novamente.",
+      timeout: "A requisição demorou demais. Tente novamente.",
+      unauthorized: "Você não tem permissão para realizar esta ação.",
+      // Fallback para mensagem desconhecida: preferimos uma frase localizada
+      // (o texto original fica no console em dev) a english na tela.
+      unknown: "Não foi possível concluir a operação.",
+      validationFailed: "Verifique os campos informados e tente novamente.",
+    },
+    // Mensagens de validação (422). O casamento é feito pela forma do
+    // template do Laravel, não pelo texto completo — por isso os parâmetros
+    // (`{max}`, `{min}`, `{date}`, ...) vêm do que a API interpolate.
+    validation: {
+      accepted: "O campo {field} deve ser aceito.",
+      afterOrEqual: "O campo {field} deve conter uma data igual ou posterior a {date}.",
+      array: "O campo {field} deve ser uma lista.",
+      beforeOrEqual: "O campo {field} deve conter uma data anterior ou igual a {date}.",
+      boolean: "O campo {field} deve ser verdadeiro ou falso.",
+      confirmed: "A confirmação de {field} não confere.",
+      date: "O campo {field} não contém uma data válida.",
+      dateFormat: "O campo {field} deve usar o formato {format}.",
+      email: "O campo {field} deve conter um e-mail válido.",
+      image: "O campo {field} deve ser uma imagem.",
+      integer: "O campo {field} deve ser um número inteiro.",
+      invalid: "Verifique o campo {field}.",
+      maxChars: "O campo {field} deve ter no máximo {max} caracteres.",
+      maxKilobytes: "O arquivo do campo {field} deve ter no máximo {max} KB.",
+      maxNumber: "O campo {field} deve ser no máximo {max}.",
+      mimes: "O campo {field} deve ser um arquivo do tipo: {values}.",
+      minChars: "O campo {field} deve ter ao menos {min} caracteres.",
+      minNumber: "O campo {field} deve ser no mínimo {min}.",
+      numeric: "O campo {field} deve ser um número.",
+      prohibited: "O campo {field} não deve ser enviado.",
+      prohibitedIf: "O campo {field} não deve ser enviado nesta situação.",
+      regex: "O campo {field} tem formato inválido.",
+      required: "O campo {field} é obrigatório.",
+      requiredIf: "O campo {field} é obrigatório nesta situação.",
+      requiredWithout: "Preencha também o campo {field}.",
+      // `exists` e `in` compartilham o mesmo texto no Laravel
+      // ("The selected :attribute is invalid.").
+      selected: "O valor selecionado para {field} é inválido.",
+      size: "O campo {field} deve ter {size} caracteres.",
+      string: "O campo {field} deve ser um texto.",
+      unique: "Já existe outro cadastro com este {field}.",
+    },
+  },
+};

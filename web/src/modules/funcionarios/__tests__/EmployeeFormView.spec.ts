@@ -594,9 +594,41 @@ describe("EmployeeFormView", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(wrapper.text()).toContain("The email has already been taken.");
+    // A mensagem chega em inglês (API English-only) e é traduzida pelo frontend.
+    expect(wrapper.text()).toContain("Já existe outro cadastro com este E-mail.");
+    expect(wrapper.text()).not.toContain("already been taken");
     expect(push).not.toHaveBeenCalled();
     expect(wrapper.find("form").exists()).toBe(true);
+  });
+
+  it("traduz o erro 422 de CPF (regex do Laravel)", async () => {
+    // Regressão da TASK-600: exibia "The cpf format is invalid." cru.
+    createEmployeeFn.mockRejectedValue({
+      response: {
+        status: 422,
+        data: {
+          message: "The given data was invalid.",
+          errors: { cpf: ["The cpf format is invalid."] },
+        },
+      },
+    });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='input-name']").setValue("Test User");
+    await wrapper.find("[data-test='input-email']").setValue("novo@test.com");
+    // CPF válido para a validação client-side, para chegar na chamada da API.
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createEmployeeFn).toHaveBeenCalled();
+    expect(wrapper.text()).toContain("O campo CPF tem formato inválido.");
+    expect(wrapper.text()).not.toContain("format is invalid");
   });
 
   /* ---------- Cancel / navigation ---------- */

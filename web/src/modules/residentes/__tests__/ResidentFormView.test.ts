@@ -78,7 +78,10 @@ describe("ResidentFormView", () => {
     });
     createResident.mockRejectedValue({
       response: {
-        data: { message: "Erro ao salvar", errors: { name: ["O nome é obrigatório"] } },
+        data: {
+          message: "The given data was invalid.",
+          errors: { name: ["The name field is required."] },
+        },
       },
     });
 
@@ -92,7 +95,7 @@ describe("ResidentFormView", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(wrapper.text()).toContain("O nome é obrigatório");
+    expect(wrapper.text()).toContain("O campo Nome é obrigatório.");
     expect(push).not.toHaveBeenCalled();
   });
 

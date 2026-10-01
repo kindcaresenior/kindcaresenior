@@ -2,11 +2,12 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEmployeeStore } from "@/modules/funcionarios";
-import { roleLabel, usePermission } from "@/shared/composables/usePermission";
+import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { extractApiError } from "@/shared/errors";
 import { formatDate } from "@/shared/utils";
 import type { EmployeeStatus } from "@/modules/funcionarios/types";
+import { useLocale } from "@/i18n";
 import {
   employeeCpfLabel,
   employeeDateLabel,
@@ -20,6 +21,7 @@ import {
 const route = useRoute();
 const router = useRouter();
 const store = useEmployeeStore();
+const { t, locale } = useLocale();
 const { push } = useToast();
 const { isAdmin } = usePermission();
 
@@ -253,7 +255,7 @@ const goBack = () => {
             <div>
               <dt class="label-sm text-on-surface-variant">Login vinculado</dt>
               <dd class="body-md text-on-surface font-semibold break-all" data-test="employee-access-email">{{ employee.access.email }}</dd>
-              <dd class="body-sm text-on-surface-variant mt-1">{{ roleLabel(employee.access.role) }}</dd>
+              <dd class="body-sm text-on-surface-variant mt-1">{{ t(roleLabelKey(employee.access.role)) }}</dd>
             </div>
           </div>
           <div v-else class="flex items-start gap-3">
@@ -277,14 +279,14 @@ const goBack = () => {
             <span class="material-symbols-outlined text-on-surface-variant">schedule</span>
             <div>
               <dt class="label-sm text-on-surface-variant">Data de Criação</dt>
-              <dd class="body-md text-on-surface font-semibold" data-test="employee-created-at">{{ formatDate(employee.created_at) }}</dd>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-created-at">{{ formatDate(employee.created_at, locale) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">update</span>
             <div>
               <dt class="label-sm text-on-surface-variant">Última Atualização</dt>
-              <dd class="body-md text-on-surface font-semibold" data-test="employee-updated-at">{{ formatDate(employee.updated_at) }}</dd>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-updated-at">{{ formatDate(employee.updated_at, locale) }}</dd>
             </div>
           </div>
         </dl>
