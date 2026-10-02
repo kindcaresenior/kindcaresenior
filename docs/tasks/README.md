@@ -103,7 +103,7 @@ TASK-505
 | [TASK-601](completed/TASK-601-i18n-bootstrap-shell.md) | Bootstrap: vue-i18n, shell e seletor de idioma | Concluída | `feat/i18n` |
 | [TASK-602](completed/TASK-602-i18n-camada-shared.md) | Camada shared: erros da API, roles, datas | Concluída | `feat/i18n` |
 | [TASK-603](completed/TASK-603-i18n-modulo-residentes.md) | i18n do módulo Residentes (referência do padrão) | Concluída | `feat/i18n` |
-| [TASK-604](TASK-604-i18n-modulo-medicacoes.md) | i18n do módulo de Medicações | Planejada | `feat/i18n` |
+| [TASK-604](completed/TASK-604-i18n-modulo-medicacoes.md) | i18n do módulo de Medicações | Concluída | `feat/i18n` |
 | [TASK-605](TASK-605-i18n-usuarios-funcionarios-instituicoes.md) | i18n de Usuários/Funcionários/Instituições + máscaras via `v-mask` | Planejada | `feat/i18n` |
 | [TASK-606](TASK-606-i18n-home-historico-stores.md) | i18n do Home/Histórico, stores Pinia e telas públicas | Planejada | `feat/i18n` |
 | [TASK-607](TASK-607-i18n-fechamento-guardrails.md) | Fechamento: conformidade do backend, guardrails e documentação | Planejada | `feat/i18n` |

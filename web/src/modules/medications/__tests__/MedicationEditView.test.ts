@@ -13,6 +13,10 @@ vi.mock("../api", () => ({
 
 import MedicationEditView from "../views/MedicationEditView.vue";
 
+// Mensagem da API sem tradução: `errors.api.unknown` é o fallback e garante
+// que nenhum texto em inglês vaze para a tela (TASK-600).
+const UNKNOWN_ERROR = "Não foi possível concluir a operação.";
+
 const medicationFixture = {
   id: 5,
   facility_id: 1,
@@ -144,9 +148,9 @@ describe("MedicationEditView", () => {
     const wrapper = await mountView();
 
     expect(wrapper.find("[data-test='medication-form']").exists()).toBe(false);
-    expect(
-      wrapper.get("[data-test='medication-edit-load-error']").text(),
-    ).toContain("Medication not found.");
+    expect(wrapper.get("[data-test='medication-edit-load-error']").text()).toBe(
+      UNKNOWN_ERROR,
+    );
   });
 
   it("envia o valor canônico da forma farmacêutica (injetável -> injectable)", async () => {
@@ -198,7 +202,7 @@ describe("MedicationEditView", () => {
     ).toBe(false);
   });
 
-  it("mostra toast de erro com a mensagem da API quando a atualização falha", async () => {
+  it("traduz a mensagem de erro da API quando a atualização falha", async () => {
     updateMedication.mockRejectedValue({
       response: { data: { message: "Medication name already in use." } },
     });
@@ -211,7 +215,7 @@ describe("MedicationEditView", () => {
       toasts.value.some(
         (t) =>
           t.type === "error" &&
-          t.message.includes("Medication name already in use."),
+          t.message === UNKNOWN_ERROR,
       ),
     ).toBe(true);
     expect(

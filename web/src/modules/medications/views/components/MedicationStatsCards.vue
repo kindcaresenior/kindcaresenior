@@ -1,14 +1,18 @@
 <script setup lang="ts">
+import { useTranslator } from "@/i18n";
+
 defineProps<{
   pending: number;
   administered: number;
   late: number;
 }>();
+
+const { t } = useTranslator();
 </script>
 
 <template>
   <div class="grid grid-cols-3 gap-2.5 sm:gap-4 md:gap-6">
-    <!-- Pendentes hoje -->
+    <!--{{ t('medications.stats.pendingToday') }}-->
     <div
       class="bg-surface-container-lowest rounded-xl p-3 md:p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border border-outline-variant/30 md:border-0 border-t-4 border-t-outline-variant flex flex-col md:flex-row items-center gap-2 md:gap-4 text-center md:text-left"
       data-test="stat-pending"
@@ -22,7 +26,7 @@ defineProps<{
         <p
           class="text-[11px] md:label-md font-semibold md:font-medium text-on-surface-variant truncate"
         >
-          Pendentes hoje
+{{ t('medications.stats.pendingToday') }}
         </p>
         <p
           class="text-xl md:display-lg font-bold text-on-surface leading-tight md:leading-none"
@@ -32,7 +36,7 @@ defineProps<{
       </div>
     </div>
 
-    <!-- Realizados -->
+    <!--{{ t('medications.stats.administered') }}-->
     <div
       class="bg-surface-container-lowest rounded-xl p-3 md:p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border border-outline-variant/30 md:border-0 border-t-4 border-t-primary flex flex-col md:flex-row items-center gap-2 md:gap-4 text-center md:text-left"
       data-test="stat-administered"
@@ -46,7 +50,7 @@ defineProps<{
         <p
           class="text-[11px] md:label-md font-semibold md:font-medium text-on-surface-variant truncate"
         >
-          Realizados
+{{ t('medications.stats.administered') }}
         </p>
         <p
           class="text-xl md:display-lg font-bold text-on-surface leading-tight md:leading-none"
@@ -56,7 +60,7 @@ defineProps<{
       </div>
     </div>
 
-    <!-- Atrasados -->
+    <!--{{ t('medications.stats.late') }}-->
     <div
       class="bg-surface-container-lowest rounded-xl p-3 md:p-6 shadow-[0_4px_24px_rgba(13,148,136,0.06)] border border-outline-variant/30 md:border-0 border-t-4 border-t-secondary flex flex-col md:flex-row items-center gap-2 md:gap-4 text-center md:text-left"
       data-test="stat-late"
@@ -70,7 +74,7 @@ defineProps<{
         <p
           class="text-[11px] md:label-md font-semibold md:font-medium text-secondary truncate"
         >
-          Atrasados
+{{ t('medications.stats.late') }}
         </p>
         <p class="text-xl md:display-lg font-bold text-secondary leading-tight md:leading-none">
           {{ late }}

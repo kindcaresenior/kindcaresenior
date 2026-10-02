@@ -4,6 +4,7 @@ import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useTranslator } from "@/i18n";
 import MedicationStatsCards from "./components/MedicationStatsCards.vue";
 import MedicationScheduleCard from "./components/MedicationScheduleCard.vue";
 import type { MedicationSchedule } from "../api";
@@ -33,10 +34,13 @@ const shiftDate = (delta: number) => {
   store.loadDaySchedules(d.toISOString().slice(0, 10));
 };
 
+const { t } = useTranslator();
+
+// Filtro de status: rótulo vira chave (o `value` é o status cru da API).
 const statusFilterOptions = [
-  { value: "all", label: "Todas" },
-  { value: "pending", label: "Pendentes" },
-  { value: "administered", label: "Administradas" },
+  { value: "all", labelKey: "medications.landing.filterAll" },
+  { value: "pending", labelKey: "medications.landing.filterPending" },
+  { value: "administered", labelKey: "medications.landing.filterAdministered" },
 ];
 
 const changeStatusFilter = (value: string) => {
@@ -102,10 +106,10 @@ const newScheduleNavigation = () => {
           class="headline-lg text-on-background m-0"
           data-test="page-title"
         >
-          Gestão de Medicamentos
+{{ t('medications.landing.title') }}
         </h1>
         <p class="body-md text-on-surface-variant mt-1">
-          Gestão de agendamento e medicamentos
+{{ t('medications.landing.subtitle') }}
         </p>
       </div>
       <!-- Quick Action Buttons: stacked on mobile, row on desktop -->
@@ -120,7 +124,7 @@ const newScheduleNavigation = () => {
           @click="createMedicationNavigation"
         >
           <span class="material-symbols-outlined text-lg">add</span>
-          Cadastrar Medicamento
+{{ t('medications.landing.newMedication') }}
         </button>
         <button
           v-if="canManage"
@@ -130,7 +134,7 @@ const newScheduleNavigation = () => {
           @click="newScheduleNavigation"
         >
           <span class="material-symbols-outlined text-lg">add</span>
-          Novo Agendamento
+{{ t('medications.landing.newSchedule') }}
         </button>
       </div>
     </header>
@@ -148,14 +152,14 @@ const newScheduleNavigation = () => {
             type="button"
             class="btn-secondary !min-h-0 text-sm w-10 h-10 sm:w-auto sm:h-9 !p-0 sm:!py-2 sm:!px-3"
             data-test="btn-day-prev"
-            aria-label="Dia anterior"
+:aria-label="t('medications.landing.previousDayAria')"
             @click="shiftDate(-1)"
           >
             <span
               class="material-symbols-outlined text-[18px]"
               >chevron_left</span
             >
-            <span class="hidden sm:inline ml-1">Anterior</span>
+<span class="hidden sm:inline ml-1">{{ t('medications.landing.previousDay') }}</span>
           </button>
           <input
             type="date"
@@ -168,10 +172,10 @@ const newScheduleNavigation = () => {
             type="button"
             class="btn-secondary !min-h-0 text-sm w-10 h-10 sm:w-auto sm:h-9 !p-0 sm:!py-2 sm:!px-3"
             data-test="btn-day-next"
-            aria-label="Próximo dia"
+:aria-label="t('medications.landing.nextDayAria')"
             @click="shiftDate(1)"
           >
-            <span class="hidden sm:inline mr-1">Próximo</span>
+<span class="hidden sm:inline mr-1">{{ t('medications.landing.nextDay') }}</span>
             <span
               class="material-symbols-outlined text-[18px]"
               >chevron_right</span
@@ -185,13 +189,13 @@ const newScheduleNavigation = () => {
           data-test="btn-today"
           @click="store.loadDaySchedules(todayStr)"
         >
-          Hoje
+{{ t('medications.landing.today') }}
         </button>
       </div>
 
       <!-- Status filter: own line on mobile -->
       <div class="w-full sm:w-auto mt-3 sm:mt-0">
-        <span class="label-md text-on-surface-variant block sm:inline sm:ml-0">Status:</span>
+        <span class="label-md text-on-surface-variant block sm:inline sm:ml-0">{{ t('medications.landing.statusLabel') }}</span>
         <div class="flex flex-wrap gap-2 mt-2 sm:mt-0">
           <button
             v-for="opt in statusFilterOptions"
@@ -206,7 +210,7 @@ const newScheduleNavigation = () => {
             :data-test="`filter-status-${opt.value}`"
             @click="changeStatusFilter(opt.value)"
           >
-            {{ opt.label }}
+{{ t(opt.labelKey) }}
           </button>
         </div>
       </div>
@@ -275,11 +279,13 @@ const newScheduleNavigation = () => {
               <span class="material-symbols-outlined">schedule</span>
             </div>
             <div class="min-w-0">
-              <p class="label-md text-on-surface">Pico de Administrações</p>
+              <p class="label-md text-on-surface">{{ t('medications.landing.peakTitle') }}</p>
               <p class="body-sm text-on-surface-variant">
-                <span data-test="next-hour-count">{{ nextHourPending }}</span>
-                {{ nextHourPending === 1 ? "dose pendente" : "doses pendentes" }} na
-                próxima hora.
+{{
+                  t('medications.landing.peakBody', {
+                    count: nextHourPending,
+                  })
+                }}
               </p>
             </div>
           </div>
@@ -296,11 +302,13 @@ const newScheduleNavigation = () => {
               <span class="material-symbols-outlined">inventory_2</span>
             </div>
             <div class="min-w-0">
-              <p class="label-md text-on-surface">Baixo Estoque</p>
+              <p class="label-md text-on-surface">{{ t('medications.landing.lowStockTitle') }}</p>
               <p class="body-sm text-on-surface-variant">
-                <span data-test="low-stock-count">{{ lowStockAlerts.length }}</span>
-                {{ lowStockAlerts.length === 1 ? "medicamento" : "medicamentos" }}
-                abaixo do estoque mínimo.
+{{
+                  t('medications.landing.lowStockBody', {
+                    count: lowStockAlerts.length,
+                  })
+                }}
               </p>
             </div>
           </div>
@@ -321,18 +329,17 @@ const newScheduleNavigation = () => {
             >
           </div>
           <h4 class="label-md text-on-surface font-bold text-lg mb-1">
-            Tudo em dia
+{{ t('medications.landing.allGoodTitle') }}
           </h4>
           <p class="body-sm text-on-surface-variant max-w-[250px]">
-            Não há alertas ou picos de administração previstos para as próximas
-            horas.
+{{ t('medications.landing.allGoodDescription') }}
           </p>
         </div>
         <button
           type="button"
           class="w-full mt-6 py-2 rounded-lg border border-outline-variant text-primary label-md hover:bg-surface-variant/50 transition-colors"
         >
-          Ver Agendamentos
+{{ t('medications.landing.viewSchedules') }}
         </button>
       </div>
 
@@ -341,9 +348,9 @@ const newScheduleNavigation = () => {
         class="bg-primary/5 rounded-xl p-4 md:p-6 border border-primary/10 relative overflow-hidden min-h-[120px] md:h-48 flex items-end"
       >
         <div class="relative z-10 w-full">
-          <h5 class="headline-md text-primary mb-1">Controle Preciso</h5>
+          <h5 class="headline-md text-primary mb-1">{{ t('medications.landing.highlightTitle') }}</h5>
           <p class="body-sm text-on-surface-variant w-full sm:w-2/3">
-            Acompanhe a evolução clínica através da adesão medicamentosa.
+{{ t('medications.landing.highlightDescription') }}
           </p>
         </div>
         <span

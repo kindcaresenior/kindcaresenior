@@ -3,11 +3,10 @@ import {
   stockLevelOf,
   isControlled,
   isActiveMedication,
-  timeLabel,
   shiftOf,
-  peakShiftLabel,
-  formatNamesList,
+  SHIFTS,
 } from "../domain";
+import { SHIFT_PEAK_LABEL_KEYS, SHIFT_LABEL_KEYS } from "../constants";
 
 describe("medications domain", () => {
   describe("stockLevelOf", () => {
@@ -48,34 +47,25 @@ describe("medications domain", () => {
     });
   });
 
-  describe("timeLabel & shift helpers", () => {
-    it("formata horários ISO corretamente", () => {
-      expect(timeLabel("invalid")).toBe("—");
-      const res = timeLabel("2026-09-07T08:30:00Z");
-      expect(res).toMatch(/\d{2}:\d{2}/);
-    });
-
+  describe("shiftOf", () => {
     it("determina os turnos clínicos baseados na hora", () => {
       expect(shiftOf("2026-09-07T08:00:00")).toBe("manha");
       expect(shiftOf("2026-09-07T14:00:00")).toBe("tarde");
       expect(shiftOf("2026-09-07T20:00:00")).toBe("noite");
     });
 
-    it("retorna os rótulos de pico de turno", () => {
-      expect(peakShiftLabel("2026-09-07T09:00:00")).toBe("Pico do Turno Matutino");
-      expect(peakShiftLabel("2026-09-07T15:00:00")).toBe("Pico do Turno Vespertino");
-      expect(peakShiftLabel("2026-09-07T21:00:00")).toBe("Pico do Turno Noturno");
+    it("mapeia todo turno para uma chave de rótulo de pico", () => {
+      for (const shift of SHIFTS) {
+        expect(SHIFT_PEAK_LABEL_KEYS[shift]).toMatch(
+          /^medications\.shift\.peak/,
+        );
+      }
     });
-  });
 
-  describe("formatNamesList", () => {
-    it("formata listas vazias, de 1, 2 ou 3+ nomes", () => {
-      expect(formatNamesList([])).toBe("");
-      expect(formatNamesList(["Losartana"])).toBe("Losartana");
-      expect(formatNamesList(["Losartana", "Dipirona"])).toBe("Losartana & Dipirona");
-      expect(formatNamesList(["Losartana", "Dipirona", "Omeprazol"])).toBe(
-        "Losartana, Dipirona & Omeprazol",
-      );
+    it("mapeia todo turno para uma chave de rótulo de turno", () => {
+      for (const shift of SHIFTS) {
+        expect(SHIFT_LABEL_KEYS[shift]).toMatch(/^medications\.shift\./);
+      }
     });
   });
 });

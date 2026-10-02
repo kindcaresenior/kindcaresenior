@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { type Shift, shiftOf, timeLabel } from "../../domain";
+import { type Shift, shiftOf } from "../../domain";
+import { useLocale, useTranslator } from "@/i18n";
+import { parseDate } from "@/shared/utils";
+import { getAdministrationRouteLabelKey, SHIFT_LABEL_KEYS } from "../../constants";
 import type { MedicationSchedule } from "../../api";
 
 const props = defineProps<{
@@ -11,6 +14,25 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "confirm", schedule: MedicationSchedule): void;
 }>();
+
+const { d } = useLocale();
+const { t, te } = useTranslator();
+
+/**
+ * Rótulo de enum com queda para o valor cru: enum novo da API não pode virar
+ * o caminho da chave na tela.
+ */
+function enumLabel(key: string): string {
+  if (!key) return "";
+  return te(key) ? t(key) : key;
+}
+
+/** O horário segue o idioma ativo (pt-BR 08:30 / en 08:30 via `d()`). */
+function timeLabel(iso: string): string {
+  const date = parseDate(iso);
+  if (!date) return t("medications.terms.unknownValue");
+  return d(date, { hour: "2-digit", minute: "2-digit" });
+}
 
 const activeShift = ref<Shift>("manha");
 const search = ref("");
@@ -26,27 +48,25 @@ const filteredSchedules = computed(() => {
   });
 });
 
-const shiftTabs: { id: Shift; label: string }[] = [
-  { id: "manha", label: "Manhã" },
-  { id: "tarde", label: "Tarde" },
-  { id: "noite", label: "Noite" },
-];
+const shiftTabs: { id: Shift }[] = (["manha", "tarde", "noite"] as Shift[]).map(
+  (id) => ({ id }),
+);
 
-const statusBadge = (status: string): { text: string; cls: string } | null => {
-  switch (status) {
-    case "late":
-      return {
-        text: "Atrasado",
-        cls: "bg-secondary-container/20 text-secondary",
-      };
-    case "administered":
-      return { text: "Checado", cls: "bg-primary-container/20 text-primary" };
-    case "cancelled":
-      return { text: "Cancelado", cls: "bg-surface-container-high text-on-surface-variant" };
-    default:
-      return { text: "Pendente", cls: "bg-surface-container-high text-on-surface-variant" };
-  }
+// Só a CLASSE CSS é dado; o texto vem do catálogo pela chave do status.
+const STATUS_BADGE_CLASS: Record<string, string> = {
+  late: "bg-secondary-container/20 text-secondary",
+  administered: "bg-primary-container/20 text-primary",
+  cancelled: "bg-surface-container-high text-on-surface-variant",
+  pending: "bg-surface-container-high text-on-surface-variant",
 };
+
+const statusBadge = (status: string): { key: string; cls: string } => ({
+  key: `medications.scheduleStatus.${status}`,
+  cls: STATUS_BADGE_CLASS[status] ?? STATUS_BADGE_CLASS.pending!,
+});
+
+const statusBadgeText = (status: string): string =>
+  t(statusBadge(status).key);
 
 const timeClass = (status: string): string => {
   switch (status) {
@@ -59,20 +79,10 @@ const timeClass = (status: string): string => {
   }
 };
 
-const routeLabelPortuguês = (route?: string | null): string => {
-  switch (route) {
-    case "oral":
-      return "Oral";
-    case "subcutaneous":
-      return "Subcutânea";
-    case "intramuscular":
-      return "Intramuscular";
-    case "topical":
-      return "Tópica";
-    default:
-      return "Outra";
-  }
-};
+// O switch manual cobria 4 das 16 vias e chamava o resto de "Outra" — o mapa de
+// `constants.ts` cobre a lista inteira da API e devolve a chave.
+const routeLabel = (route?: string | null): string =>
+  enumLabel(getAdministrationRouteLabelKey(route));
 
 const initials = (name?: string | null): string =>
   (name ?? "?")
@@ -90,7 +100,7 @@ const initials = (name?: string | null): string =>
       class="p-4 sm:p-6 border-b border-surface-variant bg-surface-container-lowest flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
     >
       <h3 class="headline-md text-on-surface m-0" data-test="schedule-title">
-        Agendamentos do dia
+        {{ t('medications.card.scheduleListTitle') }}
       </h3>
       <div
         class="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto pb-0.5 scrollbar-hide"
@@ -108,7 +118,7 @@ const initials = (name?: string | null): string =>
           :data-test="`shift-${tab.id}`"
           @click="activeShift = tab.id"
         >
-          {{ tab.label }}
+          {{ t(SHIFT_LABEL_KEYS[tab.id]) }}
         </button>
       </div>
     </div>
@@ -123,7 +133,7 @@ const initials = (name?: string | null): string =>
         <input
           v-model="search"
           type="text"
-          placeholder="Filtrar por nome"
+:placeholder="t('medications.card.searchPlaceholder')"
           class="pl-10 pr-4 py-2 rounded-full border border-surface-variant bg-surface-container-low body-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all w-full max-w-full min-w-0"
           data-test="agenda-search"
         />
@@ -170,7 +180,7 @@ const initials = (name?: string | null): string =>
               class="material-symbols-outlined text-[13px]"
               >done_all</span
             >
-            {{ statusBadge(sched.status)!.text }}
+{{ statusBadgeText(sched.status) }}
           </span>
         </div>
 
@@ -186,11 +196,18 @@ const initials = (name?: string | null): string =>
             <p
               class="text-sm font-bold text-on-surface truncate"
             >
-              {{ sched.resident?.name ?? `Residente #${sched.resident_id}` }}
+{{
+                  sched.resident?.name ??
+                  t('medications.card.residentFallback', { id: sched.resident_id })
+                }}
             </p>
             <p class="text-[11px] text-on-surface-variant truncate">
               <template v-if="sched.medication">{{ sched.medication.name }}</template>
-              <template v-else>Medicamento #{{ sched.medication_id }}</template>
+<template v-else>{{
+                  t('medications.card.medicationFallback', {
+                    id: sched.medication_id,
+                  })
+                }}</template>
               <span
                 v-if="sched.prescription && (sched.prescription as any)?.dosage"
                 class="font-medium text-primary"
@@ -198,7 +215,7 @@ const initials = (name?: string | null): string =>
               >
               <span
                 v-if="sched.prescription && (sched.prescription as any)?.route"
-                >• {{ routeLabelPortuguês((sched.prescription as any).route) }}</span
+                >• {{ routeLabel((sched.prescription as any).route) }}</span
               >
             </p>
           </div>
@@ -211,16 +228,16 @@ const initials = (name?: string | null): string =>
             type="button"
             class="flex-1 h-10 px-3 rounded-lg bg-primary text-on-primary label-sm flex items-center justify-center gap-1 transition-colors"
             :data-test="`btn-confirm-schedule-${sched.id}`"
-            title="Checar dose"
+:title="t('medications.card.checkTitle')"
             @click="emit('confirm', sched)"
           >
             <span class="material-symbols-outlined text-[18px]">check_circle</span>
-            Checar
+            {{ t('medications.card.check') }}
           </button>
           <button
             type="button"
             class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-colors"
-            title="Mais opções"
+:title="t('medications.card.moreOptions')"
           >
             <span class="material-symbols-outlined text-[18px]">more_vert</span>
           </button>
@@ -232,7 +249,7 @@ const initials = (name?: string | null): string =>
       class="lg:hidden px-4 sm:px-6 py-8 body-md text-on-surface-variant text-center flex-1"
       data-test="schedules-empty"
     >
-      Nenhum agendamento para este turno.
+            {{ t('medications.card.emptyShift') }}
     </div>
 
     <!-- Tabela (Desktop) -->
@@ -240,11 +257,21 @@ const initials = (name?: string | null): string =>
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="border-b border-surface-variant bg-surface-container-low/50">
-            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">Horário</th>
-            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">Residente</th>
-            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">Medicamento</th>
-            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">Status</th>
-            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold text-right">Ações</th>
+            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">{{
+              t("medications.table.time")
+            }}</th>
+            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">{{
+              t("medications.table.resident")
+            }}</th>
+            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">{{
+              t("medications.table.medication")
+            }}</th>
+            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold">{{
+              t("medications.table.status")
+            }}</th>
+            <th class="px-6 py-5 label-md text-on-surface-variant font-semibold text-right">{{
+              t("medications.table.actions")
+            }}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-surface-variant">
@@ -276,14 +303,18 @@ const initials = (name?: string | null): string =>
                   {{ sched.resident.name }}
                 </RouterLink>
                 <span v-else class="body-md text-on-surface font-semibold">
-                  Residente #{{ sched.resident_id }}
+                  {{ t('medications.card.residentFallback', { id: sched.resident_id }) }}
                 </span>
               </div>
             </td>
             <td class="px-6 py-5">
               <div class="body-md text-on-surface">
                 <span v-if="sched.medication">{{ sched.medication.name }}</span>
-                <span v-else>Medicamento #{{ sched.medication_id }}</span>
+<span v-else>{{
+                  t('medications.card.medicationFallback', {
+                    id: sched.medication_id,
+                  })
+                }}</span>
                 <span
                   v-if="sched.prescription && (sched.prescription as any)?.dosage"
                   class="text-on-surface-variant text-sm"
@@ -295,7 +326,7 @@ const initials = (name?: string | null): string =>
                 v-if="sched.prescription && (sched.prescription as any)?.route"
                 class="body-sm text-on-surface-variant"
               >
-                {{ routeLabelPortuguês((sched.prescription as any).route) }}
+                {{ routeLabel((sched.prescription as any).route) }}
               </div>
             </td>
             <td class="px-6 py-5">
@@ -314,7 +345,7 @@ const initials = (name?: string | null): string =>
                   class="material-symbols-outlined text-[16px]"
                   >done_all</span
                 >
-                {{ statusBadge(sched.status)!.text }}
+{{ statusBadgeText(sched.status) }}
               </span>
             </td>
             <td class="px-6 py-5 text-right">
@@ -326,7 +357,7 @@ const initials = (name?: string | null): string =>
                   type="button"
                   class="p-2 rounded-full text-primary hover:bg-primary-container/10 transition-colors"
                   :data-test="`btn-confirm-schedule-${sched.id}`"
-                  title="Confirmar administração"
+:title="t('medications.card.confirmTitle')"
                   @click="emit('confirm', sched)"
                 >
                   <span class="material-symbols-outlined text-[20px]">check_circle</span>
@@ -334,7 +365,7 @@ const initials = (name?: string | null): string =>
                 <button
                   type="button"
                   class="p-2 rounded-full text-on-surface-variant hover:bg-surface-variant transition-colors"
-                  title="Mais opções"
+:title="t('medications.card.moreOptions')"
                 >
                   <span class="material-symbols-outlined text-[20px]">more_vert</span>
                 </button>
@@ -347,7 +378,7 @@ const initials = (name?: string | null): string =>
               class="px-6 py-8 body-md text-on-surface-variant text-center"
               data-test="schedules-empty"
             >
-              Nenhum agendamento para este turno.
+            {{ t('medications.card.emptyShift') }}
             </td>
           </tr>
         </tbody>

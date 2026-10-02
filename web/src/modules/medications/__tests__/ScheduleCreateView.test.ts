@@ -21,6 +21,10 @@ vi.mock("@/modules/residentes/api", () => ({
 
 import ScheduleCreateView from "../views/ScheduleCreateView.vue";
 
+// Mensagem da API sem tradução: `errors.api.unknown` é o fallback e garante
+// que nenhum texto em inglês vaze para a tela (TASK-600).
+const UNKNOWN_ERROR = "Não foi possível concluir a operação.";
+
 const createTestRouter = () =>
   createRouter({
     history: createWebHistory(),
@@ -472,7 +476,7 @@ describe("ScheduleCreateView", () => {
     ).toBe(true);
   });
 
-  it("exibe toast de erro com a mensagem da API quando o agendamento falha e não navega", async () => {
+  it("traduz a mensagem de erro da API e não navega quando o agendamento falha", async () => {
     vi.useFakeTimers();
     createPrescription.mockRejectedValue({
       response: { data: { message: "Resident not found." } },
@@ -490,7 +494,9 @@ describe("ScheduleCreateView", () => {
     );
     expect(
       toasts.value.some(
-        (t) => t.type === "error" && t.message.includes("Resident not found."),
+        // A API manda inglês; nada em inglês pode chegar à tela (TASK-600):
+        // mensagem sem tradução cai em `errors.api.unknown`.
+        (t) => t.type === "error" && t.message === UNKNOWN_ERROR,
       ),
     ).toBe(true);
   });

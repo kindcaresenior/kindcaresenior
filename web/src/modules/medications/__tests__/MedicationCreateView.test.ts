@@ -11,6 +11,10 @@ vi.mock("../api", () => ({
 
 import MedicationCreateView from "../views/MedicationCreateView.vue";
 
+// Mensagem da API sem tradução: `errors.api.unknown` é o fallback e garante
+// que nenhum texto em inglês vaze para a tela (TASK-600).
+const UNKNOWN_ERROR = "Não foi possível concluir a operação.";
+
 const createTestRouter = () =>
   createRouter({
     history: createWebHistory(),
@@ -209,7 +213,7 @@ describe("MedicationCreateView", () => {
   expect(router.push).not.toHaveBeenCalled();
   expect(
     toasts.value.some(
-      (t) => t.type === "error" && t.message.includes("Stock unit already in use."),
+      (t) => t.type === "error" && t.message === UNKNOWN_ERROR,
     ),
   ).toBe(true);
 });

@@ -14,6 +14,10 @@ vi.mock("../api", () => ({
 
 import ScheduleEditView from "../views/ScheduleEditView.vue";
 
+// Mensagem da API sem tradução: `errors.api.unknown` é o fallback e garante
+// que nenhum texto em inglês vaze para a tela (TASK-600).
+const UNKNOWN_ERROR = "Não foi possível concluir a operação.";
+
 const prescriptionFixture = {
   id: 12,
   resident_id: 3,
@@ -221,9 +225,9 @@ describe("ScheduleEditView", () => {
     const wrapper = await mountView();
 
     expect(wrapper.find("[data-test='schedule-form']").exists()).toBe(false);
-    expect(
-      wrapper.get("[data-test='schedule-edit-load-error']").text(),
-    ).toContain("Prescription not found.");
+    expect(wrapper.get("[data-test='schedule-edit-load-error']").text()).toBe(
+      UNKNOWN_ERROR,
+    );
   });
 
   it("salva as alterações via updatePrescription, permanece na tela e mostra toast de sucesso", async () => {
@@ -262,7 +266,7 @@ describe("ScheduleEditView", () => {
     ).toBe(false);
   });
 
-  it("mostra toast de erro com a mensagem da API quando a atualização falha", async () => {
+  it("traduz a mensagem de erro da API quando a atualização falha", async () => {
     updatePrescription.mockRejectedValue({
       response: { data: { message: "Prescription end date invalid." } },
     });
@@ -273,9 +277,7 @@ describe("ScheduleEditView", () => {
 
     expect(
       toasts.value.some(
-        (t) =>
-          t.type === "error" &&
-          t.message.includes("Prescription end date invalid."),
+        (t) => t.type === "error" && t.message === UNKNOWN_ERROR,
       ),
     ).toBe(true);
     expect(

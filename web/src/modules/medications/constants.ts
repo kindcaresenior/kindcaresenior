@@ -1,117 +1,135 @@
+import type { StockLevel, Shift } from "./domain/stock";
+
+/**
+ * Opções de <select>: `value` é o que vai para a API e `labelKey` é a chave do
+ * catálogo (`modules/medications/messages.ts`). O componente traduz com `t()` —
+ * `constants.ts` não pode chamar `t()`, então guarda a chave, nunca o texto
+ * (mesmo padrão de `ResidentStatus.labelKey`, TASK-603).
+ */
 export interface EnumOption {
   value: string;
-  label: string;
+  labelKey: string;
 }
 
-function byValue(options: Record<string, string>) {
+function keyByValue(keys: Record<string, string>) {
   return (value?: string | null): string =>
-    value ? options[value] ?? value : "";
+    value ? keys[value] ?? value : "";
 }
 
+/**
+ * Rótulos de apresentação do formulário de medicamento. Repare que cinco opções
+ * gravam o MESMO `value` (`oral`): o `medication_form` da API só distingue
+ * oral/injetável/tópico/outro, então "Comprimido" e "Cápsula" viram `oral`.
+ * Cada opção precisa de `labelKey` própria mesmo com `value` repetido.
+ */
 export const MEDICATION_FORM_OPTIONS: EnumOption[] = [
-  { value: "oral", label: "Comprimido" },
-  { value: "oral", label: "Cápsula" },
-  { value: "oral", label: "Gotas / Solução Oral" },
-  { value: "injectable", label: "Solução Injetável" },
-  { value: "topical", label: "Pomada / Creme Tópico" },
-  { value: "oral", label: "Xarope / Suspensão" },
-  { value: "oral", label: "Inalatório / Spray" },
-  { value: "other", label: "Outra apresentação" },
+  { value: "oral", labelKey: "medications.medicationShape.tablet" },
+  { value: "oral", labelKey: "medications.medicationShape.capsule" },
+  { value: "oral", labelKey: "medications.medicationShape.oral_drops" },
+  { value: "injectable", labelKey: "medications.medicationShape.injectable" },
+  { value: "topical", labelKey: "medications.medicationShape.topical" },
+  { value: "oral", labelKey: "medications.medicationShape.syrup" },
+  { value: "oral", labelKey: "medications.medicationShape.inhaler" },
+  { value: "other", labelKey: "medications.medicationShape.other" },
 ];
 
-const MEDICATION_FORM_LABELS: Record<string, string> = {
-  oral: "Oral",
-  injectable: "Injetável",
-  topical: "Tópico",
-  other: "Outro",
+/** `MedicationForm::values()` — chave é o valor em inglês da API. */
+const MEDICATION_FORM_LABEL_KEYS: Record<string, string> = {
+  oral: "medications.medicationForm.oral",
+  injectable: "medications.medicationForm.injectable",
+  topical: "medications.medicationForm.topical",
+  other: "medications.medicationForm.other",
 };
 
-export const getFormLabel = byValue(MEDICATION_FORM_LABELS);
+export const getFormLabelKey = keyByValue(MEDICATION_FORM_LABEL_KEYS);
 
 export const STORAGE_CONDITION_OPTIONS: EnumOption[] = [
-  { value: "ambient", label: "Temperatura Ambiente (15°C a 30°C)" },
-  { value: "refrigerated", label: "Refrigeração / Geladeira (2°C a 8°C)" },
-  { value: "protect_light", label: "Proteger da luz solar direta (fotossensível)" },
-  { value: "controlled", label: "Armário Fechado / Uso Controlado" },
+  { value: "ambient", labelKey: "medications.storage.ambient" },
+  { value: "refrigerated", labelKey: "medications.storage.refrigerated" },
+  { value: "protect_light", labelKey: "medications.storage.protect_light" },
+  { value: "controlled", labelKey: "medications.storage.controlled" },
 ];
 
-export const getStorageConditionsLabel = byValue({
-  ambient: "Ambiente",
-  refrigerated: "Refrigerado",
-  protect_light: "Proteger da luz",
-  controlled: "Uso controlado",
+export const getStorageConditionsLabelKey = keyByValue({
+  ambient: "medications.storage.ambientShort",
+  refrigerated: "medications.storage.refrigeratedShort",
+  protect_light: "medications.storage.protect_lightShort",
+  controlled: "medications.storage.controlledShort",
 });
 
 export const PRESCRIPTION_TYPE_OPTIONS: EnumOption[] = [
-  { value: "", label: "Não informado" },
-  { value: "standard", label: "Receita Simples / Medicamento Comum" },
-  { value: "special_control", label: "Receita de Controle Especial (Branca 2 vias)" },
-  { value: "psychotropic", label: "Notificação de Receita B (Azul - Psicotrópicos)" },
-  { value: "narcotic", label: "Notificação de Receita A (Amarela - Entorpecentes)" },
-  { value: "otc", label: "MIP - Medicamento Isento de Prescrição" },
+  { value: "", labelKey: "medications.prescriptionType.not_informed" },
+  { value: "standard", labelKey: "medications.prescriptionType.standard" },
+  {
+    value: "special_control",
+    labelKey: "medications.prescriptionType.special_control",
+  },
+  { value: "psychotropic", labelKey: "medications.prescriptionType.psychotropic" },
+  { value: "narcotic", labelKey: "medications.prescriptionType.narcotic" },
+  { value: "otc", labelKey: "medications.prescriptionType.otc" },
 ];
 
-export const getPrescriptionTypeLabel = byValue({
-  standard: "Medicamento comum",
-  special_control: "Controle especial",
-  psychotropic: "Psicotrópico",
-  narcotic: "Entorpecente",
-  otc: "Isento de prescrição",
+export const getPrescriptionTypeLabelKey = keyByValue({
+  standard: "medications.prescriptionType.standardShort",
+  special_control: "medications.prescriptionType.special_controlShort",
+  psychotropic: "medications.prescriptionType.psychotropicShort",
+  narcotic: "medications.prescriptionType.narcoticShort",
+  otc: "medications.prescriptionType.otcShort",
 });
 
 export const STOCK_UNIT_OPTIONS: EnumOption[] = [
-  { value: "tablet", label: "Comprimidos (comp)" },
-  { value: "drops", label: "Gotas (gts)" },
-  { value: "ml", label: "Mililitros (ml)" },
-  { value: "ampoule", label: "Ampolas (amp)" },
-  { value: "sachet", label: "Sachês / Envelopes" },
-  { value: "box", label: "Caixas completas (cx)" },
+  { value: "tablet", labelKey: "medications.stockUnit.tablet" },
+  { value: "drops", labelKey: "medications.stockUnit.drops" },
+  { value: "ml", labelKey: "medications.stockUnit.ml" },
+  { value: "ampoule", labelKey: "medications.stockUnit.ampoule" },
+  { value: "sachet", labelKey: "medications.stockUnit.sachet" },
+  { value: "box", labelKey: "medications.stockUnit.box" },
 ];
 
-export const getStockUnitLabel = byValue({
-  tablet: "Comprimidos",
-  drops: "Gotas",
-  ml: "Mililitros",
-  ampoule: "Ampolas",
-  sachet: "Sachês",
-  box: "Caixas",
+export const getStockUnitLabelKey = keyByValue({
+  tablet: "medications.stockUnit.tabletLabel",
+  drops: "medications.stockUnit.dropsLabel",
+  ml: "medications.stockUnit.mlLabel",
+  ampoule: "medications.stockUnit.ampouleLabel",
+  sachet: "medications.stockUnit.sachetLabel",
+  box: "medications.stockUnit.boxLabel",
 });
 
 export const FREQUENCIES: EnumOption[] = [
-  { value: "daily", label: "Uso contínuo (Diário)" },
-  { value: "every_8h", label: "A cada 8 horas" },
-  { value: "every_12h", label: "A cada 12 horas" },
-  { value: "alternate_days", label: "Dias alternados" },
-  { value: "single_dose", label: "Dose única" },
+  { value: "daily", labelKey: "medications.frequency.daily" },
+  { value: "every_8h", labelKey: "medications.frequency.every_8h" },
+  { value: "every_12h", labelKey: "medications.frequency.every_12h" },
+  { value: "alternate_days", labelKey: "medications.frequency.alternate_days" },
+  { value: "single_dose", labelKey: "medications.frequency.single_dose" },
 ];
 
-export const getFrequencyLabel = byValue({
-  daily: "Diário",
-  every_8h: "A cada 8 horas",
-  every_12h: "A cada 12 horas",
-  alternate_days: "Dias alternados",
-  single_dose: "Dose única",
-});
+export const getFrequencyLabelKey = keyByValue(
+  Object.fromEntries(FREQUENCIES.map((f) => [f.value, f.labelKey])),
+);
 
-export const ADMINISTRATION_ROUTE_LABELS: Record<string, string> = {
-  oral: "Oral",
-  ophthalmic: "Oftálmica",
-  topical: "Tópica",
-  inhalation: "Inalatória",
-  nasal: "Nasal",
-  intravenous: "Intravenosa",
-  intramuscular: "Intramuscular",
-  subcutaneous: "Subcutânea",
-  intradermal: "Intradérmica",
-  sublingual: "Sublingual",
-  buccal: "Bucal",
-  otic: "Otológica",
-  rectal: "Retal",
-  vaginal: "Vaginal",
-  transdermal: "Transdérmica",
+/** `PrescriptionRoute::values()` — chave é o valor em inglês da API. */
+export const ADMINISTRATION_ROUTE_LABEL_KEYS: Record<string, string> = {
+  oral: "medications.route.oral",
+  ophthalmic: "medications.route.ophthalmic",
+  topical: "medications.route.topical",
+  inhalation: "medications.route.inhalation",
+  nasal: "medications.route.nasal",
+  intravenous: "medications.route.intravenous",
+  intramuscular: "medications.route.intramuscular",
+  subcutaneous: "medications.route.subcutaneous",
+  intradermal: "medications.route.intradermal",
+  sublingual: "medications.route.sublingual",
+  buccal: "medications.route.buccal",
+  otic: "medications.route.otic",
+  rectal: "medications.route.rectal",
+  vaginal: "medications.route.vaginal",
+  transdermal: "medications.route.transdermal",
+  other: "medications.route.other",
 };
 
-export const getAdministrationRouteLabel = byValue(ADMINISTRATION_ROUTE_LABELS);
+export const getAdministrationRouteLabelKey = keyByValue(
+  ADMINISTRATION_ROUTE_LABEL_KEYS,
+);
 
 export const PRESCRIPTION_ROUTE_VALUES: string[] = [
   "oral",
@@ -142,3 +160,22 @@ export const INTERVAL_HOURS_BY_OPTION: Record<string, number> = {
 
 export const SINGLE_DOSE_OPTION = "single_dose";
 
+/** Filtro de nível de estoque: chave é o valor de `StockLevel`. */
+export const STOCK_LEVEL_LABEL_KEYS: Record<StockLevel, string> = {
+  regular: "medications.pharmacy.levelRegular",
+  low: "medications.pharmacy.levelLow",
+  out: "medications.pharmacy.levelOut",
+};
+
+/** Turno -> chave de rótulo, para os cards de turno e o pico do turno. */
+export const SHIFT_LABEL_KEYS: Record<Shift, string> = {
+  manha: "medications.shift.manha",
+  tarde: "medications.shift.tarde",
+  noite: "medications.shift.noite",
+};
+
+export const SHIFT_PEAK_LABEL_KEYS: Record<Shift, string> = {
+  manha: "medications.shift.peakmanha",
+  tarde: "medications.shift.peakTarde",
+  noite: "medications.shift.peakNoite",
+};

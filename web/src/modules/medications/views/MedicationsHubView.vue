@@ -4,16 +4,11 @@ import { storeToRefs } from "pinia";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiError } from "@/shared/errors";
-import { getFormLabel } from "../constants";
-import {
-  stockLevelOf,
-  isControlled,
-  isActiveMedication,
-  timeLabel,
-  peakShiftLabel,
-  formatNamesList,
-} from "../domain";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { useLocale, useTranslator } from "@/i18n";
+import { parseDate } from "@/shared/utils";
+import { getFormLabelKey, SHIFT_PEAK_LABEL_KEYS } from "../constants";
+import { shiftOf, stockLevelOf, isControlled, isActiveMedication } from "../domain";
 import type { MedicationSchedule } from "../api";
 import { updateMedication } from "../api";
 import StockEntryModal, { type StockEntryPayload } from "../components/StockEntryModal.vue";
@@ -30,7 +25,26 @@ const {
   error,
 } = storeToRefs(store);
 
+const { d } = useLocale();
+const { t, te } = useTranslator();
+
 const canManage = computed(() => hasRole(["admin", "nurse"]));
+
+/**
+ * Rótulo de enum com queda para o valor cru: chave desconhecida (enum novo na
+ * API) não pode virar o caminho da chave na tela.
+ */
+function enumLabel(key: string): string {
+  if (!key) return "";
+  return te(key) ? t(key) : key;
+}
+
+/** `d()` segue o idioma ativo: o horário formatado em pt-BR não muda para en. */
+function timeLabel(iso: string): string {
+  const date = parseDate(iso);
+  if (!date) return t("medications.terms.unknownValue");
+  return d(date, { hour: "2-digit", minute: "2-digit" });
+}
 
 const showStockModal = ref(false);
 const stockSubmitting = ref(false);
@@ -40,17 +54,24 @@ async function handleStockSubmit(payload: StockEntryPayload) {
   stockSubmitting.value = true;
   try {
     const target = medications.value.find((m) => m.id === payload.medication_id);
-    if (!target) throw new Error("Medicamento não encontrado no catálogo.");
+    if (!target) throw new Error(t("medications.messages.notFoundInCatalog"));
     await updateMedication(payload.medication_id, {
       stock_quantity: target.stock_quantity + payload.quantity,
       lot_number: payload.batch_number,
       expiration_date: payload.expiration_date || null,
     });
     await store.loadStockAndCatalog();
-    push("Entrada de estoque registrada com sucesso.", "success");
+    push(t("medications.messages.stockInSuccess"), "success");
     showStockModal.value = false;
   } catch (e) {
-    push(extractApiError(e, "Não foi possível registrar a entrada de estoque."), "error");
+    push(
+      extractApiErrorLocalized(
+        { t, te } satisfies Translator,
+        e,
+        "medications.messages.stockInError",
+      ),
+      "error",
+    );
   } finally {
     stockSubmitting.value = false;
   }
@@ -85,23 +106,23 @@ const pharmacyAlert = computed(() => {
   if (out.length > 0) {
     return {
       level: "critical",
-      badge: "Crítico",
+      badge: t("medications.alerts.criticalBadge"),
       names: [...out, ...low].slice(0, 3).map((m) => m.name),
       hint:
         out.length > 1
-          ? `${out.length} medicamentos zerados no estoque`
-          : "Estoque zerado ou próximo da cota mínima",
+          ? t("medications.alerts.zeroed", { count: out.length })
+          : t("medications.alerts.singleZeroed"),
     };
   }
   if (low.length > 0) {
     return {
       level: "attention",
-      badge: "Atenção",
+      badge: t("medications.alerts.attentionBadge"),
       names: low.slice(0, 3).map((m) => m.name),
       hint:
         low.length > 1
-          ? `${low.length} medicamentos abaixo da cota mínima`
-          : "Estoque abaixo da cota mínima",
+          ? t("medications.alerts.low", { count: low.length })
+          : t("medications.alerts.singleLow"),
     };
   }
   return null;
@@ -152,15 +173,30 @@ function medicationLine(s: MedicationSchedule): string {
   const parts: string[] = [];
   if (s.medication?.name) parts.push(s.medication.name);
   if (s.medication?.dosage) parts.push(s.medication.dosage);
-  const form = getFormLabel(s.medication?.form ?? null);
+  const form = enumLabel(getFormLabelKey(s.medication?.form ?? null));
   if (form) parts.push(form);
-  return parts.length > 0 ? parts.join(" ") : "Medicamento";
+  return parts.length > 0
+    ? parts.join(" ")
+    : t("medications.terms.medicationFallback");
 }
 
 const residentCountLabel = computed(() =>
-  nextPeakCount.value === 1
-    ? "1 residente aguardando medicação"
-    : `${nextPeakCount.value} residentes aguardando medicação`,
+  t("medications.alerts.residentsWaiting", { count: nextPeakCount.value }),
+);
+
+/** A vírgula e o "e"/"&" mudam por idioma: a forma vai no catálogo, não aqui. */
+const pharmacyNames = computed(() => pharmacyAlert.value?.names ?? []);
+const pharmacyNamesText = computed(() => {
+  const names = pharmacyNames.value;
+  if (names.length === 0) return "";
+  const form = names.length === 1 ? "one" : names.length === 2 ? "two" : "many";
+  return t(`medications.alerts.nameList.${form}`, names);
+});
+
+const peakLabel = computed(() =>
+  nextPending.value
+    ? enumLabel(SHIFT_PEAK_LABEL_KEYS[shiftOf(nextPending.value.scheduled_at)])
+    : "",
 );
 
 onMounted(() => {
@@ -181,17 +217,16 @@ onMounted(() => {
           data-test="module-badge"
         >
           <span class="material-symbols-outlined text-sm">pill</span>
-          Módulo Clínico &amp; Farmacêutico
+{{ t('medications.hub.badge') }}
         </span>
         <h1
           class="headline-lg text-on-background m-0 mt-2"
           data-test="page-title"
         >
-          Medicamentos
+{{ t('medications.hub.title') }}
         </h1>
         <p class="body-md text-on-surface-variant mt-1" data-test="page-subtitle">
-          Central de controle de aprazamentos, rotinas de dispensação e estoque
-          da instituição.
+          {{ t('medications.hub.subtitle') }}
         </p>
       </div>
       <div
@@ -205,7 +240,7 @@ onMounted(() => {
           @click="showStockModal = true"
         >
           <span class="material-symbols-outlined text-lg">input</span>
-          Entrada de Estoque
+{{ t('medications.hub.stockIn') }}
         </button>
         <RouterLink
           :to="{ name: 'medication-schedule-new' }"
@@ -213,7 +248,7 @@ onMounted(() => {
           data-test="btn-new-schedule"
         >
           <span class="material-symbols-outlined text-lg">add_circle</span>
-          Novo Agendamento
+{{ t('medications.hub.newSchedule') }}
         </RouterLink>
       </div>
     </div>
@@ -230,7 +265,7 @@ onMounted(() => {
 
     <!-- Os 2 Pilares -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <!-- Pilar 1: Agenda de Medicamentos -->
+      <!-- Pilar 1: Agenda de{{ t('medications.hub.title') }}-->
       <div
         class="bg-surface-container-lowest rounded-2xl p-6 border border-surface-variant shadow-sm transition-all relative overflow-hidden group flex flex-col justify-between"
         data-test="pillar-agenda"
@@ -256,7 +291,7 @@ onMounted(() => {
           <h3
             class="headline-md text-on-surface m-0 flex items-center gap-2 group-hover:text-primary transition-colors"
           >
-            Agenda de Medicamentos
+            {{ t('medications.hub.agendaTitle') }}
             <span
               class="material-symbols-outlined text-base text-on-surface-variant/50 group-hover:translate-x-1 transition-transform"
             >
@@ -264,33 +299,32 @@ onMounted(() => {
             </span>
           </h3>
           <p class="body-sm text-on-surface-variant mt-1 leading-relaxed">
-            Grade horária do dia, aprazamentos por residente, checagem à beira
-            do leito e administração de doses pelo plantão de enfermagem.
+{{ t('medications.hub.agendaDescription') }}
           </p>
           <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-surface-variant/60">
             <div class="bg-surface-container p-3 rounded-xl">
               <span class="text-[11px] font-semibold text-on-surface-variant block"
-                >Realizados</span
+>{{ t('medications.hub.labelAdministered') }}</span
               >
               <span
                 class="text-base font-black text-primary mt-0.5 block"
                 data-test="metric-realizados"
-                >{{ administeredSchedules.length }} doses</span
+>{{ t('medications.hub.metricAdministered', { count: administeredSchedules.length }) }}</span
               >
             </div>
             <div class="bg-surface-container p-3 rounded-xl">
               <span class="text-[11px] font-semibold text-on-surface-variant block"
-                >Pendentes</span
+>{{ t('medications.hub.labelPending') }}</span
               >
               <span
                 class="text-base font-black text-on-surface-variant mt-0.5 block"
                 data-test="metric-pendentes"
-                >{{ pendingSchedules }} doses</span
+>{{ t('medications.hub.metricPending', { count: pendingSchedules }) }}</span
               >
             </div>
             <div class="bg-surface-container p-3 rounded-xl">
               <span class="text-[11px] font-semibold text-on-surface-variant block"
-                >Atrasados</span
+>{{ t('medications.hub.labelLate') }}</span
               >
               <span
                 class="text-base font-black text-secondary mt-0.5 block"
@@ -312,7 +346,7 @@ onMounted(() => {
               >
               <div>
                 <p class="text-xs font-bold text-on-surface" data-test="next-peak-label">
-                  {{ peakShiftLabel(nextPending.scheduled_at) }}
+                  {{ peakLabel }}
                 </p>
                 <p class="text-[11px] text-on-surface-variant" data-test="next-peak-count">
                   {{ residentCountLabel }}
@@ -328,7 +362,7 @@ onMounted(() => {
             class="mt-4 p-3 rounded-xl bg-surface-container text-on-surface-variant text-xs font-semibold"
             data-test="next-appointment-empty"
           >
-            Sem aprazamentos pendentes para as próximas horas.
+            {{ t('medications.hub.nextEmpty') }}
           </div>
         </div>
         <div class="mt-6 pt-2">
@@ -337,7 +371,7 @@ onMounted(() => {
             class="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary label-md flex items-center justify-center gap-2 hover:bg-primary-container transition-colors shadow-sm h-12"
             data-test="btn-open-agenda"
           >
-            Abrir Agenda de Medicamentos
+            {{ t('medications.hub.openAgenda') }}
             <span class="material-symbols-outlined text-sm">arrow_forward</span>
           </RouterLink>
         </div>
@@ -369,7 +403,7 @@ onMounted(() => {
           <h3
             class="headline-md text-on-surface m-0 flex items-center gap-2 group-hover:text-primary transition-colors"
           >
-            Farmácia
+            {{ t('medications.hub.pharmacyTitle') }}
             <span
               class="material-symbols-outlined text-base text-on-surface-variant/50 group-hover:translate-x-1 transition-transform"
             >
@@ -377,39 +411,37 @@ onMounted(() => {
             </span>
           </h3>
           <p class="body-sm text-on-surface-variant mt-1 leading-relaxed">
-            Inventário mestre de medicamentos, catálogo de dosagens e
-            apresentações, controle de lotes, armários físicos, câmaras frias e
-            conformidade Anvisa.
+{{ t('medications.hub.pharmacyDescription') }}
           </p>
           <div class="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-surface-variant/60">
             <div class="bg-surface-container p-3 rounded-xl">
               <span class="text-[11px] font-semibold text-on-surface-variant block"
-                >Estoque Regular</span
+>{{ t('medications.hub.labelRegular') }}</span
               >
               <span
                 class="text-base font-black text-primary mt-0.5 block"
                 data-test="metric-regular"
-                >{{ pharmacyKpi.regular }} itens</span
+>{{ t('medications.hub.metricRegular', { count: pharmacyKpi.regular }) }}</span
               >
             </div>
             <div class="bg-surface-container p-3 rounded-xl">
               <span class="text-[11px] font-semibold text-on-surface-variant block"
-                >Reposição</span
+>{{ t('medications.hub.labelRestock') }}</span
               >
               <span
                 class="text-base font-black text-tertiary mt-0.5 block"
                 data-test="metric-reposicao"
-                >{{ pharmacyKpi.low }} alertas</span
+>{{ t('medications.hub.metricRestock', { count: pharmacyKpi.low }) }}</span
               >
             </div>
             <div class="bg-surface-container p-3 rounded-xl">
               <span class="text-[11px] font-semibold text-on-surface-variant block"
-                >Zerados</span
+>{{ t('medications.hub.labelOut') }}</span
               >
               <span
                 class="text-base font-black text-secondary mt-0.5 block"
                 data-test="metric-zerados"
-                >{{ pharmacyKpi.out }} críticos</span
+>{{ t('medications.hub.metricOut', { count: pharmacyKpi.out }) }}</span
               >
             </div>
           </div>
@@ -436,7 +468,7 @@ onMounted(() => {
               >
               <div>
                 <p class="text-xs font-bold text-on-surface">
-                  {{ formatNamesList(pharmacyAlert.names) }}
+                  {{ pharmacyNamesText }}
                 </p>
                 <p class="text-[11px] text-on-surface-variant">
                   {{ pharmacyAlert.hint }}
@@ -456,7 +488,7 @@ onMounted(() => {
             class="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary label-md flex items-center justify-center gap-2 hover:bg-primary-container transition-colors shadow-sm h-12"
             data-test="btn-open-pharmacy"
           >
-            Abrir Farmácia
+            {{ t('medications.hub.openPharmacy') }}
             <span class="material-symbols-outlined text-sm">arrow_forward</span>
           </RouterLink>
         </div>
@@ -478,10 +510,10 @@ onMounted(() => {
             </div>
             <div>
               <h4 class="label-md text-on-surface font-bold">
-                Registro em Tempo Real
+                {{ t('medications.hub.timelineTitle') }}
               </h4>
               <p class="text-[11px] text-on-surface-variant">
-                Últimas checagens e movimentações na casa
+                {{ t('medications.hub.timelineSubtitle') }}
               </p>
             </div>
           </div>
@@ -490,7 +522,7 @@ onMounted(() => {
             class="text-xs font-bold text-primary hover:underline flex items-center gap-1"
             data-test="timeline-link"
           >
-            Ver agenda completa
+            {{ t('medications.hub.timelineLink') }}
             <span class="material-symbols-outlined text-xs">chevron_right</span>
           </RouterLink>
         </div>
@@ -510,7 +542,7 @@ onMounted(() => {
               class="material-symbols-outlined text-4xl text-on-surface-variant/50 mb-2"
               >inbox</span
             >
-            Nenhuma checagem registrada hoje ainda.
+            {{ t('medications.hub.timelineEmpty') }}
           </div>
         </div>
         <div v-else class="space-y-3">
@@ -527,10 +559,10 @@ onMounted(() => {
               >
               <div class="min-w-0">
                 <p class="text-xs font-bold text-on-surface truncate">
-                  {{ item.resident?.name ?? "Residente" }}
+{{ item.resident?.name ?? t('medications.terms.resident') }}
                   <template v-if="item.resident?.room">
                     <span class="font-normal text-on-surface-variant"
-                      >• Quarto {{ item.resident.room }}</span
+                      >{{ t('medications.hub.roomLabel', { room: item.resident.room }) }}</span
                     >
                   </template>
                 </p>
@@ -539,7 +571,7 @@ onMounted(() => {
                   <template v-if="item.status === 'administered'">
                     —
                     <span class="text-primary font-semibold"
-                      >Checado no plantão</span
+                      >{{ t('medications.hub.checkedOnShift') }}</span
                     >
                   </template>
                 </p>
@@ -553,7 +585,7 @@ onMounted(() => {
                   : 'bg-primary/10 text-primary border border-primary/20'
               "
             >
-              {{ item.status === "late" ? "Atrasado" : "Checado" }}
+{{ t(`medications.scheduleStatus.${item.status === 'late' ? 'late' : 'administered'}`) }}
             </span>
           </div>
         </div>
@@ -572,16 +604,15 @@ onMounted(() => {
             </div>
             <div>
               <h4 class="label-md text-on-surface font-bold">
-                Conformidade Sanitária
+                {{ t('medications.hub.conformityTitle') }}
               </h4>
               <p class="text-[11px] text-on-surface-variant">
-                Anvisa RDC 502 / SNGPC
+                {{ t('medications.hub.conformityRegulation') }}
               </p>
             </div>
           </div>
           <p class="body-sm text-on-surface-variant leading-relaxed mb-4">
-            O controle de psicotrópicos e antimicrobianos exige conferência de
-            assinatura farmacêutica ao dar baixa física.
+{{ t('medications.hub.conformityDescription') }}
           </p>
           <div class="space-y-2 mb-4">
             <div
@@ -589,10 +620,10 @@ onMounted(() => {
               data-test="conformity-controlled"
             >
               <span class="text-on-surface-variant"
-                >Portaria 344 (Tarja Preta):</span
+>{{ t('medications.hub.conformityControlledLabel') }}</span
               >
               <span class="font-bold text-on-surface"
-                >{{ conformity.controlled }} fármacos controlados</span
+>{{ t('medications.hub.conformityControlledValue', { count: conformity.controlled }) }}</span
               >
             </div>
             <div
@@ -600,10 +631,10 @@ onMounted(() => {
               data-test="conformity-thermolabile"
             >
               <span class="text-on-surface-variant"
-                >Termolábeis (2°C a 8°C):</span
+>{{ t('medications.hub.conformityThermolabileLabel') }}</span
               >
               <span class="font-bold text-primary"
-                >{{ conformity.thermolabile }} fármacos refrigerados</span
+>{{ t('medications.hub.conformityThermolabileValue', { count: conformity.thermolabile }) }}</span
               >
             </div>
           </div>
@@ -617,7 +648,7 @@ onMounted(() => {
             <span class="material-symbols-outlined text-base text-on-surface-variant"
               >picture_as_pdf</span
             >
-            Exportar Livro Anvisa (PDF)
+            {{ t('medications.hub.exportPdf') }}
           </button>
           <button
             type="button"
@@ -627,7 +658,7 @@ onMounted(() => {
             <span class="material-symbols-outlined text-base text-on-surface-variant"
               >table_view</span
             >
-            Planilha de Rastreio (.XLSX)
+            {{ t('medications.hub.exportXlsx') }}
           </button>
         </div>
       </div>

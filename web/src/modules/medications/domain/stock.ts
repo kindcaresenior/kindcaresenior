@@ -41,15 +41,16 @@ export function isActiveMedication(
 }
 
 /**
- * Formata um horário em formato ISO para 'HH:mm' (pt-BR).
+ * Só a lógica de regra de negócio mora aqui (TASK-604): nível de estoque, uso
+ * controlado, atividade e faixa de turno. FORMATAÇÃO DE DATA/HORA E RÓTULO
+ * traduzido não entram neste arquivo — o componente formata com `d()` do
+ * `useLocale()` e traduz com `t()`, senão a troca de idioma não repinta nada.
+ * Para o horário: `d(parseDate(iso), { hour: "2-digit", minute: "2-digit" })`.
  */
-export function timeLabel(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-}
 
 export type Shift = "manha" | "tarde" | "noite";
+
+export const SHIFTS: Shift[] = ["manha", "tarde", "noite"];
 
 /**
  * Identifica o turno clínico com base no horário do aprazamento.
@@ -63,22 +64,6 @@ export function shiftOf(iso: string): Shift {
 }
 
 /**
- * Rótulo descritivo do pico do turno baseado no horário agendado.
+ * O rótulo do pico do turno é `SHIFT_PEAK_LABEL_KEYS[shiftOf(iso)]` no
+ * componente — a frase é traduzida, não devolvida daqui.
  */
-export function peakShiftLabel(iso: string): string {
-  const d = new Date(iso);
-  const h = d.getHours() + d.getMinutes() / 60;
-  if (h >= 6 && h < 12) return "Pico do Turno Matutino";
-  if (h >= 12 && h < 18) return "Pico do Turno Vespertino";
-  return "Pico do Turno Noturno";
-}
-
-/**
- * Formata uma lista de nomes com pontuação adequada ("A, B & C" ou "A & B").
- */
-export function formatNamesList(names: string[]): string {
-  if (names.length === 0) return "";
-  if (names.length === 1) return names[0];
-  if (names.length === 2) return `${names[0]} & ${names[1]}`;
-  return `${names.slice(0, -1).join(", ")} & ${names[names.length - 1]}`;
-}

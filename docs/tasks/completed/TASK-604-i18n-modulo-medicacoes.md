@@ -1,5 +1,7 @@
 # TASK-604
 
+> **Status: concluída** — módulo de Medicações migrado para `vue-i18n`; `npm run test` (507), `npm run lint`, `npm run build` e `vue-tsc` verdes.
+
 ## Contexto do Projeto
 
 Quarta fase da migração de idioma do frontend (plano em [`TASK-600-i18n-frontend.md`](TASK-600-i18n-frontend.md)). Depende da TASK-603, cujo `modules/residentes/messages.ts` é o **padrão de referência** para esta.
@@ -38,11 +40,11 @@ Migrar o texto do módulo **Medicações** (hub, agenda, farmácia, cadastro/edi
 
 ## Critérios de Aceite
 
-- [ ] Nenhum literal de texto visível em `modules/medications/`
-- [ ] Nenhum mapa mistura chave tradutível com dado não tradutível (`LOCATION_META` separado)
-- [ ] Trocar o idioma troca hub, agenda e farmácia sem reload
-- [ ] `domain/stock.ts` não formata data nem monta frase traduzida (lógica pura, texto no componente)
-- [ ] Paridade pt-BR/en verde; `npm run test`, `npm run lint` e `npm run build` passam
+- [x] Nenhum literal de texto visível em `modules/medications/`
+- [x] Nenhum mapa mistura chave tradutível com dado não tradutível (`LOCATION_META` separado)
+- [x] Trocar o idioma troca hub, agenda e farmácia sem reload
+- [x] `domain/stock.ts` não formata data nem monta frase traduzida (lógica pura, texto no componente)
+- [x] Paridade pt-BR/en verde; `npm run test`, `npm run lint` e `npm run build` passam
 
 ## O que NÃO fazer nesta tarefa
 

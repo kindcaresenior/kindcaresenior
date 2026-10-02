@@ -5,10 +5,11 @@ import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { useTranslator } from "@/i18n";
 import {
-  getFormLabel,
-  getPrescriptionTypeLabel,
+  getFormLabelKey,
+  getPrescriptionTypeLabelKey,
 } from "../constants";
 import {
   stockLevelOf,
@@ -21,6 +22,18 @@ import { updateMedication } from "../api";
 import StockEntryModal, { type StockEntryPayload } from "../components/StockEntryModal.vue";
 
 const SEARCH_DEBOUNCE_MS = 250;
+
+const { t, te } = useTranslator();
+
+/**
+ * Rótulo de enum. Chave desconhecida (enum novo na API) cai no valor cru em vez
+ * de imprimir o caminho da chave na tela — `t()` sozinho devolveria "medications.<ns>.<chave>"
+ * e ainda cuspiria um aviso no console.
+ */
+function enumLabel(key: string): string {
+  if (!key) return "";
+  return te(key) ? t(key) : key;
+}
 
 const store = useMedicationsModuleStore();
 const router = useRouter();
@@ -38,17 +51,24 @@ async function handleStockSubmit(payload: StockEntryPayload) {
   stockSubmitting.value = true;
   try {
     const target = medications.value.find((m) => m.id === payload.medication_id);
-    if (!target) throw new Error("Medicamento não encontrado no catálogo.");
+    if (!target) throw new Error(t("medications.messages.notFoundInCatalog"));
     await updateMedication(payload.medication_id, {
       stock_quantity: target.stock_quantity + payload.quantity,
       lot_number: payload.batch_number,
       expiration_date: payload.expiration_date || null,
     });
     await store.loadStockAndCatalog();
-    push("Entrada de estoque registrada com sucesso.", "success");
+    push(t("medications.messages.stockInSuccess"), "success");
     showStockModal.value = false;
   } catch (e) {
-    push(extractApiError(e, "Não foi possível registrar a entrada de estoque."), "error");
+    push(
+      extractApiErrorLocalized(
+        { t, te } satisfies Translator,
+        e,
+        "medications.messages.stockInError",
+      ),
+      "error",
+    );
   } finally {
     stockSubmitting.value = false;
   }
@@ -132,53 +152,58 @@ const chipCounts = computed(() => ({
     .length,
 }));
 
+// Rótulo vira chave: as classes de ícone continuam ao lado, mas em outro objeto,
+// para não misturar dado não traduzível (ícone) com chave traduzível.
 const FORM_FILTER_OPTIONS = [
-  { value: "oral", label: "Comprimido / Cápsula" },
-  { value: "injectable", label: "Injetável / Solução" },
-  { value: "topical", label: "Pomada / Tópico" },
-  { value: "other", label: "Outra apresentação" },
+  { value: "oral", labelKey: "medications.pharmacy.filterTabletCapsule" },
+  {
+    value: "injectable",
+    labelKey: "medications.pharmacy.filterInjectableSolution",
+  },
+  { value: "topical", labelKey: "medications.pharmacy.filterTopicalOintment" },
+  { value: "other", labelKey: "medications.pharmacy.filterOtherPresentation" },
 ];
 
 const STOCK_STATUS_FILTER_OPTIONS = [
-  { value: "all", label: "Status Estoque (Todos)" },
-  { value: "regular", label: "Regular" },
-  { value: "low", label: "Baixo Estoque" },
-  { value: "out", label: "Esgotado" },
+  { value: "all", labelKey: "medications.pharmacy.filterStockAll" },
+  { value: "regular", labelKey: "medications.pharmacy.filterStockRegular" },
+  { value: "low", labelKey: "medications.pharmacy.filterStockLow" },
+  { value: "out", labelKey: "medications.pharmacy.filterStockOut" },
 ];
 
 const QUICK_FILTERS = [
-  { value: "all", label: "Todos" },
+  { value: "all", labelKey: "medications.pharmacy.quickAll" },
   {
     value: "thermolabile",
-    label: "Termolábeis",
+    labelKey: "medications.pharmacy.quickThermolabile",
     icon: "ac_unit",
     iconCls: "text-primary",
   },
   {
     value: "controlled",
-    label: "Controlados",
+    labelKey: "medications.pharmacy.quickControlled",
     icon: "lock",
     iconCls: "text-secondary",
   },
   {
     value: "restock",
-    label: "Em Falta / Repor",
+    labelKey: "medications.pharmacy.quickRestock",
     icon: "warning",
     iconCls: "text-tertiary",
   },
 ];
 
-const STOCK_UNIT_SHORT: Record<string, string> = {
-  tablet: "comp",
-  drops: "gts",
-  ml: "ml",
-  ampoule: "amp",
-  sachet: "sachê",
-  box: "cx",
+const STOCK_UNIT_SHORT_KEYS: Record<string, string> = {
+  tablet: "medications.stockUnit.tabletShort",
+  drops: "medications.stockUnit.dropsShort",
+  ml: "medications.stockUnit.mlShort",
+  ampoule: "medications.stockUnit.ampouleShort",
+  sachet: "medications.stockUnit.sachetShort",
+  box: "medications.stockUnit.boxShort",
 };
 
 function unitShort(m: Medication): string {
-  return STOCK_UNIT_SHORT[m.stock_unit] ?? m.stock_unit;
+  return enumLabel(STOCK_UNIT_SHORT_KEYS[m.stock_unit] ?? m.stock_unit);
 }
 
 function stockLabel(m: Medication): string {
@@ -197,7 +222,7 @@ function stockPercent(m: Medication): number {
 const STOCK_LEVEL_META: Record<
   StockLevel,
   {
-    label: string;
+    labelKey: string;
     text: string;
     bar: string;
     border: string;
@@ -206,7 +231,7 @@ const STOCK_LEVEL_META: Record<
   }
 > = {
   regular: {
-    label: "Saudável",
+    labelKey: "medications.pharmacy.levelRegular",
     text: "text-primary",
     bar: "bg-primary",
     border: "border-l-primary",
@@ -214,7 +239,7 @@ const STOCK_LEVEL_META: Record<
     icon: "check",
   },
   low: {
-    label: "Estoque Baixo",
+    labelKey: "medications.pharmacy.levelLow",
     text: "text-tertiary",
     bar: "bg-tertiary",
     border: "border-l-tertiary",
@@ -222,7 +247,7 @@ const STOCK_LEVEL_META: Record<
     icon: "warning",
   },
   out: {
-    label: "Falta Crítica",
+    labelKey: "medications.pharmacy.levelOut",
     text: "text-secondary",
     bar: "bg-secondary",
     border: "border-l-secondary",
@@ -235,20 +260,54 @@ function stockMeta(m: Medication) {
   return STOCK_LEVEL_META[stockLevelOf(m)];
 }
 
-const LOCATION_META: Record<string, { label: string; icon: string }> = {
-  ambient: { label: "Armário", icon: "shelves" },
-  refrigerated: { label: "Geladeira", icon: "kitchen" },
-  protect_light: { label: "Gaveta protegida", icon: "shelves" },
-  controlled: { label: "Cofre", icon: "vpn_key" },
+function stockLevelLabel(m: Medication): string {
+  return t(stockMeta(m).labelKey);
+}
+
+function medicationStatusLabel(m: Medication): string {
+  return t(
+    isActiveStatus(m)
+      ? "medications.medicationStatus.active"
+      : "medications.medicationStatus.inactive",
+  );
+}
+
+const emptyFilteredTitle = computed(() =>
+  t("medications.pharmacy.emptyFilteredTitle"),
+);
+const emptyCatalogTitle = computed(() =>
+  t("medications.pharmacy.emptyNoneTitle"),
+);
+const emptyFilteredHint = computed(() =>
+  t("medications.pharmacy.emptyFilteredDescription"),
+);
+const emptyCatalogHint = computed(() =>
+  t("medications.pharmacy.emptyNoneDescription"),
+);
+
+// Ícone Material (não traduzido) e chave de catálogo (traduzida) ficam em
+// objetos separados: misturar os dois num `LOCATION_META` único é o que quebra a
+// tradução quando um dos lados precisa mudar.
+const LOCATION_ICONS: Record<string, string> = {
+  ambient: "shelves",
+  refrigerated: "kitchen",
+  protect_light: "shelves",
+  controlled: "vpn_key",
 };
 
-function locationMeta(m: Medication) {
-  return (
-    LOCATION_META[m.storage_conditions ?? ""] ?? {
-      label: "—",
-      icon: "location_on",
-    }
-  );
+const LOCATION_LABEL_KEYS: Record<string, string> = {
+  ambient: "medications.pharmacy.locationAmbient",
+  refrigerated: "medications.pharmacy.locationRefrigerated",
+  protect_light: "medications.pharmacy.locationProtectLight",
+  controlled: "medications.pharmacy.locationControlled",
+};
+
+function locationIcon(m: Medication): string {
+  return LOCATION_ICONS[m.storage_conditions ?? ""] ?? "location_on";
+}
+
+function locationLabel(m: Medication): string {
+  return enumLabel(LOCATION_LABEL_KEYS[m.storage_conditions ?? ""]) || t("medications.terms.unknownValue");
 }
 
 function isControlled(m: Medication): boolean {
@@ -265,14 +324,19 @@ function medIcon(m: Medication): string {
 
 function medSubtitle(m: Medication): string {
   const parts: string[] = [];
-  const formLabel = getFormLabel(m.form);
+  const formLabel = enumLabel(getFormLabelKey(m.form));
   if (formLabel) parts.push(formLabel);
   if (m.dosage) parts.push(m.dosage);
-  return parts.length ? parts.join(" • ") : "—";
+  return parts.length
+    ? parts.join(" • ")
+    : t("medications.terms.unknownValue");
 }
 
 function controlLabel(m: Medication): string {
-  return getPrescriptionTypeLabel(m.prescription_type) || "Não classificado";
+  return (
+    enumLabel(getPrescriptionTypeLabelKey(m.prescription_type)) ||
+    t("medications.prescriptionType.notClassified")
+  );
 }
 
 const isActiveStatus = (m: Medication) => m.status !== "discontinued";
@@ -296,22 +360,21 @@ const navigateToNew = () => {
             class="text-2xl md:text-3xl font-bold text-on-surface tracking-tight"
             data-test="page-title"
           >
-            Catálogo de Medicamentos
+            {{ t('medications.pharmacy.title') }}
           </h1>
           <span
             class="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold px-3 py-1"
             data-test="pharmacy-badge"
           >
             <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-            Farmácia Central
+            {{ t('medications.pharmacy.badge') }}
           </span>
         </div>
         <p
           class="body-md text-on-surface-variant mt-1"
           data-test="page-subtitle"
         >
-          Gestão de medicamentos, estoque, lotes, apresentações e níveis de
-          reposição.
+          {{ t('medications.pharmacy.subtitle') }}
         </p>
       </div>
       <div v-if="canManage" class="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
@@ -322,7 +385,7 @@ const navigateToNew = () => {
           @click="showStockModal = true"
         >
           <span class="material-symbols-outlined text-primary">move_to_inbox</span>
-          Entrada de Estoque
+          {{ t('medications.pharmacy.stockIn') }}
         </button>
         <button
           type="button"
@@ -331,7 +394,7 @@ const navigateToNew = () => {
           @click="navigateToNew"
         >
           <span class="material-symbols-outlined">add_circle</span>
-          Cadastrar Medicamento
+          {{ t('medications.pharmacy.newMedication') }}
         </button>
       </div>
     </div>
@@ -346,13 +409,16 @@ const navigateToNew = () => {
           <p
             class="text-xs uppercase tracking-wider font-bold text-on-surface-variant"
           >
-            Total Cadastrados
+            {{ t('medications.pharmacy.kpiTotal') }}
           </p>
           <p class="flex items-baseline gap-1.5 mt-1">
-            <span class="text-2xl font-bold text-on-surface leading-none">{{
+
+<span class="text-2xl font-bold text-on-surface leading-none">{{
               kpi.total
             }}</span>
-            <span class="text-xs text-on-surface-variant">fármacos ativos</span>
+            <span class="text-xs text-on-surface-variant">{{
+              t('medications.pharmacy.kpiTotalHint', { count: kpi.total })
+            }}</span>
           </p>
         </div>
         <div
@@ -370,13 +436,16 @@ const navigateToNew = () => {
           <p
             class="text-xs uppercase tracking-wider font-bold text-on-surface-variant"
           >
-            Estoque Regular
+            {{ t('medications.pharmacy.kpiRegular') }}
           </p>
           <p class="flex items-baseline gap-1.5 mt-1">
-            <span class="text-2xl font-bold text-primary leading-none">{{
+
+<span class="text-2xl font-bold text-primary leading-none">{{
               kpi.regular
             }}</span>
-            <span class="text-xs text-on-surface-variant">níveis ideais</span>
+            <span class="text-xs text-on-surface-variant">{{
+              t('medications.pharmacy.kpiRegularHint', { count: kpi.regular })
+            }}</span>
           </p>
         </div>
         <div
@@ -394,13 +463,16 @@ const navigateToNew = () => {
           <p
             class="text-xs uppercase tracking-wider font-bold text-tertiary"
           >
-            Estoque Baixo
+            {{ t('medications.pharmacy.kpiLow') }}
           </p>
           <p class="flex items-baseline gap-1.5 mt-1">
-            <span class="text-2xl font-bold text-tertiary leading-none">{{
+
+<span class="text-2xl font-bold text-tertiary leading-none">{{
               kpi.low
             }}</span>
-            <span class="text-xs text-tertiary">em reposição</span>
+            <span class="text-xs text-tertiary">{{
+              t('medications.pharmacy.kpiLowHint', { count: kpi.low })
+            }}</span>
           </p>
         </div>
         <div
@@ -416,13 +488,16 @@ const navigateToNew = () => {
       >
         <div>
           <p class="text-xs uppercase tracking-wider font-bold text-error">
-            Críticos / Esgotados
+            {{ t('medications.pharmacy.kpiOut') }}
           </p>
           <p class="flex items-baseline gap-1.5 mt-1">
-            <span class="text-2xl font-bold text-error leading-none">{{
+
+<span class="text-2xl font-bold text-error leading-none">{{
               kpi.out
             }}</span>
-            <span class="text-xs text-error">zerados hoje</span>
+            <span class="text-xs text-error">{{
+              t('medications.pharmacy.kpiOutHint', { count: kpi.out })
+            }}</span>
           </p>
         </div>
         <div
@@ -450,7 +525,7 @@ const navigateToNew = () => {
             v-model="rawSearch"
             type="text"
             class="w-full bg-surface-container-low text-on-surface text-sm pl-10 pr-4 py-2.5 rounded-full placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest transition-colors shadow-inner"
-            placeholder="Buscar por nome comercial, princípio ativo (DCB)..."
+            :placeholder="t('medications.pharmacy.searchPlaceholder')"
             data-test="search-input"
           />
         </div>
@@ -464,13 +539,15 @@ const navigateToNew = () => {
               class="w-full bg-surface-container-low text-on-surface text-[13px] font-semibold px-3 py-2.5 rounded-xl appearance-none pr-8 cursor-pointer focus:outline-none"
               data-test="filter-form"
             >
-              <option value="">Forma Farmacêutica (Todas)</option>
+              <option value="">
+                {{ t('medications.pharmacy.filterFormAll') }}
+              </option>
               <option
                 v-for="opt in FORM_FILTER_OPTIONS"
                 :key="opt.value"
                 :value="opt.value"
               >
-                {{ opt.label }}
+                {{ t(opt.labelKey) }}
               </option>
             </select>
             <span
@@ -491,7 +568,7 @@ const navigateToNew = () => {
                 :key="opt.value"
                 :value="opt.value"
               >
-                {{ opt.label }}
+                {{ t(opt.labelKey) }}
               </option>
             </select>
             <span
@@ -510,7 +587,7 @@ const navigateToNew = () => {
               class="w-4 h-4 rounded accent-primary cursor-pointer"
               data-test="filter-only-active"
             />
-            Somente ativos
+            {{ t('medications.pharmacy.filterOnlyActive') }}
           </label>
         </div>
       </div>
@@ -539,7 +616,7 @@ const navigateToNew = () => {
           >
             {{ chip.icon }}
           </span>
-          {{ chip.label }} ({{ chipCounts[chip.value as keyof typeof chipCounts] }})
+          {{ t(chip.labelKey) }} ({{ chipCounts[chip.value as keyof typeof chipCounts] }})
         </button>
       </div>
     </div>
@@ -576,12 +653,24 @@ const navigateToNew = () => {
               class="bg-surface-container-low text-xs text-on-surface-variant uppercase tracking-wider"
             >
               <tr>
-                <th class="py-3 px-4 font-bold">Medicamento &amp; Princípio Ativo</th>
-                <th class="py-3 px-4 font-bold">Controle / Classe</th>
-                <th class="py-3 px-4 font-bold">Estoque / Mínimo</th>
-                <th class="py-3 px-4 font-bold">Localização</th>
-                <th class="py-3 px-4 font-bold text-center">Status</th>
-                <th class="py-3 px-4 font-bold text-right">Ações</th>
+                <th class="py-3 px-4 font-bold">
+                  {{ t('medications.pharmacy.columnMedication') }}
+                </th>
+                <th class="py-3 px-4 font-bold">
+                  {{ t('medications.pharmacy.columnControl') }}
+                </th>
+                <th class="py-3 px-4 font-bold">
+                  {{ t('medications.pharmacy.columnStock') }}
+                </th>
+                <th class="py-3 px-4 font-bold">
+                  {{ t('medications.pharmacy.columnLocation') }}
+                </th>
+                <th class="py-3 px-4 font-bold text-center">
+                  {{ t('medications.table.status') }}
+                </th>
+                <th class="py-3 px-4 font-bold text-right">
+                  {{ t('medications.table.actions') }}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -603,7 +692,8 @@ const navigateToNew = () => {
                     <div class="min-w-0">
                       <p class="font-bold truncate">{{ m.name }}</p>
                       <p class="text-xs text-on-surface-variant truncate">
-                        {{ m.active_ingredient ?? "—" }} • {{ medSubtitle(m) }}
+                        {{ m.active_ingredient || t('medications.terms.unknownValue') }}
+                  • {{ medSubtitle(m) }}
                       </p>
                     </div>
                   </div>
@@ -631,7 +721,7 @@ const navigateToNew = () => {
                       <span
                         class="text-on-surface-variant text-[11px]"
                         :class="stockMeta(m).text"
-                        >Mín. {{ minLabel(m) }}</span
+                        >{{ t('medications.pharmacy.minimumLabel', { value: minLabel(m) }) }}</span
                       >
                     </div>
                     <div
@@ -650,10 +740,10 @@ const navigateToNew = () => {
                   <div class="flex items-center gap-1.5 text-xs text-on-surface-variant">
                     <span
                       class="material-symbols-outlined text-base text-outline"
-                      >{{ locationMeta(m).icon }}</span
+                      >{{ locationIcon(m) }}</span
                     >
                     <span class="font-semibold text-on-surface">{{
-                      locationMeta(m).label
+                      locationLabel(m)
                     }}</span>
                   </div>
                 </td>
@@ -666,15 +756,15 @@ const navigateToNew = () => {
                         : 'bg-surface-container text-on-surface-variant'
                     "
                   >
-                    {{ isActiveStatus(m) ? "Ativo" : "Inativo" }}
+                    {{ medicationStatusLabel(m) }}
                   </span>
                 </td>
                 <td class="py-3 px-4 text-right">
                   <RouterLink
                     :to="{ name: 'medication-edit', params: { id: m.id } }"
                     class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
-                    :title="`Editar ${m.name}`"
-                    :aria-label="`Editar ${m.name}`"
+                    :title="t('medications.pharmacy.editMedication', { name: m.name })"
+                    :aria-label="t('medications.pharmacy.editMedication', { name: m.name })"
                     :data-test="`med-edit-${m.id}`"
                   >
                     <span class="material-symbols-outlined">edit</span>
@@ -717,7 +807,7 @@ const navigateToNew = () => {
               <RouterLink
                 :to="{ name: 'medication-edit', params: { id: m.id } }"
                 class="w-8 h-8 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high shrink-0"
-                :aria-label="`Editar ${m.name}`"
+:aria-label="t('medications.pharmacy.editMedication', { name: m.name })"
                 :data-test="`med-card-edit-${m.id}`"
               >
                 <span class="material-symbols-outlined">more_vert</span>
@@ -733,9 +823,9 @@ const navigateToNew = () => {
                 class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-[11px] font-semibold inline-flex items-center gap-1"
               >
                 <span class="material-symbols-outlined text-sm">{{
-                  locationMeta(m).icon
+                  locationIcon(m)
                 }}</span>
-                {{ locationMeta(m).label }}
+                {{ locationLabel(m) }}
               </span>
             </div>
           </div>
@@ -744,10 +834,10 @@ const navigateToNew = () => {
           >
             <div class="flex items-center justify-between text-sm">
               <span class="text-on-surface-variant">
-                Disponível:
+                {{ t('medications.pharmacy.availableLabel') }}:
                 <strong :class="stockMeta(m).text">{{ stockLabel(m) }}</strong>
                 <span class="text-xs text-outline"
-                  >(Mín: {{ minLabel(m) }})</span
+                  >{{ t('medications.pharmacy.minimumShort', { value: minLabel(m) }) }})</span
                 >
               </span>
               <span
@@ -757,7 +847,7 @@ const navigateToNew = () => {
                 <span class="material-symbols-outlined text-sm">{{
                   stockMeta(m).icon
                 }}</span>
-                {{ stockMeta(m).label }}
+                {{ stockLevelLabel(m) }}
               </span>
             </div>
             <div
@@ -787,14 +877,10 @@ const navigateToNew = () => {
           </span>
         </div>
         <h3 class="text-lg font-bold text-on-surface mb-1">
-          {{ medications.length ? "Nenhum medicamento encontrado" : "Nenhum medicamento cadastrado" }}
+          {{ medications.length ? emptyFilteredTitle : emptyCatalogTitle }}
         </h3>
         <p class="body-sm text-on-surface-variant max-w-md mx-auto">
-          {{
-            medications.length
-              ? "Ajuste os filtros ou a busca para ver mais resultados."
-              : "Cadastre o primeiro fármaco da instituição para começar o controle de estoque."
-          }}
+          {{ medications.length ? emptyFilteredHint : emptyCatalogHint }}
         </p>
         <button
           v-if="!medications.length && canManage"
@@ -804,7 +890,7 @@ const navigateToNew = () => {
           @click="navigateToNew"
         >
           <span class="material-symbols-outlined">add_circle</span>
-          Cadastrar Medicamento
+          {{ t('medications.pharmacy.newMedication') }}
         </button>
       </div>
     </template>

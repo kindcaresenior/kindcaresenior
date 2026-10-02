@@ -38,6 +38,8 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "These credentials do not match our records.": "errors.api.invalidCredentials",
   "This action is unauthorized.": "errors.api.unauthorized",
   "This operation is not authorized.": "errors.api.unauthorized",
+  // 403 padrão do Laravel (AuthorizationException)
+  "You are not allowed to perform this action.": "errors.api.unauthorized",
   "Resource not found.": "errors.api.notFound",
   "Method not allowed.": "errors.api.notFound",
   "Route [.*] not found.": "errors.api.notFound",

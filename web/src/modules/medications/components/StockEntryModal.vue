@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, watch } from "vue";
 import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
+import { useTranslator } from "@/i18n";
 import type { Medication } from "../api";
-import { getFormLabel, getStockUnitLabel, getStorageConditionsLabel } from "../constants";
+import {
+  getFormLabelKey,
+  getStockUnitLabelKey,
+  getStorageConditionsLabelKey,
+} from "../constants";
 
 export interface StockEntryPayload {
   medication_id: number;
@@ -31,13 +36,26 @@ const emit = defineEmits<{
   (e: "submit", payload: StockEntryPayload): void;
 }>();
 
+const { t, te } = useTranslator();
+
+/**
+ * Rótulo de enum com queda para o valor cru: enum novo da API não pode virar
+ * o caminho da chave na tela.
+ */
+function enumLabel(key: string): string {
+  if (!key) return "";
+  return te(key) ? t(key) : key;
+}
+
+// Rótulo vira chave e o `value` continua indo cru para a API — não misturar os
+// dois num objeto só (mesmo cuidado do `LOCATION_ICONS`/`LOCATION_LABEL_KEYS`).
 const STORAGE_LOCATION_OPTIONS = [
-  { value: "cabinet_a1", label: "Armário A1 (Medicamentos Orais & Gerais)" },
-  { value: "cabinet_a3", label: "Armário A3 (Isentos & Analgésicos)" },
-  { value: "cabinet_b2", label: "Armário B2 (Antimicrobianos)" },
-  { value: "fridge_01", label: "Geladeira / Câmara 01 (Termolábeis 2-8°C)" },
-  { value: "safe_a02", label: "Cofre A-02 (Portaria 344 / Psicotrópicos)" },
-  { value: "central", label: "Farmácia Central - Almoxarifado Reserva" },
+  { value: "cabinet_a1", labelKey: "medications.stockEntry.locationCabinetA1" },
+  { value: "cabinet_a3", labelKey: "medications.stockEntry.locationCabinetA3" },
+  { value: "cabinet_b2", labelKey: "medications.stockEntry.locationCabinetB2" },
+  { value: "fridge_01", labelKey: "medications.stockEntry.locationFridge01" },
+  { value: "safe_a02", labelKey: "medications.stockEntry.locationSafeA02" },
+  { value: "central", labelKey: "medications.stockEntry.locationCentral" },
 ];
 
 const initialForm = (): StockEntryPayload => ({
@@ -121,14 +139,19 @@ function close() {
 
 function validate(): boolean {
   const next: Record<string, string> = {};
-  if (!form.medication_id) next.medication_id = "Selecione o medicamento.";
-  if (!form.batch_number.trim()) next.batch_number = "Informe o número do lote.";
+  // As mensagens de validação também são texto de tela: vão no catálogo.
+  if (!form.medication_id)
+    next.medication_id = t("medications.stockEntry.errorMedication");
+  if (!form.batch_number.trim())
+    next.batch_number = t("medications.stockEntry.errorBatch");
   if (!form.quantity || Number(form.quantity) <= 0)
-    next.quantity = "Informe uma quantidade maior que zero.";
-  if (!form.expiration_date) next.expiration_date = "Informe a data de validade.";
-  if (!form.storage_location) next.storage_location = "Selecione o local de destino.";
+    next.quantity = t("medications.stockEntry.errorQuantity");
+  if (!form.expiration_date)
+    next.expiration_date = t("medications.stockEntry.errorExpiration");
+  if (!form.storage_location)
+    next.storage_location = t("medications.stockEntry.errorLocation");
   if (form.manufactured_at && form.expiration_date && form.expiration_date < form.manufactured_at)
-    next.expiration_date = "Validade deve ser posterior à fabricação.";
+    next.expiration_date = t("medications.stockEntry.errorExpirationOrder");
   errors.value = next;
   return Object.keys(next).length === 0;
 }
@@ -168,11 +191,13 @@ function medicationIcon(item: unknown): string {
 
 function medicationBadge(item: unknown): string {
   const med = item as Medication;
-  const formLabel = getFormLabel(med.form);
+  const formLabel = enumLabel(getFormLabelKey(med.form));
   if (formLabel) return formLabel;
-  const storageLabel = getStorageConditionsLabel(med.storage_conditions);
+  const storageLabel = enumLabel(
+    getStorageConditionsLabelKey(med.storage_conditions),
+  );
   if (storageLabel) return storageLabel;
-  return "Medicamento";
+  return t("medications.terms.medicationFallback");
 }
 
 function medicationSubtitle(item: unknown): string {
@@ -181,7 +206,12 @@ function medicationSubtitle(item: unknown): string {
   const detail = med.active_ingredient || med.dosage;
   if (detail) parts.push(detail);
   if (med.stock_quantity != null) {
-    parts.push(`Estoque: ${med.stock_quantity} ${getStockUnitLabel(med.stock_unit)}`);
+    parts.push(
+      t("medications.messages.stockSummary", {
+        quantity: med.stock_quantity,
+        unit: enumLabel(getStockUnitLabelKey(med.stock_unit)),
+      }),
+    );
   }
   return parts.join(" • ");
 }
@@ -198,7 +228,7 @@ function medicationSubtitle(item: unknown): string {
       ref="dialog"
       role="dialog"
       aria-modal="true"
-      aria-label="Registrar Entrada de Estoque"
+      :aria-label="t('medications.stockEntry.title')"
       tabindex="-1"
       class="relative w-full max-w-2xl bg-surface-container-lowest rounded-2xl shadow-[var(--shadow-soft-lg)] overflow-hidden flex flex-col my-auto border border-outline-variant/40 outline-none"
     >
@@ -214,18 +244,18 @@ function medicationSubtitle(item: unknown): string {
           </div>
           <div class="flex flex-col">
             <h2 class="text-xl font-bold text-on-surface tracking-tight leading-tight">
-              Registrar Entrada de Estoque
+              {{ t("medications.stockEntry.title") }}
             </h2>
             <p class="text-sm text-on-surface-variant mt-1">
-              Dê entrada em novos lotes recebidos de fornecedores ou compras institucionais.
+              {{ t("medications.stockEntry.subtitle") }}
             </p>
           </div>
         </div>
         <button
           type="button"
           class="w-9 h-9 rounded-xl flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors shrink-0"
-          title="Fechar"
-          aria-label="Fechar"
+          :title="t('medications.actions.close')"
+          :aria-label="t('medications.actions.close')"
           data-test="close-modal"
           @click="close"
         >
@@ -242,7 +272,8 @@ function medicationSubtitle(item: unknown): string {
         <!-- Medicamento -->
         <div class="flex flex-col gap-1.5">
           <label for="stock-medication" class="text-sm font-semibold text-on-surface">
-            Medicamento<span class="text-error">*</span>
+            {{ t("medications.stockEntry.medicationLabel") }}
+            <span class="text-error">*</span>
           </label>
           <AutocompleteInput
             v-model="medicationQuery"
@@ -250,8 +281,8 @@ function medicationSubtitle(item: unknown): string {
             option-label="name"
             :min-chars="3"
             :debounce-ms="200"
-            placeholder="Digite para buscar o medicamento..."
-            empty-text="Nenhum medicamento encontrado"
+            :placeholder="t('medications.stockEntry.medicationPlaceholder')"
+            :empty-text="t('medications.stockEntry.medicationEmpty')"
             data-test="field-medication"
             @select="onMedicationSelect"
           >
@@ -301,14 +332,15 @@ function medicationSubtitle(item: unknown): string {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="flex flex-col gap-1.5">
             <label for="stock-batch" class="text-sm font-semibold text-on-surface">
-              Número do Lote <span class="text-error">*</span>
+              {{ t("medications.stockEntry.batchNumberLabel") }}
+              <span class="text-error">*</span>
             </label>
             <input
               id="stock-batch"
               v-model="form.batch_number"
               type="text"
               required
-              placeholder="Ex: LT-2024-88A"
+              :placeholder="t('medications.stockEntry.batchNumberPlaceholder')"
               data-test="field-batch"
               class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
             />
@@ -318,7 +350,8 @@ function medicationSubtitle(item: unknown): string {
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="stock-quantity" class="text-sm font-semibold text-on-surface">
-              Quantidade Recebida <span class="text-error">*</span>
+              {{ t("medications.stockEntry.batchQuantityLabel") }}
+              <span class="text-error">*</span>
             </label>
             <div class="relative">
               <input
@@ -327,13 +360,13 @@ function medicationSubtitle(item: unknown): string {
                 type="number"
                 min="1"
                 required
-                placeholder="Ex: 150"
+                :placeholder="t('medications.stockEntry.quantityPlaceholder')"
                 data-test="field-quantity"
                 class="w-full bg-surface-container-low text-on-surface text-sm pl-4 pr-20 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
               />
               <span
                 class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-on-surface-variant"
-                >unidades</span
+                >{{ t("medications.stockEntry.quantityUnit") }}</span
               >
             </div>
             <p v-if="errors.quantity" class="text-xs text-error">{{ errors.quantity }}</p>
@@ -344,7 +377,7 @@ function medicationSubtitle(item: unknown): string {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="flex flex-col gap-1.5">
             <label for="stock-manufactured" class="text-sm font-semibold text-on-surface">
-              Data de Fabricação
+              {{ t("medications.stockEntry.manufacturedAtLabel") }}
             </label>
             <div class="relative">
               <input
@@ -362,7 +395,8 @@ function medicationSubtitle(item: unknown): string {
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="stock-expiration" class="text-sm font-semibold text-on-surface">
-              Data de Validade <span class="text-error">*</span>
+              {{ t("medications.stockEntry.expirationDateLabel") }}
+              <span class="text-error">*</span>
             </label>
             <div class="relative">
               <input
@@ -388,26 +422,26 @@ function medicationSubtitle(item: unknown): string {
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="flex flex-col gap-1.5">
             <label for="stock-supplier" class="text-sm font-semibold text-on-surface">
-              Fornecedor / Fabricante
+              {{ t("medications.stockEntry.supplierLabel") }}
             </label>
             <input
               id="stock-supplier"
               v-model="form.supplier"
               type="text"
-              placeholder="Ex: EMS, Medley, Eurofarma..."
+              :placeholder="t('medications.stockEntry.supplierPlaceholder')"
               data-test="field-supplier"
               class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
             />
           </div>
           <div class="flex flex-col gap-1.5">
             <label for="stock-invoice" class="text-sm font-semibold text-on-surface">
-              Nota Fiscal / Documento
+              {{ t("medications.stockEntry.invoiceLabel") }}
             </label>
             <input
               id="stock-invoice"
               v-model="form.invoice"
               type="text"
-              placeholder="Ex: NF-e 004.892"
+              :placeholder="t('medications.stockEntry.invoicePlaceholder')"
               data-test="field-invoice"
               class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
             />
@@ -417,7 +451,8 @@ function medicationSubtitle(item: unknown): string {
         <!-- Local destino -->
         <div class="flex flex-col gap-1.5">
           <label for="stock-location" class="text-sm font-semibold text-on-surface">
-            Local de Armazenamento de Destino <span class="text-error">*</span>
+            {{ t("medications.stockEntry.storageLocationLabel") }}
+            <span class="text-error">*</span>
           </label>
           <div class="relative">
             <span
@@ -431,9 +466,11 @@ function medicationSubtitle(item: unknown): string {
               required
               class="w-full bg-surface-container-low text-on-surface text-sm pl-11 pr-10 py-3 rounded-xl appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
             >
-              <option value="" disabled>Selecione o local de armazenamento...</option>
+              <option value="" disabled>
+                {{ t("medications.stockEntry.locationPlaceholder") }}
+              </option>
               <option v-for="opt in STORAGE_LOCATION_OPTIONS" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
+                {{ enumLabel(opt.labelKey) }}
               </option>
             </select>
             <span
@@ -449,13 +486,13 @@ function medicationSubtitle(item: unknown): string {
         <!-- Observações -->
         <div class="flex flex-col gap-1.5">
           <label for="stock-notes" class="text-sm font-semibold text-on-surface">
-            Observações / Conferência do Lote
+            {{ t("medications.stockEntry.notesLabel") }}
           </label>
           <textarea
             id="stock-notes"
             v-model="form.notes"
             rows="3"
-            placeholder="Insira detalhes como integridade de lacres, embalagem intacta, verificação de temperatura no recebimento..."
+            :placeholder="t('medications.stockEntry.notesPlaceholder')"
             data-test="field-notes"
             class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent resize-none"
           ></textarea>

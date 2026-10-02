@@ -8,17 +8,24 @@ import { getResident, listResidents } from "@/modules/residentes";
 import type { Resident } from "@/modules/residentes";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized } from "@/shared/errors";
+import type { Translator } from "@/shared/errors";
+import { useTranslator } from "@/i18n";
 import {
-  ADMINISTRATION_ROUTE_LABELS,
   FREQUENCIES,
   INTERVAL_HOURS_BY_OPTION,
   PRESCRIPTION_ROUTE_VALUES,
   SINGLE_DOSE_OPTION,
-  getFormLabel,
-  getStockUnitLabel,
-  getStorageConditionsLabel,
+  getAdministrationRouteLabelKey,
+  getFormLabelKey,
+  getFrequencyLabelKey,
+  getStockUnitLabelKey,
+  getStorageConditionsLabelKey,
 } from "../constants";
+
+const { t, te } = useTranslator();
+const translator = { t, te } satisfies Translator;
+const enumLabel = (key: string): string => (te(key) ? t(key) : key);
 
 const route = useRoute();
 const router = useRouter();
@@ -45,6 +52,27 @@ const selectedFrequency = ref<string | null>(null);
 const startDate = ref("");
 const firstDoseTime = ref("");
 const DURATION_OPTIONS = [1, 2, 7, 14];
+const ROUTE_GROUPS: { labelKey: string; routes: string[] }[] = [
+  {
+    labelKey: "medications.scheduleForm.routeMostUsed",
+    routes: ["oral", "ophthalmic", "topical", "inhalation", "nasal"],
+  },
+  {
+    labelKey: "medications.scheduleForm.routeInjectable",
+    routes: ["intravenous", "intramuscular", "subcutaneous", "intradermal"],
+  },
+  {
+    labelKey: "medications.scheduleForm.routeOther",
+    routes: [
+      "sublingual",
+      "buccal",
+      "otic",
+      "rectal",
+      "vaginal",
+      "transdermal",
+    ],
+  },
+];
 const selectedDurationDays = ref<number | null>(null);
 const customDurationDate = ref("");
 const showCustomDate = ref(false);
@@ -56,6 +84,9 @@ const submitError = ref<string | null>(null);
 const saved = ref(false);
 
 const RECENT_ROUTES_LIMIT = 5;
+
+const routeLabel = (routeValue: string): string =>
+  enumLabel(getAdministrationRouteLabelKey(routeValue));
 
 const getStorageKey = () => {
   const userId = authStore.user?.id ?? "anonymous";
@@ -170,11 +201,11 @@ const medicationIcon = (item: unknown): string => {
 
 const medicationBadge = (item: unknown): string => {
   const med = item as Medication;
-  const formLabel = getFormLabel(med.form);
-  if (formLabel) return formLabel;
-  const storageLabel = getStorageConditionsLabel(med.storage_conditions);
-  if (storageLabel) return storageLabel;
-  return "Medicamento";
+  const formLabel = getFormLabelKey(med.form);
+  if (formLabel) return enumLabel(formLabel);
+  const storageLabel = getStorageConditionsLabelKey(med.storage_conditions);
+  if (storageLabel) return enumLabel(storageLabel);
+  return t("medications.terms.medicationFallback");
 };
 
 const medicationSubtitle = (item: unknown): string => {
@@ -184,7 +215,10 @@ const medicationSubtitle = (item: unknown): string => {
   if (detail) parts.push(detail);
   if (med.stock_quantity != null) {
     parts.push(
-      `Estoque: ${med.stock_quantity} ${getStockUnitLabel(med.stock_unit)}`,
+      t("medications.messages.stockSummary", {
+        quantity: med.stock_quantity,
+        unit: enumLabel(getStockUnitLabelKey(med.stock_unit)),
+      }),
     );
   }
   return parts.join(" • ");
@@ -213,22 +247,20 @@ const buildEndDate = (): string | null => {
 };
 
 const validate = (): string | null => {
-  if (selectedResidentId.value === null) return "Selecione um residente.";
-  if (selectedMedicationId.value === null)
-    return "Selecione um medicamento.";
-  if (!dosage.value.trim()) return "Informe a dosagem.";
-  if (!selectedRoute.value) return "Selecione a via de administração.";
-  if (!selectedFrequency.value) return "Selecione a frequência.";
-  if (!startDate.value) return "Informe a data de início.";
-  if (!firstDoseTime.value) return "Informe o horário da 1ª dose.";
+  if (selectedResidentId.value === null) return t("medications.messages.selectResident");
+  if (selectedMedicationId.value === null) return t("medications.messages.selectMedication");
+  if (!dosage.value.trim()) return t("medications.messages.informDosage");
+  if (!selectedRoute.value) return t("medications.messages.selectRoute");
+  if (!selectedFrequency.value) return t("medications.messages.selectFrequency");
+  if (!startDate.value) return t("medications.messages.informStartDate");
+  if (!firstDoseTime.value) return t("medications.messages.informFirstDose");
   if (treatmentType.value === "periodo" && selectedFrequency.value !== SINGLE_DOSE_OPTION) {
     if (showCustomDate.value) {
-      if (!customDurationDate.value)
-        return "Informe a data final do tratamento.";
+      if (!customDurationDate.value) return t("medications.messages.informEndDate");
       if (customDurationDate.value < startDate.value)
-        return "A data final deve ser igual ou posterior à data de início.";
+        return t("medications.messages.endDateAfterStart");
     } else if (selectedDurationDays.value === null) {
-      return "Selecione a duração do tratamento.";
+      return t("medications.messages.selectDuration");
     }
   }
   return null;
@@ -290,7 +322,7 @@ const submit = async () => {
   const frequency = selectedFrequency.value;
   const route = selectedRoute.value;
   if (residentId === null || medicationId === null || !frequency || !route) {
-    submitError.value = "Preencha todos os campos obrigatórios.";
+    submitError.value = t("medications.messages.requiredFields");
     return;
   }
 
@@ -307,13 +339,14 @@ const submit = async () => {
       end_date: buildEndDate(),
       instructions: notes.value.trim() || null,
     });
-    push("Agendamento criado com sucesso!", "success");
+    push(t("medications.messages.scheduleCreated"), "success");
     saved.value = true;
   } catch (error: unknown) {
     push(
-      extractApiError(
+      extractApiErrorLocalized(
+        translator,
         error,
-        "Não foi possível criar o agendamento. Verifique os dados e tente novamente.",
+        "medications.messages.scheduleCreateError",
       ),
       "error",
     );
@@ -336,11 +369,11 @@ const submit = async () => {
           @click="router.push('/medicamentos')"
         >
           <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-          Voltar para Medicamentos
+          {{ t("medications.actions.backToMedications") }}
         </a>
         <span class="text-outline-variant">•</span>
         <span class="text-xs text-on-surface-variant"
-          >Agendamento de Medicamentos</span
+          >{{ t("medications.scheduleForm.badge") }}</span
         >
       </div>
       <div
@@ -348,10 +381,10 @@ const submit = async () => {
       >
         <div>
           <h2 class="headline-lg text-on-background" data-test="page-title">
-            Criar Agendamento
+            {{ t("medications.scheduleForm.createTitle") }}
           </h2>
           <p class="body-md text-on-surface-variant mt-1">
-            Preencha os detalhes para um novo agendamento de medicamento.
+            {{ t("medications.scheduleForm.createSubtitle") }}
           </p>
         </div>
       </div>
@@ -366,11 +399,13 @@ const submit = async () => {
           class="headline-md text-on-surface mb-4 flex items-center gap-2 border-b border-surface-variant pb-2"
         >
           <span class="material-symbols-outlined text-primary">person</span>
-          1. Identificação
+          {{ t("medications.scheduleForm.stepIdentification") }}
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="form-group">
-            <label class="field-label" for="residente">Residente</label>
+            <label class="field-label" for="residente">{{
+              t("medications.scheduleForm.residentLabel")
+            }}</label>
             <AutocompleteInput
               v-model="residentQuery"
               input-id="residente"
@@ -379,7 +414,7 @@ const submit = async () => {
               :min-chars="3"
               :debounce-ms="300"
               :loading="residentSearching"
-              placeholder="Digite ao menos 3 letras para buscar"
+              :placeholder="t('F.residentPlaceholder')"
               data-test="schedule-resident"
               @select="onResidentSelect"
             >
@@ -392,7 +427,8 @@ const submit = async () => {
                     <div class="flex flex-col">
                       <span class="text-sm font-semibold text-on-surface leading-tight">{{ (item as Resident).name }}</span>
                       <span v-if="(item as Resident).room" class="text-xs text-on-surface-variant">
-                        Quarto {{ (item as Resident).room }}
+                        {{ t("medications.scheduleForm.roomLabel") }}
+                        {{ (item as Resident).room }}
                       </span>
                     </div>
                   </div>
@@ -401,7 +437,9 @@ const submit = async () => {
             </AutocompleteInput>
           </div>
           <div class="form-group">
-            <label class="field-label" for="medicamento">Medicamento</label>
+            <label class="field-label" for="medicamento">{{
+              t("medications.scheduleForm.medicationLabel")
+            }}</label>
             <AutocompleteInput
               v-model="medicationQuery"
               input-id="medicamento"
@@ -410,7 +448,7 @@ const submit = async () => {
               :min-chars="2"
               :debounce-ms="300"
               :loading="medicationSearching"
-              placeholder="Digite para buscar o medicamento"
+              :placeholder="t('F.medicationPlaceholder')"
               data-test="schedule-medication"
               @select="onMedicationSelect"
             >
@@ -464,22 +502,26 @@ const submit = async () => {
           class="headline-md text-on-surface mb-4 flex items-center gap-2 border-b border-surface-variant pb-2"
         >
           <span class="material-symbols-outlined text-primary">science</span>
-          2. Prescrição Técnica
+          {{ t("medications.scheduleForm.stepPrescription") }}
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="form-group">
-            <label class="field-label" for="dosagem">Dosagem</label>
+            <label class="field-label" for="dosagem">{{
+              t("medications.scheduleForm.dosageLabel")
+            }}</label>
             <input
               id="dosagem"
               v-model="dosage"
               class="field"
-              placeholder="Ex: 50mg, 1 comprimido, 10 UI"
+              :placeholder="t('F.dosagePlaceholder')"
               type="text"
               data-test="schedule-dosage"
             />
           </div>
           <div class="form-group">
-            <label class="field-label" for="via">Via de Administração</label>
+            <label class="field-label" for="via">{{
+              t("medications.scheduleForm.routeLabel")
+            }}</label>
             <select
               id="via"
               v-model="selectedRoute"
@@ -487,11 +529,13 @@ const submit = async () => {
               data-test="schedule-route"
               @change="onRouteChange"
             >
-              <option selected disabled value="">Selecione a via</option>
+              <option selected disabled value="">
+                {{ t("medications.scheduleForm.routePlaceholder") }}
+              </option>
 
               <optgroup
                 v-if="recentRoutes.length > 0"
-                label="Recentemente utilizadas"
+                :label="t('F.routeRecentlyUsed')"
                 data-test="recent-routes-group"
               >
                 <option
@@ -499,32 +543,22 @@ const submit = async () => {
                   :key="`recent-${route}`"
                   :value="route"
                 >
-                  {{ ADMINISTRATION_ROUTE_LABELS[route] ?? route }}
+                  {{ routeLabel(route) }}
                 </option>
               </optgroup>
 
-              <optgroup label="Mais utilizadas">
-                <option value="oral">Oral</option>
-                <option value="ophthalmic">Oftálmica</option>
-                <option value="topical">Tópica</option>
-                <option value="inhalation">Inalatória</option>
-                <option value="nasal">Nasal</option>
-              </optgroup>
-
-              <optgroup label="Injetáveis">
-                <option value="intravenous">Intravenosa</option>
-                <option value="intramuscular">Intramuscular</option>
-                <option value="subcutaneous">Subcutânea</option>
-                <option value="intradermal">Intradérmica</option>
-              </optgroup>
-
-              <optgroup label="Outras vias">
-                <option value="sublingual">Sublingual</option>
-                <option value="buccal">Bucal</option>
-                <option value="otic">Otológica</option>
-                <option value="rectal">Retal</option>
-                <option value="vaginal">Vaginal</option>
-                <option value="transdermal">Transdérmica</option>
+              <optgroup
+                v-for="group in ROUTE_GROUPS"
+                :key="group.labelKey"
+                :label="t(group.labelKey)"
+              >
+                <option
+                  v-for="groupRoute in group.routes"
+                  :key="groupRoute"
+                  :value="groupRoute"
+                >
+                  {{ routeLabel(groupRoute) }}
+                </option>
               </optgroup>
             </select>
           </div>
@@ -539,11 +573,11 @@ const submit = async () => {
           class="headline-md text-on-surface mb-4 flex items-center gap-2 border-b border-surface-variant pb-2"
         >
           <span class="material-symbols-outlined text-primary">schedule</span>
-          3. Agendamento
+          {{ t("medications.scheduleForm.stepScheduling") }}
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div class="col-span-full flex flex-col gap-2 mb-2">
-            <label class="field-label">Tipo de Tratamento</label>
+            <label class="field-label">{{ t("medications.scheduleForm.treatmentLabel") }}</label>
             <div class="flex p-1 bg-surface-container-low rounded-lg w-fit">
               <button
                 type="button"
@@ -556,7 +590,7 @@ const submit = async () => {
                 data-test="btn-continuous"
                 @click="toggleTreatment('continuo')"
               >
-                Uso Contínuo
+                {{ t("medications.scheduleForm.treatmentContinuous") }}
               </button>
               <button
                 type="button"
@@ -569,7 +603,7 @@ const submit = async () => {
                 data-test="btn-period"
                 @click="toggleTreatment('periodo')"
               >
-                Período Determinado
+                {{ t("medications.scheduleForm.treatmentPeriod") }}
               </button>
             </div>
           </div>
@@ -579,7 +613,7 @@ const submit = async () => {
             class="col-span-full flex flex-col gap-2 mb-4 p-4 bg-surface rounded-lg border border-outline-variant/30"
             data-test="duration-row"
           >
-            <label class="field-label">Duração do Tratamento</label>
+            <label class="field-label">{{ t("medications.scheduleForm.durationLabel") }}</label>
             <div class="flex flex-wrap gap-2">
               <button
                 v-for="days in DURATION_OPTIONS"
@@ -594,7 +628,7 @@ const submit = async () => {
                 :data-test="`btn-duration-${days}`"
                 @click="selectDurationDays(days)"
               >
-                {{ days }} {{ days === 1 ? "dia" : "dias" }}
+                {{ t("medications.scheduleForm.durationDays", { count: days }) }}
               </button>
               <button
                 type="button"
@@ -608,7 +642,7 @@ const submit = async () => {
                 @click="selectCustomDate"
               >
                 <span class="material-symbols-outlined text-sm">calendar_today</span>
-                Outra data
+                {{ t("medications.scheduleForm.durationOtherDate") }}
               </button>
               <input
                 v-if="showCustomDate"
@@ -621,25 +655,29 @@ const submit = async () => {
           </div>
 
           <div class="form-group">
-            <label class="field-label" for="frequencia">Frequência</label>
+            <label class="field-label" for="frequencia">{{
+              t("medications.scheduleForm.frequencyLabel")
+            }}</label>
             <select
               id="frequencia"
               v-model="selectedFrequency"
               class="field"
               data-test="schedule-frequency"
             >
-              <option value="" disabled>Selecione</option>
+              <option value="" disabled>{{ t("medications.actions.select") }}</option>
               <option
                 v-for="freq in FREQUENCIES"
                 :key="freq.value"
                 :value="freq.value"
               >
-                {{ freq.label }}
+                {{ enumLabel(getFrequencyLabelKey(freq.value)) }}
               </option>
             </select>
           </div>
           <div class="form-group">
-            <label class="field-label" for="data-inicio">Data de Início</label>
+            <label class="field-label" for="data-inicio">{{
+              t("medications.scheduleForm.startDateLabel")
+            }}</label>
             <input
               id="data-inicio"
               v-model="startDate"
@@ -649,7 +687,9 @@ const submit = async () => {
             />
           </div>
           <div class="form-group">
-            <label class="field-label" for="hora-primeira">Horário da 1ª Dose</label>
+            <label class="field-label" for="hora-primeira">{{
+              t("medications.scheduleForm.firstDoseTimeLabel")
+            }}</label>
             <input
               id="hora-primeira"
               v-model="firstDoseTime"
@@ -669,16 +709,18 @@ const submit = async () => {
           class="headline-md text-on-surface mb-4 flex items-center gap-2 border-b border-surface-variant pb-2"
         >
           <span class="material-symbols-outlined text-primary">note_alt</span>
-          4. Observações Especiais
+          {{ t("medications.scheduleForm.stepNotes") }}
         </h3>
         <div class="form-group">
-          <label class="field-label" for="notas">Notas adicionais (opcional)</label>
+          <label class="field-label" for="notas">{{
+            t("medications.scheduleForm.notesLabel")
+          }}</label>
           <textarea
             id="notas"
             v-model="notes"
             class="field resize-y"
             rows="3"
-            placeholder="Insira recomendações, como 'tomar em jejum', 'verificar pressão antes', etc."
+            :placeholder="t('F.notesPlaceholder')"
             data-test="schedule-notes"
           ></textarea>
         </div>
@@ -699,7 +741,7 @@ const submit = async () => {
           data-test="btn-cancel"
           @click="router.push('/medicamentos')"
         >
-          Cancelar
+          {{ t("medications.actions.cancel") }}
         </button>
         <button
           type="submit"
@@ -707,7 +749,7 @@ const submit = async () => {
           class="w-full sm:w-auto bg-primary text-on-primary label-md px-6 py-2 rounded-lg shadow-[0_4px_12px_rgba(13,148,136,0.15)] hover:bg-primary-container transition-all h-12 flex items-center justify-center min-w-[200px] disabled:opacity-60"
           data-test="btn-submit-schedule"
         >
-          {{ submitting ? "Salvando..." : "Criar Agendamento" }}
+          {{ submitting ? t("medications.actions.saving") : t("medications.actions.submitCreate") }}
         </button>
         <button
           v-if="saved"
@@ -717,7 +759,7 @@ const submit = async () => {
           @click="resetForm"
         >
           <span class="material-symbols-outlined text-[18px]">add</span>
-          Criar novo registro
+          {{ t("medications.actions.newRecord") }}
         </button>
       </div>
     </form>

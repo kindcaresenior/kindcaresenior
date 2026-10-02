@@ -10,7 +10,18 @@ import {
   type MedicationSchedule,
   type MedicationStockAlert,
 } from "./api";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+// Store não pode chamar `useTranslator()` (exige componente ativo); a instância
+// global do vue-i18n é a mesma que `useI18n()` devolve dentro do componente, então
+// o texto sai já traduzido para o `ref`.
+// Arrow functions: `i18n.global.t` depende do `this` do composer, então não
+// pode ser desreferenciado e guardado direto.
+const translator: Translator = {
+  t: (key, named) => i18n.global.t(key, named ?? {}),
+  te: (key) => i18n.global.te(key),
+};
 
 export const useMedicationsModuleStore = defineStore("medicationsModule", () => {
   const schedules = ref<MedicationSchedule[]>([]);
@@ -60,7 +71,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
           : { date: selectedDate.value, status: filterStatus.value };
       schedules.value = await listSchedules(params);
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar a agenda do dia");
+      error.value = extractApiErrorLocalized(translator, e, "medications.messages.loadScheduleError");
     } finally {
       loading.value = false;
     }
@@ -77,7 +88,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
       }
       return updated;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao confirmar administração da dose");
+      error.value = extractApiErrorLocalized(translator, e, "medications.messages.confirmScheduleError");
       throw e;
     } finally {
       loading.value = false;
@@ -95,7 +106,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
       }
       return updated;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao cancelar a dose");
+      error.value = extractApiErrorLocalized(translator, e, "medications.messages.cancelScheduleError");
       throw e;
     } finally {
       loading.value = false;
@@ -108,7 +119,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     try {
       medications.value = await listMedications();
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar o catálogo de medicamentos");
+      error.value = extractApiErrorLocalized(translator, e, "medications.messages.loadCatalogError");
     } finally {
       loading.value = false;
     }
@@ -120,7 +131,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     try {
       stockAlerts.value = await listStockAlerts();
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar alertas de estoque");
+      error.value = extractApiErrorLocalized(translator, e, "medications.messages.loadAlertsError");
     } finally {
       loading.value = false;
     }

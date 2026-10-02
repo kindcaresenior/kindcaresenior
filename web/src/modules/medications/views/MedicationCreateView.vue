@@ -3,13 +3,19 @@ import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import { createMedication } from "../api";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized } from "@/shared/errors";
+import type { Translator } from "@/shared/errors";
+import { useTranslator } from "@/i18n";
 import {
   MEDICATION_FORM_OPTIONS,
   PRESCRIPTION_TYPE_OPTIONS,
   STOCK_UNIT_OPTIONS,
   STORAGE_CONDITION_OPTIONS,
 } from "../constants";
+
+const { t, te } = useTranslator();
+const translator = { t, te } satisfies Translator;
+const enumLabel = (key: string): string => (te(key) ? t(key) : key);
 
 const router = useRouter();
 const { push } = useToast();
@@ -56,12 +62,16 @@ const submit = async () => {
       instructions: form.instructions.trim() || null,
       status: form.active ? "active" : "inactive",
     });
-    push("Medicamento salvo com sucesso!", "success");
+    push(t("medications.messages.medicationSaved"), "success");
     saved.value = true;
   } catch (error: unknown) {
     push(
-      extractApiError(error, "Não foi possível cadastrar o medicamento. Tente novamente."),
-      "error"
+      extractApiErrorLocalized(
+        translator,
+        error,
+        "medications.messages.medicationCreateError",
+      ),
+      "error",
     );
   } finally {
     submitting.value = false;
@@ -81,25 +91,26 @@ const submit = async () => {
             @click="router.push('/medicamentos')"
           >
             <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-            Voltar para Medicamentos
+            Xmedications.actions.backToMedications") }}
           </a>
           <span class="text-outline-variant">•</span>
-          <span class="text-xs text-on-surface-variant">Catálogo Mestre de Farmácia</span>
+          <span class="text-xs text-on-surface-variant">{{
+            t("medications.form.catalogBadge")
+          }}</span>
         </div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-1">
           <h2 class="headline-lg text-on-surface tracking-tight" data-test="page-title">
-            Cadastrar Medicamento
+            Xmedications.form.createTitle") }}
           </h2>
           <span
             class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-fixed text-primary text-xs font-semibold w-fit"
           >
             <span class="material-symbols-outlined text-[14px]">verified</span>
-            Novo Registro Farmacêutico
+            Xmedications.form.createBadge") }}
           </span>
         </div>
         <p class="text-sm text-on-surface-variant font-medium">
-          Adicione um novo fármaco ao catálogo mestre da farmácia institucional para controle,
-          prescrição e administração aos residentes.
+          Xmedications.form.createDescription") }}
         </p>
       </div>
 
@@ -119,16 +130,16 @@ const submit = async () => {
               </div>
               <div>
                 <h3 class="text-base font-bold text-on-surface leading-tight">
-                  1. Identificação do Medicamento
+                  {{ t("medications.form.identificationTitle") }}
                 </h3>
                 <p class="text-xs text-on-surface-variant">
-                  Dados farmacêuticos principais e nomenclatura oficial
+                  Xmedications.form.identificationHint") }}
                 </p>
               </div>
             </div>
             <span
               class="text-xs font-semibold px-2.5 py-0.5 rounded bg-surface-container text-on-surface-variant"
-              >Obrigatório</span
+              >Xmedications.form.requiredBadge") }}</span
             >
           </div>
           <div class="p-6 space-y-5">
@@ -137,13 +148,14 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="nome"
-                  >Nome Comercial / Apresentação <span class="text-error">*</span></label
+                  >Xmedications.form.nameLabel") }}
+                  <span class="text-error">*</span></label
                 >
                 <input
                   id="nome"
                   v-model="form.name"
                   class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
-                  placeholder="Ex: Losartana Potássica 50mg"
+                  :placeholder="t('medications.form.namePlaceholder')"
                   type="text"
                   required
                   data-test="medication-name"
@@ -153,13 +165,13 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="principio"
-                  >Princípio Ativo / Composição Genérica</label
+                  >Xmedications.form.activeIngredientLabel") }}</label
                 >
                 <input
                   id="principio"
                   v-model="form.active_ingredient"
                   class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
-                  placeholder="Ex: Losartana Potássica DCB 05471"
+                  :placeholder="t('medications.form.activeIngredientPlaceholder')"
                   type="text"
                   data-test="medication-active-ingredient"
                 />
@@ -170,7 +182,8 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="forma"
-                  >Forma Farmacêutica <span class="text-error">*</span></label
+                  >Xmedications.form.formLabel") }}
+                  <span class="text-error">*</span></label
                 >
                 <div class="relative">
                   <select
@@ -180,13 +193,15 @@ const submit = async () => {
                     required
                     data-test="medication-pharma-form"
                   >
-                    <option disabled value="">Selecione a forma farmacêutica</option>
+                    <option disabled value="">
+                      Xmedications.form.formPlaceholder") }}
+                    </option>
                     <option
                       v-for="opt in MEDICATION_FORM_OPTIONS"
-                      :key="opt.label"
+                      :key="opt.labelKey"
                       :value="opt.value"
                     >
-                      {{ opt.label }}
+                      {{ enumLabel(opt.labelKey) }}
                     </option>
                   </select>
                   <span
@@ -199,13 +214,13 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="dosagem"
-                  >Concentração / Dosagem Padrão</label
+                  >{{ t("medications.form.dosageLabel") }}</label
                 >
                 <input
                   id="dosagem"
                   v-model="form.dosage"
                   class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
-                  placeholder="Ex: 50 mg / comp, 20 gotas/ml"
+                  :placeholder="t('medications.form.dosagePlaceholder')"
                   type="text"
                   data-test="medication-dosage"
                 />
@@ -229,16 +244,16 @@ const submit = async () => {
               </div>
               <div>
                 <h3 class="text-base font-bold text-on-surface leading-tight">
-                  2. Controle de Estoque &amp; Armazenamento
+                  {{ t("medications.form.stockTitle") }}
                 </h3>
                 <p class="text-xs text-on-surface-variant">
-                  Níveis mínimos, unidades de dispensação e condições físicas
+                  Xmedications.form.stockHint") }}
                 </p>
               </div>
             </div>
             <span
               class="text-xs font-semibold px-2.5 py-0.5 rounded bg-surface-container text-on-surface-variant"
-              >Dispensação</span
+              >Xmedications.form.dispensingBadge") }}</span
             >
           </div>
           <div class="p-6 space-y-5">
@@ -247,7 +262,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="quantidade"
-                  >Quantidade Inicial em Estoque</label
+                  >Xmedications.form.quantityLabel") }}</label
                 >
                 <div class="relative">
                   <input
@@ -265,7 +280,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="unidade"
-                  >Unidade de Medida / Dispensação</label
+                  >Xmedications.form.unitLabel") }}</label
                 >
                 <div class="relative">
                   <select
@@ -275,7 +290,7 @@ const submit = async () => {
                     data-test="medication-stock-unit"
                   >
                     <option v-for="opt in STOCK_UNIT_OPTIONS" :key="opt.value" :value="opt.value">
-                      {{ opt.label }}
+                      {{ enumLabel(opt.labelKey) }}
                     </option>
                   </select>
                   <span
@@ -290,27 +305,27 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="minimo"
-                  >Estoque Mínimo para Alerta</label
+                  >Xmedications.form.minStockLabel") }}</label
                 >
                 <input
                   id="minimo"
                   v-model.number="form.minimum_stock_threshold"
                   class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
-                  placeholder="Ex: 20 unidades"
+                  :placeholder="t('medications.form.minStockPlaceholder')"
                   type="number"
                   min="0"
                   data-test="medication-min-stock"
                 />
                 <p class="text-[12px] text-on-surface-variant flex items-center mt-1.5 gap-1">
                   <span class="material-symbols-outlined text-[15px] text-primary">info</span>
-                  Notificação automática quando o estoque atingir essa margem.
+                  Xmedications.form.minStockHint") }}
                 </p>
               </div>
               <div>
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="temperatura"
-                  >Condições de Armazenamento</label
+                  >Xmedications.form.storageLabel") }}</label
                 >
                 <div class="relative">
                   <select
@@ -324,7 +339,7 @@ const submit = async () => {
                       :key="opt.value"
                       :value="opt.value"
                     >
-                      {{ opt.label }}
+                      {{ enumLabel(opt.labelKey) }}
                     </option>
                   </select>
                   <span
@@ -352,10 +367,10 @@ const submit = async () => {
               </div>
               <div>
                 <h3 class="text-base font-bold text-on-surface leading-tight">
-                  3. Parâmetros e Cuidados
+                  {{ t("medications.form.paramsTitle") }}
                 </h3>
                 <p class="text-xs text-on-surface-variant">
-                  Classificação sanitária, restrição de receita e status operacional
+                  Xmedications.form.paramsHint") }}
                 </p>
               </div>
             </div>
@@ -366,7 +381,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="receita"
-                  >Tipo de Receituário / Controle</label
+                  >Xmedications.form.prescriptionTypeLabel") }}</label
                 >
                 <div class="relative">
                   <select
@@ -380,7 +395,7 @@ const submit = async () => {
                       :key="opt.value"
                       :value="opt.value"
                     >
-                      {{ opt.label }}
+                      {{ enumLabel(opt.labelKey) }}
                     </option>
                   </select>
                   <span
@@ -393,13 +408,13 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="instrucoes"
-                  >Instruções Especiais / Alertas de Enfermagem</label
+                  >Xmedications.form.instructionsLabel") }}</label
                 >
                 <input
                   id="instrucoes"
                   v-model="form.instructions"
                   class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
-                  placeholder="Ex: Administrar com alimentos, checar PA prévia"
+                  :placeholder="t('medications.form.instructionsPlaceholder')"
                   type="text"
                   data-test="medication-instructions"
                 />
@@ -413,10 +428,11 @@ const submit = async () => {
                   >check_circle</span
                 >
                 <div>
-                  <h4 class="text-sm font-bold text-on-surface">Medicamento Ativo no Catálogo</h4>
+                  <h4 class="text-sm font-bold text-on-surface">
+                    Xmedications.form.activeLabel") }}
+                  </h4>
                   <p class="text-xs text-on-surface-variant mt-0.5">
-                    Disponível para seleção nas prescrições médicas e checagem de horários pela
-                    equipe de enfermagem.
+                    Xmedications.form.activeHint") }}
                   </p>
                 </div>
               </div>
@@ -441,7 +457,7 @@ const submit = async () => {
         >
           <div class="flex items-center gap-2 text-xs text-on-surface-variant font-medium">
             <span class="material-symbols-outlined text-[16px] text-primary">lock</span>
-            Dados protegidos e integrados ao prontuário eletrônico
+            Xmedications.form.protectedHint") }}
           </div>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto justify-end">
             <button
@@ -450,7 +466,7 @@ const submit = async () => {
               data-test="btn-cancel"
               @click="router.push('/medicamentos')"
             >
-              Cancelar
+              Xmedications.actions.cancel") }}
             </button>
             <button
               type="submit"
@@ -459,7 +475,11 @@ const submit = async () => {
               :disabled="submitting || saved"
             >
               <span class="material-symbols-outlined text-[19px]">save</span>
-              {{ submitting ? "Salvando..." : "Salvar Medicamento" }}
+              {{
+                submitting
+                  ? t("medications.actions.saving")
+                  : t("medications.form.save")
+              }}
             </button>
             <button
               v-if="saved"
@@ -469,7 +489,7 @@ const submit = async () => {
               @click="resetForm"
             >
               <span class="material-symbols-outlined text-[19px]">add</span>
-              Criar novo registro
+              Xmedications.actions.newRecord") }}
             </button>
           </div>
         </div>
