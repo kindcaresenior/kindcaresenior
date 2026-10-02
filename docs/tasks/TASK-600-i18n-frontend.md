@@ -6,9 +6,9 @@
 > (usuários/funcionários/instituições), **TASK-606** (home/histórico) e
 > **TASK-607** (fechamento + guardrails). Este arquivo é o porquê de cada uma.
 
-> **Status:** Fases **1 e 2 aplicadas** (bootstrap + shell + seletor de idioma;
-> camada shared: erros, roles, datas). Fases 3–7 planejadas — nenhum texto de
-> tela (módulos) foi migrado ainda.
+> **Status:** **Concluída (Fases 1–7)** — todo o frontend está migrado
+> para i18n com paridade pt-BR/en verificada por teste. O frontend não tem
+> literais de texto visível fora dos catálogos.
 > **Escopo inicial:** instalar `vue-i18n` e estudar o caminho. O estudo virou
 > este documento; a Fase 1 já está no código.
 
@@ -386,10 +386,11 @@ lido como **UTC** e voltava um dia no Brasil (UTC-3) — `birth_date` de
 `01/10/2026` aparecia como `30/09/2026`. `formatDate` agora monta data pura no
 fuso local; timestamp ISO completo continua passando por `new Date()`.
 
-**Débito conhecido (Fase 6):** `extractApiError`/`localizeApiMessage` e os
-`ROLE_LABELS` de `home/utils.ts` seguem com PT-BR literal porque vivem em
-stores Pinia. Estão marcados como deprecated no código, com o caminho de
-migração escrito.
+**Débito conhecido (resolvido na Fase 6/TASK-607):** `extractApiError`/`localizeApiMessage`
+e os `ROLE_LABELS` de `home/utils.ts` eram PT-BR literal porque viviam em stores
+Pinia. Foram migrados para o padrão `extractApiErrorLocalized` (D8) e
+`roleLabelKey` (via `roleLabelKey()`), e a varredura de literais (TASK-607)
+confirma que não restam literais de texto visível fora dos catálogos.
 
 ## 6. Plano em fases
 
@@ -400,13 +401,14 @@ Cada fase = 1 PR (regra do `CONTRIBUTING.md`), ordem obrigatória.
 | 1 | **Bootstrap** | `src/i18n/` (factory + catálogos + locale); registro em `main.ts`; `document.lang`; store de locale; **seletor de idioma no `AppTopbar`**; `src/test/setup.ts` + `setupFiles`; `common.*` (shell) | Trocar idioma no seletor muda o shell sem reload; suíte verde sem editar testes | ✅ **Feita** |
 | 2 | **Shared** | `usePermission.roleLabel` → `roleLabelKey`, `shared/errors.ts` (D8: `errors.api.*` + `errors.validation.*` + `common.fields.*` + `translateValidationMessage`), `shared/utils` com locale, os 4 pontos da Categoria E | Nenhum erro 422 em inglês nas 4 telas | ✅ **Feita** |
 | 3 | **Módulo Residentes** (referência) | `messages.ts` do módulo; `ResidentCard`/`ResidentListView`/`ResidentFormView`/`ResidentDetailView` + 5 `sections/*`; `mappers/resident.mapper.ts` (D7) | Padrão do módulo serve de template para os demais | ✅ **Feita** (TASK-603) |
-| 4 | **Módulo Medicações** | `constants.ts` (D5), `MedicationPharmacyView` (`LOCATION_META` quebrado em ícone+chave), agenda, cards, `domain/stock.ts` (D7) | — | Pendente |
-| 5 | **Usuários / Funcionários / Instituições** | `UserFormView`, `UserFormModal`, `EmployeeFormView`, `FacilityFormView`, `UserListView`, `EmployeeListView`, `EmployeeDetailView`; unificar o `ROLE_LABELS` duplicado (`home/utils.ts` ↔ `usePermission`) | No mesmo PR: aplicar `v-mask` nas 3 máscaras manuais de telefone + `FacilityFormView` (ver estudo de máscaras) | Pendente |
-| 6 | **Home / Histórico** | `home/utils.ts` (`MODEL_LABELS`, `ACTION_LABELS` D6), `Home.vue`, `HistoryView.vue`, landing pública | Título de atividade montado por interpolação, não concatenação | Pendente |
-| 7 | **Fechamento** | Varredura de literais (D10) — o teste de paridade **já existe** desde a Fase 1; **fix do backend** (`'Foto atualizada…'` → inglês, conforme AGENTS.md) e inclusão dessas mensagens em `errors.api.*`; regra no `AGENTS.md` | `npm run test && npm run lint && npm run build` verdes sem as 9 falhas preexistentes do `MobileNav` | Pendente |
+| 4 | **Módulo Medicações** | `constants.ts` (D5), `MedicationPharmacyView` (`LOCATION_META` quebrado em ícone+chave), agenda, cards, `domain/stock.ts` (D7) | — | ✅ **Feita** (TASK-604) |
+| 5 | **Usuários / Funcionários / Instituições** | `UserFormView`, `UserFormModal`, `EmployeeFormView`, `FacilityFormView`, `UserListView`, `EmployeeListView`, `EmployeeDetailView`; unificar o `ROLE_LABELS` duplicado (`home/utils.ts` ↔ `usePermission`) | No mesmo PR: aplicar `v-mask` nas 3 máscaras manuais de telefone + `FacilityFormView` (ver estudo de máscaras) | ✅ **Feita** (TASK-605) |
+| 6 | **Home / Histórico** | `home/utils.ts` (`MODEL_LABELS`, `ACTION_LABELS` D6), `Home.vue`, `HistoryView.vue`, landing pública | Título de atividade montado por interpolação, não concatenação | ✅ **Feita** (TASK-606) |
+| 7 | **Fechamento** | Varredura de literais (D10) — o teste de paridade **já existe** desde a Fase 1; **fix do backend** (`'Foto atualizada…'` → inglês, conforme AGENTS.md) e inclusão dessas mensagens em `errors.api.*`; regra no `AGENTS.md` | `npm run test && npm run lint && npm run build` verdes sem as 9 falhas preexistentes do `MobileNav` | ✅ **Feita** (TASK-607) |
 
 **Dependências:** Fase 2 e 3 precisam da 1. As fases 4–6 são paralelizáveis
-depois da 3. A Fase 7 é o que torna o trabalho "mantível".
+depois da 3. A Fase 7 é o que torna o trabalho "mantível". **Todas as fases
+estão concluídas.**
 
 ---
 
@@ -436,7 +438,7 @@ depois da 3. A Fase 7 é o que torna o trabalho "mantível".
 
 ```bash
 cd web
-npm run test      # 472 testes (46 arquivos) — 9 falhas preexistentes no MobileNav
+npm run test      # 536 testes (63 arquivos) — todos passando
 npm run lint
 npm run build
 npx vue-tsc --noEmit
