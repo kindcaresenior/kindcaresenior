@@ -207,6 +207,11 @@ const ptBR = {
       deactivated: "Funcionário desativado.",
       statusFailed: "Não foi possível alterar o status.",
       passwordResetReady: "Redefinição de senha pronta. Salve para aplicar.",
+      loadError: "Erro ao carregar funcionários",
+      loadOneError: "Erro ao carregar funcionário",
+      createError: "Erro ao criar funcionário",
+      updateError: "Erro ao atualizar funcionário",
+      deleteError: "Erro ao excluir funcionário",
       wingErrors: {
         name: "Informe o nome da ala/posto.",
       },
@@ -437,6 +442,11 @@ const en: EmployeesMessages = {
       deactivated: "Employee deactivated.",
       statusFailed: "Could not change the status.",
       passwordResetReady: "Password reset ready. Save to apply it.",
+      loadError: "Could not load employees",
+      loadOneError: "Could not load employee",
+      createError: "Could not create employee",
+      updateError: "Could not update employee",
+      deleteError: "Could not delete employee",
       wingErrors: {
         name: "Enter the name of the wing/station.",
       },

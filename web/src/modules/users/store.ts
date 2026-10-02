@@ -9,6 +9,10 @@ import {
   type User,
   type UserPayload,
 } from "./api";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useUsersStore = defineStore("users", () => {
   const items = ref<User[]>([]);
@@ -21,8 +25,8 @@ export const useUsersStore = defineStore("users", () => {
     error.value = null;
     try {
       items.value = await fetchUsers();
-    } catch {
-      error.value = "Não foi possível carregar os usuários.";
+    } catch (e) {
+      error.value = extractApiErrorLocalized(translator, e, "users.messages.loadError");
       items.value = [];
     } finally {
       loading.value = false;

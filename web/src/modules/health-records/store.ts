@@ -8,7 +8,10 @@ import {
   type HealthRecord,
   type HealthRecordPayload,
 } from "./api";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useHealthRecordsStore = defineStore("healthRecords", () => {
   const records = ref<HealthRecord[]>([]);
@@ -21,7 +24,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
     try {
       records.value = await listHealthRecords(residentId);
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar histórico de saúde");
+      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.loadError");
     } finally {
       loading.value = false;
     }
@@ -35,7 +38,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
       records.value.unshift(record);
       return record;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao criar registro de saúde");
+      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.createError");
       throw e;
     } finally {
       loading.value = false;
@@ -57,7 +60,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
       }
       return record;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao atualizar registro de saúde");
+      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.updateError");
       throw e;
     } finally {
       loading.value = false;
@@ -75,7 +78,7 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
       await deleteHealthRecord(residentId, recordId);
       records.value = records.value.filter((r) => r.id !== recordId);
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao excluir registro de saúde");
+      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.deleteError");
       throw e;
     } finally {
       loading.value = false;

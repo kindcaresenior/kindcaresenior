@@ -1,8 +1,15 @@
 // Catálogo raiz EN — mantém as mesmas chaves de `../pt-BR/index.ts`.
 // Ver `src/i18n/__tests__/locales.test.ts` (teste de paridade).
+import { en as allergies } from "@/modules/allergies/messages";
+import { en as auth } from "@/modules/auth/messages";
 import { en as employees } from "@/modules/funcionarios/messages";
 import { en as facilities } from "@/modules/facilities/messages";
+import { en as healthRecords } from "@/modules/health-records/messages";
+import { en as home } from "@/modules/home/messages";
+import { en as landing } from "@/modules/landing/messages";
 import { en as medications } from "@/modules/medications/messages";
+import { en as nursingNotes } from "@/modules/nursing-notes/messages";
+import { en as prescriptions } from "@/modules/prescriptions/messages";
 import { en as residents } from "@/modules/residentes/messages";
 import { en as users } from "@/modules/users/messages";
 import common from "./common";
@@ -14,9 +21,16 @@ import errors from "./errors";
 export const messages = {
   ...common,
   ...errors,
+  ...allergies,
+  ...auth,
   ...employees,
   ...facilities,
+  ...healthRecords,
+  ...home,
+  ...landing,
   ...medications,
+  ...nursingNotes,
+  ...prescriptions,
   ...residents,
   ...users,
 };

@@ -11,7 +11,10 @@ import {
   type MedicationSchedule,
   type Prescription,
 } from "./api";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const usePrescriptionsStore = defineStore("prescriptions", () => {
   const prescriptions = ref<Prescription[]>([]);
@@ -39,10 +42,7 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
       schedules.value = scheduleData;
       medicationsCatalog.value = catalogData;
     } catch (e) {
-      error.value = extractApiError(
-        e,
-        "Erro ao carregar medicamentos do residente",
-      );
+      error.value = extractApiErrorLocalized(translator, e, "prescriptions.messages.loadError");
     } finally {
       loading.value = false;
     }
@@ -61,10 +61,7 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
       }
       return updated;
     } catch (e) {
-      error.value = extractApiError(
-        e,
-        "Erro ao confirmar administração da dose",
-      );
+      error.value = extractApiErrorLocalized(translator, e, "prescriptions.messages.confirmError");
       throw e;
     } finally {
       loading.value = false;
@@ -87,10 +84,7 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
       }
       return updated;
     } catch (e) {
-      error.value = extractApiError(
-        e,
-        "Erro ao suspender medicamento",
-      );
+      error.value = extractApiErrorLocalized(translator, e, "prescriptions.messages.suspendError");
       throw e;
     } finally {
       loading.value = false;
@@ -106,10 +100,7 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
     try {
       return await administerPrn(residentId, prescriptionId);
     } catch (e) {
-      error.value = extractApiError(
-        e,
-        "Erro ao registrar dose sob demanda",
-      );
+      error.value = extractApiErrorLocalized(translator, e, "prescriptions.messages.sosError");
       throw e;
     } finally {
       loading.value = false;

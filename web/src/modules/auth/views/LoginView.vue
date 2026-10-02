@@ -2,9 +2,12 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
+import { useTranslator } from "@/i18n";
 
 const router = useRouter();
 const authStore = useAuthStore();
+const { t } = useTranslator();
+
 const isLoading = ref(false);
 const error = ref<string | null>(null);
 const showPassword = ref(false);
@@ -13,9 +16,6 @@ const credentials = ref({
   email: "",
   password: "",
 });
-
-// Redirecionamento de autenticado → /dashboard é tratado pelo router guard.
-// Não duplicar aqui.
 
 const handleSubmit = async (e: Event) => {
   e.preventDefault();
@@ -27,7 +27,7 @@ const handleSubmit = async (e: Event) => {
   if (success) {
     router.push("/dashboard");
   } else {
-    error.value = message || "Credenciais inválidas";
+    error.value = message || t("auth.messages.loginFailed");
   }
 
   isLoading.value = false;
@@ -65,7 +65,7 @@ const handleSubmit = async (e: Event) => {
           </h1>
 
           <p class="body-md text-on-surface-variant text-center mt-1">
-            Bem-vindo de volta. Acesse sua conta.
+            {{ t("auth.login.welcomeBack") }}
           </p>
         </div>
 
@@ -79,21 +79,21 @@ const handleSubmit = async (e: Event) => {
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="label-md text-on-surface" for="email">E-mail</label>
+            <label class="label-md text-on-surface" for="email">{{ t("auth.login.emailLabel") }}</label>
             <input
               id="email"
               v-model="credentials.email"
               name="email"
               type="email"
               class="w-full h-[48px] px-4 bg-surface-container-low border-2 border-outline-variant rounded focus:border-primary focus:ring-0 focus:outline-none transition-colors body-md text-on-surface placeholder:text-outline"
-              placeholder="seu@email.com"
+              :placeholder="t('auth.login.emailPlaceholder')"
               required
               autocomplete="email"
             />
           </div>
 
           <div class="flex flex-col gap-1">
-            <label class="label-md text-on-surface" for="password">Senha</label>
+            <label class="label-md text-on-surface" for="password">{{ t("auth.login.passwordLabel") }}</label>
             <div class="relative">
               <input
                 id="password"
@@ -101,7 +101,7 @@ const handleSubmit = async (e: Event) => {
                 name="password"
                 :type="showPassword ? 'text' : 'password'"
                 class="w-full h-[48px] px-4 pr-12 bg-surface-container-low border-2 border-outline-variant rounded focus:border-primary focus:ring-0 focus:outline-none transition-colors body-md text-on-surface placeholder:text-outline"
-                placeholder="••••••••"
+                :placeholder="t('auth.login.passwordPlaceholder')"
                 required
                 autocomplete="current-password"
               />
@@ -109,7 +109,7 @@ const handleSubmit = async (e: Event) => {
               <button
                 type="button"
                 class="absolute right-4 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-primary transition-colors flex items-center justify-center h-full focus:outline-none focus:ring-2 focus:ring-primary rounded-sm"
-                :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+                :aria-label="showPassword ? t('auth.login.hidePassword') : t('auth.login.showPassword')"
                 @click="showPassword = !showPassword"
               >
                 <span class="material-symbols-outlined text-[20px]">
@@ -125,8 +125,8 @@ const handleSubmit = async (e: Event) => {
             class="w-full h-[48px] mt-2 bg-primary hover:bg-primary-container text-on-primary label-md rounded shadow-sm transition-all duration-200 hover:shadow-md active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
             data-test="login-submit"
           >
-            <span v-if="isLoading">Entrando...</span>
-            <span v-else>Entrar</span>
+            <span v-if="isLoading">{{ t("auth.loggingIn") }}</span>
+            <span v-else>{{ t("auth.login.signIn") }}</span>
           </button>
 
           <div class="flex justify-center mt-1">
@@ -135,7 +135,7 @@ const handleSubmit = async (e: Event) => {
               class="label-md text-primary hover:text-primary-container hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-primary rounded-sm p-1"
               @click.prevent
             >
-              Esqueci minha senha
+              {{ t("auth.login.forgotPassword") }}
             </a>
           </div>
         </form>

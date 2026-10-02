@@ -7,7 +7,10 @@ import {
   type Allergy,
   type AllergyPayload,
 } from "./api";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useAllergiesStore = defineStore("allergies", () => {
   const allergies = ref<Allergy[]>([]);
@@ -20,7 +23,7 @@ export const useAllergiesStore = defineStore("allergies", () => {
     try {
       allergies.value = await listAllergies(residentId);
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar alergias");
+      error.value = extractApiErrorLocalized(translator, e, "allergies.messages.loadError");
     } finally {
       loading.value = false;
     }
@@ -34,7 +37,7 @@ export const useAllergiesStore = defineStore("allergies", () => {
       allergies.value.push(allergy);
       return allergy;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao adicionar alergia");
+      error.value = extractApiErrorLocalized(translator, e, "allergies.messages.createError");
       throw e;
     } finally {
       loading.value = false;
@@ -52,7 +55,7 @@ export const useAllergiesStore = defineStore("allergies", () => {
       await removeAllergy(residentId, allergyId);
       allergies.value = allergies.value.filter((a) => a.id !== allergyId);
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao remover alergia");
+      error.value = extractApiErrorLocalized(translator, e, "allergies.messages.deleteError");
       throw e;
     } finally {
       loading.value = false;

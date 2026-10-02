@@ -8,7 +8,10 @@ import {
   updateEmployee
 } from "./api";
 import type { Employee, EmployeePayload } from "./types";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useEmployeeStore = defineStore("employees", () => {
   const employees = ref<Employee[]>([]);
@@ -35,7 +38,7 @@ export const useEmployeeStore = defineStore("employees", () => {
         last_page: result.last_page || 1,
       };
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar funcionários");
+      error.value = extractApiErrorLocalized(translator, e, "employees.messages.loadError");
     } finally {
       loading.value = false;
     }
@@ -49,7 +52,7 @@ export const useEmployeeStore = defineStore("employees", () => {
       currentEmployee.value = employee;
       return employee;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar funcionário");
+      error.value = extractApiErrorLocalized(translator, e, "employees.messages.loadOneError");
       throw e;
     } finally {
       loading.value = false;
@@ -65,7 +68,7 @@ export const useEmployeeStore = defineStore("employees", () => {
       currentEmployee.value = employee;
       return employee;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao criar funcionário");
+      error.value = extractApiErrorLocalized(translator, e, "employees.messages.createError");
       throw e;
     } finally {
       loading.value = false;
@@ -84,7 +87,7 @@ export const useEmployeeStore = defineStore("employees", () => {
       currentEmployee.value = employee;
       return employee;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao atualizar funcionário");
+      error.value = extractApiErrorLocalized(translator, e, "employees.messages.updateError");
       throw e;
     } finally {
       loading.value = false;
@@ -101,7 +104,7 @@ export const useEmployeeStore = defineStore("employees", () => {
         currentEmployee.value = null;
       }
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao excluir funcionário");
+      error.value = extractApiErrorLocalized(translator, e, "employees.messages.deleteError");
       throw e;
     } finally {
       loading.value = false;

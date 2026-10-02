@@ -1,25 +1,9 @@
 import { roleLabelKey } from "@/shared/composables/usePermission";
+import { parseDate } from "@/shared/utils";
 import type { DashboardActivity, HistoryFilters } from "./api";
+import type { Translator } from "@/shared/errors";
 
-export const MODEL_LABELS: Record<string, string> = {
-  "App\\Models\\NursingNote": "Evolução",
-  "App\\Models\\HealthRecord": "Histórico de saúde",
-  "App\\Models\\Resident": "Residente",
-  "App\\Models\\Allergy": "Alergia",
-  "App\\Models\\MedicationSchedule": "Medicação",
-  "App\\Models\\Medication": "Medicamento",
-  "App\\Models\\Prescription": "Prescrição",
-  "App\\Models\\Employee": "Funcionário",
-  "App\\Models\\User": "Usuário",
-  "App\\Models\\Facility": "Instituição",
-};
-
-export const ACTION_LABELS: Record<string, { label: string; preposition: string }> = {
-  create: { label: "Registro", preposition: "de" },
-  update: { label: "Atualização", preposition: "de" },
-  delete: { label: "Remoção", preposition: "de" },
-  view: { label: "Acesso", preposition: "a" },
-};
+type DateFormatter = (date: Date | number | string, opts?: Record<string, unknown>) => string;
 
 /**
  * Chave de catálogo do role exibido na atividade. O rótulo vem de
@@ -31,66 +15,49 @@ export function userRoleLabelKey(role: string | null | undefined): string {
   return roleLabelKey(role);
 }
 
-export function formatActivityTitle(item: DashboardActivity): string {
-  const model = MODEL_LABELS[item.model_type] ?? "Registro";
-  const action = ACTION_LABELS[item.action];
-  if (!action) return `${model} (${item.action})`;
-  return `${action.label} ${action.preposition} ${model}`;
+/**
+ * Chave de categoria da atividade (para o catálogo).
+ */
+export function activityCategoryKey(item: DashboardActivity): "clinical" | "medication" | "registry" {
+  const clinical = [
+    "App\\Models\\NursingNote",
+    "App\\Models\\HealthRecord",
+    "App\\Models\\Allergy",
+  ];
+  const medication = [
+    "App\\Models\\Medication",
+    "App\\Models\\MedicationSchedule",
+    "App\\Models\\Prescription",
+  ];
+
+  if (clinical.includes(item.model_type)) return "clinical";
+  if (medication.includes(item.model_type)) return "medication";
+  return "registry";
 }
 
-export function formatActivityTime(createdAt: string | null): string {
-  if (!createdAt) return "";
-  return new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(createdAt));
-}
-
-const NURSING_NOTE_MODEL = "App\\Models\\NursingNote";
-const HEALTH_RECORD_MODEL = "App\\Models\\HealthRecord";
-const ALLERGY_MODEL = "App\\Models\\Allergy";
-const MEDICATION_MODELS = [
-  "App\\Models\\Medication",
-  "App\\Models\\MedicationSchedule",
-  "App\\Models\\Prescription",
-];
-
-export interface ActivityCategory {
-  label: string;
+/**
+ * Classes CSS do chip/dot por categoria.
+ */
+export function activityCategoryClasses(category: "clinical" | "medication" | "registry"): {
   chipClass: string;
   dotClass: string;
-}
-
-const CLINICAL_CATEGORY: ActivityCategory = {
-  label: "Evolução Clínica",
-  chipClass: "bg-emerald-100 text-primary",
-  dotClass: "bg-primary ring-2 ring-primary/20",
-};
-
-const MEDICATION_CATEGORY: ActivityCategory = {
-  label: "Medicamentos",
-  chipClass: "bg-amber-100 text-amber-700",
-  dotClass: "bg-amber-500 ring-2 ring-amber-500/20",
-};
-
-const REGISTRY_CATEGORY: ActivityCategory = {
-  label: "Cadastro / Dados",
-  chipClass: "bg-blue-50 text-blue-700",
-  dotClass: "bg-cyan-600 ring-2 ring-cyan-500/20",
-};
-
-export function formatActivityCategory(item: DashboardActivity): ActivityCategory {
-  switch (item.model_type) {
-    case NURSING_NOTE_MODEL:
-    case HEALTH_RECORD_MODEL:
-    case ALLERGY_MODEL:
-      return CLINICAL_CATEGORY;
-    case MEDICATION_MODELS[0]:
-    case MEDICATION_MODELS[1]:
-    case MEDICATION_MODELS[2]:
-      return MEDICATION_CATEGORY;
+} {
+  switch (category) {
+    case "clinical":
+      return {
+        chipClass: "bg-emerald-100 text-primary",
+        dotClass: "bg-primary ring-2 ring-primary/20",
+      };
+    case "medication":
+      return {
+        chipClass: "bg-amber-100 text-amber-700",
+        dotClass: "bg-amber-500 ring-2 ring-amber-500/20",
+      };
     default:
-      return REGISTRY_CATEGORY;
+      return {
+        chipClass: "bg-blue-50 text-blue-700",
+        dotClass: "bg-cyan-600 ring-2 ring-cyan-500/20",
+      };
   }
 }
 
@@ -100,20 +67,70 @@ export function formatAuthorIcon(role: string | null | undefined): string {
 
 export interface HistoryFilterOption {
   key: string;
-  label: string;
   action?: string;
   modelType?: string[];
 }
 
 export const HISTORY_FILTER_OPTIONS: HistoryFilterOption[] = [
-  { key: "all", label: "Todos" },
-  { key: "evolutions", label: "Evoluções", modelType: [NURSING_NOTE_MODEL] },
-  { key: "updates", label: "Atualizações", action: "update" },
-  { key: "medications", label: "Medicamentos", modelType: MEDICATION_MODELS },
+  { key: "all" },
+  { key: "evolutions", modelType: ["App\\Models\\NursingNote"] },
+  { key: "updates", action: "update" },
+  { key: "medications", modelType: [
+    "App\\Models\\Medication",
+    "App\\Models\\MedicationSchedule",
+    "App\\Models\\Prescription",
+  ] },
 ];
 
 export function historyFilterParams(key: string): HistoryFilters | undefined {
   const option = HISTORY_FILTER_OPTIONS.find((f) => f.key === key);
   if (!option || option.key === "all") return undefined;
   return { action: option.action, modelType: option.modelType };
+}
+
+/**
+ * Formata a data/hora da atividade usando o locale ativo.
+ * Extraído de utils para evitar duplicação entre Home.vue e HistoryView.vue.
+ */
+export function formatTime(d: DateFormatter, value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = parseDate(value);
+  if (!date) return "—";
+  return d(date, { hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * Título da atividade: uma chave por ação com {model} interpolado.
+ * O model_label vem de `home.activity.models.<model_type>` (enum da API).
+ */
+export function activityTitle(translator: Translator, item: DashboardActivity): string {
+  const { t, te } = translator;
+  const action = item.action;
+  const modelType = item.model_type;
+  const baseKey = `home.activity.${action}`;
+  const modelLabel = te(`home.activity.models.${modelType}`)
+    ? t(`home.activity.models.${modelType}`)
+    : modelType;
+
+  if (te(baseKey)) {
+    return t(baseKey, { model: modelLabel });
+  }
+  return t("home.activity.unknown", { model: modelLabel, action });
+}
+
+/**
+ * Categoria da atividade (label key + classes).
+ * Extraído de utils para evitar duplicação entre Home.vue e HistoryView.vue.
+ */
+export function activityCategory(item: DashboardActivity): {
+  labelKey: string;
+  chipClass: string;
+  dotClass: string;
+} {
+  const cat = activityCategoryKey(item);
+  const classes = activityCategoryClasses(cat);
+  return {
+    labelKey: `home.activity.categories.${cat}`,
+    ...classes,
+  };
 }

@@ -4,7 +4,8 @@ import { useRoute, useRouter } from "vue-router";
 import { useEmployeeStore } from "@/modules/funcionarios";
 import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
 import { formatDate, parseDate } from "@/shared/utils";
 import type { EmployeeStatus } from "@/modules/funcionarios/types";
 import { useLocale } from "@/i18n";
@@ -24,6 +25,8 @@ const { t, te, d, locale } = useLocale();
 const { push } = useToast();
 const { isAdmin } = usePermission();
 
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
+
 const employeeId = computed(() => Number(route.params.id));
 
 const loading = ref(false);
@@ -38,7 +41,7 @@ const loadEmployee = async () => {
   try {
     await store.fetchOne(employeeId.value);
   } catch (e: unknown) {
-    loadError.value = extractApiError(e, t("employees.messages.notFound"));
+    loadError.value = extractApiErrorLocalized(translator, e, "employees.messages.notFound");
   } finally {
     loading.value = false;
   }
@@ -88,7 +91,7 @@ const toggleStatus = async () => {
       "success",
     );
   } catch (e: unknown) {
-    push(extractApiError(e, t("employees.messages.statusFailed")), "error");
+    push(extractApiErrorLocalized(translator, e, "employees.messages.statusFailed"), "error");
   } finally {
     toggling.value = false;
   }

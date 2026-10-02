@@ -129,6 +129,7 @@ const ptBR = {
       statusFailed: "Não foi possível atualizar o status do usuário.",
       saveFailed: "Não foi possível salvar o usuário.",
       loadFailed: "Não foi possível carregar os dados do usuário.",
+      loadError: "Não foi possível carregar os usuários.",
       createdPhotoFailed: "Usuário criado, mas houve erro ao enviar a foto.",
       // Mensagens de validação do próprio formulário (422 continua no shared).
       errors: {
@@ -273,6 +274,7 @@ const en: UsersMessages = {
       statusFailed: "Could not update the user status.",
       saveFailed: "Could not save the user.",
       loadFailed: "Could not load the user details.",
+      loadError: "Could not load the users.",
       createdPhotoFailed: "User created, but there was an error while uploading the photo.",
       errors: {
         name: "Name is required.",

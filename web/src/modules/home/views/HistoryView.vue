@@ -3,23 +3,64 @@ import { onMounted, computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { fetchDashboardHistory, type DashboardActivity, toLocalDate } from "@/modules/home/api";
 import {
-  formatActivityTitle,
-  formatActivityTime,
-  formatActivityCategory,
+  activityTitle,
+  activityCategory,
+  formatTime,
   formatAuthorIcon,
   userRoleLabelKey,
   HISTORY_FILTER_OPTIONS,
   historyFilterParams,
 } from "@/modules/home/utils";
-import { useTranslator } from "@/i18n";
+import { useTranslator, useLocale } from "@/i18n";
 
 const { t, te } = useTranslator();
+const { d } = useLocale();
+const translator = { t, te };
 
 // Rótulo de role vem de `common.roles.*`; role fora do enum mostra o valor cru.
 function roleLabel(role: string | null | undefined): string {
   const key = userRoleLabelKey(role);
   return key && te(key) ? t(key) : key;
 }
+
+function formatDayLabel(date: Date): string {
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(today.getDate() - 1);
+
+  const dateStr = toLocalDate(date);
+  const todayStr = toLocalDate(today);
+  const yesterdayStr = toLocalDate(yesterday);
+
+  if (dateStr === todayStr) return t("home.history.today");
+  if (dateStr === yesterdayStr) return t("home.history.yesterday");
+
+  return d(date, { day: "numeric", month: "long" });
+}
+
+interface DayGroup {
+  label: string;
+  items: DashboardActivity[];
+}
+
+const dayGroups = computed<DayGroup[]>(() => {
+  const groups: DayGroup[] = [];
+  const byLabel = new Map<string, DayGroup>();
+
+  for (const activity of activities.value) {
+    const date = activity.created_at ? new Date(activity.created_at) : new Date();
+    const label = formatDayLabel(date);
+    let group = byLabel.get(label);
+    if (!group) {
+      group = { label, items: [] };
+      byLabel.set(label, group);
+      groups.push(group);
+    }
+    group.items.push(activity);
+  }
+
+  return groups;
+});
 
 const router = useRouter();
 
@@ -36,48 +77,6 @@ function selectFilter(key: string) {
   activeFilter.value = key;
   loadPage(1);
 }
-
-function formatDate(date: Date): string {
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-
-  const dateStr = toLocalDate(date);
-  const todayStr = toLocalDate(today);
-  const yesterdayStr = toLocalDate(yesterday);
-
-  if (dateStr === todayStr) return "Hoje";
-  if (dateStr === yesterdayStr) return "Ontem";
-
-  return date.toLocaleDateString("pt-BR", {
-    day: "numeric",
-    month: "long",
-  });
-}
-
-interface DayGroup {
-  label: string;
-  items: DashboardActivity[];
-}
-
-const dayGroups = computed<DayGroup[]>(() => {
-  const groups: DayGroup[] = [];
-  const byLabel = new Map<string, DayGroup>();
-
-  for (const activity of activities.value) {
-    const date = activity.created_at ? new Date(activity.created_at) : new Date();
-    const label = formatDate(date);
-    let group = byLabel.get(label);
-    if (!group) {
-      group = { label, items: [] };
-      byLabel.set(label, group);
-      groups.push(group);
-    }
-    group.items.push(activity);
-  }
-
-  return groups;
-});
 
 async function loadPage(page: number): Promise<void> {
   const isFirstPage = page === 1;
@@ -97,7 +96,7 @@ async function loadPage(page: number): Promise<void> {
     currentPage.value = page;
   } catch {
     if (isFirstPage) {
-      error.value = "Não foi possível carregar o histórico de atividades.";
+      error.value = t("home.history.error");
     }
   } finally {
     if (isFirstPage) {
@@ -139,15 +138,15 @@ onMounted(() => {
           type="button"
           class="btn-icon"
           @click="goBack"
-          aria-label="Voltar ao Dashboard"
+          :aria-label="t('home.history.prevPage')"
         >
           <span class="material-symbols-outlined">arrow_back</span>
         </button>
-        <h1 class="headline-lg text-on-surface m-0">Histórico de atividades</h1>
+        <h1 class="headline-lg text-on-surface m-0">{{ t("home.history.title") }}</h1>
       </header>
 
       <p class="body-md text-on-surface-variant mb-6">
-        Acompanhe as atividades registradas na instituição.
+        {{ t("home.history.subtitle") }}
       </p>
 
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 pb-3 mb-3">
@@ -164,7 +163,7 @@ onMounted(() => {
           "
           @click="selectFilter(option.key)"
         >
-          {{ option.label }}
+          {{ t(`home.history.filters.${option.key}`) }}
         </button>
       </div>
 
@@ -196,7 +195,7 @@ onMounted(() => {
           class="ml-auto text-secondary hover:underline bg-transparent border-0 cursor-pointer"
           @click="retry"
         >
-          Tentar novamente
+          {{ t("home.history.retry") }}
         </button>
       </div>
 
@@ -221,28 +220,28 @@ onMounted(() => {
               >
                 <span
                   class="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full border-2 border-background"
-                  :class="formatActivityCategory(activity).dotClass"
+                  :class="activityCategory(activity).dotClass"
                 ></span>
                 <div class="flex items-start justify-between gap-2">
                   <span
                     class="px-2 py-0.5 text-[11px] font-semibold tracking-wide rounded-md"
-                    :class="formatActivityCategory(activity).chipClass"
+                    :class="activityCategory(activity).chipClass"
                   >
-                    {{ formatActivityCategory(activity).label }}
+                    {{ t(activityCategory(activity).labelKey) }}
                   </span>
                   <div class="flex items-center gap-1 text-xs text-outline font-medium">
                     <span class="material-symbols-outlined text-[15px]">schedule</span>
-                    <span>{{ formatActivityTime(activity.created_at) }}</span>
+                    <span>{{ formatTime(d, activity.created_at) }}</span>
                   </div>
                 </div>
                 <h3 class="text-[15px] font-semibold text-on-surface mt-1.5 leading-snug">
-                  {{ formatActivityTitle(activity) }}
+                  {{ activityTitle(translator, activity) }}
                 </h3>
                 <div class="mt-2 pt-2 border-t border-outline-variant/40 text-xs space-y-1">
                   <div v-if="activity.resident" class="flex items-center gap-1.5 text-on-surface-variant">
                     <span class="material-symbols-outlined text-[15px] text-outline">person</span>
                     <span>
-                      Residente:
+                      {{ t("common.fields.resident_id") }}:
                       <strong class="font-semibold text-on-surface">{{ activity.resident.name }}</strong>
                     </span>
                   </div>
@@ -268,9 +267,9 @@ onMounted(() => {
           data-test="history-empty"
           class="body-md text-on-surface-variant text-center py-8"
         >
-          Nenhuma atividade encontrada
+          {{ t("home.history.empty") }}
           <br class="hidden md:block" />
-          Ainda não há atividades registradas para exibir.
+          {{ t("home.history.emptyHint") }}
         </p>
       </template>
 
@@ -281,19 +280,19 @@ onMounted(() => {
         <button
           class="w-9 h-9 rounded-full flex items-center justify-center border border-outline-variant bg-surface-container-lowest text-on-surface transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           data-test="history-prev-page"
-          aria-label="Página anterior"
+          :aria-label="t('home.history.prevPage')"
           :disabled="currentPage <= 1"
           @click="goPrev"
         >
           <span class="material-symbols-outlined text-[20px] leading-none">chevron_left</span>
         </button>
         <span class="text-sm font-semibold text-on-surface-variant px-3">
-          Página <span class="text-primary font-bold">{{ currentPage }}</span> de {{ lastPage }}
+          {{ t("home.history.page", { current: currentPage, total: lastPage }) }}
         </span>
         <button
           class="w-9 h-9 rounded-full flex items-center justify-center border border-outline-variant bg-surface-container-lowest text-on-surface transition-all disabled:opacity-40 disabled:cursor-not-allowed"
           data-test="history-next-page"
-          aria-label="Próxima página"
+          :aria-label="t('home.history.nextPage')"
           :disabled="currentPage >= lastPage"
           @click="goNext"
         >

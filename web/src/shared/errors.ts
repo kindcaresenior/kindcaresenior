@@ -323,12 +323,6 @@ function collectValidationErrors(
   });
 }
 
-export function hasValidationErrors(
-  errors?: Record<string, unknown> | unknown[],
-): boolean {
-  return collectValidationErrors(errors).length > 0;
-}
-
 /**
  * Equivalente i18n-aware de `extractApiError`, para quem está num componente
  * e tem `useI18n()` à mão. Os erros de campo (422) saem traduzidos e
@@ -354,43 +348,4 @@ export function extractApiErrorLocalized(
 
   const apiMessage = translateApiMessage(translator, data?.message);
   return apiMessage || translator.t(fallbackKey);
-}
-
-// ---------------------------------------------------------------------------
-// API legada (PT-BR literal) — DEPRECADA
-// ---------------------------------------------------------------------------
-//
-// `extractApiError`/`localizeApiMessage` devolvem texto PT-BR fixo e são
-// usadas por ~45 call sites em stores (Pinia), onde `t()` não existe. A
-// migração completa para chaves (`errors.api.*`) é a Fase 6 da TASK-600; até
-// lá, telas novas devem usar `extractApiErrorLocalized`. Assim que o último
-// store migrar, este bloco é removido junto com as traduções duplicadas.
-
-const API_MESSAGE_TRANSLATIONS: Record<string, string> = {
-  "Unauthenticated.": "Sessão expirada. Faça login novamente.",
-  "This operation is not authorized.":
-    "Você não tem permissão para realizar esta ação.",
-  "This action is unauthorized.":
-    "Você não tem permissão para realizar esta ação.",
-  "Resource not found.": "Registro não encontrado.",
-  "These credentials do not match our records.":
-    "Credenciais inválidas. Verifique e-mail e senha.",
-};
-
-const VALIDATION_FALLBACK =
-  "Verifique os campos informados e tente novamente.";
-
-export function localizeApiMessage(message?: string | null): string {
-  if (!message) return "";
-  return API_MESSAGE_TRANSLATIONS[message] ?? message;
-}
-
-export function extractApiError(err: unknown, fallback: string): string {
-  const data = (err as ApiErrorLike | undefined)?.response?.data;
-
-  if (data && hasValidationErrors(data.errors)) {
-    return VALIDATION_FALLBACK;
-  }
-
-  return localizeApiMessage(data?.message) || fallback;
 }

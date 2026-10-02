@@ -218,7 +218,7 @@ describe("HistoryView", () => {
     });
     await flushPromises();
 
-    await wrapper.find("button[aria-label='Voltar ao Dashboard']").trigger("click");
+    await wrapper.find("button[aria-label='Página anterior']").trigger("click");
     expect(push).toHaveBeenCalledWith({ name: "dashboard" });
   });
 });

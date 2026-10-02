@@ -94,7 +94,7 @@ TASK-505
 | [TASK-503](completed/TASK-503-auth-pinia-store.md) | Store de Autenticação Pinia | Concluída |
 | [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
 | [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
-| [TASK-600](TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Em andamento (Fases 1–3 concluídas; 4–7 pendentes) |
+| [TASK-600](TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Em andamento (Fases 1–5 concluídas; 6–7 pendentes) |
 
 ### Internacionalização do Frontend (i18n)
 
@@ -105,7 +105,7 @@ TASK-505
 | [TASK-603](completed/TASK-603-i18n-modulo-residentes.md) | i18n do módulo Residentes (referência do padrão) | Concluída | `feat/i18n` |
 | [TASK-604](completed/TASK-604-i18n-modulo-medicacoes.md) | i18n do módulo de Medicações | Concluída | `feat/i18n` |
 | [TASK-605](completed/TASK-605-i18n-usuarios-funcionarios-instituicoes.md) | i18n de Usuários/Funcionários/Instituições + máscaras via `v-mask` | Concluída | `feat/i18n` |
-| [TASK-606](TASK-606-i18n-home-historico-stores.md) | i18n do Home/Histórico, stores Pinia e telas públicas | Planejada | `feat/i18n` |
+| [TASK-606](completed/TASK-606-i18n-home-historico-stores.md) | i18n do Home/Histórico, stores Pinia e telas públicas | Concluída | `feat/i18n` |
 | [TASK-607](TASK-607-i18n-fechamento-guardrails.md) | Fechamento: conformidade do backend, guardrails e documentação | Planejada | `feat/i18n` |
 
 #### Dependências

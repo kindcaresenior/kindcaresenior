@@ -9,6 +9,10 @@ import {
   toMonthDay,
   type DashboardActivity,
 } from "./api";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useDashboardStore = defineStore("dashboard", () => {
   const attention = ref<number | null>(null);
@@ -32,9 +36,9 @@ export const useDashboardStore = defineStore("dashboard", () => {
         fetchLateMedicationDoses(toLocalDate()),
       ]);
       attention.value = birthdays + lateDoses;
-    } catch {
+    } catch (e) {
       attention.value = null;
-      attentionError.value = "Erro ao carregar atenção do dia";
+      attentionError.value = extractApiErrorLocalized(translator, e, "home.messages.attentionError");
     } finally {
       attentionLoading.value = false;
     }
@@ -45,9 +49,9 @@ export const useDashboardStore = defineStore("dashboard", () => {
     alertError.value = null;
     try {
       alertCount.value = await fetchActiveStockAlerts();
-    } catch {
+    } catch (e) {
       alertCount.value = null;
-      alertError.value = "Erro ao carregar alertas de medicamento";
+      alertError.value = extractApiErrorLocalized(translator, e, "home.messages.alertError");
     } finally {
       alertLoading.value = false;
     }
@@ -58,9 +62,9 @@ export const useDashboardStore = defineStore("dashboard", () => {
     activityError.value = null;
     try {
       activity.value = await fetchDashboardActivity();
-    } catch {
+    } catch (e) {
       activity.value = [];
-      activityError.value = "Erro ao carregar atividade recente";
+      activityError.value = extractApiErrorLocalized(translator, e, "home.messages.activityError");
     } finally {
       activityLoading.value = false;
     }

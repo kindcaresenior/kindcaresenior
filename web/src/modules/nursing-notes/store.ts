@@ -8,7 +8,10 @@ import {
   type NursingNote,
   type NursingNotePayload,
 } from "./api";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useNursingNotesStore = defineStore("nursingNotes", () => {
   const notes = ref<NursingNote[]>([]);
@@ -31,7 +34,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       lastPage.value = result.meta.lastPage;
       total.value = result.meta.total;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar evoluções de enfermagem");
+      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.loadError");
     } finally {
       loading.value = false;
     }
@@ -48,7 +51,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       lastPage.value = result.meta.lastPage;
       total.value = result.meta.total;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar evoluções de enfermagem");
+      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.loadError");
     } finally {
       loadingMore.value = false;
     }
@@ -67,7 +70,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       total.value += 1;
       return note;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao criar evolução de enfermagem");
+      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.createError");
       throw e;
     } finally {
       loading.value = false;
@@ -85,7 +88,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       }
       return note;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao atualizar evolução de enfermagem");
+      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.updateError");
       throw e;
     } finally {
       loading.value = false;
@@ -100,7 +103,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
       notes.value = notes.value.filter((n) => n.id !== noteId);
       total.value = Math.max(0, total.value - 1);
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao excluir evolução de enfermagem");
+      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.deleteError");
       throw e;
     } finally {
       loading.value = false;

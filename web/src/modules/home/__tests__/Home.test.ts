@@ -206,12 +206,12 @@ describe("Dashboard (HomeView)", () => {
     expect(push).toHaveBeenCalledWith({ name: "dashboard-history" });
   });
 
-  it("capitaliza o dia da semana na saudação de data", () => {
+  it("exibe a data formatada no locale ativo", () => {
     const wrapper = mount(HomeView, {
       global: { plugins: [pinia] },
     });
     const label = wrapper.text();
-    const match = label.match(/([A-ZÀ-ÚÇ][a-zà-úç]+-[a-zà-úç]+,)/);
-    expect(match).not.toBeNull();
+    // Formato: "sexta-feira, 2 de outubro de 2026" (weekday lowercase no pt-BR)
+    expect(label).toMatch(/[a-zà-úç]+-[a-zà-úç]+, \d+ de [a-zà-úç]+ de \d{4}/);
   });
 });

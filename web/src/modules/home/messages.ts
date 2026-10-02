@@ -1,0 +1,167 @@
+// Catálogo do módulo Home/Dashboard (`modules/home`).
+//
+// REGRA (AGENTS.md / TASK-600): todo texto visível mora aqui. Os valores de
+// status que a API devolve continuam em inglês — a chave é o próprio valor do
+// enum, então o mapa vira `Record<status, string>` de chaves e nunca de texto.
+
+const ptBR = {
+  home: {
+    dashboard: {
+      greeting: "Olá, {name}",
+      newRecord: "Novo Registro",
+      activeResidents: "Residentes Ativos",
+      attentionToday: "Atenção Hoje",
+      attentionHint: "(Aniversários e Pendências)",
+      medicationAlerts: "Alertas de Medicamento",
+      viewAlerts: "Ver Alertas",
+      activityLoading: "Carregando atividades recentes...",
+      activityError: "Erro ao carregar atividade recente",
+      activityEmpty: "Nenhuma atividade recente por enquanto.",
+      activityTitle: "Atividade Recente",
+      viewAllHistory: "Ver todo o histórico",
+      footerCopyright: "© {year} KindCareSenior. Todos os direitos reservados.",
+      footerPrivacy: "Privacidade",
+      footerTerms: "Termos de Serviço",
+      footerSupport: "Suporte",
+    },
+
+    history: {
+      title: "Histórico de atividades",
+      subtitle: "Acompanhe as atividades registradas na instituição.",
+      loading: "Carregando...",
+      error: "Não foi possível carregar o histórico de atividades.",
+      retry: "Tentar novamente",
+      empty: "Nenhuma atividade encontrada",
+      emptyHint: "Ainda não há atividades registradas para exibir.",
+      page: "Página {current} de {total}",
+      prevPage: "Página anterior",
+      nextPage: "Próxima página",
+      today: "Hoje",
+      yesterday: "Ontem",
+      filters: {
+        all: "Todos",
+        evolutions: "Evoluções",
+        updates: "Atualizações",
+        medications: "Medicamentos",
+      },
+    },
+
+    activity: {
+      // Títulos de atividade: uma chave por ação, com {model} interpolado.
+      // O texto em cada idioma inclui a preposição necessária.
+      create: "Registro de {model}",
+      update: "Atualização de {model}",
+      delete: "Remoção de {model}",
+      view: "Acesso a {model}",
+      unknown: "{model} ({action})",
+
+      // Rótulos de modelo (chave = valor do enum da API)
+      models: {
+        "App\\Models\\NursingNote": "Evolução",
+        "App\\Models\\HealthRecord": "Histórico de saúde",
+        "App\\Models\\Resident": "Residente",
+        "App\\Models\\Allergy": "Alergia",
+        "App\\Models\\MedicationSchedule": "Medicação",
+        "App\\Models\\Medication": "Medicamento",
+        "App\\Models\\Prescription": "Prescrição",
+        "App\\Models\\Employee": "Funcionário",
+        "App\\Models\\User": "Usuário",
+        "App\\Models\\Facility": "Instituição",
+      },
+
+      // Categorias de atividade (chips / dots)
+      categories: {
+        clinical: "Evolução Clínica",
+        medication: "Medicamentos",
+        registry: "Cadastro / Dados",
+      },
+    },
+
+    messages: {
+      attentionError: "Erro ao carregar atenção do dia",
+      alertError: "Erro ao carregar alertas de medicamento",
+      activityError: "Erro ao carregar atividade recente",
+    },
+  },
+};
+
+export type HomeMessages = typeof ptBR;
+
+const en: HomeMessages = {
+  home: {
+    dashboard: {
+      greeting: "Hello, {name}",
+      newRecord: "New Record",
+      activeResidents: "Active Residents",
+      attentionToday: "Attention Today",
+      attentionHint: "(Birthdays and Pending)",
+      medicationAlerts: "Medication Alerts",
+      viewAlerts: "View Alerts",
+      activityLoading: "Loading recent activities...",
+      activityError: "Failed to load recent activity",
+      activityEmpty: "No recent activity yet.",
+      activityTitle: "Recent Activity",
+      viewAllHistory: "View all history",
+      footerCopyright: "© {year} KindCareSenior. All rights reserved.",
+      footerPrivacy: "Privacy",
+      footerTerms: "Terms of Service",
+      footerSupport: "Support",
+    },
+
+    history: {
+      title: "Activity History",
+      subtitle: "Track activities recorded in the facility.",
+      loading: "Loading...",
+      error: "Could not load activity history.",
+      retry: "Try again",
+      empty: "No activity found",
+      emptyHint: "There are no activities recorded to display yet.",
+      page: "Page {current} of {total}",
+      prevPage: "Previous page",
+      nextPage: "Next page",
+      today: "Today",
+      yesterday: "Yesterday",
+      filters: {
+        all: "All",
+        evolutions: "Evolutions",
+        updates: "Updates",
+        medications: "Medications",
+      },
+    },
+
+    activity: {
+      create: "Record of {model}",
+      update: "Update of {model}",
+      delete: "Removal of {model}",
+      view: "Access to {model}",
+      unknown: "{model} ({action})",
+
+      models: {
+        "App\\Models\\NursingNote": "Nursing Note",
+        "App\\Models\\HealthRecord": "Health Record",
+        "App\\Models\\Resident": "Resident",
+        "App\\Models\\Allergy": "Allergy",
+        "App\\Models\\MedicationSchedule": "Medication",
+        "App\\Models\\Medication": "Medication",
+        "App\\Models\\Prescription": "Prescription",
+        "App\\Models\\Employee": "Employee",
+        "App\\Models\\User": "User",
+        "App\\Models\\Facility": "Facility",
+      },
+
+      categories: {
+        clinical: "Clinical Evolution",
+        medication: "Medications",
+        registry: "Registry / Data",
+      },
+    },
+
+    messages: {
+      attentionError: "Failed to load today's attention",
+      alertError: "Failed to load medication alerts",
+      activityError: "Failed to load recent activity",
+    },
+  },
+};
+
+export { ptBR, en };

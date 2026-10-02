@@ -4,16 +4,18 @@ import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useResidentsStore } from "@/modules/residentes";
 import { useDashboardStore } from "@/modules/home";
+import { useTranslator, useLocale } from "@/i18n";
 import {
-  formatActivityTitle,
-  formatActivityTime,
-  formatActivityCategory,
+  activityTitle,
+  activityCategory,
+  formatTime,
   formatAuthorIcon,
   userRoleLabelKey,
 } from "@/modules/home/utils";
-import { useTranslator } from "@/i18n";
 
 const { t, te } = useTranslator();
+const { d } = useLocale();
+const translator = { t, te };
 
 // Rótulo de role vem de `common.roles.*`; role fora do enum mostra o valor cru.
 function roleLabel(role: string | null | undefined): string {
@@ -26,17 +28,10 @@ const authStore = useAuthStore();
 const residentsStore = useResidentsStore();
 const dashboardStore = useDashboardStore();
 
-const firstName = computed(() => authStore.user?.name?.trim().split(/\s+/)[0] ?? "usuário");
+const firstName = computed(() => authStore.user?.name?.trim().split(/\s+/)[0] ?? t("common.sidebar.fallbackUser"));
 
 const todayLabel = computed(() => {
-  const date = new Date();
-  const label = date.toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return d(new Date(), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 });
 
 onMounted(() => {
@@ -71,7 +66,7 @@ function viewAllHistory() {
       <!-- Cabeçalho da página -->
       <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
         <div>
-          <h1 class="headline-lg text-on-surface m-0">Olá, {{ firstName }}</h1>
+          <h1 class="headline-lg text-on-surface m-0">{{ t("home.dashboard.greeting", { name: firstName }) }}</h1>
           <p class="body-lg text-on-surface-variant mt-2 flex items-center gap-2">
             <span class="material-symbols-outlined text-primary">calendar_today</span>
             {{ todayLabel }}
@@ -83,7 +78,7 @@ function viewAllHistory() {
           @click="goToNewResident"
         >
           <span class="material-symbols-outlined">add</span>
-          Novo Registro
+          {{ t("home.dashboard.newRecord") }}
         </button>
       </header>
 
@@ -115,7 +110,7 @@ function viewAllHistory() {
               </span>
               <span v-else>{{ activeCount }}</span>
             </h2>
-            <p class="body-md text-on-surface-variant font-medium">Residentes Ativos</p>
+            <p class="body-md text-on-surface-variant font-medium">{{ t("home.dashboard.activeResidents") }}</p>
           </div>
         </div>
 
@@ -149,8 +144,8 @@ function viewAllHistory() {
               </span>
               <span v-else>{{ dashboardStore.attention }}</span>
             </h2>
-            <p class="body-md text-on-surface-variant font-medium">Atenção Hoje</p>
-            <p class="body-sm text-outline mt-1">(Aniversários e Pendências)</p>
+            <p class="body-md text-on-surface-variant font-medium">{{ t("home.dashboard.attentionToday") }}</p>
+            <p class="body-sm text-outline mt-1">{{ t("home.dashboard.attentionHint") }}</p>
           </div>
         </div>
 
@@ -183,14 +178,14 @@ function viewAllHistory() {
               <span v-else>{{ dashboardStore.alertCount }}</span>
             </h2>
             <p class="body-md text-on-surface-variant font-medium">
-              Alertas de Medicamento
+              {{ t("home.dashboard.medicationAlerts") }}
             </p>
             <button
               class="mt-3 inline-flex items-center gap-1 text-secondary font-label hover:underline bg-transparent border-0 cursor-pointer p-0"
               data-test="medication-link"
               @click="goToMedications"
             >
-              Ver Alertas
+              {{ t("home.dashboard.viewAlerts") }}
               <span class="material-symbols-outlined text-sm align-middle">
                 arrow_forward
               </span>
@@ -206,14 +201,14 @@ function viewAllHistory() {
       >
         <h3 class="headline-md text-on-surface mb-6 flex items-center gap-2">
           <span class="material-symbols-outlined text-primary">history</span>
-          Atividade Recente
+          {{ t("home.dashboard.activityTitle") }}
         </h3>
         <div
           v-if="dashboardStore.activityLoading"
           data-test="activity-loading"
           class="body-md text-on-surface-variant"
         >
-          Carregando atividades recentes...
+          {{ t("home.dashboard.activityLoading") }}
         </div>
         <div
           v-else-if="dashboardStore.activityError"
@@ -236,28 +231,28 @@ function viewAllHistory() {
             >
               <span
                 class="absolute -left-[21px] top-4 w-3.5 h-3.5 rounded-full border-2 border-surface-container-lowest"
-                :class="formatActivityCategory(activity).dotClass"
+                :class="activityCategory(activity).dotClass"
               ></span>
               <div class="flex items-start justify-between gap-2">
                 <span
                   class="px-2 py-0.5 text-[11px] font-semibold tracking-wide rounded-md"
-                  :class="formatActivityCategory(activity).chipClass"
+                  :class="activityCategory(activity).chipClass"
                 >
-                  {{ formatActivityCategory(activity).label }}
+                  {{ t(activityCategory(activity).labelKey) }}
                 </span>
                 <div class="flex items-center gap-1 text-xs text-outline font-medium">
                   <span class="material-symbols-outlined text-[15px]">schedule</span>
-                  <span>{{ formatActivityTime(activity.created_at) }}</span>
+                  <span>{{ formatTime(d, activity.created_at) }}</span>
                 </div>
               </div>
               <p class="text-[15px] font-semibold text-on-surface mt-1.5 leading-snug">
-                {{ formatActivityTitle(activity) }}
+                {{ activityTitle(translator, activity) }}
               </p>
               <div class="mt-2 pt-2 border-t border-outline-variant/40 text-xs space-y-1">
                 <div v-if="activity.resident" class="flex items-center gap-1.5 text-on-surface-variant">
                   <span class="material-symbols-outlined text-[15px] text-outline">person</span>
                   <span>
-                    Residente:
+                    {{ t("common.fields.resident_id") }}:
                     <strong class="font-semibold text-on-surface">{{ activity.resident.name }}</strong>
                   </span>
                 </div>
@@ -276,7 +271,7 @@ function viewAllHistory() {
             </li>
           </ul>
           <p v-else data-test="activity-empty" class="body-md text-on-surface-variant">
-            Nenhuma atividade recente por enquanto.
+            {{ t("home.dashboard.activityEmpty") }}
           </p>
         </template>
         <button
@@ -284,7 +279,7 @@ function viewAllHistory() {
           data-test="history-btn"
           @click="viewAllHistory"
         >
-          Ver todo o histórico
+          {{ t("home.dashboard.viewAllHistory") }}
         </button>
       </section>
     </div>
@@ -294,23 +289,23 @@ function viewAllHistory() {
       class="mt-auto flex flex-col md:flex-row justify-between items-center w-full py-4 px-4 md:px-10 gap-2 bg-surface-container-low border-t border-outline-variant/30"
     >
       <span class="body-md text-on-surface-variant">
-        © 2024 KindCareSenior. Todos os direitos reservados.
+        {{ t("home.dashboard.footerCopyright", { year: new Date().getFullYear() }) }}
       </span>
       <div class="flex gap-4">
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
-        >Privacidade</a
+        >{{ t("home.dashboard.footerPrivacy") }}</a
         >
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
-        >Termos de Serviço</a
+        >{{ t("home.dashboard.footerTerms") }}</a
         >
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"
-        >Suporte</a
+        >{{ t("home.dashboard.footerSupport") }}</a
         >
       </div>
     </footer>

@@ -4,9 +4,16 @@
 // REGRA: para registrar o texto de um módulo, importe o `messages.ts` dele
 // aqui e espelhe a chave no catálogo EN (`../en/index.ts`). Nada de texto
 // visível em `.vue`/`.ts` fora dos catálogos (ver TASK-600).
+import { ptBR as allergies } from "@/modules/allergies/messages";
+import { ptBR as auth } from "@/modules/auth/messages";
 import { ptBR as employees } from "@/modules/funcionarios/messages";
 import { ptBR as facilities } from "@/modules/facilities/messages";
+import { ptBR as healthRecords } from "@/modules/health-records/messages";
+import { ptBR as home } from "@/modules/home/messages";
+import { ptBR as landing } from "@/modules/landing/messages";
 import { ptBR as medications } from "@/modules/medications/messages";
+import { ptBR as nursingNotes } from "@/modules/nursing-notes/messages";
+import { ptBR as prescriptions } from "@/modules/prescriptions/messages";
 import { ptBR as residents } from "@/modules/residentes/messages";
 import { ptBR as users } from "@/modules/users/messages";
 import common from "./common";
@@ -18,9 +25,16 @@ import errors from "./errors";
 export const messages = {
   ...common,
   ...errors,
+  ...allergies,
+  ...auth,
   ...employees,
   ...facilities,
+  ...healthRecords,
+  ...home,
+  ...landing,
   ...medications,
+  ...nursingNotes,
+  ...prescriptions,
   ...residents,
   ...users,
 };

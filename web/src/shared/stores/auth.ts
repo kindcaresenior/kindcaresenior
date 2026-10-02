@@ -10,7 +10,8 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import type { AuthUser, LoginCredentials } from "@/modules/auth/api";
-import { localizeApiMessage } from "@/shared/errors";
+import { translateApiMessage, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
 import {
   login as apiLogin,
   logout as apiLogout,
@@ -20,6 +21,8 @@ import {
 interface AuthError {
   response?: { data?: { message?: string } };
 }
+
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useAuthStore = defineStore("auth", () => {
   const user = ref<AuthUser | null>(null);
@@ -44,8 +47,8 @@ export const useAuthStore = defineStore("auth", () => {
       return { success: true as const, message, user: loggedUser };
     } catch (err) {
       const message =
-        localizeApiMessage((err as AuthError)?.response?.data?.message) ||
-        "Não foi possível entrar. Verifique seus dados.";
+        translateApiMessage(translator, (err as AuthError)?.response?.data?.message) ||
+        translator.t("auth.messages.loginFailed");
       return { success: false as const, message, user: null };
     }
   }

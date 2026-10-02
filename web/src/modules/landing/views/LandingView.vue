@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
+import { useTranslator } from "@/i18n";
 
 const router = useRouter();
+const { t } = useTranslator();
 
 // Placeholder até definir a URL definitiva do repositório no GitHub
 const GITHUB_URL = "<AJUSTAR: URL do repositório no GitHub>";
@@ -29,17 +31,17 @@ const toggleMobileMenu = () => {
               d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
             />
           </svg>
-          <span class="nav-title">KindCare Senior</span>
+          <span class="nav-title">{{ t("landing.nav.brand") }}</span>
         </div>
 
         <div class="nav-links">
-          <a class="nav-link" href="#funcionalidades">Funcionalidades</a>
-          <a class="nav-link" href="#sobre">Sobre o Projeto</a>
-          <a class="nav-link" :href="GITHUB_URL" target="_blank" rel="noopener">GitHub</a>
-          <button class="nav-cta" @click="goToLogin">Acessar Sistema</button>
+          <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
+          <a class="nav-link" href="#sobre">{{ t("landing.nav.about") }}</a>
+          <a class="nav-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+          <button class="nav-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
         </div>
 
-        <button class="nav-toggle" aria-label="Abrir menu" @click="toggleMobileMenu">
+        <button class="nav-toggle" :aria-label="t('landing.nav.mobileMenu')" @click="toggleMobileMenu">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 6h16M4 12h16M4 18h16" />
           </svg>
@@ -47,10 +49,10 @@ const toggleMobileMenu = () => {
       </div>
 
       <div v-if="mobileMenuOpen" class="mobile-menu">
-        <a class="mobile-link" href="#funcionalidades" @click="mobileMenuOpen = false">Funcionalidades</a>
-        <a class="mobile-link" href="#sobre" @click="mobileMenuOpen = false">Sobre o Projeto</a>
-        <a class="mobile-link" :href="GITHUB_URL" target="_blank" rel="noopener">GitHub</a>
-        <button class="mobile-cta" @click="goToLogin">Acessar Sistema</button>
+        <a class="mobile-link" href="#funcionalidades" @click="mobileMenuOpen = false">{{ t("landing.nav.features") }}</a>
+        <a class="mobile-link" href="#sobre" @click="mobileMenuOpen = false">{{ t("landing.nav.about") }}</a>
+        <a class="mobile-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+        <button class="mobile-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
       </div>
     </nav>
 
@@ -59,17 +61,15 @@ const toggleMobileMenu = () => {
       <div class="hero-inner">
         <div class="hero-text">
           <h1 class="hero-title">
-            Cuidado humano potencializado por
-            <span class="hero-highlight">tecnologia inteligente</span>
+            {{ t("landing.hero.title") }}
+            <span class="hero-highlight">{{ t("landing.hero.highlight") }}</span>
           </h1>
           <p class="hero-subtitle">
-            Um sistema completo, gratuito e de código aberto para a gestão de casas de repouso.
-            Simplifique tarefas administrativas, garanta a segurança dos residentes e foque no que
-            realmente importa: o cuidado.
+            {{ t("landing.hero.subtitle") }}
           </p>
           <div class="hero-actions">
-            <a class="btn-primary" :href="GITHUB_URL" target="_blank" rel="noopener">Ver no GitHub</a>
-            <button class="btn-outline" @click="goToLogin">Acessar Portal</button>
+            <a class="btn-primary" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.hero.githubBtn") }}</a>
+            <button class="btn-outline" @click="goToLogin">{{ t("landing.hero.portalBtn") }}</button>
           </div>
         </div>
 
@@ -87,9 +87,9 @@ const toggleMobileMenu = () => {
     <section class="features" id="funcionalidades">
       <div class="features-inner">
         <div class="features-header">
-          <h2 class="features-title">Tudo para um cuidado excepcional</h2>
+          <h2 class="features-title">{{ t("landing.features.title") }}</h2>
           <p class="features-subtitle">
-            Ferramentas desenhadas com empatia para apoiar sua equipe em cada momento do dia.
+            {{ t("landing.features.subtitle") }}
           </p>
         </div>
 
@@ -102,10 +102,9 @@ const toggleMobileMenu = () => {
                 />
               </svg>
             </div>
-            <h3 class="feature-card-title">Gestão Clínica</h3>
+            <h3 class="feature-card-title">{{ t("landing.features.clinical.title") }}</h3>
             <p class="feature-card-text">
-              Controle preciso de medicamentos, evoluções diárias e histórico de saúde integrado e
-              fácil de acessar.
+              {{ t("landing.features.clinical.text") }}
             </p>
           </article>
 
@@ -115,10 +114,9 @@ const toggleMobileMenu = () => {
                 <path d="M12 2a7 7 0 0 0-7 7v4l-2 3v1h18v-1l-2-3V9a7 7 0 0 0-7-7zM10 19a2 2 0 0 0 4 0" />
               </svg>
             </div>
-            <h3 class="feature-card-title">Segurança</h3>
+            <h3 class="feature-card-title">{{ t("landing.features.safety.title") }}</h3>
             <p class="feature-card-text">
-              Botão de emergência instantâneo, alertas de rotina e monitoramento em tempo real para
-              tranquilidade total.
+              {{ t("landing.features.safety.text") }}
             </p>
           </article>
 
@@ -128,10 +126,9 @@ const toggleMobileMenu = () => {
                 <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z" />
               </svg>
             </div>
-            <h3 class="feature-card-title">Organização</h3>
+            <h3 class="feature-card-title">{{ t("landing.features.organization.title") }}</h3>
             <p class="feature-card-text">
-              Escalas inteligentes para a equipe, relatórios gerenciais claros e gestão simplificada
-              de tarefas diárias.
+              {{ t("landing.features.organization.text") }}
             </p>
           </article>
         </div>
@@ -150,15 +147,14 @@ const toggleMobileMenu = () => {
             </svg>
           </div>
           <div class="cta-text">
-            <h2 class="cta-title">Software livre, feito pela comunidade</h2>
+            <h2 class="cta-title">{{ t("landing.cta.title") }}</h2>
             <p class="cta-subtitle">
-              O KindCareSenior é open-source. Use, contribua com código, ou ajude a definir os
-              próximos módulos junto com o time.
+              {{ t("landing.cta.subtitle") }}
             </p>
           </div>
           <div class="cta-actions">
             <a class="cta-btn" :href="GITHUB_URL" target="_blank" rel="noopener">
-              <span>Ver no GitHub</span>
+              <span>{{ t("landing.cta.githubBtn") }}</span>
               <svg class="cta-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M5 12h12M13 6l6 6-6 6" />
               </svg>
@@ -172,15 +168,15 @@ const toggleMobileMenu = () => {
     <footer class="footer">
       <div class="footer-inner">
         <div class="footer-brand">
-          <span class="footer-title">KindCare Senior</span>
+          <span class="footer-title">{{ t("landing.footer.brand") }}</span>
         </div>
         <div class="footer-links">
-          <a class="footer-link" :href="GITHUB_URL" target="_blank" rel="noopener">GitHub</a>
-          <a class="footer-link" href="#">Documentação</a>
-          <a class="footer-link" href="#">Privacidade</a>
-          <a class="footer-link" href="#">Termos de Uso</a>
+          <a class="footer-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
+          <a class="footer-link" href="#">{{ t("landing.footer.docs") }}</a>
+          <a class="footer-link" href="#">{{ t("landing.footer.privacy") }}</a>
+          <a class="footer-link" href="#">{{ t("landing.footer.terms") }}</a>
         </div>
-        <div class="footer-copy">© 2026 KindCare Senior. Software livre.</div>
+        <div class="footer-copy">{{ t("landing.footer.copyright", { year: new Date().getFullYear() }) }}</div>
       </div>
     </footer>
   </div>

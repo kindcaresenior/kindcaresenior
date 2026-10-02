@@ -237,14 +237,14 @@ describe("EmployeeDetailView", () => {
   });
 
   it("shows a toast error when the status toggle fails", async () => {
-    updateEmployeeFn.mockRejectedValue({ response: { data: { message: "Falha na API" } } });
+    updateEmployeeFn.mockRejectedValue({ response: { data: { message: "This action is unauthorized." } } });
     const wrapper = mountPage();
     await flushPromises();
 
     await wrapper.find("[data-test='toggle-status-active']").trigger("click");
     await flushPromises();
 
-    expect(toastPush).toHaveBeenCalledWith("Falha na API", "error");
+    expect(toastPush).toHaveBeenCalledWith("Você não tem permissão para realizar esta ação.", "error");
     expect(wrapper.find("[data-test='status-badge']").text()).toContain("Ativo");
   });
 });
