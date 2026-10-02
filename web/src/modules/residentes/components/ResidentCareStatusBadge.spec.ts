@@ -9,9 +9,9 @@ describe("ResidentCareStatusBadge", () => {
     setActivePinia(createPinia());
   });
 
-  const makeCareStatus = (value: ResidentCareStatus["value"], label: string, cssClass: string): ResidentCareStatus => ({
+  const makeCareStatus = (value: ResidentCareStatus["value"], cssClass: string): ResidentCareStatus => ({
     value,
-    label,
+    labelKey: `residents.careStatus.${value}`,
     cssClass,
   });
 
@@ -21,7 +21,7 @@ describe("ResidentCareStatusBadge", () => {
     ["special_care", "Cuidados Especiais", "badge-danger"],
   ] as const)("translates %s to %s with %s", (value, label, badge) => {
     const wrapper = mount(ResidentCareStatusBadge, {
-      props: { status: makeCareStatus(value, label, `badge ${badge}`) },
+      props: { status: makeCareStatus(value, `badge ${badge}`) },
     });
     expect(wrapper.text()).toContain(label);
     expect(wrapper.classes()).toContain(badge);

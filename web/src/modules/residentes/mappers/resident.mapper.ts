@@ -1,3 +1,4 @@
+import { parseDate } from "@/shared/utils";
 import { type Resident as ApiResident, type ResidentPayload } from "../api";
 import {
   type ResidentModel,
@@ -9,13 +10,17 @@ import {
 
 /**
  * Converte um objeto da API (DTO) para o modelo de domínio ResidentModel.
- * Responsável apenas pela transformação de dados, não contém lógica de negócio.
+ * Responsável apenas pela transformação de dados, não contém lógica de negócio
+ * nem formatação de data/idioma: rótulos saem como CHAVES de catálogo e datas
+ * como ISO cru, para o componente formatar com `d()` do `useLocale()`.
  */
 export function fromApiResident(apiResident: ApiResident): ResidentModel {
   let age = 0;
   if (apiResident.birth_date) {
-    const birthDate = new Date(apiResident.birth_date);
-    if (!Number.isNaN(birthDate.getTime())) {
+    // `parseDate` e não `new Date()`: data pura lida como UTC faz o aniversário
+    // cair no dia anterior no Brasil e a idade errar em um dia no limite.
+    const birthDate = parseDate(apiResident.birth_date);
+    if (birthDate) {
       const today = new Date();
       age = today.getFullYear() - birthDate.getFullYear();
       const month = today.getMonth() - birthDate.getMonth();
@@ -29,13 +34,13 @@ export function fromApiResident(apiResident: ApiResident): ResidentModel {
   const statusMapping: ResidentStatus =
     defaultResidentStatusMap[apiResident.status] ?? {
       value: apiResident.status as ResidentStatus["value"],
-      label: "—",
+      labelKey: "residents.messages.unknownValue",
       cssClass: "badge badge-muted",
     };
   const careStatusMapping: ResidentCareStatus =
     defaultResidentCareStatusMap[apiResident.care_status] ?? {
       value: apiResident.care_status as ResidentCareStatus["value"],
-      label: "—",
+      labelKey: "residents.messages.unknownValue",
       cssClass: "badge badge-muted",
     };
 
@@ -55,33 +60,20 @@ export function fromApiResident(apiResident: ApiResident): ResidentModel {
     emergency_contact_phone: apiResident.emergency_contact_phone,
 
     // Métodos de domínio implementados no modelo
-    getFormattedAdmissionDate(): string {
-      try {
-        const date = new Date(this.admission_date);
-        if (isNaN(date.getTime())) return this.admission_date;
-        return date.toLocaleDateString("pt-BR", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        });
-      } catch {
-        return this.admission_date;
-      }
-    },
-
     getDaysSinceAdmission(): number {
-      const admission = new Date(this.admission_date);
+      const admission = parseDate(this.admission_date);
+      if (!admission) return 0;
       const today = new Date();
       const diffTime = Math.abs(today.getTime() - admission.getTime());
       return Math.floor(diffTime / (1000 * 60 * 60 * 24));
     },
 
-    getFullStatusLabel(): string {
-      return this.status.label;
+    getFullStatusKey(): string {
+      return this.status.labelKey;
     },
 
-    getCareStatusLabel(): string {
-      return this.care_status.label;
+    getCareStatusKey(): string {
+      return this.care_status.labelKey;
     },
 
     getInitials(): string {

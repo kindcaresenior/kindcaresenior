@@ -4,10 +4,13 @@ import { storeToRefs } from "pinia";
 import { useHealthRecordsStore } from "@/modules/health-records";
 import type { HealthRecord } from "@/modules/health-records";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useLocale } from "@/i18n";
+import { parseDate } from "@/shared/utils";
 
 const props = defineProps<{ residentId: number }>();
 
 const { hasRole } = usePermission();
+const { t, d } = useLocale();
 const store = useHealthRecordsStore();
 const { records, loading, error } = storeToRefs(store);
 
@@ -111,16 +114,17 @@ const getConditionIcon = (condition: string): string => {
 
 const getStatusLabel = (status: string | null): string => {
   switch (status) {
+    // `ativo`/`curado` são valores legados que o backend já gravou.
     case "active":
     case "ativo":
-      return "Ativo";
+      return t("residents.healthRecords.status.active");
     case "resolved":
     case "curado":
-      return "Resolvido";
+      return t("residents.healthRecords.status.resolved");
     case "in_monitoring":
-      return "Em acompanhamento";
+      return t("residents.healthRecords.status.in_monitoring");
     default:
-      return status ? status : "Ativo";
+      return status ? status : t("residents.healthRecords.status.active");
   }
 };
 
@@ -128,21 +132,18 @@ const formatYearOrDate = (dateStr?: string | null): string => {
   if (!dateStr) return "";
   const trimmed = dateStr.trim();
   if (/^\d{4}$/.test(trimmed)) return trimmed;
-  try {
-    const d = new Date(trimmed);
-    if (!isNaN(d.getTime())) {
-      return d.toLocaleDateString("pt-BR", { year: "numeric", month: "short", day: "numeric" });
-    }
-  } catch {
-    // fallback
-  }
-  return trimmed;
+  // `parseDate` (e não `new Date`) porque `diagnosed_at` chega como data pura
+  // ("2021-03-15"), lida como UTC e exibida um dia antes no Brasil.
+  const parsedDate = parseDate(trimmed);
+  return parsedDate
+    ? d(parsedDate, { year: "numeric", month: "short", day: "numeric" })
+    : trimmed;
 };
 
 const formatDiagnosedText = (dateStr?: string | null): string => {
-  if (!dateStr) return "Diagnosticado";
+  if (!dateStr) return t("residents.healthRecords.fields.diagnosed");
   const formatted = formatYearOrDate(dateStr);
-  return `Diagnosticado em ${formatted}`;
+  return t("residents.healthRecords.fields.diagnosedOn", { date: formatted });
 };
 
 const stripDoctorLine = (description: string): string =>
@@ -212,7 +213,7 @@ const onSubmit = async () => {
 };
 
 const onRemove = async (recordId: number) => {
-  if (!window.confirm("Excluir este registro de saúde?")) return;
+  if (!window.confirm(t("residents.healthRecords.messages.confirmRemove"))) return;
   try {
     await store.remove(props.residentId, recordId);
   } catch {
@@ -226,9 +227,11 @@ const onRemove = async (recordId: number) => {
     <!-- Header -->
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
-        <h2 class="headline-md font-bold text-on-surface">Histórico de Saúde</h2>
+        <h2 class="headline-md font-bold text-on-surface">
+          {{ t("residents.healthRecords.title") }}
+        </h2>
         <p class="body-sm text-on-surface-variant mt-0.5">
-          Condições clínicas, diagnósticos, procedimentos e antecedentes do residente.
+          {{ t("residents.healthRecords.subtitle") }}
         </p>
       </div>
       <button
@@ -238,7 +241,7 @@ const onRemove = async (recordId: number) => {
         @click="openCreate"
       >
         <span class="material-symbols-outlined text-[20px]">add</span>
-        + Adicionar registro
+        {{ t("residents.healthRecords.actions.add") }}
       </button>
     </div>
 
@@ -275,11 +278,10 @@ const onRemove = async (recordId: number) => {
           <span class="material-symbols-outlined text-[32px]">medical_services</span>
         </div>
         <h3 class="title-md font-bold text-on-surface mb-1">
-          Nenhum registro de saúde cadastrado
+          {{ t("residents.healthRecords.empty.title") }}
         </h3>
         <p class="body-sm text-on-surface-variant max-w-md mb-4">
-          Insira diagnósticos ativos, cirurgias, procedimentos prévios ou antecedentes médicos do
-          residente.
+          {{ t("residents.healthRecords.empty.description") }}
         </p>
         <button
           v-if="canWrite"
@@ -287,7 +289,7 @@ const onRemove = async (recordId: number) => {
           @click="openCreate"
         >
           <span class="material-symbols-outlined text-[20px]">add</span>
-          Adicionar primeiro registro
+          {{ t("residents.healthRecords.actions.addFirst") }}
         </button>
       </div>
 
@@ -295,7 +297,11 @@ const onRemove = async (recordId: number) => {
         <!-- GRUPO 1: Diagnósticos Ativos -->
         <div v-if="activeDiagnoses.length" class="flex flex-col gap-3">
           <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
-            Diagnósticos Ativos ({{ activeDiagnoses.length }})
+            {{
+              t("residents.healthRecords.groups.activeDiagnoses", {
+                count: activeDiagnoses.length,
+              })
+            }}
           </h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div
@@ -340,7 +346,7 @@ const onRemove = async (recordId: number) => {
                 <button
                   type="button"
                   class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-lg transition-colors"
-                  title="Editar"
+                  :title="t('common.actions.edit')"
                   data-test="btn-edit-health-record"
                   @click="openEdit(record)"
                 >
@@ -349,7 +355,7 @@ const onRemove = async (recordId: number) => {
                 <button
                   type="button"
                   class="text-on-surface-variant hover:text-error hover:bg-error-container/20 p-1.5 rounded-lg transition-colors"
-                  title="Excluir"
+                  :title="t('common.actions.delete')"
                   data-test="btn-remove-health-record"
                   @click="onRemove(record.id)"
                 >
@@ -363,7 +369,7 @@ const onRemove = async (recordId: number) => {
         <!-- GRUPO 2: Cirurgias e Procedimentos -->
         <div v-if="surgeries.length" class="flex flex-col gap-3">
           <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
-            Cirurgias e Procedimentos ({{ surgeries.length }})
+            {{ t("residents.healthRecords.groups.surgeries", { count: surgeries.length }) }}
           </h3>
           <div
             class="bg-surface-container-low border border-surface-variant rounded-xl overflow-hidden divide-y divide-surface-variant shadow-sm"
@@ -401,7 +407,7 @@ const onRemove = async (recordId: number) => {
                   <button
                     type="button"
                     class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-lg transition-colors"
-                    title="Editar"
+                    :title="t('common.actions.edit')"
                     data-test="btn-edit-health-record"
                     @click="openEdit(record)"
                   >
@@ -410,7 +416,7 @@ const onRemove = async (recordId: number) => {
                   <button
                     type="button"
                     class="text-on-surface-variant hover:text-error hover:bg-error-container/20 p-1.5 rounded-lg transition-colors"
-                    title="Excluir"
+                    :title="t('common.actions.delete')"
                     data-test="btn-remove-health-record"
                     @click="onRemove(record.id)"
                   >
@@ -425,7 +431,11 @@ const onRemove = async (recordId: number) => {
         <!-- GRUPO 3: Antecedentes Familiares -->
         <div v-if="familyHistory.length" class="flex flex-col gap-3">
           <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
-            Antecedentes Familiares ({{ familyHistory.length }})
+            {{
+              t("residents.healthRecords.groups.familyHistory", {
+                count: familyHistory.length,
+              })
+            }}
           </h3>
           <div class="space-y-3">
             <div
@@ -445,13 +455,19 @@ const onRemove = async (recordId: number) => {
                     {{ record.condition }}
                   </h4>
                   <p class="body-md text-on-surface/90 leading-relaxed">
-                    {{ record.description || "Histórico familiar registrado." }}
+                    {{
+                      record.description || t("residents.healthRecords.empty.familyHistoryFallback")
+                    }}
                   </p>
                   <span
                     v-if="record.diagnosed_at"
                     class="body-sm text-on-surface-variant mt-1 inline-block"
                   >
-                    Registrado em: {{ formatYearOrDate(record.diagnosed_at) }}
+                    {{
+                      t("residents.healthRecords.fields.recordedOn", {
+                        date: formatYearOrDate(record.diagnosed_at),
+                      })
+                    }}
                   </span>
                 </div>
               </div>
@@ -460,7 +476,7 @@ const onRemove = async (recordId: number) => {
                 <button
                   type="button"
                   class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-lg transition-colors"
-                  title="Editar"
+                  :title="t('common.actions.edit')"
                   data-test="btn-edit-health-record"
                   @click="openEdit(record)"
                 >
@@ -469,7 +485,7 @@ const onRemove = async (recordId: number) => {
                 <button
                   type="button"
                   class="text-on-surface-variant hover:text-error hover:bg-error-container/20 p-1.5 rounded-lg transition-colors"
-                  title="Excluir"
+                  :title="t('common.actions.delete')"
                   data-test="btn-remove-health-record"
                   @click="onRemove(record.id)"
                 >
@@ -483,7 +499,11 @@ const onRemove = async (recordId: number) => {
         <!-- GRUPO 4: Outras Condições / Histórico Pregresso -->
         <div v-if="otherRecords.length" class="flex flex-col gap-3">
           <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
-            Outras Condições e Histórico Pregresso ({{ otherRecords.length }})
+            {{
+              t("residents.healthRecords.groups.otherConditions", {
+                count: otherRecords.length,
+              })
+            }}
           </h3>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div
@@ -522,7 +542,7 @@ const onRemove = async (recordId: number) => {
                 <button
                   type="button"
                   class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-lg transition-colors"
-                  title="Editar"
+                  :title="t('common.actions.edit')"
                   data-test="btn-edit-health-record"
                   @click="openEdit(record)"
                 >
@@ -531,7 +551,7 @@ const onRemove = async (recordId: number) => {
                 <button
                   type="button"
                   class="text-on-surface-variant hover:text-error hover:bg-error-container/20 p-1.5 rounded-lg transition-colors"
-                  title="Excluir"
+                  :title="t('common.actions.delete')"
                   data-test="btn-remove-health-record"
                   @click="onRemove(record.id)"
                 >
@@ -565,17 +585,21 @@ const onRemove = async (recordId: number) => {
             </div>
             <div>
               <h3 class="headline-md font-bold text-on-surface">
-                {{ editingId ? "Editar Registro de Saúde" : "Adicionar Registro ao Histórico" }}
+                {{
+                  editingId
+                    ? t("residents.healthRecords.modal.editTitle")
+                    : t("residents.healthRecords.modal.addTitle")
+                }}
               </h3>
               <p class="body-sm text-on-surface-variant">
-                Insira um novo diagnóstico, cirurgia ou antecedente médico relevante.
+                {{ t("residents.healthRecords.modal.subtitle") }}
               </p>
             </div>
           </div>
           <button
             type="button"
             class="text-on-surface-variant hover:text-on-surface p-1.5 rounded-lg hover:bg-surface-container transition-colors"
-            title="Fechar"
+            :title="t('common.actions.close')"
             @click="cancelEdit"
           >
             <span class="material-symbols-outlined text-[24px]">close</span>
@@ -592,16 +616,25 @@ const onRemove = async (recordId: number) => {
             <!-- Categoria / Tipo -->
             <div class="flex flex-col gap-1.5">
               <label class="label-md font-bold text-on-surface flex items-center gap-1">
-                Categoria / Tipo de Registro <span class="text-secondary">*</span>
+                {{ t("residents.healthRecords.fields.category") }}
+                <span class="text-secondary">*</span>
               </label>
               <select
                 v-model="form.category"
                 class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               >
-                <option value="diagnostico">Diagnóstico Ativo</option>
-                <option value="cirurgia">Cirurgia / Procedimento</option>
-                <option value="antecedente">Antecedente Familiar</option>
-                <option value="preexistente">Condição Pré-existente</option>
+                <option value="diagnostico">
+                  {{ t("residents.healthRecords.fields.categoryOptions.activeDiagnosis") }}
+                </option>
+                <option value="cirurgia">
+                  {{ t("residents.healthRecords.fields.categoryOptions.surgery") }}
+                </option>
+                <option value="antecedente">
+                  {{ t("residents.healthRecords.fields.categoryOptions.familyHistory") }}
+                </option>
+                <option value="preexistente">
+                  {{ t("residents.healthRecords.fields.categoryOptions.preexisting") }}
+                </option>
               </select>
             </div>
 
@@ -611,16 +644,23 @@ const onRemove = async (recordId: number) => {
                 class="label-md font-bold text-on-surface flex items-center gap-1"
                 for="health-status"
               >
-                Status / Gravidade <span class="text-secondary">*</span>
+                {{ t("residents.healthRecords.fields.status") }}
+                <span class="text-secondary">*</span>
               </label>
               <select
                 id="health-status"
                 v-model="form.status"
                 class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               >
-                <option value="active">Ativo / Em tratamento</option>
-                <option value="in_monitoring">Em acompanhamento</option>
-                <option value="resolved">Resolvido</option>
+                <option value="active">
+                  {{ t("residents.healthRecords.fields.statusOptions.active") }}
+                </option>
+                <option value="in_monitoring">
+                  {{ t("residents.healthRecords.fields.statusOptions.in_monitoring") }}
+                </option>
+                <option value="resolved">
+                  {{ t("residents.healthRecords.fields.statusOptions.resolved") }}
+                </option>
               </select>
             </div>
           </div>
@@ -631,7 +671,8 @@ const onRemove = async (recordId: number) => {
               class="label-md font-bold text-on-surface flex items-center gap-1"
               for="health-condition"
             >
-              Título do Registro / Diagnóstico <span class="text-secondary">*</span>
+              {{ t("residents.healthRecords.fields.condition") }}
+              <span class="text-secondary">*</span>
             </label>
             <input
               id="health-condition"
@@ -639,7 +680,7 @@ const onRemove = async (recordId: number) => {
               type="text"
               required
               class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
-              placeholder="Ex: Hipertensão Arterial, Colecistectomia..."
+              :placeholder="t('residents.healthRecords.fields.conditionPlaceholder')"
             />
           </div>
 
@@ -647,7 +688,7 @@ const onRemove = async (recordId: number) => {
             <!-- Data / Ano -->
             <div class="flex flex-col gap-1.5">
               <label class="label-md font-bold text-on-surface" for="health-diagnosed">
-                Data do Evento / Diagnóstico
+                {{ t("residents.healthRecords.fields.diagnosedAt") }}
               </label>
               <div class="relative">
                 <input
@@ -667,7 +708,7 @@ const onRemove = async (recordId: number) => {
             <!-- Profissional Responsável -->
             <div class="flex flex-col gap-1.5">
               <label class="label-md font-bold text-on-surface" for="health-doctor">
-                Profissional / Especialista Responsável
+                {{ t("residents.healthRecords.fields.doctor") }}
               </label>
               <div class="relative">
                 <input
@@ -675,7 +716,7 @@ const onRemove = async (recordId: number) => {
                   v-model="form.doctor"
                   type="text"
                   class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-3 pr-10 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
-                  placeholder="Ex: Dr. Roberto Santos - Cardiologia"
+                  :placeholder="t('residents.healthRecords.fields.doctorPlaceholder')"
                 />
                 <span
                   class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none"
@@ -689,14 +730,14 @@ const onRemove = async (recordId: number) => {
           <!-- Observações Clínicas -->
           <div class="flex flex-col gap-1.5">
             <label class="label-md font-bold text-on-surface" for="health-description">
-              Observações Clínicas e Detalhes
+              {{ t("residents.healthRecords.fields.description") }}
             </label>
             <textarea
               id="health-description"
               v-model="form.description"
               rows="3"
               class="w-full bg-surface-container-low border border-surface-variant rounded-lg p-3 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all resize-none"
-              placeholder="Descreva particularidades, condutas médicas associadas, sintomas recorrentes ou medicações vinculadas..."
+              :placeholder="t('residents.healthRecords.fields.descriptionPlaceholder')"
             />
           </div>
 
@@ -717,7 +758,7 @@ const onRemove = async (recordId: number) => {
               class="border border-outline text-on-surface hover:bg-surface-container font-semibold label-md py-2 px-4 rounded-lg transition-colors h-10"
               @click="cancelEdit"
             >
-              Cancelar
+              {{ t("common.actions.cancel") }}
             </button>
             <button
               type="submit"
@@ -725,7 +766,9 @@ const onRemove = async (recordId: number) => {
               :disabled="loading"
             >
               <span class="material-symbols-outlined text-[20px]">check</span>
-              {{ loading ? "Salvando..." : "Salvar Registro" }}
+              {{
+                loading ? t("residents.actions.saving") : t("residents.healthRecords.actions.save")
+              }}
             </button>
           </div>
         </form>

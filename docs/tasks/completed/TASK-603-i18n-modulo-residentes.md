@@ -41,11 +41,11 @@ Migrar todo o texto do módulo **Residentes** para o catálogo, criando `message
 
 ## Critérios de Aceite
 
-- [ ] Nenhum literal de texto visível em `modules/residentes/` (exceto: chave de teste, dado de fixture, classe CSS)
-- [ ] Trocar o idioma troca listagem, ficha e abas sem reload
-- [ ] Nenhum `Intl`/`toLocale*` com locale fixo no módulo
-- [ ] Paridade pt-BR/en verde; `npm run test`, `npm run lint` e `npm run build` passam
-- [ ] `modules/residentes/messages.ts` serve de referência para os outros módulos (namespace por tela, mapas de chaves em `.ts`)
+- [x] Nenhum literal de texto visível em `modules/residentes/` (exceto: chave de teste, dado de fixture, classe CSS)
+- [x] Trocar o idioma troca listagem, ficha e abas sem reload
+- [x] Nenhum `Intl`/`toLocale*` com locale fixo no módulo
+- [x] Paridade pt-BR/en verde; `npm run test`, `npm run lint` e `npm run build` passam
+- [x] `modules/residentes/messages.ts` serve de referência para os outros módulos (namespace por tela, mapas de chaves em `.ts`)
 
 ## O que NÃO fazer nesta tarefa
 
@@ -60,3 +60,40 @@ Migrar todo o texto do módulo **Residentes** para o catálogo, criando `message
 PR com o título `TASK-603: i18n do módulo Residentes`.
 
 branch: `feat/i18n`
+
+## Notas de implementação (o que a TASK-604/605/606 deve copiar)
+
+- **Os dois idiomas vivem no MESMO `messages.ts`**, exportados como `ptBR` e
+  `en` (`en: typeof ptBR` faz o compilador exigir paridade). O catálogo raiz
+  importa `{ ptBR as residents }` / `{ en as residents }`. Um arquivo por módulo
+  em vez de dois por locale: a paridade fica visível na revisão.
+- **Sub-namespaces por tela**: `list`, `card`, `emptyState`, `detail`, `form`,
+  `overview`, `allergies`, `healthRecords`, `nursingNotes`, `medications`, mais
+  `status`/`careStatus`/`actions`/`messages` transversais. Os arquivos de view
+  não foram movidos — `views/sections/` continua como está.
+- **Rótulo de enum = chave é o valor da API**: `residents.status.active`,
+  `residents.careStatus.under_observation`, `residents.healthRecords.status.in_monitoring`.
+  O `.ts` puro devolve a CHAVE (`labelKey`) e o componente traduz no call site
+  (`t(resident.status.labelKey)`), o que elimina o mapa de conversão e faz o
+  badge, o filtro e o `<select>` do form mostrarem sempre o mesmo texto.
+  Exceção herdada do domínio: `under_observation` (snake_case na API) vira
+  `under_observation` e as demais chaves de `careStatus` seguem o valor.
+- **Plural do vue-i18n usa o param `count`**: `"{count} ano | {count} anos"`
+  chamado com `{ count: resident.age }`. Com `{ age: 82 }` a mensagem renderiza
+  a forma singular e ninguém percebe — está documentado no topo de `messages.ts`.
+- **`d()` para data, `parseDate()` para parsear**: `shared/utils` exporta
+  `parseDate` (antes privado) porque `new Date("2021-03-01")` é lido como UTC e
+  volta um dia no Brasil. Todos os pontos de exibição usam
+  `parseDate(...)` + `d(date, {...})`; o mapper ficou sem nenhuma formatação.
+- **Store sem `useTranslator()`**: `useI18n()` exige componente ativo, então
+  `store.ts` usa a instância global exportada (`i18n.global.t/te`) com
+  `extractApiErrorLocalized(translator, e, "residents.messages.<chave>")`.
+  A migração dos stores para padrão injetável fica para a TASK-606.
+- **Guardas de teste criadas** (copiar para os outros módulos):
+  - `__tests__/i18nKeys.test.ts`: varre o fonte com `import.meta.glob("?raw")` e
+    exige que **toda chave estática citada exista** em PT-BR e EN (a paridade
+    pt/en já é coberta por `locales.test.ts`; este pega chave digitada errada,
+    que renderiza a chave em vez do texto);
+  - `__tests__/localeSwitch.test.ts`: monta uma vez, troca o locale e confere
+    que o **mesmo nó de DOM** repinta (inclusive o formato da data) e que o
+    plural funciona de verdade.

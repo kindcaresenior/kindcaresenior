@@ -2,28 +2,31 @@
   <div class="resident-form-view p-4 md:p-6">
     <!-- Cabeçalho com trilha de navegação -->
     <header class="mb-8">
-      <nav class="flex body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+      <nav
+        class="flex body-sm text-on-surface-variant mb-2"
+        :aria-label="t('residents.form.breadcrumbAriaLabel')"
+      >
         <ol class="flex items-center gap-2">
           <li>
             <router-link :to="{ name: 'resident-list' }" class="hover:text-primary transition-colors">
-              Residentes
+              {{ t("common.nav.residents") }}
             </router-link>
           </li>
           <li>
             <span class="material-symbols-outlined text-sm">chevron_right</span>
           </li>
           <li class="text-primary font-semibold">
-            {{ isEditing ? "Editar" : "Cadastro" }}
+            {{ isEditing ? t("common.actions.edit") : t("residents.form.breadcrumbRegister") }}
           </li>
         </ol>
       </nav>
       <div class="flex items-center justify-between gap-4">
         <div>
           <h2 class="display-lg font-bold text-on-surface font-headline">
-            {{ isEditing ? "Editar Residente" : "Novo Residente" }}
+            {{ isEditing ? t("residents.form.title.edit") : t("residents.form.title.new") }}
           </h2>
           <p class="body-md text-on-surface-variant mt-1">
-            Preencha as informações para {{ isEditing ? "atualizar o" : "registrar um novo" }} residente no sistema.
+            {{ isEditing ? t("residents.form.subtitle.edit") : t("residents.form.subtitle.new") }}
           </p>
         </div>
         <div
@@ -31,7 +34,7 @@
         >
           <span class="w-2 h-2 bg-primary rounded-full"></span>
           <span class="font-bold label-md">
-            {{ isEditing ? "Editar" : "Novo" }}
+            {{ isEditing ? t("residents.form.badge.edit") : t("residents.form.badge.new") }}
           </span>
         </div>
       </div>
@@ -59,7 +62,7 @@
       <!-- Seção 1: Identificação -->
       <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
         <h3 class="headline-md font-headline font-semibold text-primary mb-6 flex items-center gap-2">
-          <span class="material-symbols-outlined">badge</span>Identificação
+          <span class="material-symbols-outlined">badge</span>{{ t("residents.form.sections.identification") }}
         </h3>
 
         <div class="flex flex-col md:flex-row gap-8">
@@ -77,17 +80,23 @@
               />
               <template v-else>
                 <span class="material-symbols-outlined text-[32px]">add_a_photo</span>
-                <span class="label-md">Foto</span>
+                <span class="label-md">{{ t("residents.form.photo.label") }}</span>
               </template>
             </div>
-            <p class="body-sm text-on-surface-variant">Foto de Perfil</p>
+            <p class="body-sm text-on-surface-variant">{{ t("residents.form.photo.caption") }}</p>
             <div v-if="canEdit" class="flex items-center gap-2">
               <label
                 for="photoFileInput"
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
               >
                 <span class="material-symbols-outlined text-sm">photo_camera</span>
-                {{ uploading ? "Enviando..." : photoUrl ? "Alterar" : "Upload" }}
+                {{
+                  uploading
+                    ? t("residents.form.photo.uploading")
+                    : photoUrl
+                      ? t("residents.form.photo.change")
+                      : t("residents.form.photo.upload")
+                }}
               </label>
               <input
                 type="file"
@@ -103,14 +112,16 @@
                 class="px-2.5 py-1.5 text-xs font-semibold rounded-lg text-rose-600 hover:bg-rose-50 transition-colors"
                 @click="handlePhotoDelete"
               >
-                {{ deletingPhoto ? "Removendo..." : "Remover" }}
+                {{ deletingPhoto ? t("residents.form.photo.removing") : t("residents.form.photo.remove") }}
               </button>
             </div>
           </div>
 
           <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
             <div class="form-group md:col-span-2">
-              <label class="field-label" for="nome">Nome <span class="text-error">*</span></label>
+              <label class="field-label" for="nome">
+                {{ t("residents.form.fields.name") }} <span class="text-error">*</span>
+              </label>
               <input
                 id="nome"
                 v-model="formData.name"
@@ -124,7 +135,9 @@
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="data-nascimento">Data de nascimento <span class="text-error">*</span></label>
+              <label class="field-label" for="data-nascimento">
+                {{ t("residents.form.fields.birthDate") }} <span class="text-error">*</span>
+              </label>
               <input
                 id="data-nascimento"
                 v-model="formData.birth_date"
@@ -134,12 +147,12 @@
                 :disabled="!canEdit"
               />
               <p v-if="birthDateError" class="text-error body-sm mt-1">
-                Data de nascimento não pode ser futura
+                {{ t("residents.form.fields.birthDateInFuture") }}
               </p>
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="cpf">CPF</label>
+              <label class="field-label" for="cpf">{{ t("residents.form.fields.cpf") }}</label>
               <input
                 id="cpf"
                 v-model="formData.cpf"
@@ -153,7 +166,9 @@
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="data-admissao">Data de admissão <span class="text-error">*</span></label>
+              <label class="field-label" for="data-admissao">
+                {{ t("residents.form.fields.admissionDate") }} <span class="text-error">*</span>
+              </label>
               <input
                 id="data-admissao"
                 v-model="formData.admission_date"
@@ -165,7 +180,7 @@
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="quarto">Quarto</label>
+              <label class="field-label" for="quarto">{{ t("residents.form.fields.room") }}</label>
               <input
                 id="quarto"
                 v-model="formData.room"
@@ -176,7 +191,9 @@
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="status">Status do Cadastro<span class="text-error">*</span></label>
+              <label class="field-label" for="status">
+                {{ t("residents.form.fields.status") }}<span class="text-error">*</span>
+              </label>
               <select
                 id="status"
                 v-model="formData.status"
@@ -184,27 +201,33 @@
                 required
                 :disabled="!canEdit"
               >
-                <option value="active">Ativo</option>
-                <option value="leave">Ausente / Licença</option>
-                <option value="hospitalized">Hospitalizado</option>
-                <option value="pre_admission">Pré-admissão</option>
-                <option value="discharged">Alta / Demitido</option>
-                <option value="transferred">Transferido</option>
-                <option value="deceased">Óbito</option>
+                <option
+                  v-for="option in statusOptions"
+                  :key="option"
+                  :value="option"
+                >
+                  {{ t(`residents.status.${option}`) }}
+                </option>
               </select>
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="care_status">Condição/Alerta Clínico</label>
+              <label class="field-label" for="care_status">
+                {{ t("residents.form.fields.careStatus") }}
+              </label>
               <select
                 id="care_status"
                 v-model="formData.care_status"
                 class="field appearance-none"
                 :disabled="!canEdit"
               >
-                <option value="stable">Estável</option>
-                <option value="under_observation">Em observação</option>
-                <option value="special_care">Cuidados especiais</option>
+                <option
+                  v-for="option in careStatusOptions"
+                  :key="option"
+                  :value="option"
+                >
+                  {{ t(`residents.careStatus.${option}`) }}
+                </option>
               </select>
             </div>
           </div>
@@ -214,12 +237,14 @@
       <!-- Seção 2: Contatos de Emergência -->
       <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
         <h3 class="headline-md font-headline font-semibold text-primary mb-6 flex items-center gap-2">
-          <span class="material-symbols-outlined">contact_phone</span>Contatos de Emergência
+          <span class="material-symbols-outlined">contact_phone</span>{{ t("residents.form.sections.emergencyContacts") }}
         </h3>
 
         <div class="space-y-6">
           <div class="form-group">
-            <label class="field-label" for="contato-nome">Contato de emergência - Nome</label>
+            <label class="field-label" for="contato-nome">
+              {{ t("residents.form.fields.emergencyContactName") }}
+            </label>
             <input
               id="contato-nome"
               v-model="formData.emergency_contact_name"
@@ -230,14 +255,16 @@
           </div>
 
           <div class="form-group">
-            <label class="field-label" for="contato-telefone">Contato de emergência - Telefone</label>
+            <label class="field-label" for="contato-telefone">
+              {{ t("residents.form.fields.emergencyContactPhone") }}
+            </label>
             <input
               id="contato-telefone"
               v-model="formData.emergency_contact_phone"
               v-mask="maskPhoneBR"
               type="tel"
               class="field"
-              placeholder="(00) 0000-0000 / (00) 00000-0000"
+              :placeholder="t('residents.form.fields.emergencyContactPhonePlaceholder')"
               autocomplete="telephone"
               inputmode="tel"
             />
@@ -254,18 +281,22 @@
           @click="goBack"
           :disabled="loading"
           class="btn-secondary w-full sm:w-auto"
-          title="Cancelar"
+          :title="t('common.actions.cancel')"
         >
-          Cancelar
+          {{ t("common.actions.cancel") }}
         </button>
         <button
           type="submit"
           :disabled="!canEdit || loading"
           class="btn-primary w-full sm:w-auto"
-          :title="isEditing ? 'Atualizar residente' : 'Criar residente'"
+          :title="
+            isEditing
+              ? t('residents.form.actions.saveTitle.update')
+              : t('residents.form.actions.saveTitle.create')
+          "
         >
-          <template v-if="loading">Salvando...</template>
-          <template v-else>Salvar</template>
+          <template v-if="loading">{{ t("residents.actions.saving") }}</template>
+          <template v-else>{{ t("common.actions.save") }}</template>
         </button>
       </footer>
     </form>
@@ -288,7 +319,22 @@ const router = useRouter();
 const { hasRole } = usePermission();
 const { push } = useToast();
 const translator = useTranslator();
+const { t } = translator;
 const store = useResidentsStore();
+
+// Rótulos dos <select> saem de `residents.status.<valor>` /
+// `residents.careStatus.<valor>` — as mesmas chaves do badge e do filtro, para
+// o mesmo status nunca aparecer escrito de dois jeitos na tela.
+const statusOptions = [
+  "active",
+  "leave",
+  "hospitalized",
+  "pre_admission",
+  "discharged",
+  "transferred",
+  "deceased",
+] as const;
+const careStatusOptions = ["stable", "under_observation", "special_care"] as const;
 
 const isEditing = computed(() => route.params.id !== undefined);
 const canEdit = computed(() => hasRole(["admin", "nurse"]));
@@ -411,12 +457,12 @@ async function handlePhotoUpload(e: Event) {
 
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file.type)) {
-    push("Formato de imagem inválido. Use JPEG, PNG ou WebP.", "error");
+    push(t("residents.form.toasts.invalidImageFormat"), "error");
     input.value = "";
     return;
   }
   if (file.size > 5 * 1024 * 1024) {
-    push("Arquivo muito grande. Tamanho máximo: 5MB.", "error");
+    push(t("residents.form.toasts.fileTooLarge"), "error");
     input.value = "";
     return;
   }
@@ -434,9 +480,9 @@ async function handlePhotoUpload(e: Event) {
     const newPhotoUrl = await updateResidentPhoto(Number(route.params.id), file);
     photoUrl.value = newPhotoUrl;
     store.patchPhotoUrl(Number(route.params.id), newPhotoUrl);
-    push("Foto atualizada com sucesso.", "success");
+    push(t("residents.form.toasts.photoUpdated"), "success");
   } catch {
-    push("Erro ao fazer upload da foto.", "error");
+    push(t("residents.form.toasts.photoUploadError"), "error");
   } finally {
     uploading.value = false;
     input.value = "";
@@ -448,7 +494,7 @@ async function handlePhotoDelete() {
 
   if (!isEditing.value) {
     clearPendingPhoto();
-    push("Foto selecionada removida.", "success");
+    push(t("residents.form.toasts.photoRemovedFromSelection"), "success");
     return;
   }
 
@@ -457,9 +503,9 @@ async function handlePhotoDelete() {
     await deleteResidentPhoto(Number(route.params.id));
     photoUrl.value = "";
     store.patchPhotoUrl(Number(route.params.id), null);
-    push("Foto removida com sucesso.", "success");
+    push(t("residents.form.toasts.photoRemoved"), "success");
   } catch {
-    push("Erro ao remover a foto.", "error");
+    push(t("residents.form.toasts.photoRemoveError"), "error");
   } finally {
     deletingPhoto.value = false;
   }
@@ -496,7 +542,7 @@ const onSubmit = async (e: Event) => {
       try {
         await updateResidentPhoto(createdResident.id, pendingPhoto.value);
       } catch {
-        push("Residente criado, mas houve erro ao enviar a foto.", "error");
+        push(t("residents.form.toasts.createdWithPhotoError"), "error");
       }
     }
     clearPendingPhoto();

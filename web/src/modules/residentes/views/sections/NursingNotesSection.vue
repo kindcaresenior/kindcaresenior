@@ -5,10 +5,13 @@ import { useNursingNotesStore } from "@/modules/nursing-notes";
 import type { NursingNote } from "@/modules/nursing-notes";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useAuthStore } from "@/shared/stores/auth";
+import { useLocale } from "@/i18n";
+import { parseDate } from "@/shared/utils";
 
 const props = defineProps<{ residentId: number }>();
 
 const { hasRole } = usePermission();
+const { t, d } = useLocale();
 const store = useNursingNotesStore();
 const { notes, loading, loadingMore, error, page, lastPage } = storeToRefs(store);
 const authStore = useAuthStore();
@@ -36,7 +39,9 @@ const form = reactive({
   },
 });
 
-const userName = computed(() => authStore.user?.name ?? "Profissional");
+const userName = computed(
+  () => authStore.user?.name ?? t("residents.nursingNotes.defaults.professional"),
+);
 const userInitials = computed(() => {
   const name = authStore.user?.name ?? "";
   const parts = name.trim().split(/\s+/);
@@ -49,28 +54,29 @@ const userInitials = computed(() => {
 const shiftLabel = (shift: string) => {
   switch (shift) {
     case "morning":
-      return "Manhã";
+      return t("residents.nursingNotes.shift.morning");
     case "afternoon":
-      return "Tarde";
+      return t("residents.nursingNotes.shift.afternoon");
     case "night":
-      return "Noite";
+      return t("residents.nursingNotes.shift.night");
     default:
       return shift;
   }
 };
 
+// A chave do catálogo é camelCase; o enum da API chega em snake_case.
 const categoryLabel = (category: string) => {
   switch (category) {
     case "routine":
-      return "Evolução de Rotina";
+      return t("residents.nursingNotes.category.routine");
     case "clinical_incident":
-      return "Intercorrência Clínica";
+      return t("residents.nursingNotes.category.clinicalIncident");
     case "complaint":
-      return "Queixa do Residente";
+      return t("residents.nursingNotes.category.complaint");
     case "post_medication":
-      return "Pós-Medicação";
+      return t("residents.nursingNotes.category.postMedication");
     case "other":
-      return "Outros";
+      return t("residents.nursingNotes.category.other");
     default:
       return category;
   }
@@ -90,22 +96,15 @@ const filteredNotes = computed(() => {
 });
 
 const authorDisplay = (note: NursingNote): string =>
-  note.author?.name || `Usuário #${note.author_id}`;
+  note.author?.name ||
+  t("residents.nursingNotes.defaults.unknownAuthor", { id: note.author_id });
 
 const formatNoteDateTime = (value: string): string => {
   if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const datePart = new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
-  const timePart = new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
+  const date = parseDate(value);
+  if (!date) return "";
+  const datePart = d(date, { day: "2-digit", month: "2-digit", year: "numeric" });
+  const timePart = d(date, { hour: "2-digit", minute: "2-digit", hour12: false });
   return `${datePart} - ${timePart}`;
 };
 
@@ -167,6 +166,8 @@ const noteBody = (noteText: string): string => {
   return parts.length > 1 ? parts.slice(1).join("\n").trim() : "";
 };
 
+// `d` aqui é o parâmetro Date, não o formatador do `useLocale` (não é usado
+// para formatar nada).
 const toFilterDate = (d: Date): string => {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -317,8 +318,10 @@ const closeModal = () => {
 };
 
 const modalTitle = computed(() => {
-  if (viewing.value) return "Visualizar Evolução";
-  return editingId.value ? "Editar Evolução" : "Nova Evolução de Enfermagem";
+  if (viewing.value) return t("residents.nursingNotes.modal.titleView");
+  return editingId.value
+    ? t("residents.nursingNotes.modal.titleEdit")
+    : t("residents.nursingNotes.modal.titleCreate");
 });
 
 const onSubmit = async () => {
@@ -341,7 +344,7 @@ const onSubmit = async () => {
 };
 
 const onRemove = async (noteId: number) => {
-  if (!window.confirm("Excluir esta evolução?")) return;
+  if (!window.confirm(t("residents.nursingNotes.messages.confirmDelete"))) return;
   try {
     await store.remove(props.residentId, noteId);
   } catch {
@@ -359,10 +362,10 @@ onMounted(() => {
     <div class="mb-4">
       <div class="flex flex-col">
         <h3 class="text-xl md:text-2xl font-extrabold tracking-tight text-on-surface">
-          Evoluções de Enfermagem
+          {{ t("residents.nursingNotes.title") }}
         </h3>
         <p class="text-xs md:text-sm text-on-surface-variant mt-0.5">
-          Registro diário de intercorrências e rotina clínica.
+          {{ t("residents.nursingNotes.subtitle") }}
         </p>
       </div>
       <div class="mt-4 flex items-center gap-2">
@@ -370,8 +373,8 @@ onMounted(() => {
           class="flex items-center flex-1 bg-surface-container-lowest border border-outline-variant/40 rounded-xl p-0.5 shadow-xs focus-within:ring-1 focus-within:ring-primary focus-within:border-primary transition-all"
         >
           <button
-            aria-label="Dia anterior"
-            title="Dia anterior"
+            :aria-label="t('residents.nursingNotes.actions.prevDay')"
+            :title="t('residents.nursingNotes.actions.prevDay')"
             type="button"
             class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
             data-test="btn-prev-day"
@@ -387,8 +390,8 @@ onMounted(() => {
           />
           <button
             v-if="dateFilter"
-            aria-label="Limpar filtro"
-            title="Limpar filtro"
+            :aria-label="t('residents.nursingNotes.actions.clearFilter')"
+            :title="t('residents.nursingNotes.actions.clearFilter')"
             type="button"
             class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
             data-test="btn-clear-filter"
@@ -402,8 +405,8 @@ onMounted(() => {
             >calendar_month</span
           >
           <button
-            aria-label="Próximo dia"
-            title="Próximo dia"
+            :aria-label="t('residents.nursingNotes.actions.nextDay')"
+            :title="t('residents.nursingNotes.actions.nextDay')"
             type="button"
             class="w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:text-primary hover:bg-primary/10 transition-colors shrink-0"
             data-test="btn-next-day"
@@ -419,7 +422,7 @@ onMounted(() => {
           @click="openCreate"
         >
           <span class="hidden md:inline material-symbols-outlined text-base">add</span>
-          Nova evolução
+          {{ t("residents.nursingNotes.actions.addNote") }}
         </button>
       </div>
     </div>
@@ -484,7 +487,7 @@ onMounted(() => {
             <div class="flex items-center gap-0.5 shrink-0">
               <button
                 class="p-1.5 text-outline hover:text-primary hover:bg-primary-container/10 rounded-lg transition-colors"
-                title="Visualizar"
+                :title="t('residents.nursingNotes.actions.view')"
                 data-test="btn-view-note"
                 @click="viewNote(note)"
               >
@@ -493,7 +496,7 @@ onMounted(() => {
               <button
                 v-if="canManage"
                 class="p-1.5 text-outline hover:text-primary hover:bg-primary-container/10 rounded-lg transition-colors"
-                title="Editar"
+                :title="t('residents.nursingNotes.actions.edit')"
                 data-test="btn-edit-note"
                 @click="openEdit(note)"
               >
@@ -502,7 +505,7 @@ onMounted(() => {
               <button
                 v-if="canManage"
                 class="p-1.5 text-outline hover:text-secondary hover:bg-error-container/30 rounded-lg transition-colors"
-                title="Excluir"
+                :title="t('residents.nursingNotes.actions.remove')"
                 data-test="btn-remove-note"
                 @click="onRemove(note.id)"
               >
@@ -551,7 +554,11 @@ onMounted(() => {
           :disabled="loadingMore"
           @click="store.loadMore()"
         >
-          {{ loadingMore ? "Carregando..." : "Carregar mais evoluções" }}
+          {{
+            loadingMore
+              ? t("residents.nursingNotes.actions.loadingMore")
+              : t("residents.nursingNotes.actions.loadMore")
+          }}
         </button>
       </div>
 
@@ -561,13 +568,13 @@ onMounted(() => {
       >
         <span class="material-symbols-outlined text-[56px] text-outline mb-3">clinical_notes</span>
         <p class="body-lg text-on-surface-variant mb-1">
-          Nenhuma evolução registrada para este residente
+          {{ t("residents.nursingNotes.empty.noNotes") }}
         </p>
         <p class="body-sm text-outline mb-4">
           {{
             dateFilter
-              ? "Nenhuma evolução encontrada para a data selecionada."
-              : "Registre a primeira evolução de enfermagem."
+              ? t("residents.nursingNotes.empty.noNotesForDate")
+              : t("residents.nursingNotes.empty.registerFirst")
           }}
         </p>
         <button
@@ -577,7 +584,7 @@ onMounted(() => {
           @click="openCreate"
         >
           <span class="material-symbols-outlined text-base">add</span>
-          Nova evolução
+          {{ t("residents.nursingNotes.actions.addNoteEmpty") }}
         </button>
       </div>
     </template>
@@ -608,16 +615,16 @@ onMounted(() => {
                   {{ modalTitle }}
                 </h3>
                 <p v-if="!viewing" class="body-sm text-on-surface-variant">
-                  Registre a evolução clínica, sinais vitais e intercorrências do residente.
+                  {{ t("residents.nursingNotes.modal.descriptionCreate") }}
                 </p>
                 <p v-else class="body-sm text-on-surface-variant">
-                  Detalhes da evolução registrada.
+                  {{ t("residents.nursingNotes.modal.descriptionView") }}
                 </p>
               </div>
             </div>
             <button
               class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-variant rounded-lg transition-colors"
-              title="Fechar"
+              :title="t('residents.nursingNotes.actions.close')"
               @click="closeModal"
             >
               <span class="material-symbols-outlined text-2xl">close</span>
@@ -636,7 +643,7 @@ onMounted(() => {
                   class="block label-md font-semibold text-on-surface mb-1"
                   for="note-recorded"
                 >
-                  Data e Hora da Evolução *
+                  {{ t("residents.nursingNotes.fields.recordedAt") }} *
                 </label>
                 <input
                   id="note-recorded"
@@ -652,7 +659,7 @@ onMounted(() => {
                   class="block label-md font-semibold text-on-surface mb-1"
                   for="note-shift"
                 >
-                  Turno *
+                  {{ t("residents.nursingNotes.fields.shift") }} *
                 </label>
                 <select
                   id="note-shift"
@@ -661,9 +668,11 @@ onMounted(() => {
                   :disabled="viewing"
                   required
                 >
-                  <option value="morning">Matutino (Manhã)</option>
-                  <option value="afternoon">Vespertino (Tarde)</option>
-                  <option value="night">Noturno (Noite)</option>
+                  <option value="morning">{{ t("residents.nursingNotes.options.shiftMorning") }}</option>
+                  <option value="afternoon">
+                    {{ t("residents.nursingNotes.options.shiftAfternoon") }}
+                  </option>
+                  <option value="night">{{ t("residents.nursingNotes.options.shiftNight") }}</option>
                 </select>
               </div>
             </div>
@@ -674,7 +683,7 @@ onMounted(() => {
               <div class="flex items-center gap-1.5 mb-2.5">
                 <span class="material-symbols-outlined text-primary text-sm">vital_signs</span>
                 <span class="text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                  Sinais Vitais Aferidos
+                  {{ t("residents.nursingNotes.fields.vitalsTitle") }}
                 </span>
               </div>
               <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
@@ -683,13 +692,13 @@ onMounted(() => {
                     class="block text-xs text-on-surface-variant mb-1 font-medium"
                     for="vital-pa"
                   >
-                    Pressão (PA)
+                    {{ t("residents.nursingNotes.fields.vitalPa") }}
                   </label>
                   <input
                     id="vital-pa"
                     v-model="form.vitals.pa"
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    placeholder="Ex: 120/80 mmHg"
+                    :placeholder="t('residents.nursingNotes.placeholders.vitalPa')"
                     type="text"
                     :disabled="viewing"
                   />
@@ -699,13 +708,13 @@ onMounted(() => {
                     class="block text-xs text-on-surface-variant mb-1 font-medium"
                     for="vital-fc"
                   >
-                    Freq. Cardíaca (FC)
+                    {{ t("residents.nursingNotes.fields.vitalFc") }}
                   </label>
                   <input
                     id="vital-fc"
                     v-model="form.vitals.fc"
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    placeholder="Ex: 72 bpm"
+                    :placeholder="t('residents.nursingNotes.placeholders.vitalFc')"
                     type="text"
                     :disabled="viewing"
                   />
@@ -715,13 +724,13 @@ onMounted(() => {
                     class="block text-xs text-on-surface-variant mb-1 font-medium"
                     for="vital-temp"
                   >
-                    Temperatura (Temp)
+                    {{ t("residents.nursingNotes.fields.vitalTemp") }}
                   </label>
                   <input
                     id="vital-temp"
                     v-model="form.vitals.temp"
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    placeholder="Ex: 36.5 ºC"
+                    :placeholder="t('residents.nursingNotes.placeholders.vitalTemp')"
                     type="text"
                     :disabled="viewing"
                   />
@@ -731,13 +740,13 @@ onMounted(() => {
                     class="block text-xs text-on-surface-variant mb-1 font-medium"
                     for="vital-spo2"
                   >
-                    Saturação (SpO2)
+                    {{ t("residents.nursingNotes.fields.vitalSpo2") }}
                   </label>
                   <input
                     id="vital-spo2"
                     v-model="form.vitals.spo2"
                     class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    placeholder="Ex: 98%"
+                    :placeholder="t('residents.nursingNotes.placeholders.vitalSpo2')"
                     type="text"
                     :disabled="viewing"
                   />
@@ -751,7 +760,7 @@ onMounted(() => {
                   class="block label-md font-semibold text-on-surface mb-1"
                   for="note-category"
                 >
-                  Tipo / Categoria de Registro
+                  {{ t("residents.nursingNotes.fields.category") }}
                 </label>
                 <select
                   id="note-category"
@@ -759,11 +768,17 @@ onMounted(() => {
                   class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                   :disabled="viewing"
                 >
-                  <option value="routine">Evolução de Rotina</option>
-                  <option value="clinical_incident">Intercorrência Clínica</option>
-                  <option value="complaint">Queixa do Residente</option>
-                  <option value="post_medication">Pós-Medicação</option>
-                  <option value="other">Outros</option>
+                  <option value="routine">{{ t("residents.nursingNotes.options.categoryRoutine") }}</option>
+                  <option value="clinical_incident">
+                    {{ t("residents.nursingNotes.options.categoryClinicalIncident") }}
+                  </option>
+                  <option value="complaint">
+                    {{ t("residents.nursingNotes.options.categoryComplaint") }}
+                  </option>
+                  <option value="post_medication">
+                    {{ t("residents.nursingNotes.options.categoryPostMedication") }}
+                  </option>
+                  <option value="other">{{ t("residents.nursingNotes.options.categoryOther") }}</option>
                 </select>
               </div>
               <div>
@@ -771,7 +786,7 @@ onMounted(() => {
                   class="block label-md font-semibold text-on-surface mb-1"
                   for="note-consciousness"
                 >
-                  Nível de Consciência / Humor
+                  {{ t("residents.nursingNotes.fields.consciousness") }}
                 </label>
                 <select
                   id="note-consciousness"
@@ -779,23 +794,31 @@ onMounted(() => {
                   class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                   :disabled="viewing"
                 >
-                  <option value="lucid">Lúcido e orientado</option>
-                  <option value="drowsy">Sonolento / Calmo</option>
-                  <option value="agitated">Agitado / Confuso</option>
-                  <option value="attention">Requer Atenção</option>
+                  <option value="lucid">
+                    {{ t("residents.nursingNotes.options.consciousnessLucid") }}
+                  </option>
+                  <option value="drowsy">
+                    {{ t("residents.nursingNotes.options.consciousnessDrowsy") }}
+                  </option>
+                  <option value="agitated">
+                    {{ t("residents.nursingNotes.options.consciousnessAgitated") }}
+                  </option>
+                  <option value="attention">
+                    {{ t("residents.nursingNotes.options.consciousnessAttention") }}
+                  </option>
                 </select>
               </div>
             </div>
 
             <div>
               <label class="block label-md font-semibold text-on-surface mb-1" for="note-text">
-                Descrição da Evolução Clínica *
+                {{ t("residents.nursingNotes.fields.note") }} *
               </label>
               <textarea
                 id="note-text"
                 v-model="form.note"
                 class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary resize-none"
-                placeholder="Descreva detalhadamente o estado geral do residente, queixas relatadas, aceitação da dieta, diurese/evacuação, deambulação e condutas adotadas..."
+                :placeholder="t('residents.nursingNotes.placeholders.note')"
                 rows="4"
                 :disabled="viewing"
                 required
@@ -804,7 +827,7 @@ onMounted(() => {
 
             <div>
               <label class="block label-md font-semibold text-on-surface mb-1">
-                Profissional Responsável
+                {{ t("residents.nursingNotes.fields.professional") }}
               </label>
               <div
                 class="flex items-center gap-3 bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2"
@@ -821,7 +844,7 @@ onMounted(() => {
                   class="inline-flex items-center gap-1 text-xs text-primary font-semibold bg-primary-container/10 px-2 py-0.5 rounded-full"
                 >
                   <span class="material-symbols-outlined text-[14px] fill-icon">verified</span>
-                  Autenticado
+                  {{ t("residents.nursingNotes.fields.authenticatedBadge") }}
                 </span>
               </div>
             </div>
@@ -844,7 +867,11 @@ onMounted(() => {
               class="w-full sm:w-auto px-4 py-2 border border-outline-variant/50 rounded-lg label-md font-semibold text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
               @click="closeModal"
             >
-              {{ viewing ? "Fechar" : "Cancelar" }}
+              {{
+                viewing
+                  ? t("residents.nursingNotes.actions.close")
+                  : t("residents.nursingNotes.actions.cancel")
+              }}
             </button>
             <button
               v-if="viewing && canManage"
@@ -853,7 +880,7 @@ onMounted(() => {
               data-test="btn-edit-from-view"
               @click="editFromView"
             >
-              Editar
+              {{ t("residents.nursingNotes.actions.editFromView") }}
             </button>
             <button
               v-if="!viewing"
@@ -867,7 +894,11 @@ onMounted(() => {
                 >progress_activity</span
               >
               <span v-else class="material-symbols-outlined text-lg">check</span>
-              {{ loading ? "Salvando..." : "Salvar Evolução" }}
+              {{
+                loading
+                  ? t("residents.actions.saving")
+                  : t("residents.nursingNotes.actions.save")
+              }}
             </button>
           </div>
         </div>

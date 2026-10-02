@@ -9,15 +9,17 @@ describe("ResidentStatusBadge", () => {
     setActivePinia(createPinia());
   });
 
-  const makeStatus = (value: ResidentStatus["value"], label: string, cssClass: string): ResidentStatus => ({
+  // O badge recebe a CHAVE do rótulo (o domínio não guarda texto); o catálogo
+  // traduz para PT-BR, idioma fixo no setup global dos testes.
+  const makeStatus = (value: ResidentStatus["value"], cssClass: string): ResidentStatus => ({
     value,
-    label,
+    labelKey: `residents.status.${value}`,
     cssClass,
   });
 
   it("translates active to Ativo with badge-success", () => {
     const wrapper = mount(ResidentStatusBadge, {
-      props: { status: makeStatus("active", "Ativo", "badge badge-success") },
+      props: { status: makeStatus("active", "badge badge-success") },
     });
     expect(wrapper.text()).toContain("Ativo");
     expect(wrapper.classes()).toContain("badge-success");
@@ -25,7 +27,7 @@ describe("ResidentStatusBadge", () => {
 
   it("translates discharged to Alta with badge-muted", () => {
     const wrapper = mount(ResidentStatusBadge, {
-      props: { status: makeStatus("discharged", "Alta", "badge badge-muted") },
+      props: { status: makeStatus("discharged", "badge badge-muted") },
     });
     expect(wrapper.text()).toContain("Alta");
     expect(wrapper.classes()).toContain("badge-muted");
@@ -39,7 +41,7 @@ describe("ResidentStatusBadge", () => {
     ["deceased", "Óbito", "badge-danger"],
   ] as const)("translates %s to %s with %s", (value, label, badge) => {
     const wrapper = mount(ResidentStatusBadge, {
-      props: { status: makeStatus(value, label, `badge ${badge}`) },
+      props: { status: makeStatus(value, `badge ${badge}`) },
     });
     expect(wrapper.text()).toContain(label);
     expect(wrapper.classes()).toContain(badge);

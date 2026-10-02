@@ -12,7 +12,11 @@ describe("ResidentDetailHeader", () => {
     photoUrl: "/avatar.png",
     room: "104",
     admissionDate: "12/03/2021",
-    status: { value: "active" as const, label: "Ativo", cssClass: "badge badge-success" } satisfies ResidentStatus,
+    status: {
+      value: "active" as const,
+      labelKey: "residents.status.active",
+      cssClass: "badge badge-success",
+    } satisfies ResidentStatus,
     statusLabel: "Ativo",
     careStatus: "stable",
     careStatusLabel: "Estável",

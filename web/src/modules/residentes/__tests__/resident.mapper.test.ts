@@ -41,7 +41,7 @@ describe("fromApiResident", () => {
 
     expect(result.status).toEqual({
       value: "hospitalized",
-      label: "Hospitalizado",
+      labelKey: "residents.status.hospitalized",
       cssClass: "badge badge-danger",
     });
   });
@@ -52,7 +52,7 @@ describe("fromApiResident", () => {
 
     expect(result.care_status).toEqual({
       value: "special_care",
-      label: "Cuidados Especiais",
+      labelKey: "residents.careStatus.special_care",
       cssClass: "badge badge-danger",
     });
   });
@@ -109,7 +109,7 @@ describe("fromApiResident", () => {
 
     expect(result.status).toEqual({
       value: "unknown_status",
-      label: "—",
+      labelKey: "residents.messages.unknownValue",
       cssClass: "badge badge-muted",
     });
   });
@@ -120,7 +120,7 @@ describe("fromApiResident", () => {
 
     expect(result.care_status).toEqual({
       value: "unknown_care",
-      label: "—",
+      labelKey: "residents.messages.unknownValue",
       cssClass: "badge badge-muted",
     });
   });
@@ -129,28 +129,18 @@ describe("fromApiResident", () => {
     const api = makeApiResident();
     const result = fromApiResident(api);
 
-    expect(typeof result.getFormattedAdmissionDate).toBe("function");
     expect(typeof result.getDaysSinceAdmission).toBe("function");
-    expect(typeof result.getFullStatusLabel).toBe("function");
-    expect(typeof result.getCareStatusLabel).toBe("function");
+    expect(typeof result.getFullStatusKey).toBe("function");
+    expect(typeof result.getCareStatusKey).toBe("function");
     expect(typeof result.getInitials).toBe("function");
     expect(typeof result.isActive).toBe("function");
   });
 
-  it("getFormattedAdmissionDate returns pt-BR formatted date", () => {
+  it("keeps admission_date raw (formatting is the component's job, not the mapper's)", () => {
     const api = makeApiResident({ admission_date: "2024-03-15" });
     const result = fromApiResident(api);
 
-    const formatted = result.getFormattedAdmissionDate();
-    expect(formatted).toMatch(/\d{2}\/03\/2024/);
-  });
-
-  it("getFormattedAdmissionDate handles invalid date gracefully", () => {
-    const api = makeApiResident({ admission_date: "invalid-date" });
-    const result = fromApiResident(api);
-
-    const formatted = result.getFormattedAdmissionDate();
-    expect(formatted).toBe("invalid-date");
+    expect(result.admission_date).toBe("2024-03-15");
   });
 
   it("getDaysSinceAdmission returns a positive number", () => {
@@ -161,18 +151,25 @@ describe("fromApiResident", () => {
     expect(days).toBeGreaterThan(0);
   });
 
-  it("getFullStatusLabel returns the status label", () => {
+  it("getFullStatusKey returns the catalog key, not translated text", () => {
     const api = makeApiResident({ status: "active" });
     const result = fromApiResident(api);
 
-    expect(result.getFullStatusLabel()).toBe("Ativo");
+    expect(result.getFullStatusKey()).toBe("residents.status.active");
   });
 
-  it("getCareStatusLabel returns the care status label", () => {
+  it("getCareStatusKey returns the catalog key, not translated text", () => {
     const api = makeApiResident({ care_status: "under_observation" });
     const result = fromApiResident(api);
 
-    expect(result.getCareStatusLabel()).toBe("Observação");
+    expect(result.getCareStatusKey()).toBe("residents.careStatus.under_observation");
+  });
+
+  it("falls back to the unknown-value key for a status outside the map", () => {
+    const api = makeApiResident({ status: "not_a_real_status" as never });
+    const result = fromApiResident(api);
+
+    expect(result.getFullStatusKey()).toBe("residents.messages.unknownValue");
   });
 
   it("getInitials returns first and last name initials", () => {
@@ -239,7 +236,7 @@ describe("toApiPayload", () => {
     expect(payload).not.toHaveProperty("id");
     expect(payload).not.toHaveProperty("age");
     expect(payload).not.toHaveProperty("photo_url");
-    expect(payload).not.toHaveProperty("getFormattedAdmissionDate");
+    expect(payload).not.toHaveProperty("getDaysSinceAdmission");
     expect(payload).not.toHaveProperty("getInitials");
   });
 

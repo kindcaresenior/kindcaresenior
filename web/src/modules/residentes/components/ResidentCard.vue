@@ -33,15 +33,15 @@
       <div class="flex flex-wrap gap-y-2 gap-x-4 body-sm text-on-surface-variant mb-4">
         <div class="flex items-center gap-1">
           <span class="material-symbols-outlined text-outline text-[18px]">cake</span>
-          {{ resident.age }} anos
+          {{ t("residents.card.age", { count: resident.age }) }}
         </div>
         <div class="flex items-center gap-1">
           <span class="material-symbols-outlined text-outline text-[18px]">bed</span>
-          Qto {{ resident.room || "—" }}
+          {{ t("residents.card.room", { room: resident.room || t("residents.messages.unknownValue") }) }}
         </div>
         <div class="flex items-center gap-1 w-full mt-1">
           <span class="material-symbols-outlined text-outline text-[18px]">event</span>
-          Adm: {{ resident.getFormattedAdmissionDate() }}
+          {{ t("residents.card.admission", { date: admissionDate }) }}
         </div>
       </div>
     </div>
@@ -52,13 +52,13 @@
         class="flex-1 bg-surface-container hover:bg-surface-container-high text-on-surface font-label text-sm py-2 rounded-md transition-colors flex items-center justify-center gap-2"
       >
         <span class="material-symbols-outlined text-[20px]">visibility</span>
-        Ficha
+        {{ t("residents.card.view") }}
       </router-link>
       <router-link
         v-if="canEdit"
         :to="{ name: 'resident-edit', params: { id: resident.id } }"
         class="bg-surface-container hover:bg-surface-container-high text-on-surface p-2 rounded-md transition-colors flex items-center justify-center"
-        :title="`Editar ${resident.name}`"
+        :title="t('residents.card.editTitle', { name: resident.name })"
       >
         <span class="material-symbols-outlined text-[20px]">edit</span>
       </router-link>
@@ -72,6 +72,8 @@ import type { ResidentModel } from "../domain"
 import ResidentStatusBadge from "./ResidentStatusBadge.vue"
 import ResidentCareStatusBadge from "./ResidentCareStatusBadge.vue"
 import { usePermission } from "@/shared/composables/usePermission"
+import { useLocale } from "@/i18n"
+import { parseDate } from "@/shared/utils"
 
 const props = defineProps<{
   resident: ResidentModel
@@ -79,8 +81,16 @@ const props = defineProps<{
 
 const photoFailed = ref(false)
 
+const { t, d } = useLocale()
 const { hasRole } = usePermission()
 const canEdit = computed(() => hasRole(["admin", "nurse"]))
+
+// A data crua vem do mapper; formatar aqui mantém o mapper puro e faz a data
+// seguir o idioma ativo (PT-BR ⇄ EN) sem novo helper por componente.
+const admissionDate = computed(() => {
+  const date = parseDate(props.resident.admission_date)
+  return date ? d(date, { day: "2-digit", month: "2-digit", year: "numeric" }) : props.resident.admission_date
+})
 
 const borderClass = computed(() => {
   const map: Record<string, string> = {

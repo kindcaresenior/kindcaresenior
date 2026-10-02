@@ -5,6 +5,8 @@ import { storeToRefs } from "pinia";
 import { useResidentsStore } from "../store";
 import { useResidentAllergies } from "@/modules/allergies";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useLocale } from "@/i18n";
+import { parseDate } from "@/shared/utils";
 
 import ResidentDetailHeader, {
   type ResidentHeader,
@@ -18,6 +20,7 @@ import ResidentMedicationsSection from "./sections/ResidentMedicationsSection.vu
 const route = useRoute();
 const router = useRouter();
 const residentsStore = useResidentsStore();
+const { t, d } = useLocale();
 const { hasRole } = usePermission();
 
 const {
@@ -30,6 +33,13 @@ const residentId = computed(() => Number(route.params.id));
 const { allergies } = useResidentAllergies(residentId);
 const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
+// A admissão chega como data crua do mapper; formatar aqui (e não no mapper)
+// é o que faz a data respeitar o idioma ativo.
+const formatAdmissionDate = (value: string) => {
+  const date = parseDate(value);
+  return date ? d(date, { day: "2-digit", month: "2-digit", year: "numeric" }) : value;
+};
+
 const headerResident = computed<ResidentHeader | null>(() => {
   if (!currentResident.value) return null;
   const r = currentResident.value;
@@ -39,22 +49,26 @@ const headerResident = computed<ResidentHeader | null>(() => {
     age: r.age,
     photoUrl: r.photo_url || undefined,
     room: r.room || "—",
-    admissionDate: r.getFormattedAdmissionDate(),
+    admissionDate: formatAdmissionDate(r.admission_date),
     status: r.status,
-    statusLabel: r.getFullStatusLabel(),
+    // O domínio devolve a CHAVE do rótulo; a view traduz porque só aqui existe
+    // `t()`, e o `computed` continua reativo à troca de idioma.
+    statusLabel: t(r.getFullStatusKey()),
     careStatus: r.care_status.value,
-    careStatusLabel: r.getCareStatusLabel(),
+    careStatusLabel: t(r.getCareStatusKey()),
     allergies: allergies.value.map((a) => a.name) ?? [],
   };
 });
 
 // Abas alinhadas ao design do Google Stitch
+// `labelKey` (e não `label`) porque a lista é `as const` e vive no setup: um
+// `t()` avaliado aqui congelaria o idioma no primeiro render.
 const tabs = [
-  { id: "overview", label: "Geral", icon: "assignment" },
-  { id: "allergies", label: "Alergias", icon: "warning" },
-  { id: "health", label: "Histórico de Saúde", icon: "history" },
-  { id: "notes", label: "Evoluções de Enfermagem", icon: "clinical_notes" },
-  { id: "medications", label: "Medicamentos", icon: "medication" },
+  { id: "overview", labelKey: "residents.detail.tabs.overview", icon: "assignment" },
+  { id: "allergies", labelKey: "residents.detail.tabs.allergies", icon: "warning" },
+  { id: "health", labelKey: "residents.detail.tabs.health", icon: "history" },
+  { id: "notes", labelKey: "residents.detail.tabs.notes", icon: "clinical_notes" },
+  { id: "medications", labelKey: "residents.detail.tabs.medications", icon: "medication" },
 ] as const;
 
 type TabId = (typeof tabs)[number]["id"];
@@ -91,17 +105,17 @@ const goToEdit = () => {
       <button
         type="button"
         class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-primary/10 text-on-primary-fixed-variant hover:bg-primary hover:text-on-primary transition-all shadow-xs group font-bold"
-        aria-label="Voltar para lista de residentes"
+        :aria-label="t('residents.detail.backAriaLabel')"
         @click="goBack"
       >
         <span
           class="material-symbols-outlined text-lg transition-transform group-hover:-translate-x-0.5"
           >arrow_back</span
         >
-        <span>Voltar para Residentes</span>
+        <span>{{ t("residents.detail.back") }}</span>
       </button>
       <div class="flex items-center gap-1 text-on-surface-variant text-[11px]">
-        <span>Ficha do Residente</span>
+        <span>{{ t("residents.detail.recordLabel") }}</span>
       </div>
     </div>
 
@@ -134,7 +148,7 @@ const goToEdit = () => {
 
       <!-- Navegação por Abas (Estilo Google Stitch) -->
       <nav
-        aria-label="Abas de seções"
+        :aria-label="t('residents.detail.tabsAriaLabel')"
         class="border-b border-outline-variant/30 px-4 md:mx-0 md:px-0 overflow-x-auto no-scrollbar scroll-smooth flex items-center gap-4 whitespace-nowrap mb-4 md:mb-6"
       >
         <button
@@ -153,7 +167,7 @@ const goToEdit = () => {
           <span class="material-symbols-outlined text-[18px] shrink-0"
             >{{ tab.icon }}</span
           >
-          {{ tab.label }}
+          {{ t(tab.labelKey) }}
         </button>
       </nav>
 

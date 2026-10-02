@@ -4,14 +4,18 @@ import { storeToRefs } from "pinia";
 import AppModal from "@/shared/components/AppModal.vue";
 import { useAllergiesStore } from "@/modules/allergies";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useTranslator } from "@/i18n";
 
 const props = defineProps<{ residentId: number }>();
 
+const { t } = useTranslator();
 const { hasRole } = usePermission();
 const store = useAllergiesStore();
 const { allergies, loading, error } = storeToRefs(store);
 
 const canWrite = computed(() => hasRole(["admin", "nurse"]));
+
+const severityOptions = ["mild", "moderate", "severe"] as const;
 
 const showForm = ref(false);
 const form = reactive({ name: "", severity: "mild", notes: "", identified_at: "" });
@@ -30,6 +34,9 @@ const closeForm = () => {
   store.clearError();
 };
 
+// Sugestões do input de nome da alergia. NÃO são texto de UI: são o próprio
+// dado que o usuário digita e que vai para o banco, então traduzi-las quebraria
+// o registro da alergia.
 const catalog = [
   "Dipirona",
   "Penicilina",
@@ -41,18 +48,8 @@ const catalog = [
   "Frutos do mar",
 ];
 
-const severityLabel = (severity: string | null) => {
-  switch (severity) {
-    case "mild":
-      return "Leve";
-    case "moderate":
-      return "Moderada";
-    case "severe":
-      return "Grave";
-    default:
-      return "—";
-  }
-};
+const severityLabel = (severity: string | null) =>
+  t(`residents.allergies.severity.${severity ?? "unknown"}`);
 
 const severityCardClass = (severity: string | null) => {
   switch (severity) {
@@ -138,7 +135,7 @@ const onSubmit = async () => {
 };
 
 const onRemove = async (allergyId: number) => {
-  if (!window.confirm("Remover esta alergia?")) return;
+  if (!window.confirm(t("residents.allergies.messages.confirmRemove"))) return;
   try {
     await store.remove(props.residentId, allergyId);
   } catch {
@@ -153,14 +150,14 @@ onMounted(() => {
 <template>
   <div>
     <div class="flex items-center justify-between mb-4">
-      <h2 class="title-md text-on-surface">Alergias</h2>
+      <h2 class="title-md text-on-surface">{{ t("residents.allergies.title") }}</h2>
       <button
         v-if="canWrite"
         class="btn-primary !min-h-0 !py-2 !px-3 text-sm"
         data-test="btn-add-allergy"
         @click="openForm"
       >
-        Adicionar alergia
+        {{ t("residents.allergies.actions.add") }}
       </button>
     </div>
 
@@ -213,7 +210,9 @@ onMounted(() => {
             </div>
           </div>
           <div v-if="allergy.notes" class="mt-2">
-            <p class="font-bold text-[14px] text-on-surface-variant mb-1">Reação:</p>
+            <p class="font-bold text-[14px] text-on-surface-variant mb-1">
+              {{ t("residents.allergies.reactionLabel") }}
+            </p>
             <p class="text-[16px] text-on-surface bg-surface/50 p-2 rounded-md">
               {{ allergy.notes }}
             </p>
@@ -224,25 +223,31 @@ onMounted(() => {
             data-test="btn-remove-allergy"
             @click="onRemove(allergy.id)"
           >
-            Remover
+            {{ t("common.actions.remove") }}
           </button>
         </div>
       </div>
     </template>
 
-    <p v-else class="body-md text-on-surface-variant">Nenhuma alergia registrada.</p>
+    <p v-else class="body-md text-on-surface-variant">{{ t("residents.allergies.empty") }}</p>
 
-    <AppModal :open="showForm" title="Adicionar Alergia" @close="closeForm">
+    <AppModal
+      :open="showForm"
+      :title="t('residents.allergies.modal.title')"
+      @close="closeForm"
+    >
       <form data-test="allergy-form" class="flex flex-col gap-4" @submit.prevent="onSubmit">
         <div class="form-group">
-          <label class="field-label" for="allergy-name">Nome da Alergia</label>
+          <label class="field-label" for="allergy-name">
+            {{ t("residents.allergies.modal.fields.name") }}
+          </label>
           <input
             id="allergy-name"
             v-model="form.name"
             type="text"
             list="allergy-catalog"
             class="field"
-            placeholder="Ex: Amendoim"
+            :placeholder="t('residents.allergies.modal.fields.namePlaceholder')"
             required
             autofocus
           />
@@ -252,16 +257,24 @@ onMounted(() => {
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="allergy-severity">Nível de Gravidade</label>
+          <label class="field-label" for="allergy-severity">
+            {{ t("residents.allergies.modal.fields.severity") }}
+          </label>
           <select id="allergy-severity" v-model="form.severity" class="field" required>
-            <option value="mild">Leve</option>
-            <option value="moderate">Moderada</option>
-            <option value="severe">Grave</option>
+            <option
+              v-for="option in severityOptions"
+              :key="option"
+              :value="option"
+            >
+              {{ t(`residents.allergies.severity.${option}`) }}
+            </option>
           </select>
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="allergy-identified-at">Data de Identificação</label>
+          <label class="field-label" for="allergy-identified-at">
+            {{ t("residents.allergies.modal.fields.identifiedAt") }}
+          </label>
           <input
             id="allergy-identified-at"
             v-model="form.identified_at"
@@ -271,13 +284,15 @@ onMounted(() => {
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="allergy-notes">Descrição da Reação</label>
+          <label class="field-label" for="allergy-notes">
+            {{ t("residents.allergies.modal.fields.notes") }}
+          </label>
           <textarea
             id="allergy-notes"
             v-model="form.notes"
             class="field resize-none"
             rows="3"
-            placeholder="Descreva os sintomas..."
+            :placeholder="t('residents.allergies.modal.fields.notesPlaceholder')"
           />
         </div>
 
@@ -291,14 +306,20 @@ onMounted(() => {
         </div>
 
         <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
-          <button type="button" class="btn-secondary w-full sm:w-auto" @click="closeForm">Cancelar</button>
+          <button
+            type="button"
+            class="btn-secondary w-full sm:w-auto"
+            @click="closeForm"
+          >
+            {{ t("common.actions.cancel") }}
+          </button>
           <button
             type="submit"
             class="btn-primary w-full sm:w-auto"
             :disabled="loading"
             data-test="submit-allergy"
           >
-            {{ loading ? "Salvando..." : "Salvar" }}
+            {{ loading ? t("residents.actions.saving") : t("common.actions.save") }}
           </button>
         </div>
       </form>

@@ -5,8 +5,12 @@ import { useHealthRecordsStore } from "@/modules/health-records";
 import { useNursingNotesStore, parseVitalSignsFromNote } from "@/modules/nursing-notes";
 import { useResidentAllergies } from "@/modules/allergies";
 import { useResidentsStore } from "../../store";
+import { useLocale } from "@/i18n";
+import { parseDate } from "@/shared/utils";
 
 const props = defineProps<{ residentId: number }>();
+
+const { t, d } = useLocale();
 
 const healthStore = useHealthRecordsStore();
 const notesStore = useNursingNotesStore();
@@ -33,18 +37,8 @@ onMounted(() => {
   notesStore.loadAll(props.residentId);
 });
 
-const healthStatusLabel = (status: string | null): string => {
-  switch (status) {
-    case "active":
-      return "Ativo";
-    case "resolved":
-      return "Resolvido";
-    case "in_monitoring":
-      return "Em acompanhamento";
-    default:
-      return status || "Ativo";
-  }
-};
+const healthStatusLabel = (status: string | null): string =>
+  t(`residents.healthRecords.status.${status ?? "active"}`);
 
 const activeDiagnoses = computed(() =>
   records.value.filter((r) => r.status !== "resolved"),
@@ -66,18 +60,12 @@ const latestVitals = computed(() => {
 });
 
 const formatVitalTime = (value: string): string => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const time = new Intl.DateTimeFormat("pt-BR", {
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).format(date);
-  return `Aferido em ${new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date)} às ${time}`;
+  const date = parseDate(value);
+  if (!date) return "";
+  return t("residents.overview.vitals.recordedAt", {
+    date: d(date, { day: "2-digit", month: "2-digit", year: "numeric" }),
+    time: d(date, { hour: "2-digit", minute: "2-digit", hour12: false }),
+  });
 };
 
 const telHref = (phone: string): string => `tel:${phone.replace(/\D/g, "")}`;
@@ -110,12 +98,12 @@ const waHref = (phone: string): string => {
             >
           </div>
           <h2 class="text-sm md:text-2xl font-bold text-on-surface">
-            Diagnósticos Principais
+            {{ t("residents.overview.diagnoses.title") }}
           </h2>
         </div>
         <span
           class="text-[11px] md:text-xs font-bold text-on-surface-variant bg-surface-container-high px-2 py-0.5 rounded-full"
-          >{{ diagnosisCount }} Ativos</span
+          >{{ t("residents.overview.diagnoses.activeCount", { count: diagnosisCount }) }}</span
         >
       </div>
 
@@ -137,7 +125,7 @@ const waHref = (phone: string): string => {
         <p
           class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant"
         >
-          Nenhum diagnóstico registrado.
+          {{ t("residents.overview.diagnoses.empty") }}
         </p>
       </div>
 
@@ -168,7 +156,9 @@ const waHref = (phone: string): string => {
         >
           <span class="material-symbols-outlined text-[18px]">warning</span>
         </div>
-        <h2 class="text-sm md:text-2xl font-bold text-on-surface">Alergias</h2>
+        <h2 class="text-sm md:text-2xl font-bold text-on-surface">
+          {{ t("residents.overview.allergies.title") }}
+        </h2>
       </div>
 
       <div
@@ -210,7 +200,7 @@ const waHref = (phone: string): string => {
           >verified</span
         >
         <span class="text-xs font-medium text-on-surface-variant"
-          >Nenhuma alergia registrada.</span
+          >{{ t("residents.overview.allergies.empty") }}</span
         >
       </p>
     </div>
@@ -229,7 +219,7 @@ const waHref = (phone: string): string => {
             >
           </div>
           <h2 class="text-sm md:text-2xl font-bold text-on-surface">
-            Últimos Sinais Vitais
+            {{ t("residents.overview.vitals.title") }}
           </h2>
         </div>
         <span
@@ -286,7 +276,7 @@ const waHref = (phone: string): string => {
         v-else
         class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant"
       >
-        Nenhum sinal vital registrado nas evoluções.
+        {{ t("residents.overview.vitals.empty") }}
       </p>
     </div>
 
@@ -303,7 +293,7 @@ const waHref = (phone: string): string => {
           >
         </div>
         <h2 class="text-sm md:text-2xl font-bold text-on-surface">
-          Contato de Emergência
+          {{ t("residents.overview.emergency.title") }}
         </h2>
       </div>
 
@@ -324,7 +314,7 @@ const waHref = (phone: string): string => {
             <p
               class="text-[11px] md:text-sm text-on-surface-variant font-medium truncate"
             >
-              Emergência
+              {{ t("residents.overview.emergency.label") }}
               <template v-if="contactPhone">
                 • {{ contactPhone }}
               </template>
@@ -333,7 +323,7 @@ const waHref = (phone: string): string => {
         </div>
         <div v-if="contactPhone" class="flex items-center gap-1.5 shrink-0">
           <a
-            :aria-label="`Ligar para ${contactName}`"
+            :aria-label="t('residents.overview.emergency.callAriaLabel', { name: contactName })"
             class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-primary flex items-center justify-center shadow-xs active:scale-95 transition-all"
             :href="telHref(contactPhone)"
             data-test="contact-tel"
@@ -341,7 +331,7 @@ const waHref = (phone: string): string => {
             <span class="material-symbols-outlined text-[16px]">call</span>
           </a>
           <a
-            :aria-label="`Conversar no WhatsApp com ${contactName}`"
+            :aria-label="t('residents.overview.emergency.whatsappAriaLabel', { name: contactName })"
             class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant/50 text-[#25D366] flex items-center justify-center shadow-xs active:scale-95 transition-all"
             :href="waHref(contactPhone)"
             target="_blank"
@@ -366,7 +356,7 @@ const waHref = (phone: string): string => {
         v-else
         class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant"
       >
-        Nenhum contato de emergência cadastrado.
+        {{ t("residents.overview.emergency.empty") }}
       </p>
     </div>
   </div>

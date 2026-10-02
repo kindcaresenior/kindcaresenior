@@ -12,18 +12,18 @@ describe("Resident domain — status maps", () => {
     });
 
     it.each([
-      ["active", "Ativo", "badge badge-success"],
-      ["leave", "Ausente / Licença", "badge badge-warning"],
-      ["hospitalized", "Hospitalizado", "badge badge-danger"],
-      ["pre_admission", "Pré-admissão", "badge badge-muted"],
-      ["discharged", "Alta / Demitido", "badge badge-muted"],
-      ["transferred", "Transferido", "badge badge-warning"],
-      ["deceased", "Óbito", "badge badge-danger"],
-    ] as const)("maps %s to label %s with class %s", (value, label, cssClass) => {
+      ["active", "residents.status.active", "badge badge-success"],
+      ["leave", "residents.status.leave", "badge badge-warning"],
+      ["hospitalized", "residents.status.hospitalized", "badge badge-danger"],
+      ["pre_admission", "residents.status.pre_admission", "badge badge-muted"],
+      ["discharged", "residents.status.discharged", "badge badge-muted"],
+      ["transferred", "residents.status.transferred", "badge badge-warning"],
+      ["deceased", "residents.status.deceased", "badge badge-danger"],
+    ] as const)("maps %s to labelKey %s with class %s", (value, labelKey, cssClass) => {
       const status = defaultResidentStatusMap[value];
       expect(status).toBeDefined();
       expect(status.value).toBe(value);
-      expect(status.label).toBe(label);
+      expect(status.labelKey).toBe(labelKey);
       expect(status.cssClass).toBe(cssClass);
     });
   });
@@ -35,14 +35,14 @@ describe("Resident domain — status maps", () => {
     });
 
     it.each([
-      ["stable", "Estável", "badge badge-success"],
-      ["under_observation", "Observação", "badge badge-warning"],
-      ["special_care", "Cuidados Especiais", "badge badge-danger"],
-    ] as const)("maps %s to label %s with class %s", (value, label, cssClass) => {
+      ["stable", "residents.careStatus.stable", "badge badge-success"],
+      ["under_observation", "residents.careStatus.under_observation", "badge badge-warning"],
+      ["special_care", "residents.careStatus.special_care", "badge badge-danger"],
+    ] as const)("maps %s to labelKey %s with class %s", (value, labelKey, cssClass) => {
       const status = defaultResidentCareStatusMap[value];
       expect(status).toBeDefined();
       expect(status.value).toBe(value);
-      expect(status.label).toBe(label);
+      expect(status.labelKey).toBe(labelKey);
       expect(status.cssClass).toBe(cssClass);
     });
   });

@@ -7,11 +7,11 @@
     </div>
 
     <h3 class="text-xl sm:text-2xl font-bold text-on-surface mb-2">
-      Nenhum residente cadastrado
+      {{ t("residents.emptyState.title") }}
     </h3>
 
     <p class="text-on-surface-variant text-sm sm:text-base max-w-md mb-8 leading-relaxed">
-      Comece adicionando seu primeiro residente para gerenciar prontuários, medicamentos e cuidados de forma eficiente e humanizada.
+      {{ t("residents.emptyState.description") }}
     </p>
 
     <button
@@ -21,18 +21,20 @@
       @click="emit('add')"
     >
       <span class="material-symbols-outlined text-xl">add</span>
-      Adicionar Primeiro Residente
+      {{ t("residents.emptyState.addFirst") }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
 import { usePermission } from "@/shared/composables/usePermission"
+import { useTranslator } from "@/i18n"
 
 const emit = defineEmits<{
   (e: "add"): void
 }>()
 
+const { t } = useTranslator()
 const { hasRole } = usePermission()
 const canCreate = hasRole(["admin", "nurse"])
 </script>

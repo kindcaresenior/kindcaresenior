@@ -10,7 +10,14 @@ import {
 } from "./api";
 import { fromApiResident } from "./mappers/resident.mapper";
 import type { ResidentModel } from "./domain";
-import { extractApiError } from "@/shared/errors";
+import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
+import { i18n } from "@/i18n";
+
+// O store não pode chamar `useTranslator()` (exige um componente ativo), mas a
+// instância global do vue-i18n é a MESMA que `useI18n()` devolve dentro de um
+// componente — então o erro é traduzido no idioma ativo. O texto já sai
+// traduzido para o `ref`, como em qualquer outra tela.
+const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
 export const useResidentsStore = defineStore("residents", () => {
   const residents = ref<ResidentModel[]>([]);
@@ -35,7 +42,7 @@ export const useResidentsStore = defineStore("residents", () => {
       const result = await listResidents(1, { status: "active" });
       activeCount.value = result.total;
     } catch {
-      activeCountError.value = "Erro ao carregar contagem de residentes";
+      activeCountError.value = translator.t("residents.messages.activeCountError");
       activeCount.value = null;
     } finally {
       activeCountLoading.value = false;
@@ -59,7 +66,7 @@ export const useResidentsStore = defineStore("residents", () => {
         last_page: result.last_page || 1,
       };
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar residentes");
+      error.value = extractApiErrorLocalized(translator, e, "residents.messages.loadError");
     } finally {
       loading.value = false;
     }
@@ -74,7 +81,7 @@ export const useResidentsStore = defineStore("residents", () => {
       currentResident.value = resident;
       return resident;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao carregar residente");
+      error.value = extractApiErrorLocalized(translator, e, "residents.messages.loadOneError");
       throw e;
     } finally {
       loading.value = false;
@@ -90,7 +97,7 @@ export const useResidentsStore = defineStore("residents", () => {
       residents.value.unshift(resident);
       return resident;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao criar residente");
+      error.value = extractApiErrorLocalized(translator, e, "residents.messages.createError");
       throw e;
     } finally {
       loading.value = false;
@@ -110,7 +117,7 @@ export const useResidentsStore = defineStore("residents", () => {
       currentResident.value = resident;
       return resident;
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao atualizar residente");
+      error.value = extractApiErrorLocalized(translator, e, "residents.messages.updateError");
       throw e;
     } finally {
       loading.value = false;
@@ -141,7 +148,7 @@ export const useResidentsStore = defineStore("residents", () => {
         currentResident.value = null;
       }
     } catch (e) {
-      error.value = extractApiError(e, "Erro ao excluir residente");
+      error.value = extractApiErrorLocalized(translator, e, "residents.messages.deleteError");
       throw e;
     } finally {
       loading.value = false;

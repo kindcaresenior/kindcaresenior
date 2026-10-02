@@ -19,14 +19,21 @@ vi.mock("../mappers/resident.mapper", () => ({
   fromApiResident: vi.fn((apiResident) => ({
     ...apiResident,
     age: 25,
-    getFormattedAdmissionDate: () => "01/01/2020",
     getDaysSinceAdmission: () => 100,
-    getFullStatusLabel: () => apiResident.status === "active" ? "Ativo" : "Inativo",
-    getCareStatusLabel: () => "Estável",
+    getFullStatusKey: () => `residents.status.${apiResident.status}`,
+    getCareStatusKey: () => "residents.careStatus.stable",
     getInitials: () => "JS",
     isActive: () => apiResident.status === "active",
-    status: { value: apiResident.status, label: "Ativo", cssClass: "badge badge-success" },
-    care_status: { value: apiResident.care_status, label: "Estável", cssClass: "badge badge-success" },
+    status: {
+      value: apiResident.status,
+      labelKey: `residents.status.${apiResident.status}`,
+      cssClass: "badge badge-success",
+    },
+    care_status: {
+      value: apiResident.care_status,
+      labelKey: "residents.careStatus.stable",
+      cssClass: "badge badge-success",
+    },
   })),
   toApiPayload: vi.fn((model) => ({
     name: model.name,

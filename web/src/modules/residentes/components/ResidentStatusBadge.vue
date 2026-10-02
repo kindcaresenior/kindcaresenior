@@ -6,6 +6,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
+import { useTranslator } from "@/i18n"
 import type { ResidentStatus } from "../domain"
 
 interface Props {
@@ -13,9 +14,11 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  status: () => ({ value: "active" as const, label: "Ativo", cssClass: "badge badge-success" }),
+  status: () => ({ value: "active" as const, labelKey: "residents.status.active", cssClass: "badge badge-success" }),
 })
 
-const translatedStatus = computed(() => props.status.label)
+const { t } = useTranslator()
+
+const translatedStatus = computed(() => t(props.status.labelKey))
 const badgeClass = computed(() => props.status.cssClass)
 </script>

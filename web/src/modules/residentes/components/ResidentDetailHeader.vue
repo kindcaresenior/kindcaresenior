@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import type { ResidentStatus } from "../domain";
+import { useTranslator } from "@/i18n";
 
 const photoFailed = ref(false);
+
+const { t } = useTranslator();
 
 export interface ResidentHeader {
   id: string | number;
@@ -13,6 +16,8 @@ export interface ResidentHeader {
   room: string;
   admissionDate?: string;
   status: ResidentStatus;
+  // Rótulos já traduzidos pela view (`t(resident.getFullStatusKey())`): o header
+  // recebe TEXTO pronto e não chave, para não duplicar a resolução do domínio.
   statusLabel: string;
   careStatus?: string;
   careStatusLabel?: string;
@@ -94,7 +99,7 @@ const initials = computed(() => {
           <p
             class="mt-0.5 text-xs font-medium text-on-surface-variant md:text-base"
           >
-            {{ resident.age }} anos
+            {{ t("residents.detail.header.age", { count: resident.age }) }}
             <template v-if="resident.gender">
               • {{ resident.gender }}
             </template>
@@ -154,14 +159,14 @@ const initials = computed(() => {
             <span
               class="block truncate text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60 md:text-xs"
             >
-              Acomodação
+              {{ t("residents.detail.header.accommodation") }}
             </span>
 
             <span
               class="block truncate font-bold text-on-surface"
-              :title="`Quarto ${resident.room}`"
+              :title="t('residents.detail.header.room', { room: resident.room })"
             >
-              Quarto {{ resident.room }}
+              {{ t("residents.detail.header.room", { room: resident.room }) }}
             </span>
           </div>
         </div>
@@ -180,7 +185,7 @@ const initials = computed(() => {
             <span
               class="block truncate text-[10px] font-bold uppercase tracking-wider text-on-surface-variant/60 md:text-xs"
             >
-              Admissão
+              {{ t("residents.detail.header.admission") }}
             </span>
 
             <span
@@ -204,7 +209,7 @@ const initials = computed(() => {
         </span>
 
         <span class="min-w-0 break-words">
-          Alergias: {{ resident.allergies?.join(", ") }}
+          {{ t("residents.detail.header.allergies", { list: resident.allergies?.join(", ") }) }}
         </span>
       </div>
 
@@ -220,7 +225,7 @@ const initials = computed(() => {
           edit
         </span>
 
-        Editar Perfil Completo
+        {{ t("residents.detail.header.editProfile") }}
       </button>
     </div>
 

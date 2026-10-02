@@ -136,7 +136,9 @@ describe("OverviewSection", () => {
     expect(wrapper.text()).toContain("Pressão alta");
     expect(wrapper.text()).toContain("Em acompanhamento");
     expect(wrapper.text()).not.toContain("Catarata");
-    expect(wrapper.text()).toContain("1 Ativos");
+    // Plural real: 1 diagnóstico ativo é "1 Ativo" (antes era "1 Ativos",
+    // porque o rótulo era texto fixo sem pluralização).
+    expect(wrapper.text()).toContain("1 Ativo");
   });
 
   it("shows empty state when there are no diagnoses", async () => {

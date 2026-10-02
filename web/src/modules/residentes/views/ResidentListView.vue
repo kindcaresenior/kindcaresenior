@@ -6,8 +6,10 @@ import { useResidentsStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
 import ResidentCard from "../components/ResidentCard.vue";
 import ResidentEmptyState from "../components/ResidentEmptyState.vue";
+import { useTranslator } from "@/i18n";
 
 const router = useRouter();
+const { t } = useTranslator();
 const { hasRole } = usePermission();
 const store = useResidentsStore();
 const { residents, pagination, loading, error } = storeToRefs(store);
@@ -26,6 +28,20 @@ const checkTopbarTargets = () => {
 };
 
 const canAddResident = computed(() => hasRole(["admin", "nurse"]));
+
+// Ordem original dos <option> de filtro, preservada. O rótulo de cada um vem de
+// `residents.status.<valor>` / `residents.careStatus.<valor>` — mesma chave do
+// badge, então os dois nunca divergem.
+const statusFilterOptions = [
+  "active",
+  "pre_admission",
+  "leave",
+  "hospitalized",
+  "discharged",
+  "transferred",
+  "deceased",
+];
+const careStatusFilterOptions = ["stable", "under_observation", "special_care"];
 
 // Calcula a quantidade de filtros ativos para exibir na badge
 const activeFiltersCount = computed(() => {
@@ -78,7 +94,7 @@ watch([statusFilter, careStatusFilter], () => {
       <input
         v-model="searchTerm"
         type="text"
-        placeholder="Buscar residente..."
+        :placeholder="t('residents.list.searchPlaceholder')"
         class="w-full bg-surface-container-low border border-outline-variant/50 rounded-full py-2 pl-10 pr-10 body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm"
         data-test="search-input-desktop"
       />
@@ -104,7 +120,7 @@ watch([statusFilter, careStatusFilter], () => {
       <input
         v-model="searchTerm"
         type="text"
-        placeholder="Buscar residente..."
+        :placeholder="t('residents.list.searchPlaceholder')"
         class="w-full bg-surface-container-low border border-outline-variant/50 rounded-full py-2 pl-10 pr-10 body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all shadow-sm"
         data-test="search-input-mobile"
         autofocus
@@ -123,9 +139,9 @@ watch([statusFilter, careStatusFilter], () => {
   <section class="p-4 md:p-8">
     <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
       <div>
-        <h1 class="headline-lg text-on-surface tracking-tight">Listagem de Residentes</h1>
+        <h1 class="headline-lg text-on-surface tracking-tight">{{ t("residents.list.title") }}</h1>
         <p class="body-md text-on-surface-variant mt-1">
-          Gerencie os perfis e prontuários ativos na instituição.
+          {{ t("residents.list.subtitle") }}
         </p>
       </div>
 
@@ -138,7 +154,7 @@ watch([statusFilter, careStatusFilter], () => {
           @click="showFilters = !showFilters"
         >
           <span class="material-symbols-outlined">filter_list</span>
-          <span>Filtros</span>
+          <span>{{ t("residents.list.filters") }}</span>
 
           <!-- Badge com a contagem de filtros ativos -->
           <span
@@ -156,7 +172,7 @@ watch([statusFilter, careStatusFilter], () => {
           data-test="btn-new-resident"
         >
           <span class="material-symbols-outlined">add</span>
-          Adicionar Residente
+          {{ t("residents.list.addResident") }}
         </router-link>
       </div>
     </header>
@@ -176,7 +192,7 @@ watch([statusFilter, careStatusFilter], () => {
         data-test="filter-bar"
       >
         <div class="flex justify-between items-center mb-4 pb-2 border-b border-outline-variant/20">
-          <span class="font-label label-md font-semibold text-on-surface">Filtrar por:</span>
+          <span class="font-label label-md font-semibold text-on-surface">{{ t("residents.list.filterBy") }}</span>
 
           <!-- Botão para Limpar Filtros -->
           <button
@@ -185,42 +201,46 @@ watch([statusFilter, careStatusFilter], () => {
             class="body-sm text-primary hover:underline font-semibold"
             @click="clearFilters"
           >
-            Limpar filtros
+            {{ t("residents.list.clearFilters") }}
           </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div class="form-group">
-            <label class="field-label" for="filter-status">Status do Cadastro</label>
+            <label class="field-label" for="filter-status">{{ t("residents.list.filtersBy.statusLabel") }}</label>
             <select
               id="filter-status"
               v-model="statusFilter"
               class="field appearance-none"
               data-test="filter-status"
             >
-              <option value="">Todos</option>
-              <option value="active">Ativo</option>
-              <option value="pre_admission">Pré-admissão</option>
-              <option value="leave">Ausente / Licença</option>
-              <option value="hospitalized">Hospitalizado</option>
-              <option value="discharged">Alta / Demitido</option>
-              <option value="transferred">Transferido</option>
-              <option value="deceased">Óbito</option>
+              <option value="">{{ t("residents.list.filtersBy.allStatuses") }}</option>
+              <option
+                v-for="option in statusFilterOptions"
+                :key="option"
+                :value="option"
+              >
+                {{ t(`residents.status.${option}`) }}
+              </option>
             </select>
           </div>
 
           <div class="form-group">
-            <label class="field-label" for="filter-care-status">Condição Clínica</label>
+            <label class="field-label" for="filter-care-status">{{ t("residents.list.filtersBy.careStatusLabel") }}</label>
             <select
               id="filter-care-status"
               v-model="careStatusFilter"
               class="field appearance-none"
               data-test="filter-care-status"
             >
-              <option value="">Todas</option>
-              <option value="stable">Estável</option>
-              <option value="under_observation">Observação</option>
-              <option value="special_care">Cuidados Especiais</option>
+              <option value="">{{ t("residents.list.filtersBy.allCareStatuses") }}</option>
+              <option
+                v-for="option in careStatusFilterOptions"
+                :key="option"
+                :value="option"
+              >
+                {{ t(`residents.careStatus.${option}`) }}
+              </option>
             </select>
           </div>
         </div>
@@ -271,7 +291,7 @@ watch([statusFilter, careStatusFilter], () => {
       v-if="!loading && !error && pagination.total > pagination.per_page"
       class="body-sm text-on-surface-variant text-center mt-8"
     >
-      Página {{ pagination.page }} de {{ pagination.last_page }}
+      {{ t("residents.list.pagination", { page: pagination.page, total: pagination.last_page }) }}
     </div>
   </section>
 </template>

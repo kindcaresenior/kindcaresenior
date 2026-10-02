@@ -1,12 +1,14 @@
 <template>
   <div>
     <div class="flex items-center justify-between mb-4 flex-wrap gap-4">
-      <h3 class="headline-md font-semibold text-on-surface">Gestão de Medicamentos</h3>
+      <h3 class="headline-md font-semibold text-on-surface">
+        {{ t("residents.medications.title") }}
+      </h3>
       <button
         v-if="canManage"
         class="bg-primary text-on-primary label-md font-semibold py-2 px-4 rounded-md shadow-sm hover:shadow-md transition-shadow flex items-center gap-2"
         data-test="btn-add-prescription"
-        title="Criar agendamento de medicamento"
+        :title="t('residents.medications.actions.newScheduleTitle')"
         @click="
           router.push({
             name: 'medication-schedule-new',
@@ -15,7 +17,7 @@
         "
       >
         <span class="material-symbols-outlined text-sm">more_time</span>
-        <span>Novo Agendamento</span>
+        <span>{{ t("residents.medications.actions.newSchedule") }}</span>
       </button>
     </div>
 
@@ -55,7 +57,7 @@
             <template v-if="nextDose">
               <h4 class="label-md font-semibold flex items-center gap-2 mb-4 opacity-90">
                 <span class="material-symbols-outlined">schedule</span>
-                Próximo Medicamento
+                {{ t("residents.medications.nextDose.title") }}
               </h4>
               <div>
                 <div class="display-lg font-bold">{{ nextDose.time }}</div>
@@ -69,7 +71,7 @@
                 @click="confirmNextDose"
               >
                 <span class="material-symbols-outlined">check_circle</span>
-                Confirmar Administração
+                {{ t("residents.medications.nextDose.confirmAdministration") }}
               </button>
             </template>
 
@@ -81,8 +83,8 @@
                 <p class="body-md font-semibold">
                   {{
                     schedules.length
-                      ? "Todas as doses de hoje foram administradas"
-                      : "Nenhuma dose agendada para hoje."
+                      ? t("residents.medications.empty.allDosesAdministered")
+                      : t("residents.medications.empty.noDosesToday")
                   }}
                 </p>
               </div>
@@ -98,16 +100,18 @@
             <div
               class="p-4 border-b border-surface-container flex justify-between items-center bg-surface-container-low/50"
             >
-              <h4 class="font-semibold text-on-surface">Medicamentos em Uso</h4>
+              <h4 class="font-semibold text-on-surface">
+                {{ t("residents.medications.panelTitle") }}
+              </h4>
               <div class="relative">
                 <button
                   class="p-1.5 text-on-primary bg-primary rounded-md transition-colors flex items-center gap-1 label-md text-xs font-semibold shadow-sm"
-                  title="Filtrar Medicamentos"
+                  :title="t('residents.medications.filters.buttonTitle')"
                   data-test="btn-medications-filter"
                   @click="filterOpen = !filterOpen"
                 >
                   <span class="material-symbols-outlined text-sm">filter_list</span>
-                  <span>Filtros</span>
+                  <span>{{ t("residents.medications.filters.label") }}</span>
                   <span
                     v-if="hasActiveFilters"
                     class="w-1.5 h-1.5 bg-on-primary rounded-full"
@@ -123,19 +127,20 @@
                   >
                     <span class="font-semibold text-sm text-on-surface flex items-center gap-1.5">
                       <span class="material-symbols-outlined text-base text-primary">tune</span>
-                      Filtrar Lista
+                      {{ t("residents.medications.filters.title") }}
                     </span>
                     <button
                       class="text-xs text-outline hover:text-primary transition-colors font-semibold"
                       data-test="btn-clear-medication-filters"
                       @click="clearFilters"
                     >
-                      Limpar
+                      {{ t("residents.medications.filters.clear") }}
                     </button>
                   </div>
                   <div class="space-y-2">
-                    <span class="text-xs font-semibold text-outline uppercase tracking-wider block"
-                      >Status</span
+                    <span
+                      class="text-xs font-semibold text-outline uppercase tracking-wider block"
+                      >{{ t("residents.medications.filters.statusLegend") }}</span
                     >
                     <div class="space-y-1.5 body-sm">
                       <label
@@ -154,8 +159,9 @@
                     </div>
                   </div>
                   <div class="space-y-2">
-                    <span class="text-xs font-semibold text-outline uppercase tracking-wider block"
-                      >Tipo</span
+                    <span
+                      class="text-xs font-semibold text-outline uppercase tracking-wider block"
+                      >{{ t("residents.medications.filters.typeLegend") }}</span
                     >
                     <div class="space-y-1.5 body-sm">
                       <label
@@ -182,7 +188,7 @@
                       data-test="btn-apply-medication-filters"
                       @click="applyFilters"
                     >
-                      Aplicar Filtros
+                      {{ t("residents.medications.filters.apply") }}
                     </button>
                   </div>
                 </div>
@@ -221,7 +227,11 @@
                     <div class="relative inline-block text-left">
                       <button
                         class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-full transition-colors flex items-center justify-center"
-                        :title="`Ações para ${medicationName(prescription)}`"
+                        :title="
+                          t('residents.medications.actions.menuFor', {
+                            medication: medicationName(prescription),
+                          })
+                        "
                         :data-test="`btn-medication-menu-card-${prescription.id}`"
                         @click="openActionMenu(prescription.id, $event)"
                       >
@@ -240,7 +250,7 @@
                           <span class="material-symbols-outlined text-base text-on-surface-variant"
                             >visibility</span
                           >
-                          <span>Visualizar Detalhes</span>
+                          <span>{{ t("residents.medications.actions.viewDetails") }}</span>
                         </button>
                         <button
                           v-if="canConfirm"
@@ -250,7 +260,9 @@
                           <span class="material-symbols-outlined text-base text-primary"
                             >check_circle</span
                           >
-                          <span>Confirmar Administração</span>
+                          <span>{{
+                            t("residents.medications.nextDose.confirmAdministration")
+                          }}</span>
                         </button>
                         <button
                           v-if="canManage"
@@ -260,7 +272,7 @@
                           <span class="material-symbols-outlined text-base text-on-surface-variant"
                             >edit</span
                           >
-                          <span>Editar Agendamento</span>
+                          <span>{{ t("residents.medications.actions.editSchedule") }}</span>
                         </button>
                         <hr v-if="canManage" class="border-outline-variant/30 my-1" />
                         <button
@@ -272,7 +284,7 @@
                           <span class="material-symbols-outlined text-base text-secondary"
                             >pause_circle</span
                           >
-                          <span>Suspender Medicamento</span>
+                          <span>{{ t("residents.medications.actions.suspend") }}</span>
                         </button>
                       </div>
                     </div>
@@ -287,12 +299,24 @@
                   <tr
                     class="border-b border-surface-container label-md text-on-surface-variant bg-surface-container-lowest"
                   >
-                    <th class="p-4 font-semibold">Medicamento</th>
-                    <th class="p-4 font-semibold">Dosagem</th>
-                    <th class="p-4 font-semibold">Frequência</th>
-                    <th class="p-4 font-semibold">Via</th>
-                    <th class="p-4 font-semibold">Status</th>
-                    <th class="p-4 font-semibold text-right">Ações</th>
+                    <th class="p-4 font-semibold">
+                      {{ t("residents.medications.table.column.medication") }}
+                    </th>
+                    <th class="p-4 font-semibold">
+                      {{ t("residents.medications.table.column.dosage") }}
+                    </th>
+                    <th class="p-4 font-semibold">
+                      {{ t("residents.medications.table.column.frequency") }}
+                    </th>
+                    <th class="p-4 font-semibold">
+                      {{ t("residents.medications.table.column.route") }}
+                    </th>
+                    <th class="p-4 font-semibold">
+                      {{ t("residents.medications.table.column.status") }}
+                    </th>
+                    <th class="p-4 font-semibold text-right">
+                      {{ t("residents.medications.table.column.actions") }}
+                    </th>
                   </tr>
                 </thead>
                 <tbody class="body-sm">
@@ -324,7 +348,11 @@
                       <div class="relative inline-block text-left">
                         <button
                           class="text-on-surface-variant hover:text-primary hover:bg-surface-container p-1.5 rounded-full transition-colors flex items-center justify-center"
-                          :title="`Ações para ${medicationName(prescription)}`"
+                          :title="
+                            t('residents.medications.actions.menuFor', {
+                              medication: medicationName(prescription),
+                            })
+                          "
                           :data-test="`btn-medication-menu-${prescription.id}`"
                           @click="openActionMenu(prescription.id, $event)"
                         >
@@ -344,7 +372,7 @@
                               class="material-symbols-outlined text-base text-on-surface-variant"
                               >visibility</span
                             >
-                            <span>Visualizar Detalhes</span>
+                            <span>{{ t("residents.medications.actions.viewDetails") }}</span>
                           </button>
                           <button
                             v-if="canConfirm"
@@ -354,7 +382,9 @@
                             <span class="material-symbols-outlined text-base text-primary"
                               >check_circle</span
                             >
-                            <span>Confirmar Administração</span>
+                            <span>{{
+                              t("residents.medications.nextDose.confirmAdministration")
+                            }}</span>
                           </button>
                           <button
                             v-if="canManage"
@@ -365,7 +395,7 @@
                               class="material-symbols-outlined text-base text-on-surface-variant"
                               >edit</span
                             >
-                            <span>Editar Agendamento</span>
+                            <span>{{ t("residents.medications.actions.editSchedule") }}</span>
                           </button>
                           <hr v-if="canManage" class="border-outline-variant/30 my-1" />
                           <button
@@ -377,7 +407,7 @@
                             <span class="material-symbols-outlined text-base text-secondary"
                               >pause_circle</span
                             >
-                            <span>Suspender Medicamento</span>
+                            <span>{{ t("residents.medications.actions.suspend") }}</span>
                           </button>
                         </div>
                       </div>
@@ -395,12 +425,14 @@
                 <span class="material-symbols-outlined text-[56px] text-outline mb-3"
                   >medication</span
                 >
-                <p class="body-md text-on-surface-variant mb-1">Nenhum medicamento encontrado</p>
+                <p class="body-md text-on-surface-variant mb-1">
+                  {{ t("residents.medications.empty.title") }}
+                </p>
                 <p class="body-sm text-outline">
                   {{
                     hasActiveFilters
-                      ? "Ajuste os filtros para encontrar prescrições."
-                      : "Nenhuma prescrição registrada para este residente."
+                      ? t("residents.medications.empty.adjustFilters")
+                      : t("residents.medications.empty.noPrescriptions")
                   }}
                 </p>
               </div>
@@ -420,7 +452,7 @@
           class="bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-lg overflow-hidden border border-outline-variant/30 flex flex-col max-h-[92vh]"
           role="dialog"
           aria-modal="true"
-          aria-label="Detalhes do Medicamento"
+          :aria-label="t('residents.medications.details.ariaLabel')"
         >
           <div
             class="flex items-center justify-between p-6 border-b border-outline-variant/30 bg-surface-container-low"
@@ -435,12 +467,14 @@
                 <h3 class="headline-md font-bold text-on-surface leading-tight">
                   {{ medicationName(detailPrescription) }}
                 </h3>
-                <p class="body-sm text-on-surface-variant">Detalhes da prescrição</p>
+                <p class="body-sm text-on-surface-variant">
+                  {{ t("residents.medications.details.subtitle") }}
+                </p>
               </div>
             </div>
             <button
               class="p-1.5 text-on-surface-variant hover:text-on-surface hover:bg-surface-variant rounded-lg transition-colors"
-              title="Fechar"
+              :title="t('common.actions.close')"
               @click="detailPrescription = null"
             >
               <span class="material-symbols-outlined text-2xl">close</span>
@@ -452,7 +486,7 @@
                 <p
                   class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
                 >
-                  Dosagem
+                  {{ t("residents.medications.details.dosage") }}
                 </p>
                 <p class="body-md font-semibold text-on-surface">{{ detailPrescription.dosage }}</p>
               </div>
@@ -460,7 +494,7 @@
                 <p
                   class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
                 >
-                  Via
+                  {{ t("residents.medications.details.route") }}
                 </p>
                 <p class="body-md font-semibold text-on-surface">
                   {{ routeLabel(detailPrescription.route) }}
@@ -470,7 +504,7 @@
                 <p
                   class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
                 >
-                  Frequência
+                  {{ t("residents.medications.details.frequency") }}
                 </p>
                 <p class="body-md font-semibold text-on-surface">
                   {{ frequencyLabel(detailPrescription) }}
@@ -480,7 +514,7 @@
                 <p
                   class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
                 >
-                  Status
+                  {{ t("residents.medications.details.status") }}
                 </p>
                 <p class="body-md font-semibold text-on-surface">
                   {{ statusLabel(detailPrescription) }}
@@ -490,7 +524,7 @@
                 <p
                   class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
                 >
-                  Início
+                  {{ t("residents.medications.details.startDate") }}
                 </p>
                 <p class="body-md font-semibold text-on-surface">
                   {{ formatDate(detailPrescription.start_date) }}
@@ -500,13 +534,13 @@
                 <p
                   class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
                 >
-                  Fim
+                  {{ t("residents.medications.details.endDate") }}
                 </p>
                 <p class="body-md font-semibold text-on-surface">
                   {{
                     detailPrescription.end_date
                       ? formatDate(detailPrescription.end_date)
-                      : "Uso Contínuo"
+                      : t("residents.medications.details.ongoingUse")
                   }}
                 </p>
               </div>
@@ -515,7 +549,7 @@
               <p
                 class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
               >
-                Instruções
+                {{ t("residents.medications.details.instructions") }}
               </p>
               <p class="body-md text-on-surface">{{ detailPrescription.instructions }}</p>
             </div>
@@ -523,7 +557,7 @@
               <p
                 class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1"
               >
-                Médico Prescritor
+                {{ t("residents.medications.details.doctor") }}
               </p>
               <p class="body-md text-on-surface">{{ detailPrescription.prescribing_doctor }}</p>
             </div>
@@ -535,7 +569,7 @@
               class="px-4 py-2 border border-outline-variant/50 rounded-lg label-md font-semibold text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
               @click="detailPrescription = null"
             >
-              Fechar
+              {{ t("common.actions.close") }}
             </button>
           </div>
         </div>
@@ -551,11 +585,14 @@ import { storeToRefs } from "pinia";
 import { usePrescriptionsStore } from "@/modules/prescriptions";
 import type { Prescription } from "@/modules/prescriptions";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useLocale } from "@/i18n";
+import { parseDate } from "@/shared/utils";
 
 const props = defineProps<{ residentId: number }>();
 
 const router = useRouter();
 const { hasRole } = usePermission();
+const { t, d } = useLocale();
 const store = usePrescriptionsStore();
 const { prescriptions, schedules, medicationsCatalog, loading, error } = storeToRefs(store);
 
@@ -665,16 +702,51 @@ onBeforeUnmount(() => {
 
 type StatusFilterValue = "active" | "suspended" | "closed";
 
+// `label` é getter (e não `t(...)` avaliado no setup) para o texto dos filtros
+// acompanhar a troca de idioma em tempo real pelo seletor do topbar.
 const statusFilters = reactive([
-  { label: "Ativos", value: "active" as const, checked: true },
-  { label: "Suspensos", value: "suspended" as const, checked: true },
-  { label: "Concluídos", value: "closed" as const, checked: true },
+  {
+    get label(): string {
+      return t("residents.medications.filters.status.active");
+    },
+    value: "active" as const,
+    checked: true,
+  },
+  {
+    get label(): string {
+      return t("residents.medications.filters.status.suspended");
+    },
+    value: "suspended" as const,
+    checked: true,
+  },
+  {
+    get label(): string {
+      return t("residents.medications.filters.status.closed");
+    },
+    value: "closed" as const,
+    checked: true,
+  },
 ]);
 
 const typeOptions: { label: string; value: "all" | "continuous" | "temporary" }[] = [
-  { label: "Todos", value: "all" },
-  { label: "Contínuo", value: "continuous" },
-  { label: "Temporário (SOS)", value: "temporary" },
+  {
+    get label(): string {
+      return t("residents.medications.filters.type.all");
+    },
+    value: "all",
+  },
+  {
+    get label(): string {
+      return t("residents.medications.filters.type.continuous");
+    },
+    value: "continuous",
+  },
+  {
+    get label(): string {
+      return t("residents.medications.filters.type.temporary");
+    },
+    value: "temporary",
+  },
 ];
 const typeFilter = ref<"all" | "continuous" | "temporary">("all");
 const committedStatus = ref<StatusFilterValue[]>(["active", "suspended", "closed"]);
@@ -691,31 +763,33 @@ const medicationMap = computed(() => {
 const medicationName = (prescription: Prescription): string => {
   return (
     medicationMap.value.get(prescription.medication_id) ??
-    `Medicamento #${prescription.medication_id}`
+    t("residents.medications.medicationFallback", { id: prescription.medication_id })
   );
 };
 
 const routeLabel = (route: string): string => {
   switch (route) {
     case "oral":
-      return "Oral";
+      return t("residents.medications.route.oral");
     case "subcutaneous":
-      return "Subcutânea";
+      return t("residents.medications.route.subcutaneous");
     case "intramuscular":
-      return "Intramuscular";
+      return t("residents.medications.route.intramuscular");
     case "topical":
-      return "Tópica";
+      return t("residents.medications.route.topical");
     default:
-      return "Outra";
+      return t("residents.medications.route.other");
   }
 };
 
 const frequencyLabel = (prescription: Prescription): string => {
   if (prescription.frequency_type === "sos") {
-    return "Se dor (SOS)";
+    return t("residents.medications.frequency.sos");
   }
   if (prescription.interval_hours) {
-    return `${prescription.interval_hours}/${prescription.interval_hours}h`;
+    return t("residents.medications.frequency.interval", {
+      interval: prescription.interval_hours,
+    });
   }
   if (prescription.instructions) {
     return prescription.instructions;
@@ -723,20 +797,20 @@ const frequencyLabel = (prescription: Prescription): string => {
   if (prescription.frequency_times?.length) {
     return prescription.frequency_times.join(", ");
   }
-  return "—";
+  return t("residents.medications.frequency.notAvailable");
 };
 
 const isSos = (prescription: Prescription): boolean => prescription.frequency_type === "sos";
 
 const statusLabel = (prescription: Prescription): string => {
-  if (isSos(prescription)) return "Condicional";
+  if (isSos(prescription)) return t("residents.medications.status.conditional");
   switch (prescription.status) {
     case "active":
-      return "Ativo";
+      return t("residents.medications.status.active");
     case "suspended":
-      return "Suspenso";
+      return t("residents.medications.status.suspended");
     case "closed":
-      return "Concluído";
+      return t("residents.medications.status.closed");
     default:
       return prescription.status;
   }
@@ -814,14 +888,18 @@ const nextDose = computed<NextDoseInfo | null>(() => {
 
   const parts: string[] = [];
   if (prescription?.dosage) parts.push(prescription.dosage);
-  if (prescription) parts.push(`Via ${routeLabel(prescription.route)}`);
+  if (prescription) {
+    parts.push(
+      t("residents.medications.nextDose.routeMeta", { route: routeLabel(prescription.route) }),
+    );
+  }
   if (prescription?.instructions) parts.push(prescription.instructions);
   else if (prescription) parts.push(frequencyLabel(prescription));
 
   const dt = new Date(dose.scheduled_at);
   const time = Number.isNaN(dt.getTime())
     ? ""
-    : dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    : d(dt, { hour: "2-digit", minute: "2-digit", hour12: false });
 
   return {
     time,
@@ -855,7 +933,7 @@ const confirmFromMenu = async (prescription: Prescription) => {
   try {
     const scheduleId = firstPendingScheduleId(prescription.id);
     if (scheduleId === null) {
-      store.error = "Não há dose pendente para confirmar neste agendamento.";
+      store.error = t("residents.medications.messages.noPendingDose");
       return;
     }
     await store.confirmSchedule(scheduleId);
@@ -879,7 +957,11 @@ const firstPendingScheduleId = (prescriptionId: number): number | null => {
 
 const suspend = async (prescription: Prescription) => {
   closeActionMenu();
-  const confirmed = window.confirm(`Suspender o medicamento ${medicationName(prescription)}?`);
+  const confirmed = window.confirm(
+    t("residents.medications.messages.confirmSuspend", {
+      medication: medicationName(prescription),
+    }),
+  );
   if (!confirmed) return;
   try {
     await store.suspendPrescription(props.residentId, prescription.id);
@@ -903,14 +985,11 @@ const editPrescription = (prescription: Prescription) => {
 
 const detailPrescription = ref<Prescription | null>(null);
 
+// `start_date`/`end_date` chegam como data pura ("2021-03-15"): `parseDate` evita
+// o dia anterior que `new Date()` devolveria ao ler isso como UTC.
 const formatDate = (value: string): string => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return new Intl.DateTimeFormat("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(date);
+  const date = parseDate(value);
+  return date ? d(date, { day: "2-digit", month: "2-digit", year: "numeric" }) : t("residents.messages.unknownValue");
 };
 
 onMounted(() => {

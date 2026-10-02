@@ -2,7 +2,7 @@
 
 > Documento guarda-chuva. A execução foi quebrada em tasks por fase:
 > **TASK-601** (bootstrap + shell), **TASK-602** (camada shared),
-> **TASK-603** (residentes), **TASK-604** (medicações), **TASK-605**
+> **TASK-603** (residentes, ✅ feita), **TASK-604** (medicações), **TASK-605**
 > (usuários/funcionários/instituições), **TASK-606** (home/histórico) e
 > **TASK-607** (fechamento + guardrails). Este arquivo é o porquê de cada uma.
 
@@ -399,7 +399,7 @@ Cada fase = 1 PR (regra do `CONTRIBUTING.md`), ordem obrigatória.
 |---|---|---|---|---|
 | 1 | **Bootstrap** | `src/i18n/` (factory + catálogos + locale); registro em `main.ts`; `document.lang`; store de locale; **seletor de idioma no `AppTopbar`**; `src/test/setup.ts` + `setupFiles`; `common.*` (shell) | Trocar idioma no seletor muda o shell sem reload; suíte verde sem editar testes | ✅ **Feita** |
 | 2 | **Shared** | `usePermission.roleLabel` → `roleLabelKey`, `shared/errors.ts` (D8: `errors.api.*` + `errors.validation.*` + `common.fields.*` + `translateValidationMessage`), `shared/utils` com locale, os 4 pontos da Categoria E | Nenhum erro 422 em inglês nas 4 telas | ✅ **Feita** |
-| 3 | **Módulo Residentes** (referência) | `messages.ts` do módulo; `ResidentCard`/`ResidentListView`/`ResidentFormView`/`ResidentDetailView` + 5 `sections/*`; `mappers/resident.mapper.ts` (D7) | Padrão do módulo serve de template para os demais | Pendente |
+| 3 | **Módulo Residentes** (referência) | `messages.ts` do módulo; `ResidentCard`/`ResidentListView`/`ResidentFormView`/`ResidentDetailView` + 5 `sections/*`; `mappers/resident.mapper.ts` (D7) | Padrão do módulo serve de template para os demais | ✅ **Feita** (TASK-603) |
 | 4 | **Módulo Medicações** | `constants.ts` (D5), `MedicationPharmacyView` (`LOCATION_META` quebrado em ícone+chave), agenda, cards, `domain/stock.ts` (D7) | — | Pendente |
 | 5 | **Usuários / Funcionários / Instituições** | `UserFormView`, `UserFormModal`, `EmployeeFormView`, `FacilityFormView`, `UserListView`, `EmployeeListView`, `EmployeeDetailView`; unificar o `ROLE_LABELS` duplicado (`home/utils.ts` ↔ `usePermission`) | No mesmo PR: aplicar `v-mask` nas 3 máscaras manuais de telefone + `FacilityFormView` (ver estudo de máscaras) | Pendente |
 | 6 | **Home / Histórico** | `home/utils.ts` (`MODEL_LABELS`, `ACTION_LABELS` D6), `Home.vue`, `HistoryView.vue`, landing pública | Título de atividade montado por interpolação, não concatenação | Pendente |

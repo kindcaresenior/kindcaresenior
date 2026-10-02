@@ -5,7 +5,13 @@ import { DEFAULT_LOCALE } from "@/i18n";
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-function parseDate(value: string): Date | null {
+/**
+ * Converte o que a API devolve em `Date` local, sem o deslocamento de um dia
+ * que `new Date("2026-10-01")` causaria (data pura é lida como UTC). Componentes
+ * passam o resultado para o `d()` do `useLocale()` — formatar com `Intl` e
+ * locale fixo quebra a troca de idioma (AGENTS.md).
+ */
+export function parseDate(value: string): Date | null {
   // A API devolve dois formatos: data pura ("2026-10-01", sem fuso) e ISO
   // completo com hora. `new Date("2026-10-01")` é interpretado como UTC e
   // volta um dia no Brasil (UTC-3), então a data pura é montada no fuso local.
