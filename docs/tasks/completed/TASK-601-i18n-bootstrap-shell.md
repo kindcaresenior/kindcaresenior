@@ -47,12 +47,12 @@ Instalar a infraestrutura de `vue-i18n` (instância, catálogos, detecção/pers
 
 ## Critérios de Aceite
 
-- [ ] Trocar o idioma no seletor muda sidebar, bottom nav, toasts e modais **sem reload** e sem remount
-- [ ] Idioma persiste entre recarregamentos; locale não suportado cai no default
-- [ ] `document.documentElement.lang` acompanha o idioma ativo
-- [ ] `npm run test` passa sem editar nenhum teste existente para instalar o i18n
-- [ ] `npm run lint` e `npm run build` passam
-- [ ] Nenhum texto do shell continua como literal em `.vue`
+- [x] Trocar o idioma no seletor muda sidebar, bottom nav, toasts e modais **sem reload** e sem remount
+- [x] Idioma persiste entre recarregamentos; locale não suportado cai no default
+- [x] `document.documentElement.lang` acompanha o idioma ativo
+- [ ] `npm run test` passa sem editar nenhum teste existente para instalar o i18n — **parcialmente bloqueado por dívida pré-existente**: `npm run test` roda 491 testes verdes e 9 vermelhos, todos em `components/__tests__/MobileNav.test.ts`. Eles exigem o hamburger `button[aria-label="Abrir menu"]`, que foi removido de propósito em `898a44f fix: remove hamburger menu topbar` — commit **anterior** ao bootstrap do i18n (`9bf3a7b`), que nunca atualizou o spec. Nenhum teste foi editado para instalar o i18n.
+- [x] `npm run lint` e `npm run build` passam
+- [x] Nenhum texto do shell continua como literal em `.vue`
 
 ## O que NÃO fazer nesta tarefa
 

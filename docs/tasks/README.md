@@ -94,14 +94,14 @@ TASK-505
 | [TASK-503](completed/TASK-503-auth-pinia-store.md) | Store de Autenticação Pinia | Concluída |
 | [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
 | [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
-| [TASK-600](TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Em andamento (Fases 1–2 aplicadas) |
+| [TASK-600](TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Em andamento (Fases 1–2 concluídas; 3–7 pendentes) |
 
 ### Internacionalização do Frontend (i18n)
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-601](TASK-601-i18n-bootstrap-shell.md) | Bootstrap: vue-i18n, shell e seletor de idioma | Concluída | `feat/i18n` |
-| [TASK-602](TASK-602-i18n-camada-shared.md) | Camada shared: erros da API, roles, datas | Concluída | `feat/i18n` |
+| [TASK-601](completed/TASK-601-i18n-bootstrap-shell.md) | Bootstrap: vue-i18n, shell e seletor de idioma | Concluída | `feat/i18n` |
+| [TASK-602](completed/TASK-602-i18n-camada-shared.md) | Camada shared: erros da API, roles, datas | Concluída | `feat/i18n` |
 | [TASK-603](TASK-603-i18n-modulo-residentes.md) | i18n do módulo Residentes (referência do padrão) | Planejada | `feat/i18n` |
 | [TASK-604](TASK-604-i18n-modulo-medicacoes.md) | i18n do módulo de Medicações | Planejada | `feat/i18n` |
 | [TASK-605](TASK-605-i18n-usuarios-funcionarios-instituicoes.md) | i18n de Usuários/Funcionários/Instituições + máscaras via `v-mask` | Planejada | `feat/i18n` |

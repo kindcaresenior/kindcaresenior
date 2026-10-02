@@ -47,12 +47,12 @@ Transformar `shared/errors.ts` em um motor de tradução **puro** (catálogo em 
 
 ## Critérios de Aceite
 
-- [ ] Nenhum erro 422 em inglês nas 4 telas: `The cpf format is invalid.` aparece como `O campo CPF tem formato inválido.`
-- [ ] Toda mensagem da API que a tela exibe passa pelo catálogo; mensagem desconhecida nunca vaza inglês
-- [ ] `roleLabel` não existe mais; rótulos de role trocam de idioma junto com o shell
-- [ ] `formatDate` respeita o idioma ativo, e datas puras (`2026-10-01`) não voltam um dia no fuso local
-- [ ] Paridade de chaves pt-BR/en continua verde
-- [ ] `npm run test`, `npm run lint` e `npm run build` passam
+- [x] Nenhum erro 422 em inglês nas 4 telas: `The cpf format is invalid.` aparece como `O campo CPF tem formato inválido.`
+- [x] Toda mensagem da API que a tela exibe passa pelo catálogo; mensagem desconhecida nunca vaza inglês
+- [x] `roleLabel` não existe mais; rótulos de role trocam de idioma junto com o shell
+- [x] `formatDate` respeita o idioma ativo, e datas puras (`2026-10-01`) não voltam um dia no fuso local
+- [x] Paridade de chaves pt-BR/en continua verde
+- [ ] `npm run test`, `npm run lint` e `npm run build` passam — `lint` e `build` passam; `npm run test` fica verde exceto pelas **9 falhas pré-existentes** de `MobileNav.test.ts` (spec obsoleto após a remoção do hamburger em `898a44f`, anterior a esta fase). Detalhe em TASK-601.
 
 ## O que NÃO fazer nesta tarefa
 
