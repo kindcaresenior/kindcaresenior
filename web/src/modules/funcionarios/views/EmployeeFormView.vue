@@ -8,6 +8,7 @@ import {
   ListboxOptions,
 } from "@headlessui/vue";
 import AppModal from "@/shared/components/AppModal.vue";
+import AppTextField from "@/shared/components/AppTextField.vue";
 import { roleLabelKey } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { useEmployeeStore } from "@/modules/funcionarios";
@@ -694,113 +695,76 @@ const goBack = () => {
           <!-- Form Inputs Grid -->
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
             <!-- Nome Completo (Full Width) -->
-            <div class="sm:col-span-2 lg:col-span-4 space-y-1.5">
-              <label for="name" class="block text-xs font-bold text-on-surface">
-                Nome Completo <span class="text-error">*</span>
-              </label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">person</span>
-                <input
-                  id="name"
-                  v-model="formData.name"
-                  type="text"
-                  autocomplete="name"
-                  autofocus
-                  class="form-field form-field-icon"
-                  :class="{ 'form-field-error': fieldErrors.name }"
-                  :aria-invalid="!!fieldErrors.name"
-                  data-test="input-name"
-                />
-              </div>
-              <p v-if="fieldErrors.name" class="mt-1 body-sm text-error" data-test="error-name">
-                {{ fieldErrors.name }}
-              </p>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <AppTextField
+                id="name"
+                v-model="formData.name"
+                label="Nome Completo"
+                icon="person"
+                required
+                autocomplete="name"
+                autofocus
+                data-test="input-name"
+                :error="fieldErrors.name"
+              />
             </div>
 
             <!-- E-mail Institucional -->
-            <div class="space-y-1.5">
-              <label for="email" class="block text-xs font-bold text-on-surface">
-                E-mail Institucional <span class="text-error">*</span>
-              </label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">mail</span>
-                <input
-                  id="email"
-                  v-model="formData.email"
-                  type="email"
-                  autocomplete="email"
-                  class="form-field form-field-icon"
-                  :class="{ 'form-field-error': fieldErrors.email }"
-                  :aria-invalid="!!fieldErrors.email"
-                  data-test="input-email"
-                />
-              </div>
-              <p v-if="fieldErrors.email" class="mt-1 body-sm text-error" data-test="error-email">
-                {{ fieldErrors.email }}
-              </p>
+            <div>
+              <AppTextField
+                id="email"
+                v-model="formData.email"
+                label="E-mail Institucional"
+                icon="mail"
+                type="email"
+                required
+                autocomplete="email"
+                data-test="input-email"
+                :error="fieldErrors.email"
+              />
             </div>
 
             <!-- CPF -->
-            <div class="space-y-1.5">
-              <label for="cpf" class="block text-xs font-bold text-on-surface">
-                CPF <span class="text-error">*</span>
-              </label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">fingerprint</span>
-                <input
-                  id="cpf"
-                  v-model="cpfModel"
-                  type="text"
-                  inputmode="numeric"
-                  placeholder="000.000.000-00"
-                  class="form-field form-field-icon"
-                  :class="{ 'form-field-error': fieldErrors.cpf }"
-                  :aria-invalid="!!fieldErrors.cpf"
-                  data-test="input-cpf"
-                />
-              </div>
-              <p v-if="fieldErrors.cpf" class="mt-1 body-sm text-error" data-test="error-cpf">
-                {{ fieldErrors.cpf }}
-              </p>
+            <div>
+              <AppTextField
+                id="cpf"
+                v-model="cpfModel"
+                label="CPF"
+                icon="fingerprint"
+                required
+                inputmode="numeric"
+                placeholder="000.000.000-00"
+                data-test="input-cpf"
+                :error="fieldErrors.cpf"
+              />
             </div>
 
             <!-- Telefone / WhatsApp -->
-            <div class="space-y-1.5">
-              <label for="phone" class="block text-xs font-bold text-on-surface">Telefone / WhatsApp</label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">call</span>
-                <input
-                  id="phone"
-                  v-model="phoneModel"
-                  type="tel"
-                  placeholder="(00) 00000-0000"
-                  autocomplete="tel"
-                  class="form-field form-field-icon"
-                  data-test="input-phone"
-                />
-              </div>
+            <div>
+              <AppTextField
+                id="phone"
+                v-model="phoneModel"
+                label="Telefone / WhatsApp"
+                icon="call"
+                type="tel"
+                autocomplete="tel"
+                placeholder="(00) 00000-0000"
+                data-test="input-phone"
+              />
             </div>
 
             <!-- Data de Nascimento -->
-            <div class="space-y-1.5">
-              <label for="birth_date" class="block text-xs font-bold text-on-surface">
-                Data de Nascimento <span class="text-error">*</span>
-              </label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">calendar_today</span>
-                <input
-                  id="birth_date"
-                  v-model="formData.birth_date"
-                  type="date"
-                  class="form-field form-field-icon"
-                  :class="{ 'form-field-error': fieldErrors.birth_date }"
-                  :aria-invalid="!!fieldErrors.birth_date"
-                  data-test="input-birth-date"
-                />
-              </div>
-              <p v-if="fieldErrors.birth_date" class="mt-1 body-sm text-error" data-test="error-birth-date">
-                {{ fieldErrors.birth_date }}
-              </p>
+            <div>
+              <AppTextField
+                id="birth_date"
+                v-model="formData.birth_date"
+                label="Data de Nascimento"
+                icon="calendar_today"
+                type="date"
+                required
+                data-test="input-birth-date"
+                :error="fieldErrors.birth_date"
+              />
             </div>
           </div>
         </div>
@@ -974,19 +938,15 @@ const goBack = () => {
             </div>
 
             <!-- Registro Profissional / CBO -->
-            <div class="space-y-1.5">
-              <label for="registry" class="block text-xs font-bold text-on-surface">Registro Profissional / CBO</label>
-              <div class="relative">
-                <span class="form-icon material-symbols-outlined">clinical_notes</span>
-                <input
-                  id="registry"
-                  v-model="formData.registry"
-                  type="text"
-                  placeholder="Ex.: CBO 5162-10 (Cuidador)"
-                  class="form-field form-field-icon"
-                  data-test="input-registry"
-                />
-              </div>
+            <div>
+              <AppTextField
+                id="registry"
+                v-model="formData.registry"
+                label="Registro Profissional / CBO"
+                icon="clinical_notes"
+                placeholder="Ex.: CBO 5162-10 (Cuidador)"
+                data-test="input-registry"
+              />
             </div>
 
             <!-- Ala / Posto de Atendimento Principal -->
@@ -1245,28 +1205,20 @@ const goBack = () => {
               </div>
 
               <!-- Senha -->
-              <div class="space-y-1.5" data-test="password-block">
-                <label for="password" class="block text-xs font-bold text-on-surface">
-                  Senha <span class="text-error">*</span>
-                </label>
-                <div class="relative">
-                  <span class="form-icon material-symbols-outlined">key</span>
-                  <input
-                    id="password"
-                    v-model="formData.password"
-                    type="password"
-                    autocomplete="new-password"
-                    class="form-field form-field-icon"
-                    :class="{ 'form-field-error': fieldErrors.password }"
-                    :aria-invalid="!!fieldErrors.password"
-                    minlength="8"
-                    placeholder="Mín. 8 caracteres"
-                    data-test="input-password"
-                  />
-                </div>
-                <p v-if="fieldErrors.password" class="mt-1 body-sm text-error" data-test="error-password">
-                  {{ fieldErrors.password }}
-                </p>
+              <div data-test="password-block">
+                <AppTextField
+                  id="password"
+                  v-model="formData.password"
+                  label="Senha"
+                  icon="key"
+                  type="password"
+                  required
+                  autocomplete="new-password"
+                  minlength="8"
+                  placeholder="Mín. 8 caracteres"
+                  data-test="input-password"
+                  :error="fieldErrors.password"
+                />
               </div>
 
               <!-- Enviar instruções -->
@@ -1407,39 +1359,31 @@ const goBack = () => {
                 class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 mt-5 pt-5 border-t border-outline-variant/50"
               >
                 <!-- Nova senha -->
-                <div class="space-y-1.5">
-                  <label for="new_password" class="block text-xs font-bold text-on-surface">Nova senha</label>
-                  <div class="relative">
-                    <span class="form-icon material-symbols-outlined">key</span>
-                    <input
-                      id="new_password"
-                      v-model="newPassword"
-                      type="password"
-                      autocomplete="new-password"
-                      placeholder="Mín. 8 caracteres"
-                      class="form-field form-field-icon"
-                      data-test="input-new-password"
-                    />
-                  </div>
+                <div>
+                  <AppTextField
+                    id="new_password"
+                    v-model="newPassword"
+                    label="Nova senha"
+                    icon="key"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Mín. 8 caracteres"
+                    data-test="input-new-password"
+                  />
                 </div>
 
                 <!-- Confirmar nova senha -->
-                <div class="space-y-1.5">
-                  <label for="new_password_confirmation" class="block text-xs font-bold text-on-surface">
-                    Confirmar nova senha
-                  </label>
-                  <div class="relative">
-                    <span class="form-icon material-symbols-outlined">verified_user</span>
-                    <input
-                      id="new_password_confirmation"
-                      v-model="newPasswordConfirmation"
-                      type="password"
-                      autocomplete="new-password"
-                      placeholder="Repita a nova senha"
-                      class="form-field form-field-icon"
-                      data-test="input-new-password-confirmation"
-                    />
-                  </div>
+                <div>
+                  <AppTextField
+                    id="new_password_confirmation"
+                    v-model="newPasswordConfirmation"
+                    label="Confirmar nova senha"
+                    icon="verified_user"
+                    type="password"
+                    autocomplete="new-password"
+                    placeholder="Repita a nova senha"
+                    data-test="input-new-password-confirmation"
+                  />
                 </div>
 
                 <p v-if="resetPasswordError" class="sm:col-span-2 body-sm text-error" data-test="error-reset-password">
@@ -1671,6 +1615,10 @@ const goBack = () => {
 
 .form-field-select {
   padding-right: 2.5rem;
+  /* Os dropdowns deste formulário têm o próprio chevron (`form-icon-right`);
+     sem isso o SVG do utilitário global `form-field-select` vaza e rende um
+     segundo chevron sobreposto. Os selects nativos daqui são `sr-only`. */
+  background-image: none;
 }
 
 .form-field-error {
@@ -1691,6 +1639,10 @@ const goBack = () => {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* Sem isso, o `transform: translateY(-50%)` do utilitário global `form-icon`
+     (style.css) vaza — o scoped vence por especificidade, mas não redefine
+     `transform` — e o ícone sobe metade da altura para fora do campo. */
+  transform: none;
   pointer-events: none;
   font-size: 1.125rem;
   line-height: 1;
