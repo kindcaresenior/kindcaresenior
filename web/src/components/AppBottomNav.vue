@@ -75,7 +75,7 @@ function navigateTo(routeName: string | null) {
           </span>
         </button>
 
-        <!-- 5. Item "Mais" -->
+        <!-- 5. Item "Mais" (único gatilho do menu secundário desde 898a44f) -->
         <button
           type="button"
           class="flex flex-col items-center justify-center h-full py-1 text-xs font-medium transition-colors"
@@ -84,6 +84,8 @@ function navigateTo(routeName: string | null) {
               ? 'text-primary font-bold'
               : 'text-on-surface-variant hover:text-on-surface'
           "
+          :aria-expanded="isOpen"
+          aria-controls="mobile-secondary-menu"
           data-test="bottom-nav-more"
           @click="toggle"
         >

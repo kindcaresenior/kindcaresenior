@@ -67,6 +67,7 @@ async function handleLogout() {
   >
     <div
       v-if="isOpen"
+      id="mobile-secondary-menu"
       class="fixed inset-0 z-50 flex flex-col justify-end md:hidden"
       data-test="more-drawer"
     >

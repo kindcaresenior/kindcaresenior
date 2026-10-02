@@ -74,6 +74,18 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     return wrapper.find("[data-test='more-drawer']");
   }
 
+  function moreButton(wrapper: ReturnType<typeof mount>) {
+    return wrapper.find("[data-test='bottom-nav-more']");
+  }
+
+  // Desde 898a44f ("remove hamburger menu topbar") o item "Mais" da bottom nav
+  // é o ÚNICO gatilho do menu secundário: o hamburger do AppTopbar deixou de
+  // existir. Os testes abaixo abrem o drawer por ele.
+  async function openDrawer(wrapper: ReturnType<typeof mount>) {
+    await moreButton(wrapper).trigger("click");
+    await flushPromises();
+  }
+
   it("mostra a Bottom Navigation com cinco itens", async () => {
     const { wrapper } = await mountNav();
 
@@ -93,38 +105,38 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(drawer(wrapper).exists()).toBe(false);
   });
 
-  it("o hamburger abre o menu secundário", async () => {
+  it("o menu secundário tem um único gatilho: o item Mais", async () => {
     const { wrapper } = await mountNav();
 
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    // O hamburger foi removido do AppTopbar de propósito (898a44f): o drawer
+    // não pode mais ser aberto por ele.
+    expect(wrapper.find("button[aria-label='Abrir menu']").exists()).toBe(false);
+
+    await openDrawer(wrapper);
 
     expect(drawer(wrapper).exists()).toBe(true);
+    expect(wrapper.findAll("[data-test='more-drawer']")).toHaveLength(1);
   });
 
-  it("o item Mais abre o mesmo menu secundário", async () => {
+  it("o item Mais alterna o menu secundário", async () => {
     const { wrapper } = await mountNav();
 
-    // Abre pelo hamburger e fecha.
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
     expect(drawer(wrapper).exists()).toBe(true);
+
     await wrapper.find("[data-test='more-drawer-close']").trigger("click");
     await flushTransition();
     expect(drawer(wrapper).exists()).toBe(false);
 
-    // Abre pelo "Mais" — um único drawer, mesmo estado compartilhado.
-    await wrapper.find("[data-test='bottom-nav-more']").trigger("click");
-    await flushPromises();
-
+    // Reabre pelo mesmo botão — um único drawer, mesmo estado compartilhado.
+    await openDrawer(wrapper);
     expect(drawer(wrapper).exists()).toBe(true);
     expect(wrapper.findAll("[data-test='more-drawer']")).toHaveLength(1);
   });
 
   it("fecha menu pelo botão de fechar", async () => {
     const { wrapper } = await mountNav();
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
     expect(drawer(wrapper).exists()).toBe(true);
 
     await wrapper.find("[data-test='more-drawer-close']").trigger("click");
@@ -135,8 +147,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
 
   it("fecha menu ao tocar no overlay", async () => {
     const { wrapper } = await mountNav();
-    await wrapper.find("[data-test='bottom-nav-more']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
     expect(drawer(wrapper).exists()).toBe(true);
 
     await wrapper.find("[data-test='more-drawer-backdrop']").trigger("click");
@@ -147,8 +158,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
 
   it("fecha menu com Escape", async () => {
     const { wrapper } = await mountNav();
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
     expect(drawer(wrapper).exists()).toBe(true);
 
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
@@ -159,8 +169,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
 
   it("fecha menu após navegação", async () => {
     const { wrapper, router } = await mountNav();
-    await wrapper.find("[data-test='bottom-nav-more']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
     expect(drawer(wrapper).exists()).toBe(true);
 
     await wrapper.find("[data-test='more-item-funcionarios']").trigger("click");
@@ -173,8 +182,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
 
   it("contém o botão SOS compacto com acessibilidade", async () => {
     const { wrapper } = await mountNav();
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
 
     const sos = wrapper.find("[data-test='sos-button']");
     expect(sos.exists()).toBe(true);
@@ -185,8 +193,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
 
   it("exibe todos os itens administrativos para admin", async () => {
     const { wrapper } = await mountNav();
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
 
     expect(wrapper.find("[data-test='more-item-funcionarios']").exists()).toBe(true);
     expect(wrapper.find("[data-test='more-item-users']").exists()).toBe(true);
@@ -206,8 +213,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
       roles: ["nurse"],
     });
     const { wrapper } = await mountNav();
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
 
     expect(wrapper.find("[data-test='more-item-funcionarios']").exists()).toBe(true);
     expect(wrapper.find("[data-test='more-item-users']").exists()).toBe(false);
@@ -224,8 +230,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
       roles: ["caregiver"],
     });
     const { wrapper } = await mountNav();
-    await wrapper.find("button[aria-label='Abrir menu']").trigger("click");
-    await flushPromises();
+    await openDrawer(wrapper);
 
     expect(wrapper.find("[data-test='more-item-funcionarios']").exists()).toBe(false);
     expect(wrapper.find("[data-test='more-item-users']").exists()).toBe(false);
@@ -234,21 +239,24 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(wrapper.find("[data-test='more-item-settings']").exists()).toBe(true);
   });
 
-  it("o hamburger reflete o estado do menu via aria-expanded", async () => {
+  it("o item Mais reflete o estado do menu via aria-expanded", async () => {
     const { wrapper } = await mountNav();
 
-    const hamburger = () => wrapper.find("button[aria-label='Abrir menu']");
-    expect(hamburger().attributes("aria-expanded")).toBe("false");
+    const more = () => moreButton(wrapper);
+    expect(more().attributes("aria-expanded")).toBe("false");
 
-    await hamburger().trigger("click");
-    await flushPromises();
-    expect(hamburger().attributes("aria-expanded")).toBe("true");
+    await openDrawer(wrapper);
+    expect(more().attributes("aria-expanded")).toBe("true");
+
+    await wrapper.find("[data-test='more-drawer-close']").trigger("click");
+    await flushTransition();
+    expect(more().attributes("aria-expanded")).toBe("false");
   });
 
   it("o item Mais fica ativo quando o menu está aberto", async () => {
     const { wrapper } = await mountNav();
 
-    const more = wrapper.find("[data-test='bottom-nav-more']");
+    const more = moreButton(wrapper);
     expect(more.classes()).not.toContain("text-primary");
 
     await more.trigger("click");
