@@ -94,7 +94,7 @@ TASK-505
 | [TASK-503](completed/TASK-503-auth-pinia-store.md) | Store de Autenticação Pinia | Concluída |
 | [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
 | [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
-| [TASK-600](TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Em andamento (Fases 1–5 concluídas; 6–7 pendentes) |
+| [TASK-600](TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Em andamento (Fases 1–6 concluídas; 7 pendente) |
 
 ### Internacionalização do Frontend (i18n)
 
