@@ -4,6 +4,7 @@ import IMask, { type FactoryOpts, type InputMask } from "imask";
 type MaskedInput = HTMLInputElement & { _imask?: InputMask<FactoryOpts> };
 
 export const maskCpf: FactoryOpts = { mask: "000.000.000-00" };
+export const maskCnpj: FactoryOpts = { mask: "00.000.000/0000-00" };
 export const maskPhoneBR: FactoryOpts = {
   mask: [
     { mask: "(00) 0000-0000" },
@@ -11,8 +12,12 @@ export const maskPhoneBR: FactoryOpts = {
   ],
 };
 
-export const vMask: Directive<HTMLInputElement, FactoryOpts> = {
+// O binding pode ser `undefined` (campo sem máscara): a diretiva sai cedo nesse
+// caso, mas o tipo continua opcional para aceitar o prop opcional do AppTextField.
+export const vMask: Directive<HTMLInputElement, FactoryOpts | undefined> = {
   mounted(el, binding) {
+    // Sem opções não há máscara: registrar uma instância vazia limparia o campo.
+    if (!binding.value) return;
     const input = el as MaskedInput;
     input._imask = IMask(input, binding.value);
   },

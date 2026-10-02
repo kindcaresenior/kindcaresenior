@@ -1,19 +1,31 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useTranslator } from "@/i18n";
 import { useEmployeeStore } from "@/modules/funcionarios";
 import {
   employeeInitials,
   employeePositionBadgeClass,
   employeeStatusBadgeClass,
   employeeStatusDotClass,
-  employeeStatusLabel,
+  employeeStatusLabelKey,
 } from "@/modules/funcionarios/domain";
 
 const store = useEmployeeStore();
 const { isAdmin } = usePermission();
+const { t, te } = useTranslator();
 
 const PAGE_SIZE = 8;
+
+// Status da API — os valores seguem em inglês; só o rótulo vem do catálogo.
+const EMPLOYEE_STATUSES = ["active", "inactive"] as const;
+
+// Rótulo de enum com queda para o valor cru: status novo da API não pode virar
+// caminho de chave na tela.
+function statusLabel(status: string): string {
+  const key = employeeStatusLabelKey(status);
+  return te(key) ? t(key) : status;
+}
 
 onMounted(() => {
   if (isAdmin.value) {
@@ -106,18 +118,20 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
     <!-- Access denied for non-admin -->
     <div v-if="!isAdmin" class="flex flex-col items-center justify-center py-24 text-center">
       <span class="material-symbols-outlined text-6xl text-outline mb-4">lock</span>
-      <h1 class="headline-md text-on-surface">Sem permissão</h1>
+      <h1 class="headline-md text-on-surface">
+        {{ t("employees.access.noPermissionTitle") }}
+      </h1>
       <p class="body-md text-on-surface-variant mt-2">
-        Você não tem acesso a esta página. Entre em contato com o administrador.
+        {{ t("employees.access.noPermissionMessage") }}
       </p>
     </div>
 
     <template v-else>
     <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
       <div>
-        <h1 class="headline-md text-on-surface">Funcionários</h1>
+        <h1 class="headline-md text-on-surface">{{ t("employees.list.title") }}</h1>
         <p class="body-md text-on-surface-variant mt-1">
-          Gerencie a equipe da instituição.
+          {{ t("employees.list.subtitle") }}
         </p>
       </div>
       <RouterLink
@@ -125,7 +139,8 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
         class="btn-primary inline-flex items-center gap-2"
         data-test="new-employee"
       >
-        <span class="material-symbols-outlined">add</span> Novo Funcionário
+        <span class="material-symbols-outlined">add</span>
+        {{ t("employees.list.new") }}
       </RouterLink>
     </header>
 
@@ -140,13 +155,14 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
           v-model="searchInput"
           type="search"
           data-test="search-input"
-          aria-label="Buscar por nome ou email"
-          placeholder="Buscar por nome ou email..."
+          :aria-label="t('employees.list.searchAriaLabel')"
+          :placeholder="t('employees.list.searchPlaceholder')"
           class="field pl-10"
         />
       </div>
       <button class="btn-secondary" data-test="filter-btn" @click="showFilters = !showFilters">
-        <span class="material-symbols-outlined">filter_list</span> Filtros
+        <span class="material-symbols-outlined">filter_list</span>
+        {{ t("employees.list.filters") }}
       </button>
     </div>
 
@@ -156,22 +172,27 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
       class="mt-3 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-4 flex flex-wrap gap-4 items-end"
     >
       <div>
-        <label class="field-label" for="filter-position">Cargo</label>
+        <label class="field-label" for="filter-position">
+          {{ t("employees.list.filter.position") }}
+        </label>
         <select id="filter-position" v-model="filters.position" class="field" data-test="filter-position">
-          <option value="">Todos</option>
+          <option value="">{{ t("employees.list.filter.all") }}</option>
           <option v-for="name in positionOptions" :key="name" :value="name">{{ name }}</option>
         </select>
       </div>
       <div>
-        <label class="field-label" for="filter-status">Status</label>
+        <label class="field-label" for="filter-status">
+          {{ t("employees.list.filter.status") }}
+        </label>
         <select id="filter-status" v-model="filters.status" class="field" data-test="filter-status">
-          <option value="">Todos</option>
-          <option value="active">Ativo</option>
-          <option value="inactive">Inativo</option>
+          <option value="">{{ t("employees.list.filter.all") }}</option>
+          <option v-for="status in EMPLOYEE_STATUSES" :key="status" :value="status">
+            {{ statusLabel(status) }}
+          </option>
         </select>
       </div>
       <button class="btn-tertiary" data-test="clear-filters" @click="clearFilters">
-        Limpar filtros
+        {{ t("employees.list.clearFilters") }}
       </button>
     </div>
 
@@ -182,10 +203,10 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
     >
       <span class="material-symbols-outlined text-error text-4xl">error</span>
       <p class="mt-2 body-md text-on-surface-variant">
-        Não foi possível carregar os funcionários.
+        {{ t("employees.list.error") }}
       </p>
       <button class="btn-primary mx-auto mt-4" data-test="retry" @click="store.loadAll()">
-        Tentar novamente
+        {{ t("employees.list.retry") }}
       </button>
     </div>
 
@@ -213,14 +234,14 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
       class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-10 text-center"
     >
       <span class="material-symbols-outlined text-on-surface-variant text-4xl">group_off</span>
-      <p class="mt-2 body-md text-on-surface-variant">Nenhum funcionário encontrado</p>
+      <p class="mt-2 body-md text-on-surface-variant">{{ t("employees.list.empty") }}</p>
       <button
         v-if="hasActiveFilters"
         class="btn-secondary mx-auto mt-4"
         data-test="clear-filters-empty"
         @click="clearFilters"
       >
-        Limpar filtros
+        {{ t("employees.list.clearFilters") }}
       </button>
     </div>
 
@@ -294,7 +315,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
                 class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
                 :class="employeeStatusDotClass(emp.status)"
               ></span>
-              {{ employeeStatusLabel(emp.status) }}
+              {{ statusLabel(emp.status) }}
             </span>
           </div>
         </div>
@@ -305,11 +326,21 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
         <table data-test="employee-table" class="w-full text-left border-collapse">
           <thead>
             <tr class="text-on-surface-variant body-sm uppercase">
-              <th class="px-4 py-3 font-semibold">Nome</th>
-              <th class="px-4 py-3 font-semibold">E-mail</th>
-              <th class="px-4 py-3 font-semibold">Cargo</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 font-semibold text-right">Ações</th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("employees.list.table.name") }}
+              </th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("employees.list.table.email") }}
+              </th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("employees.list.table.position") }}
+              </th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("employees.list.table.status") }}
+              </th>
+              <th class="px-4 py-3 font-semibold text-right">
+                {{ t("employees.list.table.actions") }}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -352,14 +383,14 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
                     class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
                     :class="employeeStatusDotClass(emp.status)"
                   ></span>
-                  {{ employeeStatusLabel(emp.status) }}
+                  {{ statusLabel(emp.status) }}
                 </span>
               </td>
               <td class="px-4 py-4 text-right whitespace-nowrap">
                 <RouterLink
                   :to="{ name: 'funcionarios-detail', params: { id: emp.id } }"
                   class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
-                  :aria-label="`Detalhes de ${emp.name}`"
+                  :aria-label="t('employees.list.aria.details', { name: emp.name })"
                   :data-test="`detail-employee-${emp.id}`"
                 >
                   <span class="material-symbols-outlined">visibility</span>
@@ -367,7 +398,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
                 <RouterLink
                   :to="{ name: 'funcionarios-edit', params: { id: emp.id } }"
                   class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
-                  :aria-label="`Editar ${emp.name}`"
+                  :aria-label="t('employees.list.aria.edit', { name: emp.name })"
                   :data-test="`edit-employee-${emp.id}`"
                 >
                   <span class="material-symbols-outlined">edit</span>
@@ -385,13 +416,19 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
       class="mt-4 flex items-center justify-between"
     >
       <p data-test="pagination-info" class="body-sm text-on-surface-variant">
-        Mostrando {{ rangeStart }} a {{ rangeEnd }} de {{ total }} funcionários
+        {{
+          t("employees.list.pagination.summary", {
+            start: rangeStart,
+            end: rangeEnd,
+            total,
+          })
+        }}
       </p>
       <div class="flex gap-2">
         <button
           class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-variant disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           data-test="prev-page"
-          aria-label="Página anterior"
+          :aria-label="t('employees.list.pagination.previousAriaLabel')"
           :disabled="page <= 1"
           @click="page--"
         >
@@ -400,7 +437,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
         <button
           class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-variant disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           data-test="next-page"
-          aria-label="Próxima página"
+          :aria-label="t('employees.list.pagination.nextAriaLabel')"
           :disabled="page >= totalPages"
           @click="page++"
         >

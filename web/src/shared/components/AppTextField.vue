@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import type { FactoryOpts } from "imask";
+import { vMask } from "@/shared/directives/mask";
 
 interface Props {
   /** Id do input — usado no `for` do label e como base do id do erro. */
@@ -18,6 +20,9 @@ interface Props {
   inputmode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
   autofocus?: boolean;
   minlength?: string;
+  maxlength?: string;
+  /** Opções de máscara (IMask) — vazio deixa o campo sem máscara. */
+  mask?: FactoryOpts;
   /** `data-test` do input; o elemento de erro deriva `error-*`. */
   dataTest?: string;
 }
@@ -34,6 +39,7 @@ const props = withDefaults(defineProps<Props>(), {
   autocomplete: "",
   autofocus: false,
   minlength: "",
+  maxlength: "",
   dataTest: "",
 });
 
@@ -78,6 +84,7 @@ const errorTest = computed(() =>
         <input
           :id="id"
           v-model="value"
+          v-mask="mask"
           :type="type"
           class="field-input"
           :class="{ 'field-input--icon': !!icon }"
@@ -88,6 +95,7 @@ const errorTest = computed(() =>
           :inputmode="inputmode || undefined"
           :autofocus="autofocus || undefined"
           :minlength="minlength || undefined"
+          :maxlength="maxlength || undefined"
           :aria-invalid="!!error"
           :aria-describedby="error ? errorId : undefined"
           :data-test="dataTest || undefined"

@@ -7,10 +7,19 @@ import {
   formatActivityTime,
   formatActivityCategory,
   formatAuthorIcon,
-  formatUserRole,
+  userRoleLabelKey,
   HISTORY_FILTER_OPTIONS,
   historyFilterParams,
 } from "@/modules/home/utils";
+import { useTranslator } from "@/i18n";
+
+const { t, te } = useTranslator();
+
+// Rótulo de role vem de `common.roles.*`; role fora do enum mostra o valor cru.
+function roleLabel(role: string | null | undefined): string {
+  const key = userRoleLabelKey(role);
+  return key && te(key) ? t(key) : key;
+}
 
 const router = useRouter();
 
@@ -244,7 +253,7 @@ onMounted(() => {
                     <span>
                       {{ activity.user.name }}
                       <template v-if="activity.user.role">
-                        · {{ formatUserRole(activity.user.role) }}
+                        · {{ roleLabel(activity.user.role) }}
                       </template>
                     </span>
                   </div>

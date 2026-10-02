@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { AVAILABLE_ROLES, roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { vMask, maskPhoneBR } from "@/shared/directives/mask";
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
 import { updateUserPhoto, deleteUserPhoto } from "../api";
@@ -12,7 +13,7 @@ import { translateValidationMessage } from "@/shared/errors";
 const route = useRoute();
 const router = useRouter();
 const store = useUsersStore();
-const { t } = useLocale();
+const { t, te } = useLocale();
 const translator = useTranslator();
 const { push } = useToast();
 const { isAdmin } = usePermission();
@@ -37,12 +38,20 @@ const form = reactive<UserPayload>({
   status: "active",
 });
 
-const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  admin: "Acesso total a relatórios, usuários, configurações e auditoria.",
-  nurse: "Gestão clínica, triagem, prescrições e sinais vitais.",
-  caregiver: "Registro de rotina, administração de doses e alertas SOS.",
-  familiar: "Visualização restrita ao diário e evolução do seu residente.",
-};
+// Status da API — os valores seguem em inglês; só o rótulo vem do catálogo.
+const USER_STATUSES = ["active", "inactive"] as const;
+
+// Rótulo de enum com queda para o valor cru: status novo da API não pode virar
+// caminho de chave na tela.
+function statusLabel(status: string): string {
+  const key = `users.status.${status}`;
+  return te(key) ? t(key) : status;
+}
+
+// Descrição de role é do módulo; o rótulo do role vem de `common.roles.*`.
+function roleDescription(role: string): string {
+  return t(`users.form.roleDescriptions.${role}`);
+}
 
 const fieldErrors = reactive<Record<string, string>>({});
 
@@ -110,7 +119,7 @@ const loadUser = async (id: number) => {
       form.role = (user.roles.length > 0 ? user.roles[0] : "") as UserRole;
     }
   } catch {
-    loadError.value = "Não foi possível carregar os dados do usuário.";
+    loadError.value = t("users.messages.loadFailed");
   } finally {
     loading.value = false;
   }
@@ -142,19 +151,6 @@ watch(
   },
 );
 
-function formatPhone(e: Event) {
-  const input = e.target as HTMLInputElement;
-  let value = input.value.replace(/\D/g, "").slice(0, 11);
-  if (value.length > 6) {
-    value = value.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
-  } else if (value.length > 2) {
-    value = value.replace(/(\d{2})(\d{0,5})/, "($1) $2");
-  } else if (value.length > 0) {
-    value = value.replace(/(\d{0,2})/, "($1");
-  }
-  input.value = value;
-}
-
 function validate(): boolean {
   fieldErrors.name = "";
   fieldErrors.email = "";
@@ -163,14 +159,18 @@ function validate(): boolean {
   fieldErrors.password_confirmation = "";
   fieldErrors.role = "";
 
-  if (!form.name.trim()) fieldErrors.name = "Nome é obrigatório.";
-  if (!form.email.trim()) fieldErrors.email = "E-mail é obrigatório.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) fieldErrors.email = "E-mail inválido.";
-  if (!isEditing.value && !form.password) fieldErrors.password = "Senha é obrigatória.";
-  if (form.password && form.password_confirmation && passwordMismatch.value) {
-    fieldErrors.password_confirmation = "As senhas não coincidem.";
+  if (!form.name.trim()) fieldErrors.name = t("users.messages.errors.name");
+  if (!form.email.trim()) fieldErrors.email = t("users.messages.errors.email");
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    fieldErrors.email = t("users.messages.errors.emailInvalid");
   }
-  if (!form.role) fieldErrors.role = "Função é obrigatória.";
+  if (!isEditing.value && !form.password) {
+    fieldErrors.password = t("users.messages.errors.password");
+  }
+  if (form.password && form.password_confirmation && passwordMismatch.value) {
+    fieldErrors.password_confirmation = t("users.form.password.mismatch");
+  }
+  if (!form.role) fieldErrors.role = t("users.messages.errors.role");
 
   return !fieldErrors.name && !fieldErrors.email && !fieldErrors.password
     && !fieldErrors.password_confirmation && !fieldErrors.role;
@@ -183,12 +183,12 @@ async function handlePhotoUpload(e: Event) {
 
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file.type)) {
-    push("Formato de imagem inválido. Use JPEG, PNG ou WebP.", "error");
+    push(t("users.form.photo.errors.invalidFormat"), "error");
     input.value = "";
     return;
   }
   if (file.size > 2 * 1024 * 1024) {
-    push("Arquivo muito grande. Tamanho máximo: 2MB.", "error");
+    push(t("users.form.photo.errors.tooLarge"), "error");
     input.value = "";
     return;
   }
@@ -206,9 +206,9 @@ async function handlePhotoUpload(e: Event) {
     const userId = Number(route.params.id);
     const newPhotoUrl = await updateUserPhoto(userId, file);
     form.photo_url = newPhotoUrl;
-    push("Foto atualizada com sucesso.", "success");
+    push(t("users.form.photo.errors.updated"), "success");
   } catch {
-    push("Erro ao fazer upload da foto.", "error");
+    push(t("users.form.photo.errors.uploadFailed"), "error");
   } finally {
     uploading.value = false;
     input.value = "";
@@ -220,7 +220,7 @@ async function handlePhotoDelete() {
 
   if (!isEditing.value) {
     clearPendingPhoto();
-    push("Foto selecionada removida.", "success");
+    push(t("users.form.photo.errors.pendingRemoved"), "success");
     return;
   }
 
@@ -229,9 +229,9 @@ async function handlePhotoDelete() {
     const userId = Number(route.params.id);
     await deleteUserPhoto(userId);
     form.photo_url = "";
-    push("Foto removida com sucesso.", "success");
+    push(t("users.form.photo.errors.removed"), "success");
   } catch {
-    push("Erro ao remover a foto.", "error");
+    push(t("users.form.photo.errors.removeFailed"), "error");
   } finally {
     deletingPhoto.value = false;
   }
@@ -259,17 +259,17 @@ const onSubmit = async () => {
     let createdUser: User | null = null;
     if (isEditing.value) {
       await store.update(Number(route.params.id), payload);
-      push("Usuário atualizado com sucesso.", "success");
+      push(t("users.messages.updated"), "success");
     } else {
       createdUser = await store.create(payload);
-      push("Usuário criado com sucesso.", "success");
+      push(t("users.messages.created"), "success");
     }
 
     if (createdUser && pendingPhoto.value) {
       try {
         await updateUserPhoto(createdUser.id, pendingPhoto.value);
       } catch {
-        push("Usuário criado, mas houve erro ao enviar a foto.", "error");
+        push(t("users.messages.createdPhotoFailed"), "error");
       }
     }
     clearPendingPhoto();
@@ -282,7 +282,7 @@ const onSubmit = async () => {
         fieldErrors[key] = translateValidationMessage(translator, key, messages[0]);
       }
     } else {
-      push("Não foi possível salvar o usuário.", "error");
+      push(t("users.messages.saveFailed"), "error");
     }
   } finally {
     saving.value = false;
@@ -297,34 +297,41 @@ const goBack = () => {
 <template>
   <section class="w-full max-w-4xl mx-auto px-4 sm:px-6 py-10">
     <header class="mb-8">
-      <nav class="flex body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+      <nav
+        class="flex body-sm text-on-surface-variant mb-2"
+        :aria-label="t('users.form.breadcrumbAriaLabel')"
+      >
         <ol class="flex items-center gap-2">
           <li>
             <RouterLink :to="{ name: 'users' }" class="hover:text-primary transition-colors">
-              Usuários
+              {{ t("users.list.title") }}
             </RouterLink>
           </li>
           <li>
             <span class="material-symbols-outlined text-sm">chevron_right</span>
           </li>
           <li class="text-primary font-semibold">
-            {{ isEditing ? "Editar" : "Cadastro" }}
+            {{ isEditing ? t("users.form.breadcrumbEdit") : t("users.form.breadcrumbNew") }}
           </li>
         </ol>
       </nav>
       <div class="flex items-center justify-between gap-4">
         <div>
           <h1 class="headline-md text-on-surface">
-            {{ isEditing ? "Editar Usuário" : "Novo Usuário" }}
+            {{ isEditing ? t("users.form.editTitle") : t("users.form.newTitle") }}
           </h1>
           <p class="body-md text-on-surface-variant mt-1">
-            Preencha as informações para {{ isEditing ? "atualizar o" : "cadastrar um novo" }} usuário.
+            {{
+              isEditing
+                ? t("users.form.subtitleUpdate")
+                : t("users.form.subtitleCreate")
+            }}
           </p>
         </div>
         <div class="bg-primary/10 text-primary px-3 py-1 rounded-full flex items-center gap-2 border border-primary/20">
           <span class="w-2 h-2 bg-primary rounded-full"></span>
           <span class="font-bold label-md">
-            {{ isEditing ? "Editar" : "Novo" }}
+            {{ isEditing ? t("users.form.breadcrumbEdit") : t("users.form.breadcrumbNew") }}
           </span>
         </div>
       </div>
@@ -376,9 +383,11 @@ const goBack = () => {
                 <span v-else>{{ initials }}</span>
               </div>
               <div class="space-y-1">
-                <h3 class="text-sm font-bold text-slate-900">Foto de Perfil &amp; Identificação</h3>
+                <h3 class="text-sm font-bold text-slate-900">
+                  {{ t("users.form.photo.title") }}
+                </h3>
                 <p class="text-xs text-slate-500">
-                  Foto para exibição no cabeçalho institucional e registros de auditoria.
+                  {{ t("users.form.photo.description") }}
                 </p>
               </div>
             </div>
@@ -388,7 +397,7 @@ const goBack = () => {
                 class="px-3.5 py-2 text-xs font-bold rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 hover:border-slate-400 transition shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span class="material-symbols-outlined text-sm text-slate-500">photo_camera</span>
-                <span>Alterar Foto</span>
+                <span>{{ t("users.form.photo.change") }}</span>
               </label>
               <input
                 type="file"
@@ -404,7 +413,11 @@ const goBack = () => {
                 class="px-3 py-2 text-xs font-bold rounded-lg text-rose-600 hover:bg-rose-50 transition"
                 @click="handlePhotoDelete"
               >
-                {{ deletingPhoto ? "Removendo..." : "Remover" }}
+                {{
+                  deletingPhoto
+                    ? t("users.form.photo.removing")
+                    : t("users.form.photo.remove")
+                }}
               </button>
             </div>
           </div>
@@ -414,7 +427,7 @@ const goBack = () => {
             <!-- Nome Completo -->
             <div class="sm:col-span-2 lg:col-span-1 space-y-1.5">
               <label for="fullNameInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                Nome Completo <span class="text-rose-600">*</span>
+                {{ t("users.form.fields.name") }} <span class="text-rose-600">*</span>
               </label>
               <div class="relative flex items-center">
                 <span class="material-symbols-outlined absolute left-3.5 text-slate-400 pointer-events-none text-xl">person</span>
@@ -454,19 +467,22 @@ const goBack = () => {
 
             <!-- Telefone / WhatsApp -->
             <div class="space-y-1.5">
-              <label for="phoneInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Telefone / WhatsApp</label>
+              <label for="phoneInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                {{ t("users.form.fields.phone") }}
+              </label>
               <div class="relative flex items-center">
                 <span class="material-symbols-outlined absolute left-3.5 text-slate-400 pointer-events-none text-xl">call</span>
                 <input
                   type="tel"
                   id="phone"
                   v-model="form.phone"
+                  v-mask="maskPhoneBR"
                   name="phone"
-                  placeholder="(00) 00000-0000"
+                  :placeholder="t('users.form.fields.phonePlaceholder')"
+                  maxlength="15"
                   class="block w-full pl-11 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 font-medium transition"
                   :class="{ 'border-error': fieldErrors.phone }"
                   :aria-invalid="!!fieldErrors.phone"
-                  @input="formatPhone"
                 />
               </div>
               <p v-if="fieldErrors.phone" class="mt-1 body-sm text-error">{{ fieldErrors.phone }}</p>
@@ -498,7 +514,9 @@ const goBack = () => {
             />
             <span class="flex flex-col gap-1">
               <span class="label-md text-on-surface">{{ t(roleLabelKey(role)) }}</span>
-              <span class="body-sm text-on-surface-variant">{{ ROLE_DESCRIPTIONS[role as UserRole] }}</span>
+              <span class="body-sm text-on-surface-variant">
+                {{ roleDescription(role) }}
+              </span>
             </span>
           </label>
         </div>
@@ -550,28 +568,31 @@ const goBack = () => {
             <p v-if="fieldErrors.password_confirmation" class="mt-1 body-sm text-error">
               {{ fieldErrors.password_confirmation }}
             </p>
-            <p v-else-if="passwordMismatch" class="mt-1 body-sm text-error">As senhas não coincidem.</p>
+            <p v-else-if="passwordMismatch" class="mt-1 body-sm text-error">
+              {{ t("users.form.password.mismatch") }}
+            </p>
           </div>
         </div>
       </section>
 
       <!-- Status -->
       <div class="form-group">
-        <label class="field-label" for="status">Status</label>
+        <label class="field-label" for="status">{{ t("users.form.fields.status") }}</label>
         <select id="status" v-model="form.status" name="status" class="field">
-          <option value="active">Ativo</option>
-          <option value="inactive">Inativo</option>
+          <option v-for="status in USER_STATUSES" :key="status" :value="status">
+            {{ statusLabel(status) }}
+          </option>
         </select>
       </div>
 
       <!-- Ações -->
       <footer class="flex flex-col-reverse sm:flex-row justify-end gap-3 sm:gap-4 pt-6 border-t border-surface-variant">
         <button type="button" class="btn-secondary w-full sm:w-auto" :disabled="saving" data-test="btn-cancel" @click="goBack">
-          Cancelar
+          {{ t("users.form.actions.cancel") }}
         </button>
         <button type="submit" class="btn-primary w-full sm:w-auto" :disabled="saving" data-test="btn-submit">
-          <template v-if="saving">Salvando...</template>
-          <template v-else>Salvar</template>
+          <template v-if="saving">{{ t("users.form.actions.saving") }}</template>
+          <template v-else>{{ t("users.form.actions.save") }}</template>
         </button>
       </footer>
     </form>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { AVAILABLE_ROLES, roleLabelKey } from "@/shared/composables/usePermission";
+import { vMask, maskPhoneBR } from "@/shared/directives/mask";
 import { useToast } from "@/shared/composables/useToast";
 import { useLocale, useTranslator } from "@/i18n";
 import { translateValidationMessage } from "@/shared/errors";
@@ -20,8 +21,18 @@ const props = defineProps<{
 const emit = defineEmits<{ (e: "saved"): void; (e: "close"): void }>();
 
 const { push } = useToast();
-const { t } = useLocale();
+const { t, te } = useLocale();
 const translator = useTranslator();
+
+// Status da API — os valores seguem em inglês; só o rótulo vem do catálogo.
+const USER_STATUSES = ["active", "inactive"] as const;
+
+// Rótulo de enum com queda para o valor cru: status novo da API não pode virar
+// caminho de chave na tela.
+function statusLabel(status: string): string {
+  const key = `users.status.${status}`;
+  return te(key) ? t(key) : status;
+}
 
 const form = reactive<UserPayload>({
   name: "",
@@ -41,12 +52,11 @@ const showPasswordConfirmation = ref(false);
 
 const isEdit = computed(() => props.userId !== null);
 
-const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  admin: "Acesso total a relatórios, usuários, configurações e auditoria.",
-  nurse: "Gestão clínica, triagem, prescrições e sinais vitais.",
-  caregiver: "Registro de rotina, administração de doses e alertas SOS.",
-  familiar: "Visualização restrita ao diário e evolução do seu residente.",
-};
+// Rótulos de role vêm de `common.roles.*` (via `roleLabelKey`); as descrições
+// são do módulo e ficam em `users.form.roleDescriptions.*`.
+function roleDescription(role: string): string {
+  return t(`users.form.roleDescriptions.${role}`);
+}
 
 const initials = computed(() => {
   const parts = (form.name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -88,7 +98,7 @@ async function prepare() {
       form.status = user.status;
       form.role = (user.roles.length > 0 ? user.roles[0] : "") as UserRole;
     } catch {
-      push("Não foi possível carregar os dados do usuário.", "error");
+      push(t("users.messages.loadFailed"), "error");
     }
   } else {
     resetForm();
@@ -106,19 +116,6 @@ watch(
 onMounted(() => {
   if (props.open) prepare();
 });
-
-function formatPhone(e: Event) {
-  const input = e.target as HTMLInputElement;
-  let value = input.value.replace(/\D/g, "").slice(0, 11);
-  if (value.length > 6) {
-    value = value.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
-  } else if (value.length > 2) {
-    value = value.replace(/(\d{2})(\d{0,5})/, "($1) $2");
-  } else if (value.length > 0) {
-    value = value.replace(/(\d{0,2})/, "($1");
-  }
-  input.value = value;
-}
 
 async function submit() {
   if (isSaving.value) return;
@@ -141,10 +138,10 @@ async function submit() {
   try {
     if (isEdit.value && props.userId !== null) {
       await updateUser(props.userId, payload);
-      push("Usuário atualizado com sucesso.", "success");
+      push(t("users.messages.updated"), "success");
     } else {
       await createUser(payload);
-      push("Usuário criado com sucesso.", "success");
+      push(t("users.messages.created"), "success");
     }
     emit("saved");
     emit("close");
@@ -158,9 +155,9 @@ async function submit() {
       }
       errors.value = mapped;
     } else if (passwordMismatch.value) {
-      errors.value = { password_confirmation: "As senhas não coincidem" };
+      errors.value = { password_confirmation: t("users.form.password.mismatch") };
     } else {
-      push("Não foi possível salvar o usuário.", "error");
+      push(t("users.messages.saveFailed"), "error");
     }
   } finally {
     isSaving.value = false;
@@ -173,7 +170,8 @@ async function submit() {
     <!-- Seção 1: Identificação & Avatar -->
     <section class="rounded-lg border border-surface-variant/50 bg-surface-container-lowest p-5">
       <h3 class="mb-4 flex items-center gap-2 headline-md font-semibold text-primary">
-        <span class="material-symbols-outlined">badge</span>Identificação
+        <span class="material-symbols-outlined">badge</span>
+        {{ t("users.form.sections.identification") }}
       </h3>
 
       <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
@@ -190,11 +188,15 @@ async function submit() {
             />
             <span v-else>{{ initials }}</span>
           </div>
-          <span class="body-sm text-on-surface-variant">Iniciais usadas quando não há foto</span>
+          <span class="body-sm text-on-surface-variant">
+            {{ t("users.form.photo.initialsHint") }}
+          </span>
         </div>
 
         <div class="form-group flex-1">
-          <label class="field-label" for="photo-url">Foto (URL)</label>
+          <label class="field-label" for="photo-url">
+            {{ t("users.form.photo.urlLabel") }}
+          </label>
           <input
             id="photo-url"
             v-model="form.photo_url"
@@ -209,7 +211,7 @@ async function submit() {
 
       <div class="mt-4 space-y-4">
         <div class="form-group">
-          <label class="field-label" for="name">Nome</label>
+          <label class="field-label" for="name">{{ t("users.form.fields.name") }}</label>
           <input
             id="name"
             v-model="form.name"
@@ -223,7 +225,7 @@ async function submit() {
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="email">E-mail</label>
+          <label class="field-label" for="email">{{ t("users.form.fields.email") }}</label>
           <input
             id="email"
             v-model="form.email"
@@ -238,15 +240,18 @@ async function submit() {
         </div>
 
         <div class="form-group">
-          <label class="field-label" for="phone">Telefone</label>
+          <label class="field-label" for="phone">
+            {{ t("users.form.fields.phoneModal") }}
+          </label>
           <input
             id="phone"
             v-model="form.phone"
+            v-mask="maskPhoneBR"
             name="phone"
             type="tel"
             class="field"
-            placeholder="(00) 00000-0000"
-            @input="formatPhone"
+            :placeholder="t('users.form.fields.phonePlaceholder')"
+            maxlength="15"
           />
           <p v-if="errors.phone" class="mt-1 body-sm text-error">{{ errors.phone }}</p>
         </div>
@@ -256,7 +261,8 @@ async function submit() {
     <!-- Seção 2: Perfil de Acesso & Papel -->
     <section class="rounded-lg border border-surface-variant/50 bg-surface-container-lowest p-5">
       <h3 class="mb-4 flex items-center gap-2 headline-md font-semibold text-primary">
-        <span class="material-symbols-outlined">admin_panel_settings</span>Perfil de Acesso
+        <span class="material-symbols-outlined">admin_panel_settings</span>
+        {{ t("users.form.sections.access") }}
       </h3>
 
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -280,7 +286,9 @@ async function submit() {
           />
           <span class="flex flex-col gap-1">
             <span class="label-md text-on-surface">{{ t(roleLabelKey(role)) }}</span>
-            <span class="body-sm text-on-surface-variant">{{ ROLE_DESCRIPTIONS[role as UserRole] }}</span>
+            <span class="body-sm text-on-surface-variant">
+              {{ roleDescription(role) }}
+            </span>
           </span>
         </label>
       </div>
@@ -290,13 +298,15 @@ async function submit() {
     <!-- Seção 3: Credenciais & Segurança -->
     <section class="rounded-lg border border-surface-variant/50 bg-surface-container-lowest p-5">
       <h3 class="mb-4 flex items-center gap-2 headline-md font-semibold text-primary">
-        <span class="material-symbols-outlined">lock</span>Credenciais &amp; Segurança
+        <span class="material-symbols-outlined">lock</span>
+        {{ t("users.form.sections.credentials") }}
       </h3>
 
       <div class="space-y-4">
         <div class="form-group">
           <label class="field-label" for="password">
-            Senha{{ isEdit ? " (deixe em branco para manter)" : "" }}
+            {{ t("users.form.fields.password")
+            }}{{ isEdit ? ` ${t("users.form.fields.passwordKeepHint")}` : "" }}
           </label>
           <div class="relative">
             <input
@@ -352,7 +362,7 @@ async function submit() {
         {{ errors.password_confirmation }}
       </p>
       <p v-else-if="passwordMismatch" class="mt-1 body-sm text-error">
-        As senhas não coincidem
+        {{ t("users.form.password.mismatch") }}
       </p>
     </div>
       </div>
@@ -360,17 +370,24 @@ async function submit() {
 
     <!-- Status -->
     <div class="form-group">
-      <label class="field-label" for="status">Status</label>
+      <label class="field-label" for="status">{{ t("users.form.fields.status") }}</label>
       <select id="status" v-model="form.status" name="status" class="field">
-        <option value="active">Ativo</option>
-        <option value="inactive">Inativo</option>
+        <option v-for="status in USER_STATUSES" :key="status" :value="status">
+          {{ statusLabel(status) }}
+        </option>
       </select>
     </div>
 
     <div class="flex flex-col-reverse sm:flex-row gap-3 justify-end pt-2">
-      <button type="button" class="btn-secondary w-full sm:w-auto" @click="emit('close')">Cancelar</button>
+      <button type="button" class="btn-secondary w-full sm:w-auto" @click="emit('close')">
+        {{ t("users.form.actions.cancel") }}
+      </button>
       <button type="submit" class="btn-primary w-full sm:w-auto" data-test="submit-user" :disabled="isSaving">
-        {{ isSaving ? "Salvando..." : "Salvar" }}
+        {{
+          isSaving
+            ? t("users.form.actions.saving")
+            : t("users.form.actions.save")
+        }}
       </button>
     </div>
   </form>

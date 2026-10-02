@@ -1,5 +1,3 @@
-import { formatDate } from "@/shared/utils";
-
 export function employeePositionBadgeClass(positionName?: string): string {
   switch (positionName?.toLowerCase()) {
     case "enfermeiro":
@@ -13,15 +11,19 @@ export function employeePositionBadgeClass(positionName?: string): string {
   }
 }
 
-export function employeeStatusLabel(status: string): string {
-  switch (status) {
-    case "active":
-      return "Ativo";
-    case "inactive":
-      return "Inativo";
-    default:
-      return status;
-  }
+/**
+ * Chave de catálogo do status operacional. A view traduz (`t(te(key) ? key :
+ * status)`), então status novo da API não vira caminho de chave quebrado.
+ */
+export function employeeStatusLabelKey(status: string): string {
+  return `employees.status.${status}`;
+}
+
+/**
+ * Chave de catálogo do tipo de ala. Mesma regra do status: só a chave sai daqui.
+ */
+export function wingTypeLabelKey(type: string): string {
+  return `employees.wingType.${type}`;
 }
 
 export function employeeStatusDotClass(status: string): string {
@@ -51,16 +53,6 @@ export function employeeInitials(name: string | undefined): string {
       .slice(0, 2)
       .join("") || "?"
   );
-}
-
-export function employeeDateLabel(value: string | null | undefined): string {
-  if (!value) return "—";
-  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (match) {
-    const [, y, m, d] = match;
-    return `${d}/${m}/${y}`;
-  }
-  return formatDate(value);
 }
 
 export function employeeCpfLabel(value: string | null | undefined): string {

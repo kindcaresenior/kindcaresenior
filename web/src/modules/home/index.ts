@@ -6,7 +6,7 @@ export {
   ACTION_LABELS,
   formatActivityTitle,
   formatActivityTime,
-  formatUserRole,
+  userRoleLabelKey,
   formatActivityCategory,
   formatAuthorIcon,
   HISTORY_FILTER_OPTIONS,

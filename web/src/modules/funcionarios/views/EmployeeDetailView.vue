@@ -5,23 +5,22 @@ import { useEmployeeStore } from "@/modules/funcionarios";
 import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { extractApiError } from "@/shared/errors";
-import { formatDate } from "@/shared/utils";
+import { formatDate, parseDate } from "@/shared/utils";
 import type { EmployeeStatus } from "@/modules/funcionarios/types";
 import { useLocale } from "@/i18n";
 import {
   employeeCpfLabel,
-  employeeDateLabel,
   employeeInitials,
   employeePositionBadgeClass,
   employeeStatusBadgeClass,
   employeeStatusDotClass,
-  employeeStatusLabel,
+  employeeStatusLabelKey,
 } from "@/modules/funcionarios/domain";
 
 const route = useRoute();
 const router = useRouter();
 const store = useEmployeeStore();
-const { t, locale } = useLocale();
+const { t, te, d, locale } = useLocale();
 const { push } = useToast();
 const { isAdmin } = usePermission();
 
@@ -39,7 +38,7 @@ const loadEmployee = async () => {
   try {
     await store.fetchOne(employeeId.value);
   } catch (e: unknown) {
-    loadError.value = extractApiError(e, "Funcionário não encontrado.");
+    loadError.value = extractApiError(e, t("employees.messages.notFound"));
   } finally {
     loading.value = false;
   }
@@ -59,8 +58,22 @@ const nextStatus = computed<EmployeeStatus>(() =>
 );
 
 const toggleLabel = computed(() =>
-  nextStatus.value === "active" ? "Ativar" : "Desativar",
+  nextStatus.value === "active"
+    ? t("employees.detail.toggle.activate")
+    : t("employees.detail.toggle.deactivate"),
 );
+
+// Rótulo de enum com queda para o valor cru.
+function statusLabel(status: string): string {
+  const key = employeeStatusLabelKey(status);
+  return te(key) ? t(key) : status;
+}
+
+// Datas formatadas na view (nunca no domain) para respeitar o locale ativo.
+function dateLabel(value: string | null | undefined): string {
+  const date = value ? parseDate(value) : null;
+  return date ? d(date) : "—";
+}
 
 const toggleStatus = async () => {
   if (!employee.value || toggling.value) return;
@@ -69,11 +82,13 @@ const toggleStatus = async () => {
   try {
     await store.update(employee.value.id, { status: target });
     push(
-      target === "active" ? "Funcionário ativado." : "Funcionário desativado.",
+      target === "active"
+        ? t("employees.messages.activated")
+        : t("employees.messages.deactivated"),
       "success",
     );
   } catch (e: unknown) {
-    push(extractApiError(e, "Não foi possível alterar o status."), "error");
+    push(extractApiError(e, t("employees.messages.statusFailed")), "error");
   } finally {
     toggling.value = false;
   }
@@ -91,15 +106,20 @@ const goBack = () => {
 <template>
   <section class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-10" data-test="employee-detail">
     <!-- Breadcrumb -->
-    <nav class="mb-6 flex items-center text-on-surface-variant body-sm" aria-label="Trilha de navegação">
+    <nav
+      class="mb-6 flex items-center text-on-surface-variant body-sm"
+      :aria-label="t('employees.form.breadcrumbAriaLabel')"
+    >
       <button
         @click="goBack"
         class="hover:text-primary transition-colors flex items-center gap-1 font-medium"
       >
-        Funcionários
+        {{ t("employees.list.title") }}
       </button>
       <span class="material-symbols-outlined mx-2 text-[16px] text-outline">chevron_right</span>
-      <span class="font-bold text-on-surface">{{ employee?.name || "Carregando..." }}</span>
+      <span class="font-bold text-on-surface">
+        {{ employee?.name || t("employees.detail.loading") }}
+      </span>
     </nav>
 
     <!-- Loading -->
@@ -120,7 +140,7 @@ const goBack = () => {
         <div>
           <p>{{ loadError }}</p>
           <button class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-error-container/10 text-on-error-container font-semibold" @click="loadEmployee">
-            Tentar novamente
+            {{ t("employees.detail.retry") }}
           </button>
         </div>
       </div>
@@ -161,68 +181,84 @@ const goBack = () => {
                   class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
                   :class="employeeStatusDotClass(employee.status)"
                 ></span>
-                {{ employeeStatusLabel(employee.status) }}
+                {{ statusLabel(employee.status) }}
               </span>
             </div>
           </div>
         </div>
         <button v-if="isAdmin" class="btn-primary inline-flex items-center gap-2" data-test="edit-employee" @click="goToEdit">
-          <span class="material-symbols-outlined">edit</span> Editar
+          <span class="material-symbols-outlined">edit</span>
+          {{ t("employees.detail.edit") }}
         </button>
       </header>
 
       <!-- Informações Principais -->
       <section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-6 mb-6">
         <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
-          <span class="material-symbols-outlined">contact_page</span> Informações Principais
+          <span class="material-symbols-outlined">contact_page</span>
+          {{ t("employees.detail.sections.main") }}
         </h2>
         <dl class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">person</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Nome</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.name") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold">{{ employee.name }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">email</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Email</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.email") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold break-all" data-test="employee-email">{{ employee.email }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">phone</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Telefone</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.phone") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-phone">{{ employee.phone || "—" }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">cake</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Data de Nascimento</dt>
-              <dd class="body-md text-on-surface font-semibold" data-test="employee-birth-date">{{ employeeDateLabel(employee.birth_date) }}</dd>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.birthDate") }}
+              </dt>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-birth-date">{{ dateLabel(employee.birth_date) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">fingerprint</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">CPF</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.cpf") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-cpf">{{ employeeCpfLabel(employee.cpf) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">badge</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Cargo</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.position") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-position">{{ employee.position?.name || "—" }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">meeting_room</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Ala / Posto</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.wing") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-wing">
                 {{ employee.wing ? employee.wing.name : "—" }}
               </dd>
@@ -231,14 +267,18 @@ const goBack = () => {
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">today</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Admissão</dt>
-              <dd class="body-md text-on-surface font-semibold" data-test="employee-admission-date">{{ employeeDateLabel(employee.admission_date) }}</dd>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.admission") }}
+              </dt>
+              <dd class="body-md text-on-surface font-semibold" data-test="employee-admission-date">{{ dateLabel(employee.admission_date) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">clinical_notes</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Registro / CBO</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.registry") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-registry">{{ employee.registry || "—" }}</dd>
             </div>
           </div>
@@ -248,12 +288,15 @@ const goBack = () => {
       <!-- Vínculo de Acesso -->
         <section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-6 mb-6">
           <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
-            <span class="material-symbols-outlined">lock_person</span> Vínculo de Acesso
+            <span class="material-symbols-outlined">lock_person</span>
+            {{ t("employees.detail.sections.access") }}
           </h2>
           <div v-if="employee.access" class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">alternate_email</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Login vinculado</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.linkedLogin") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold break-all" data-test="employee-access-email">{{ employee.access.email }}</dd>
               <dd class="body-sm text-on-surface-variant mt-1">{{ t(roleLabelKey(employee.access.role)) }}</dd>
             </div>
@@ -261,9 +304,11 @@ const goBack = () => {
           <div v-else class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">person_off</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Conta de acesso</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.accessAccount") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold mt-1" data-test="employee-no-access">
-                Sem conta vinculada
+                {{ t("employees.detail.noAccessAccount") }}
               </dd>
             </div>
           </div>
@@ -272,20 +317,25 @@ const goBack = () => {
       <!-- Status + Ações Rápidas -->
       <section class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-6">
         <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
-          <span class="material-symbols-outlined">toggle_on</span> Status
+          <span class="material-symbols-outlined">toggle_on</span>
+          {{ t("employees.detail.sections.status") }}
         </h2>
         <dl class="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">schedule</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Data de Criação</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.createdAt") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-created-at">{{ formatDate(employee.created_at, locale) }}</dd>
             </div>
           </div>
           <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-on-surface-variant">update</span>
             <div>
-              <dt class="label-sm text-on-surface-variant">Última Atualização</dt>
+              <dt class="label-sm text-on-surface-variant">
+                {{ t("employees.detail.labels.updatedAt") }}
+              </dt>
               <dd class="body-md text-on-surface font-semibold" data-test="employee-updated-at">{{ formatDate(employee.updated_at, locale) }}</dd>
             </div>
           </div>
@@ -293,7 +343,9 @@ const goBack = () => {
 
         <!-- Ações Rápidas -->
         <div v-if="isAdmin" class="mt-6 pt-6 border-t border-outline-variant/40">
-          <h3 class="body-md font-semibold text-on-surface mb-3">Ações Rápidas</h3>
+          <h3 class="body-md font-semibold text-on-surface mb-3">
+            {{ t("employees.detail.sections.quickActions") }}
+          </h3>
           <button
             class="inline-flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-colors"
             :class="
@@ -306,7 +358,7 @@ const goBack = () => {
             @click="toggleStatus"
           >
             <span class="material-symbols-outlined">{{ nextStatus === "active" ? "check_circle" : "block" }}</span>
-            {{ toggling ? "Salvando..." : toggleLabel }}
+            {{ toggling ? t("employees.form.actions.saving") : toggleLabel }}
           </button>
         </div>
       </section>

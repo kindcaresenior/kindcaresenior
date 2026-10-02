@@ -5,14 +5,24 @@ import { AVAILABLE_ROLES, roleLabelKey, usePermission } from "@/shared/composabl
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
 import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
-import { useLocale } from "@/i18n";
+import { useTranslator } from "@/i18n";
 
 const store = useUsersStore();
 const { isAdmin } = usePermission();
 const { push } = useToast();
-const { t } = useLocale();
+const { t, te } = useTranslator();
+
+// Rótulo de enum com queda para o valor cru: status novo da API não pode virar
+// caminho de chave na tela.
+function statusLabel(status: string): string {
+  const key = `users.status.${status}`;
+  return te(key) ? t(key) : status;
+}
 
 const PAGE_SIZE = 8;
+
+// Status da API — os valores seguem em inglês; só o rótulo vem do catálogo.
+const USER_STATUSES = ["active", "inactive"] as const;
 
 onMounted(() => {
   if (isAdmin.value) {
@@ -138,12 +148,14 @@ const confirm = reactive<{ open: boolean; userId: number | null; mode: "deactiva
 });
 
 const confirmTitle = computed(() =>
-  confirm.mode === "deactivate" ? "Desativar usuário?" : "Reativar usuário?",
+  confirm.mode === "deactivate"
+    ? t("users.confirm.deactivateTitle")
+    : t("users.confirm.reactivateTitle"),
 );
 const confirmMessage = computed(() =>
   confirm.mode === "deactivate"
-    ? "O usuário não poderá mais acessar o sistema."
-    : "O usuário voltará a ter acesso ao sistema.",
+    ? t("users.confirm.deactivateMessage")
+    : t("users.confirm.reactivateMessage"),
 );
 
 function askDeactivate(id: number) {
@@ -174,12 +186,12 @@ async function confirmStatusChange() {
     await store.setStatus(id, status);
     push(
       status === "inactive"
-        ? "Usuário desativado com sucesso."
-        : "Usuário reativado com sucesso.",
+        ? t("users.messages.deactivated")
+        : t("users.messages.reactivated"),
       "success",
     );
   } catch {
-    push("Não foi possível atualizar o status do usuário.", "error");
+    push(t("users.messages.statusFailed"), "error");
   }
 }
 </script>
@@ -190,22 +202,25 @@ async function confirmStatusChange() {
     <!-- Access denied for non-admin -->
     <div v-if="!isAdmin" class="flex flex-col items-center justify-center py-24 text-center">
       <span class="material-symbols-outlined text-6xl text-outline mb-4">lock</span>
-      <h1 class="headline-md text-on-surface">Sem permissão</h1>
+      <h1 class="headline-md text-on-surface">
+        {{ t("users.access.noPermissionTitle") }}
+      </h1>
       <p class="body-md text-on-surface-variant mt-2">
-        Você não tem acesso a esta página. Entre em contato com o administrador.
+        {{ t("users.access.noPermissionMessage") }}
       </p>
     </div>
 
     <template v-else>
     <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
       <div>
-        <h1 class="headline-md text-on-surface">Usuários</h1>
+        <h1 class="headline-md text-on-surface">{{ t("users.list.title") }}</h1>
         <p class="body-md text-on-surface-variant mt-1">
-          Gerencie os acessos e perfis da equipe.
+          {{ t("users.list.subtitle") }}
         </p>
       </div>
       <button class="btn-primary" data-test="new-user" @click="openCreate">
-        <span class="material-symbols-outlined">add</span> Novo usuário
+        <span class="material-symbols-outlined">add</span>
+        {{ t("users.list.new") }}
       </button>
     </header>
 
@@ -220,13 +235,14 @@ async function confirmStatusChange() {
           v-model="searchInput"
           type="search"
           data-test="search-input"
-          aria-label="Buscar por nome ou email"
-          placeholder="Buscar por nome ou email..."
+          :aria-label="t('users.list.searchAriaLabel')"
+          :placeholder="t('users.list.searchPlaceholder')"
           class="field pl-10"
         />
       </div>
       <button class="btn-secondary" data-test="filter-btn" @click="showFilters = !showFilters">
-        <span class="material-symbols-outlined">filter_list</span> Filtros
+        <span class="material-symbols-outlined">filter_list</span>
+        {{ t("users.list.filters") }}
       </button>
     </div>
 
@@ -236,24 +252,29 @@ async function confirmStatusChange() {
       class="mt-3 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-4 flex flex-wrap gap-4 items-end"
     >
       <div>
-        <label class="field-label" for="filter-status">Status</label>
+        <label class="field-label" for="filter-status">
+          {{ t("users.list.filter.status") }}
+        </label>
         <select id="filter-status" v-model="filters.status" class="field" data-test="filter-status">
-          <option value="">Todos</option>
-          <option value="active">Ativo</option>
-          <option value="inactive">Inativo</option>
+          <option value="">{{ t("users.list.filter.all") }}</option>
+          <option v-for="status in USER_STATUSES" :key="status" :value="status">
+            {{ statusLabel(status) }}
+          </option>
         </select>
       </div>
       <div>
-        <label class="field-label" for="filter-role">Função</label>
+        <label class="field-label" for="filter-role">
+          {{ t("users.list.filter.role") }}
+        </label>
         <select id="filter-role" v-model="filters.role" class="field" data-test="filter-role">
-          <option value="">Todas</option>
+          <option value="">{{ t("users.list.filter.allRoles") }}</option>
           <option v-for="role in AVAILABLE_ROLES" :key="role" :value="role">
             {{ t(roleLabelKey(role)) }}
           </option>
         </select>
       </div>
       <button class="btn-tertiary" data-test="clear-filters" @click="clearFilters">
-        Limpar filtros
+        {{ t("users.list.clearFilters") }}
       </button>
     </div>
 
@@ -264,10 +285,10 @@ async function confirmStatusChange() {
     >
       <span class="material-symbols-outlined text-error text-4xl">error</span>
       <p class="mt-2 body-md text-on-surface-variant">
-        Não foi possível carregar os usuários.
+        {{ t("users.list.error") }}
       </p>
       <button class="btn-primary mx-auto mt-4" data-test="retry" @click="store.loadAll()">
-        Tentar novamente
+        {{ t("users.list.retry") }}
       </button>
     </div>
 
@@ -295,14 +316,14 @@ async function confirmStatusChange() {
       class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-10 text-center"
     >
       <span class="material-symbols-outlined text-on-surface-variant text-4xl">group_off</span>
-      <p class="mt-2 body-md text-on-surface-variant">Nenhum usuário encontrado</p>
+      <p class="mt-2 body-md text-on-surface-variant">{{ t("users.list.empty") }}</p>
       <button
         v-if="hasActiveFilters"
         class="btn-secondary mx-auto mt-4"
         data-test="clear-filters-empty"
         @click="clearFilters"
       >
-        Limpar filtros
+        {{ t("users.list.clearFilters") }}
       </button>
     </div>
 
@@ -348,7 +369,7 @@ async function confirmStatusChange() {
               <RouterLink
                 :to="{ name: 'user-edit', params: { id: user.id } }"
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
-                :aria-label="`Editar ${user.name}`"
+                :aria-label="t('users.list.aria.edit', { name: user.name })"
                 :data-test="`edit-user-card-${user.id}`"
               >
                 <span class="material-symbols-outlined text-lg">edit</span>
@@ -356,7 +377,7 @@ async function confirmStatusChange() {
               <button
                 v-if="user.status === 'active'"
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors"
-                :aria-label="`Desativar ${user.name}`"
+                :aria-label="t('users.list.aria.deactivate', { name: user.name })"
                 :data-test="`deactivate-user-card-${user.id}`"
                 @click="askDeactivate(user.id)"
               >
@@ -365,7 +386,7 @@ async function confirmStatusChange() {
               <button
                 v-else
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
-                :aria-label="`Reativar ${user.name}`"
+                :aria-label="t('users.list.aria.reactivate', { name: user.name })"
                 :data-test="`reactivate-user-card-${user.id}`"
                 @click="askReactivate(user.id)"
               >
@@ -384,7 +405,7 @@ async function confirmStatusChange() {
                 class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
                 :class="user.status === 'active' ? 'bg-primary' : 'bg-outline'"
               ></span>
-              {{ user.status === "active" ? "Ativo" : "Inativo" }}
+              {{ statusLabel(user.status) }}
             </span>
           </div>
         </div>
@@ -395,11 +416,21 @@ async function confirmStatusChange() {
         <table data-test="user-table" class="w-full text-left border-collapse">
           <thead>
             <tr class="text-on-surface-variant body-sm uppercase">
-              <th class="px-4 py-3 font-semibold">Nome</th>
-              <th class="px-4 py-3 font-semibold">E-mail</th>
-              <th class="px-4 py-3 font-semibold">Função</th>
-              <th class="px-4 py-3 font-semibold">Status</th>
-              <th class="px-4 py-3 font-semibold text-right">Ações</th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("users.list.table.name") }}
+              </th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("users.list.table.email") }}
+              </th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("users.list.table.role") }}
+              </th>
+              <th class="px-4 py-3 font-semibold">
+                {{ t("users.list.table.status") }}
+              </th>
+              <th class="px-4 py-3 font-semibold text-right">
+                {{ t("users.list.table.actions") }}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -441,14 +472,14 @@ async function confirmStatusChange() {
                     class="inline-block w-2 h-2 rounded-full mr-1 align-middle"
                     :class="user.status === 'active' ? 'bg-primary' : 'bg-outline'"
                   ></span>
-                  {{ user.status === "active" ? "Ativo" : "Inativo" }}
+                  {{ statusLabel(user.status) }}
                 </span>
               </td>
               <td class="px-4 py-4 text-right whitespace-nowrap">
                 <RouterLink
                   :to="{ name: 'user-edit', params: { id: user.id } }"
                   class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
-                  :aria-label="`Editar ${user.name}`"
+                  :aria-label="t('users.list.aria.edit', { name: user.name })"
                   :data-test="`edit-user-${user.id}`"
                 >
                   <span class="material-symbols-outlined">edit</span>
@@ -456,7 +487,7 @@ async function confirmStatusChange() {
                 <button
                   v-if="user.status === 'active'"
                   class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors"
-                  :aria-label="`Desativar ${user.name}`"
+                  :aria-label="t('users.list.aria.deactivate', { name: user.name })"
                   :data-test="`deactivate-user-${user.id}`"
                   @click="askDeactivate(user.id)"
                 >
@@ -465,7 +496,7 @@ async function confirmStatusChange() {
                 <button
                   v-else
                   class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
-                  :aria-label="`Reativar ${user.name}`"
+                  :aria-label="t('users.list.aria.reactivate', { name: user.name })"
                   :data-test="`reactivate-user-${user.id}`"
                   @click="askReactivate(user.id)"
                 >
@@ -484,13 +515,19 @@ async function confirmStatusChange() {
       class="mt-4 flex items-center justify-between"
     >
       <p data-test="pagination-info" class="body-sm text-on-surface-variant">
-        Mostrando {{ rangeStart }} a {{ rangeEnd }} de {{ total }} usuários
+        {{
+          t("users.list.pagination.summary", {
+            start: rangeStart,
+            end: rangeEnd,
+            total,
+          })
+        }}
       </p>
       <div class="flex gap-2">
         <button
           class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-variant disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           data-test="prev-page"
-          aria-label="Página anterior"
+          :aria-label="t('users.list.pagination.previousAriaLabel')"
           :disabled="page <= 1"
           @click="page--"
         >
@@ -499,7 +536,7 @@ async function confirmStatusChange() {
         <button
           class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-outline-variant text-on-surface-variant hover:bg-surface-variant disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
           data-test="next-page"
-          aria-label="Próxima página"
+          :aria-label="t('users.list.pagination.nextAriaLabel')"
           :disabled="page >= totalPages"
           @click="page++"
         >
@@ -513,7 +550,11 @@ async function confirmStatusChange() {
       :open="confirm.open"
       :title="confirmTitle"
       :message="confirmMessage"
-      :confirm-text="confirm.mode === 'deactivate' ? 'Desativar' : 'Reativar'"
+      :confirm-text="
+        confirm.mode === 'deactivate'
+          ? t('users.confirm.deactivateAction')
+          : t('users.confirm.reactivateAction')
+      "
       @confirm="confirmStatusChange"
       @close="closeConfirm"
     />

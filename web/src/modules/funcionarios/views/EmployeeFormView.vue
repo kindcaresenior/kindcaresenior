@@ -29,12 +29,13 @@ import type {
   WingType,
 } from "@/modules/funcionarios/types";
 import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
+import { maskCpf, maskPhoneBR } from "@/shared/directives/mask";
 import { useLocale, useTranslator } from "@/i18n";
 
 const route = useRoute();
 const router = useRouter();
 const store = useEmployeeStore();
-const { t } = useLocale();
+const { t, te } = useLocale();
 const translator = useTranslator();
 const { push } = useToast();
 
@@ -81,42 +82,58 @@ const roleOptions: { value: EmployeeRole; label: string }[] = [
   { value: "caregiver", label: t(roleLabelKey("caregiver")) },
 ];
 
-const statusOptions = [
-  { value: "active", label: "Ativo (Regular)" },
-  { value: "inactive", label: "Inativo / Desligado" },
+// Opções carregadas de catálogo: o rótulo é resolvido na view para que a troca
+// de locale reaja sem remontar o array.
+const STATUS_OPTIONS: { value: EmployeeStatus; labelKey: string }[] = [
+  { value: "active", labelKey: "employees.form.statusOptions.active" },
+  { value: "inactive", labelKey: "employees.form.statusOptions.inactive" },
 ];
 
-const wingTypeOptions: { value: WingType; label: string }[] = [
-  { value: "wing", label: "Ala" },
-  { value: "care_station", label: "Posto de Atendimento" },
+const WING_TYPE_OPTIONS: { value: WingType; labelKey: string }[] = [
+  { value: "wing", labelKey: "employees.wingType.wing" },
+  { value: "care_station", labelKey: "employees.wingType.care_station" },
 ];
+
+function statusOptionLabel(status: EmployeeStatus): string {
+  return t(`employees.form.statusOptions.${status}`);
+}
+
+function wingTypeOptionLabel(type: WingType): string {
+  const key = `employees.wingType.${type}`;
+  return te(key) ? t(key) : type;
+}
+
+// Rótulo de enum com queda para o valor cru: status novo da API não pode virar
+// caminho de chave na tela.
+function statusLabel(status: string): string {
+  const key = `employees.status.${status}`;
+  return te(key) ? t(key) : status;
+}
 
 const selectedPositionLabel = computed(() => {
-  if (!formData.position_id) return "Selecione o cargo...";
+  if (!formData.position_id) return t("employees.form.fields.positionPlaceholder");
   const pos = positions.value.find((p) => String(p.id) === String(formData.position_id));
-  return pos ? pos.name : "Selecione o cargo...";
+  return pos ? pos.name : t("employees.form.fields.positionPlaceholder");
 });
 
-const selectedStatusLabel = computed(() => {
-  const opt = statusOptions.find((s) => s.value === formData.status);
-  return opt ? opt.label : "Ativo (Regular)";
-});
+const selectedStatusLabel = computed(() => statusOptionLabel(formData.status));
 
 const selectedWingLabel = computed(() => {
-  if (!formData.wing_id) return "Selecione a ala...";
+  if (!formData.wing_id) return t("employees.form.fields.wingPlaceholder");
   const wing = wings.value.find((w) => String(w.id) === String(formData.wing_id));
-  return wing ? `${wing.name}${wing.floor ? ` (${wing.floor})` : ""}` : "Selecione a ala...";
+  return wing
+    ? `${wing.name}${wing.floor ? ` (${wing.floor})` : ""}`
+    : t("employees.form.fields.wingPlaceholder");
 });
 
 const selectedRoleLabel = computed(() => {
-  const role = roleOptions.find((r) => r.value === formData.access_role);
-  return role ? role.label : "Selecione o perfil...";
+  if (!formData.access_role) return t("employees.form.access.profilePlaceholder");
+  return t(roleLabelKey(formData.access_role));
 });
 
-const selectedWingTypeLabel = computed(() => {
-  const t = wingTypeOptions.find((opt) => opt.value === wingForm.type);
-  return t ? t.label : "Ala";
-});
+const selectedWingTypeLabel = computed(() =>
+  wingForm.type ? wingTypeOptionLabel(wingForm.type) : wingTypeOptionLabel("wing"),
+);
 
 const DEFAULT_ROLE: EmployeeRole = "caregiver";
 
@@ -142,53 +159,11 @@ const fieldErrors = reactive<Record<string, string>>({});
 
 const hasLinkedUser = computed(() => store.currentEmployee?.access != null);
 
-const cpfModel = computed({
-  get: () => formData.cpf,
-  set: (value: string) => {
-    formData.cpf = maskCpf(value);
-  },
-});
-
-function maskPhone(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 11);
-  if (digits.length > 6) {
-    return digits.replace(/(\d{2})(\d{5})(\d{0,4})/, "($1) $2-$3");
-  }
-  if (digits.length > 2) {
-    return digits.replace(/(\d{2})(\d{0,5})/, "($1) $2");
-  }
-  if (digits.length > 0) {
-    return digits.replace(/(\d{0,2})/, "($1");
-  }
-  return digits;
-}
-
-const phoneModel = computed({
-  get: () => formData.phone,
-  set: (value: string) => {
-    formData.phone = maskPhone(value);
-  },
-});
-
 const toDateInputValue = (value: string | null | undefined): string => {
   if (!value) return "";
   const match = value.match(/^\d{4}-\d{2}-\d{2}/);
   return match ? match[0] : "";
 };
-
-function maskCpf(value: string): string {
-  const digits = value.replace(/\D/g, "").slice(0, 11);
-  if (digits.length > 9) {
-    return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{0,2})/, "$1.$2.$3-$4");
-  }
-  if (digits.length > 6) {
-    return digits.replace(/(\d{3})(\d{3})(\d{0,3})/, "$1.$2.$3");
-  }
-  if (digits.length > 3) {
-    return digits.replace(/(\d{3})(\d{0,3})/, "$1.$2");
-  }
-  return digits;
-}
 
 const revokePreviewUrl = () => {
   if (formData.photo_url.startsWith("blob:")) {
@@ -224,7 +199,8 @@ const loadEmployee = async (id: number) => {
     if (employee) {
       formData.name = employee.name;
       formData.email = employee.email;
-      formData.cpf = maskCpf(employee.cpf ?? "");
+      // A diretiva `v-mask` formata o valor carregado no próprio input.
+      formData.cpf = employee.cpf ?? "";
       formData.status = employee.status;
       formData.phone = employee.phone ?? "";
       formData.birth_date = toDateInputValue(employee.birth_date);
@@ -266,7 +242,7 @@ const loadCatalogs = async () => {
     positions.value = positionList;
     wings.value = wingList;
   } catch {
-    push("Não foi possível carregar cargos e alas.", "error");
+    push(t("employees.messages.catalogsFailed"), "error");
   } finally {
     loadingCatalogs.value = false;
   }
@@ -322,7 +298,7 @@ const openWingModal = () => {
 const saveWing = async () => {
   wingErrors.name = "";
   if (!wingForm.name.trim()) {
-    wingErrors.name = "Informe o nome da ala/posto.";
+    wingErrors.name = t("employees.messages.wingErrors.name");
     return;
   }
   wingSaving.value = true;
@@ -336,7 +312,7 @@ const saveWing = async () => {
     wings.value.push(created);
     formData.wing_id = String(created.id);
     wingModalOpen.value = false;
-    push("Ala cadastrada com sucesso.", "success");
+    push(t("employees.messages.wingCreated"), "success");
   } catch (e: unknown) {
     push(extractApiErrorLocalized(translator, e, "errors.api.unknown"), "error");
   } finally {
@@ -369,16 +345,26 @@ function validate(): boolean {
   fieldErrors.access_role = "";
   fieldErrors.password = "";
 
-  if (!formData.name.trim()) fieldErrors.name = "Nome é obrigatório.";
-  if (!formData.email.trim()) fieldErrors.email = "E-mail é obrigatório.";
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) fieldErrors.email = "E-mail inválido.";
-  if (!formData.cpf.trim()) fieldErrors.cpf = "CPF é obrigatório.";
-  else if (!isValidCpf(formData.cpf)) fieldErrors.cpf = "CPF inválido.";
-  if (!formData.birth_date) fieldErrors.birth_date = "Data de nascimento é obrigatória.";
-  if (!formData.position_id) fieldErrors.position_id = "Cargo é obrigatório.";
+  if (!formData.name.trim()) fieldErrors.name = t("employees.messages.errors.name");
+  if (!formData.email.trim()) fieldErrors.email = t("employees.messages.errors.email");
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    fieldErrors.email = t("employees.messages.errors.emailInvalid");
+  }
+  if (!formData.cpf.trim()) fieldErrors.cpf = t("employees.messages.errors.cpf");
+  else if (!isValidCpf(formData.cpf)) fieldErrors.cpf = t("employees.messages.errors.cpfInvalid");
+  if (!formData.birth_date) {
+    fieldErrors.birth_date = t("employees.messages.errors.birthDate");
+  }
+  if (!formData.position_id) {
+    fieldErrors.position_id = t("employees.messages.errors.position");
+  }
   if (formData.access_enabled) {
-    if (!formData.access_role) fieldErrors.access_role = "Perfil de permissão é obrigatório.";
-    if (!hasLinkedUser.value && !formData.password) fieldErrors.password = "Defina uma senha para o primeiro acesso.";
+    if (!formData.access_role) {
+      fieldErrors.access_role = t("employees.messages.errors.accessRole");
+    }
+    if (!hasLinkedUser.value && !formData.password) {
+      fieldErrors.password = t("employees.messages.errors.password");
+    }
   }
 
   return (
@@ -400,12 +386,12 @@ async function handlePhotoUpload(e: Event) {
 
   const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
   if (!allowedTypes.includes(file.type)) {
-    push("Formato de imagem inválido. Use JPEG, PNG ou WebP.", "error");
+    push(t("employees.form.photo.errors.invalidFormat"), "error");
     input.value = "";
     return;
   }
   if (file.size > 5 * 1024 * 1024) {
-    push("Arquivo muito grande. Tamanho máximo: 5MB.", "error");
+    push(t("employees.form.photo.errors.tooLarge"), "error");
     input.value = "";
     return;
   }
@@ -423,9 +409,9 @@ async function handlePhotoUpload(e: Event) {
     const employeeId = Number(route.params.id);
     const newPhotoUrl = await updateEmployeePhoto(employeeId, file);
     formData.photo_url = newPhotoUrl;
-    push("Foto atualizada com sucesso.", "success");
+    push(t("employees.form.photo.errors.updated"), "success");
   } catch {
-    push("Erro ao fazer upload da foto.", "error");
+    push(t("employees.form.photo.errors.uploadFailed"), "error");
   } finally {
     uploading.value = false;
     input.value = "";
@@ -437,7 +423,7 @@ async function handlePhotoDelete() {
 
   if (!isEditing.value) {
     clearPendingPhoto();
-    push("Foto selecionada removida.", "success");
+    push(t("employees.form.photo.errors.pendingRemoved"), "success");
     return;
   }
 
@@ -446,9 +432,9 @@ async function handlePhotoDelete() {
     const employeeId = Number(route.params.id);
     await deleteEmployeePhoto(employeeId);
     formData.photo_url = "";
-    push("Foto removida com sucesso.", "success");
+    push(t("employees.form.photo.errors.removed"), "success");
   } catch {
-    push("Erro ao remover a foto.", "error");
+    push(t("employees.form.photo.errors.removeFailed"), "error");
   } finally {
     deletingPhoto.value = false;
   }
@@ -486,18 +472,18 @@ const onSubmit = async () => {
     let createdId: number | null = null;
     if (isEditing.value && store.currentEmployee?.id) {
       await store.update(store.currentEmployee.id, payload as EmployeePayload);
-      push("Funcionário atualizado com sucesso.", "success");
+      push(t("employees.messages.updated"), "success");
     } else {
       const created = await store.create(payload as EmployeePayload);
       createdId = created.id;
-      push("Funcionário cadastrado com sucesso.", "success");
+      push(t("employees.messages.created"), "success");
     }
 
     if (createdId && pendingPhoto.value) {
       try {
         await updateEmployeePhoto(createdId, pendingPhoto.value);
       } catch {
-        push("Funcionário cadastrado, mas houve erro ao enviar a foto.", "error");
+        push(t("employees.messages.createdPhotoFailed"), "error");
       }
     }
     clearPendingPhoto();
@@ -529,18 +515,18 @@ const toggleResetPassword = () => {
 const applyResetPassword = () => {
   resetPasswordError.value = "";
   if (newPassword.value.length < 8) {
-    resetPasswordError.value = "A nova senha deve ter no mínimo 8 caracteres.";
+    resetPasswordError.value = t("employees.form.password.tooShort");
     return;
   }
   if (newPassword.value !== newPasswordConfirmation.value) {
-    resetPasswordError.value = "As senhas não coincidem.";
+    resetPasswordError.value = t("employees.form.password.mismatch");
     return;
   }
   formData.password = newPassword.value;
   resetPasswordOpen.value = false;
   newPassword.value = "";
   newPasswordConfirmation.value = "";
-  push("Redefinição de senha pronta. Salve para aplicar.", "success");
+  push(t("employees.messages.passwordResetReady"), "success");
 };
 
 const deactivate = () => {
@@ -568,7 +554,7 @@ const goBack = () => {
             <span class="material-symbols-outlined text-sm">chevron_right</span>
           </li>
           <li class="text-primary font-semibold">
-            {{ isEditing ? "Editar" : "Cadastro" }}
+            {{ isEditing ? t("employees.form.breadcrumbEdit") : t("employees.form.breadcrumbNew") }}
           </li>
         </ol>
       </nav>
@@ -576,7 +562,7 @@ const goBack = () => {
         <div>
           <div class="flex items-center gap-3">
             <h1 class="text-2xl font-black tracking-tight text-on-surface">
-              {{ isEditing ? "Editar Funcionário" : "Novo Funcionário" }}
+              {{ isEditing ? t("employees.form.editTitle") : t("employees.form.newTitle") }}
             </h1>
             <span
               v-if="isEditing && formData.status"
@@ -587,14 +573,14 @@ const goBack = () => {
                 class="w-2 h-2 rounded-full"
                 :class="formData.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'"
               ></span>
-              {{ formData.status === "active" ? "Ativo" : "Inativo" }}
+              {{ statusLabel(formData.status) }}
             </span>
           </div>
           <p class="text-sm text-on-surface-variant mt-1">
             {{
               isEditing
-                ? "Preencha as informações para atualizar o cadastro e as atribuições do colaborador na instituição."
-                : "Preencha as informações para cadastrar o colaborador e definir suas atribuições na instituição."
+                ? t("employees.form.subtitleUpdate")
+                : t("employees.form.subtitleCreate")
             }}
           </p>
         </div>
@@ -669,7 +655,11 @@ const goBack = () => {
                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-field border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-colors cursor-pointer"
                 >
                   <span class="material-symbols-outlined text-sm">photo_camera</span>
-                  {{ uploading ? "Enviando..." : "+ Adicionar Foto" }}
+                  {{
+                    uploading
+                      ? t("employees.form.photo.uploading")
+                      : t("employees.form.photo.add")
+                  }}
                 </label>
                 <input
                   type="file"
@@ -685,7 +675,11 @@ const goBack = () => {
                   class="px-2.5 py-1.5 text-xs font-semibold rounded-field text-rose-600 hover:bg-rose-50 transition-colors"
                   @click="handlePhotoDelete"
                 >
-                  {{ deletingPhoto ? "Removendo..." : "Remover" }}
+                  {{
+                    deletingPhoto
+                      ? t("employees.form.photo.removing")
+                      : t("employees.form.photo.remove")
+                  }}
                 </button>
                 <span class="text-[11px] text-outline">Formatos aceitos: JPG, PNG ou WebP até 5MB</span>
               </div>
@@ -699,7 +693,7 @@ const goBack = () => {
               <AppTextField
                 id="name"
                 v-model="formData.name"
-                label="Nome Completo"
+                :label="t('employees.form.fields.name')"
                 icon="person"
                 required
                 autocomplete="name"
@@ -714,7 +708,7 @@ const goBack = () => {
               <AppTextField
                 id="email"
                 v-model="formData.email"
-                label="E-mail Institucional"
+                :label="t('employees.form.fields.email')"
                 icon="mail"
                 type="email"
                 required
@@ -728,12 +722,15 @@ const goBack = () => {
             <div>
               <AppTextField
                 id="cpf"
-                v-model="cpfModel"
-                label="CPF"
+                v-model="formData.cpf"
+                :label="t('employees.form.fields.cpf')"
                 icon="fingerprint"
                 required
                 inputmode="numeric"
                 placeholder="000.000.000-00"
+                autocomplete="cc-number"
+                maxlength="14"
+                :mask="maskCpf"
                 data-test="input-cpf"
                 :error="fieldErrors.cpf"
               />
@@ -743,13 +740,16 @@ const goBack = () => {
             <div>
               <AppTextField
                 id="phone"
-                v-model="phoneModel"
-                label="Telefone / WhatsApp"
+                v-model="formData.phone"
+                :label="t('employees.form.fields.phone')"
                 icon="call"
                 type="tel"
                 autocomplete="tel"
                 placeholder="(00) 00000-0000"
+                maxlength="15"
+                :mask="maskPhoneBR"
                 data-test="input-phone"
+                :error="fieldErrors.phone"
               />
             </div>
 
@@ -758,7 +758,7 @@ const goBack = () => {
               <AppTextField
                 id="birth_date"
                 v-model="formData.birth_date"
-                label="Data de Nascimento"
+                :label="t('employees.form.fields.birthDate')"
                 icon="calendar_today"
                 type="date"
                 required
@@ -789,7 +789,7 @@ const goBack = () => {
               class="w-1.5 h-1.5 rounded-full"
               :class="formData.status === 'active' ? 'bg-emerald-500' : 'bg-slate-400'"
             ></span>
-            {{ formData.status === "active" ? "Ativo" : "Inativo" }}
+            {{ statusLabel(formData.status) }}
           </span>
         </div>
 
@@ -798,7 +798,8 @@ const goBack = () => {
             <!-- Cargo / Função -->
             <div class="space-y-1.5">
               <label id="label_position_id" class="block text-xs font-bold text-on-surface">
-                Cargo / Função <span class="text-error">*</span>
+                {{ t("employees.form.fields.position") }}
+                <span class="text-error">*</span>
               </label>
               <div class="relative">
                 <Listbox v-model="formData.position_id" :disabled="loadingCatalogs" as="div" class="relative">
@@ -830,7 +831,9 @@ const goBack = () => {
                             'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
                           ]"
                         >
-                          <span class="font-normal block truncate">Selecione o cargo...</span>
+                          <span class="font-normal block truncate">
+                            {{ t("employees.form.fields.positionPlaceholder") }}
+                          </span>
                         </li>
                       </ListboxOption>
                       <ListboxOption
@@ -865,7 +868,7 @@ const goBack = () => {
                   data-test="input-position"
                   :disabled="loadingCatalogs"
                 >
-                  <option value="">Selecione o cargo...</option>
+                  <option value="">{{ t("employees.form.fields.positionPlaceholder") }}</option>
                   <option v-for="p in activePositions" :key="p.id" :value="String(p.id)">
                     {{ p.name }}
                   </option>
@@ -878,7 +881,9 @@ const goBack = () => {
 
             <!-- Status Operacional -->
             <div class="space-y-1.5">
-              <label id="label_status" class="block text-xs font-bold text-on-surface">Status Operacional</label>
+              <label id="label_status" class="block text-xs font-bold text-on-surface">
+                {{ t("employees.form.fields.operationalStatus") }}
+              </label>
               <div class="relative">
                 <Listbox v-model="formData.status" as="div" class="relative">
                   <span class="form-icon material-symbols-outlined z-10">toggle_on</span>
@@ -902,7 +907,7 @@ const goBack = () => {
                     >
                       <ListboxOption
                         v-slot="{ active, selected }"
-                        v-for="s in statusOptions"
+                        v-for="s in STATUS_OPTIONS"
                         :key="s.value"
                         :value="s.value"
                         as="template"
@@ -914,7 +919,7 @@ const goBack = () => {
                           ]"
                         >
                           <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
-                            {{ s.label }}
+                            {{ statusOptionLabel(s.value) }}
                           </span>
                           <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
                         </li>
@@ -942,9 +947,9 @@ const goBack = () => {
               <AppTextField
                 id="registry"
                 v-model="formData.registry"
-                label="Registro Profissional / CBO"
+                :label="t('employees.form.fields.registry')"
                 icon="clinical_notes"
-                placeholder="Ex.: CBO 5162-10 (Cuidador)"
+                :placeholder="t('employees.form.fields.registryPlaceholder')"
                 data-test="input-registry"
               />
             </div>
@@ -983,7 +988,9 @@ const goBack = () => {
                               'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
                             ]"
                           >
-                            <span class="font-normal block truncate">Selecione a ala...</span>
+                            <span class="font-normal block truncate">
+                              {{ t("employees.form.fields.wingPlaceholder") }}
+                            </span>
                           </li>
                         </ListboxOption>
                         <ListboxOption
@@ -1018,7 +1025,7 @@ const goBack = () => {
                     data-test="input-wing"
                     :disabled="loadingCatalogs"
                   >
-                    <option value="">Selecione a ala...</option>
+                    <option value="">{{ t("employees.form.fields.wingPlaceholder") }}</option>
                     <option v-for="w in activeWings" :key="w.id" :value="String(w.id)">
                       {{ w.name }}{{ w.floor ? ` (${w.floor})` : "" }}
                     </option>
@@ -1030,7 +1037,8 @@ const goBack = () => {
                   data-test="btn-new-wing"
                   @click="openWingModal"
                 >
-                  <span class="material-symbols-outlined text-sm">add</span> Nova Ala
+                  <span class="material-symbols-outlined text-sm">add</span>
+                  {{ t("employees.form.access.newWing") }}
                 </button>
               </div>
             </div>
@@ -1050,14 +1058,18 @@ const goBack = () => {
                 <span class="material-symbols-outlined text-lg">lock_person</span>
               </div>
               <h2 class="text-base font-bold text-on-surface">
-                {{ hasLinkedUser ? "Vínculo de Acesso ao Sistema" : "Acesso ao Sistema" }}
+                {{
+                  hasLinkedUser
+                    ? t("employees.form.access.linkedTitle")
+                    : t("employees.form.access.title")
+                }}
               </h2>
             </div>
             <p class="text-xs text-on-surface-variant mt-1">
               {{
                 hasLinkedUser
-                  ? "Usuário vinculado a este funcionário."
-                  : "Opcional. Crie uma conta para permitir que este funcionário acesse o sistema."
+                  ? t("employees.form.access.linkedHint")
+                  : t("employees.form.access.createHint")
               }}
             </p>
           </div>
@@ -1077,7 +1089,9 @@ const goBack = () => {
             <div
               class="peer relative w-11 h-6 rounded-full bg-slate-200 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:border-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full peer-checked:after:border-white"
             ></div>
-            <span class="text-xs font-semibold text-on-surface">Criar acesso</span>
+            <span class="text-xs font-semibold text-on-surface">
+              {{ t("employees.form.access.createAction") }}
+            </span>
           </label>
 
           <!-- Com usuário vinculado: status + toggle ATIVAR/DESATIVAR -->
@@ -1090,7 +1104,11 @@ const goBack = () => {
                 class="w-1.5 h-1.5 rounded-full"
                 :class="formData.access_enabled ? 'bg-emerald-500' : 'bg-slate-400'"
               ></span>
-              {{ formData.access_enabled ? "Ativo" : "Desabilitado" }}
+              {{
+                formData.access_enabled
+                  ? t("employees.form.access.enabled")
+                  : t("employees.form.access.disabled")
+              }}
             </span>
             <label class="inline-flex items-center gap-2.5 cursor-pointer shrink-0 select-none">
               <input
@@ -1104,7 +1122,9 @@ const goBack = () => {
                 class="peer relative w-11 h-6 rounded-full bg-slate-200 transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border after:border-slate-300 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary peer-checked:after:translate-x-full peer-checked:after:border-white"
               ></div>
               <span class="sr-only">{{
-                formData.access_enabled ? "Desabilitar acesso" : "Habilitar acesso"
+                formData.access_enabled
+                  ? t("employees.form.access.disableLabel")
+                  : t("employees.form.access.enableLabel")
               }}</span>
             </label>
           </div>
@@ -1209,13 +1229,13 @@ const goBack = () => {
                 <AppTextField
                   id="password"
                   v-model="formData.password"
-                  label="Senha"
+                  :label="t('employees.form.password.label')"
                   icon="key"
                   type="password"
                   required
                   autocomplete="new-password"
                   minlength="8"
-                  placeholder="Mín. 8 caracteres"
+                  :placeholder="t('employees.form.password.placeholder')"
                   data-test="input-password"
                   :error="fieldErrors.password"
                 />
@@ -1363,11 +1383,11 @@ const goBack = () => {
                   <AppTextField
                     id="new_password"
                     v-model="newPassword"
-                    label="Nova senha"
+                    :label="t('employees.form.password.newLabel')"
                     icon="key"
                     type="password"
                     autocomplete="new-password"
-                    placeholder="Mín. 8 caracteres"
+                    :placeholder="t('employees.form.password.newPlaceholder')"
                     data-test="input-new-password"
                   />
                 </div>
@@ -1377,11 +1397,11 @@ const goBack = () => {
                   <AppTextField
                     id="new_password_confirmation"
                     v-model="newPasswordConfirmation"
-                    label="Confirmar nova senha"
+                    :label="t('employees.form.password.confirmLabel')"
                     icon="verified_user"
                     type="password"
                     autocomplete="new-password"
-                    placeholder="Repita a nova senha"
+                    :placeholder="t('employees.form.password.confirmPlaceholder')"
                     data-test="input-new-password-confirmation"
                   />
                 </div>
@@ -1436,8 +1456,12 @@ const goBack = () => {
             data-test="btn-submit"
           >
             <span class="material-symbols-outlined text-lg">person_add</span>
-            <template v-if="saving">Salvando...</template>
-            <template v-else>{{ isEditing ? "Salvar Alterações" : "Cadastrar Funcionário" }}</template>
+            <template v-if="saving">{{ t("employees.form.actions.saving") }}</template>
+            <template v-else>{{
+              isEditing
+                ? t("employees.form.actions.save")
+                : t("employees.form.actions.create")
+            }}</template>
           </button>
         </div>
       </footer>
@@ -1446,7 +1470,7 @@ const goBack = () => {
     <!-- Nova Ala modal -->
     <AppModal
       :open="wingModalOpen"
-      title="Nova Ala / Posto de Atendimento"
+      :title="t('employees.wingModal.title')"
       @close="wingModalOpen = false"
     >
       <div data-test="modal-wing" class="space-y-5">
@@ -1458,7 +1482,7 @@ const goBack = () => {
             id="wing_name"
             v-model="wingForm.name"
             type="text"
-            placeholder="Ex.: Ala D - Reabilitação"
+            :placeholder="t('employees.wingModal.namePlaceholder')"
             class="form-field"
             :class="{ 'form-field-error': wingErrors.name }"
             data-test="input-wing-name"
@@ -1493,7 +1517,7 @@ const goBack = () => {
                   >
                     <ListboxOption
                       v-slot="{ active, selected }"
-                      v-for="opt in wingTypeOptions"
+                      v-for="opt in WING_TYPE_OPTIONS"
                       :key="opt.value"
                       :value="opt.value"
                       as="template"
@@ -1505,7 +1529,7 @@ const goBack = () => {
                         ]"
                       >
                         <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
-                          {{ opt.label }}
+                          {{ wingTypeOptionLabel(opt.value) }}
                         </span>
                         <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
                       </li>
@@ -1522,18 +1546,20 @@ const goBack = () => {
                 aria-hidden="true"
                 data-test="input-wing-type"
               >
-                <option value="wing">Ala</option>
+                <option value="wing">{{ wingTypeOptionLabel("wing") }}</option>
                 <option value="care_station">Posto de Atendimento</option>
               </select>
             </div>
           </div>
           <div class="space-y-1.5">
-            <label for="wing_floor" class="block text-xs font-bold text-on-surface">Andar / Localização</label>
+            <label for="wing_floor" class="block text-xs font-bold text-on-surface">
+              {{ t("employees.wingModal.floor") }}
+            </label>
             <input
               id="wing_floor"
               v-model="wingForm.floor"
               type="text"
-              placeholder="Ex.: Térreo"
+              :placeholder="t('employees.wingModal.floorPlaceholder')"
               class="form-field"
               data-test="input-wing-floor"
             />
@@ -1541,7 +1567,9 @@ const goBack = () => {
         </div>
 
         <div class="space-y-1.5">
-          <label for="wing_description" class="block text-xs font-bold text-on-surface">Descrição</label>
+          <label for="wing_description" class="block text-xs font-bold text-on-surface">
+            {{ t("employees.wingModal.description") }}
+          </label>
           <textarea
             id="wing_description"
             v-model="wingForm.description"
@@ -1570,7 +1598,11 @@ const goBack = () => {
           @click="saveWing"
         >
           <span class="material-symbols-outlined text-base">add</span>
-          {{ wingSaving ? "Salvando..." : "Cadastrar Ala" }}
+          {{
+            wingSaving
+              ? t("employees.wingModal.actions.saving")
+              : t("employees.wingModal.actions.save")
+          }}
         </button>
       </template>
     </AppModal>

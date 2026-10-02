@@ -1,3 +1,4 @@
+import { roleLabelKey } from "@/shared/composables/usePermission";
 import type { DashboardActivity, HistoryFilters } from "./api";
 
 export const MODEL_LABELS: Record<string, string> = {
@@ -20,16 +21,14 @@ export const ACTION_LABELS: Record<string, { label: string; preposition: string 
   view: { label: "Acesso", preposition: "a" },
 };
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: "Administrador",
-  nurse: "Enfermeiro",
-  caregiver: "Cuidador",
-  familiar: "Familiar",
-};
-
-export function formatUserRole(role: string | null | undefined): string {
+/**
+ * Chave de catálogo do role exibido na atividade. O rótulo vem de
+ * `common.roles.*` (via `roleLabelKey`) — role desconhecido volta cru, e a view
+ * decide com `te()` se traduz ou mostra o valor da API.
+ */
+export function userRoleLabelKey(role: string | null | undefined): string {
   if (!role) return "";
-  return ROLE_LABELS[role] ?? role;
+  return roleLabelKey(role);
 }
 
 export function formatActivityTitle(item: DashboardActivity): string {
