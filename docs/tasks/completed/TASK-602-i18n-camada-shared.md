@@ -52,7 +52,7 @@ Transformar `shared/errors.ts` em um motor de tradução **puro** (catálogo em 
 - [x] `roleLabel` não existe mais; rótulos de role trocam de idioma junto com o shell
 - [x] `formatDate` respeita o idioma ativo, e datas puras (`2026-10-01`) não voltam um dia no fuso local
 - [x] Paridade de chaves pt-BR/en continua verde
-- [ ] `npm run test`, `npm run lint` e `npm run build` passam — `lint` e `build` passam; `npm run test` fica verde exceto pelas **9 falhas pré-existentes** de `MobileNav.test.ts` (spec obsoleto após a remoção do hamburger em `898a44f`, anterior a esta fase). Detalhe em TASK-601.
+- [x] `npm run test`, `npm run lint` e `npm run build` passam — verificado com a suíte 500/500 verde (as 9 falhas de `MobileNav.test.ts` herdadas do repositório foram corrigidas em commit próprio; ver TASK-601).
 
 ## O que NÃO fazer nesta tarefa
 
