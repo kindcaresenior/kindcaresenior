@@ -185,9 +185,16 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
   working. `web/src/i18n/__tests__/locales.test.ts` enforces **key parity**
   between pt-BR and en (missing/extra/empty key fails CI) — mirror every new
   key in the other locale.
-- Adding a language: create `catalogs/<locale>/`, register it in
-  `SUPPORTED_LOCALES` (`src/i18n/index.ts`) and fill the same keys. The
-  selector in `AppTopbar` picks it up automatically.
+- **Adding a language** (step-by-step):
+  1. Create `web/src/i18n/catalogs/<locale>/` directory (e.g., `es/`)
+  2. Copy `pt-BR` catalog files as starting point: `common.ts`, `index.ts`, and each module's `messages.ts`
+  3. Translate all string values in each catalog file to the target language
+  4. Register the locale in `SUPPORTED_LOCALES` array in `web/src/i18n/index.ts`
+  5. Add the locale to the `locales` array in `web/src/i18n/composables/useLocale.ts` (for display name/native name)
+  6. Run `npm run test` — the parity test (`locales.test.ts`) will fail if any keys are missing/extra/empty
+  7. Fix any parity issues, then the selector in `AppTopbar` picks up the new locale automatically
+  8. **No changes needed** to: router, layouts, components, or tests (they're locale-agnostic)
+  9. Optional: add date/number format overrides in `datetimeFormats`/`numberFormats` in `web/src/i18n/index.ts` if locale differs significantly from pt-BR
 
 ## Constraints from CONTRIBUTING.md
 

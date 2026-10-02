@@ -32,7 +32,7 @@ class ResidentPhotoController extends Controller
         RecordModified::dispatch(Resident::class, $resident->id, $resident->id, $request->user()->id, 'photo');
 
         return response()->json([
-            'message' => 'Foto atualizada com sucesso.',
+            'message' => 'Photo updated successfully.',
             'photo_url' => $this->avatarService->url($filename),
         ]);
     }
@@ -51,7 +51,7 @@ class ResidentPhotoController extends Controller
         RecordModified::dispatch(Resident::class, $resident->id, $resident->id, $request->user()->id, 'photo');
 
         return response()->json([
-            'message' => 'Foto removida com sucesso.',
+            'message' => 'Photo removed successfully.',
             'photo_url' => null,
         ]);
     }
