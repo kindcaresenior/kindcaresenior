@@ -8,6 +8,8 @@ enum UserRole: string
     case Nurse = 'nurse';
     case Caregiver = 'caregiver';
     case Familiar = 'familiar';
+    case Nutritionist = 'nutritionist';
+    case Kitchen = 'kitchen';
 
     public static function values(): array
     {
@@ -21,6 +23,8 @@ enum UserRole: string
             self::Nurse => 'Enfermeiro',
             self::Caregiver => 'Cuidador',
             self::Familiar => 'Familiar',
+            self::Nutritionist => 'Nutricionista',
+            self::Kitchen => 'Cozinha',
         };
     }
 }

@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\MedicationController;
 use App\Http\Controllers\Api\MedicationScheduleController;
 use App\Http\Controllers\Api\MedicationStockAlertController;
 use App\Http\Controllers\Api\NursingNoteController;
+use App\Http\Controllers\Api\NutritionalPrescriptionController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
@@ -52,6 +53,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('photo', [EmployeePhotoController::class, 'upload']);
         Route::delete('photo', [EmployeePhotoController::class, 'delete']);
     });
+    Route::apiResource('nutritional-prescriptions', NutritionalPrescriptionController::class);
     Route::apiResource('employee-positions', EmployeePositionController::class);
     Route::apiResource('wings', WingController::class);
 

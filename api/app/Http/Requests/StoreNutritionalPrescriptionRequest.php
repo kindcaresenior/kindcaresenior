@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Enums\AdministrationRoute;
+use App\Enums\DietType;
+use App\Enums\ThickeningLevel;
+use App\Models\Resident;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreNutritionalPrescriptionRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'resident_id' => ['required', 'integer', Rule::exists('residents', 'id')],
+            'diet_type' => ['required', 'in:'.implode(',', DietType::values())],
+            'route' => ['sometimes', 'in:'.implode(',', AdministrationRoute::values())],
+            'thickening_level' => ['sometimes', 'in:'.implode(',', ThickeningLevel::values())],
+            'caloric_target_kcal' => ['nullable', 'integer', 'min:0'],
+            'hydration_target_ml' => ['nullable', 'integer', 'min:0'],
+            'valid_from' => ['required', 'date'],
+            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
+            'is_active' => ['sometimes', 'boolean'],
+            'notes' => ['nullable', 'string'],
+            'facility_id' => ['prohibited'],
+            'dietitian_id' => ['prohibited'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'resident_id.required' => 'The resident id field is required.',
+            'resident_id.exists' => 'The selected resident does not exist.',
+            'diet_type.required' => 'The diet type field is required.',
+            'diet_type.in' => 'The diet type must be one of: '.implode(', ', DietType::values()).'.',
+            'route.in' => 'The route must be one of: '.implode(', ', AdministrationRoute::values()).'.',
+            'thickening_level.in' => 'The thickening level must be one of: '.implode(', ', ThickeningLevel::values()).'.',
+            'caloric_target_kcal.min' => 'The caloric target must not be negative.',
+            'hydration_target_ml.min' => 'The hydration target must not be negative.',
+            'valid_from.required' => 'The valid from field is required.',
+            'valid_until.after_or_equal' => 'The valid until date must be on or after the valid from date.',
+            'facility_id.prohibited' => 'The facility id is derived from the authenticated user and cannot be set directly.',
+            'dietitian_id.prohibited' => 'The dietitian id is derived from the authenticated user and cannot be set directly.',
+        ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            $residentId = $this->input('resident_id');
+
+            if ($residentId) {
+                $resident = Resident::find($residentId);
+
+                if ($resident && $resident->facility_id !== $this->user()->facility_id) {
+                    $validator->errors()->add(
+                        'resident_id',
+                        'The resident must belong to your facility.'
+                    );
+                }
+            }
+        });
+    }
+}
