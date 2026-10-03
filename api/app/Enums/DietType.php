@@ -14,15 +14,4 @@ enum DietType: string
     {
         return array_column(self::cases(), 'value');
     }
-
-    public function label(): string
-    {
-        return match ($this) {
-            self::General => 'Dieta Geral',
-            self::Soft => 'Dieta Pastosa',
-            self::Pureed => 'Dieta Pura',
-            self::Liquid => 'Dieta Líquida',
-            self::Enteral => 'Dieta Enteral',
-        };
-    }
 }

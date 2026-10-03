@@ -15,16 +15,4 @@ enum UserRole: string
     {
         return array_column(self::cases(), 'value');
     }
-
-    public function label(): string
-    {
-        return match ($this) {
-            self::Admin => 'Administrador',
-            self::Nurse => 'Enfermeiro',
-            self::Caregiver => 'Cuidador',
-            self::Familiar => 'Familiar',
-            self::Nutritionist => 'Nutricionista',
-            self::Kitchen => 'Cozinha',
-        };
-    }
 }

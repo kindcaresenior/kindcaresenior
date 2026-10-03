@@ -12,13 +12,4 @@ enum AdministrationRoute: string
     {
         return array_column(self::cases(), 'value');
     }
-
-    public function label(): string
-    {
-        return match ($this) {
-            self::Oral => 'Via Oral',
-            self::EnteralTube => 'Sonda Enteral',
-            self::NasogastricTube => 'Sonda Nasogástrica',
-        };
-    }
 }
