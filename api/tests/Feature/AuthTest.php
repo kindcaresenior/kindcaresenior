@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
@@ -12,7 +12,7 @@ class AuthTest extends TestCase
 
     public function test_login_with_valid_credentials(): void
     {
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
 
         $response = $this->post('/api/login', [
             'email' => $user->email,
@@ -44,7 +44,7 @@ class AuthTest extends TestCase
 
     public function test_login_for_disabled_user_is_rejected(): void
     {
-        $user = \App\Models\User::factory()->inactive()->create();
+        $user = User::factory()->inactive()->create();
 
         $response = $this->post('/api/login', [
             'email' => $user->email,
@@ -68,7 +68,7 @@ class AuthTest extends TestCase
 
     public function test_api_me_with_authenticated_session(): void
     {
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
 
         $this->actingAs($user, 'sanctum');
 

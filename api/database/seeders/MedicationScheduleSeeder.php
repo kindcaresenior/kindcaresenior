@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\MedicationForm;
 use App\Enums\MedicationScheduleStatus;
 use App\Models\Medication;
 use App\Models\MedicationSchedule;
@@ -16,20 +17,20 @@ class MedicationScheduleSeeder extends Seeder
     {
         $activeResidents = Resident::where('status', 'active')->get();
         $medications = Medication::where('status', 'active')->get();
-        
+
         if ($medications->isEmpty()) {
             return;
         }
 
         foreach ($activeResidents as $resident) {
             $residentMedications = $medications->random(min(3, $medications->count()));
-            
+
             foreach ($residentMedications as $medication) {
                 $prescription = Prescription::create([
                     'resident_id' => $resident->id,
                     'medication_id' => $medication->id,
                     'author_id' => 1,
-                    'dosage' => '1 ' . (($medication->form instanceof \App\Enums\MedicationForm) ? $medication->form->value : 'comprimido'),
+                    'dosage' => '1 '.(($medication->form instanceof MedicationForm) ? $medication->form->value : 'comprimido'),
                     'route' => 'oral',
                     'frequency_type' => 'fixed',
                     'interval_hours' => 8,
@@ -52,7 +53,7 @@ class MedicationScheduleSeeder extends Seeder
                             'status' => MedicationScheduleStatus::Pending->value,
                         ]);
                         break;
-                    
+
                     case 'late':
                         MedicationSchedule::create([
                             'prescription_id' => $prescription->id,
@@ -62,7 +63,7 @@ class MedicationScheduleSeeder extends Seeder
                             'status' => MedicationScheduleStatus::Late->value,
                         ]);
                         break;
-                    
+
                     case 'administered':
                         MedicationSchedule::create([
                             'prescription_id' => $prescription->id,

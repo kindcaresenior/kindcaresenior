@@ -8,6 +8,7 @@ use App\Models\User;
 class HealthRecordPolicy extends BasePolicy
 {
     private const WRITE_ROLES = ['admin', 'nurse'];
+
     private const READ_ROLES = ['admin', 'nurse', 'caregiver'];
 
     public function viewAny(User $user): bool

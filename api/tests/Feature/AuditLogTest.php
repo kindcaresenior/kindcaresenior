@@ -14,7 +14,6 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Tests\TestCase;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);

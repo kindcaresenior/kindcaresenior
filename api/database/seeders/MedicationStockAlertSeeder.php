@@ -11,7 +11,7 @@ class MedicationStockAlertSeeder extends Seeder
     public function run(): void
     {
         $medications = Medication::where('status', 'active')->get();
-        
+
         foreach ($medications as $medication) {
             if ($medication->stock_quantity <= $medication->minimum_stock_threshold) {
                 MedicationStockAlert::create([

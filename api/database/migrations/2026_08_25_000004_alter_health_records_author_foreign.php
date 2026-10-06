@@ -17,7 +17,7 @@ return new class extends Migration
         Schema::table('health_records', function (Blueprint $table) {
             try {
                 $table->dropForeign(self::FK);
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 // Foreign key may not exist yet (e.g. fresh databases created
                 // via 000003 already use restrictOnDelete).
             }
@@ -35,8 +35,9 @@ return new class extends Migration
         Schema::table('health_records', function (Blueprint $table) {
             try {
                 $table->dropForeign(self::FK);
-            } catch (\Throwable $e) {
-                //ignore
+            } catch (Throwable $e) {
+                // Foreign key may not exist yet (e.g. fresh databases created
+                // via 000003 already use restrictOnDelete).
             }
 
             $table->foreign('author_id')->references('id')->on('users')->cascadeOnDelete();

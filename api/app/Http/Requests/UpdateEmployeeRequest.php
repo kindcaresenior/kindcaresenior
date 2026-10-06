@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Enums\Status;
-use App\Enums\UserRole;
 use App\Rules\Cpf;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;

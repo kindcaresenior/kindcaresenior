@@ -7,7 +7,6 @@ use App\Models\Facility;
 use App\Models\Medication;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
-use Tests\TestCase;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);

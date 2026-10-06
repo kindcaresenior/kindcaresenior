@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\AdministrationRoute;
 use App\Enums\DietType;
+use App\Enums\MealType;
 use App\Enums\ThickeningLevel;
 use App\Models\Resident;
 use Illuminate\Foundation\Http\FormRequest;
@@ -31,6 +32,14 @@ class StoreNutritionalPrescriptionRequest extends FormRequest
             'notes' => ['nullable', 'string'],
             'facility_id' => ['prohibited'],
             'dietitian_id' => ['prohibited'],
+            'meals' => ['sometimes', 'array'],
+            'meals.*.meal_type' => ['required', 'in:'.implode(',', MealType::values())],
+            'meals.*.scheduled_time' => ['required', 'date_format:H:i'],
+            'meals.*.caregiver_instructions' => ['nullable', 'string'],
+            'meals.*.items' => ['sometimes', 'array'],
+            'meals.*.items.*.item_description' => ['required', 'string'],
+            'meals.*.items.*.preparation_notes' => ['nullable', 'string'],
+            'meals.*.items.*.is_substitution' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -49,6 +58,7 @@ class StoreNutritionalPrescriptionRequest extends FormRequest
             'valid_until.after_or_equal' => 'The valid until date must be on or after the valid from date.',
             'facility_id.prohibited' => 'The facility id is derived from the authenticated user and cannot be set directly.',
             'dietitian_id.prohibited' => 'The dietitian id is derived from the authenticated user and cannot be set directly.',
+            'meals.*.meal_type.in' => 'The meal type must be one of: '.implode(', ', MealType::values()).'.',
         ];
     }
 

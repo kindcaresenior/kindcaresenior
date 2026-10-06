@@ -28,7 +28,7 @@ class NursingNoteSeeder extends Seeder
 
         foreach ($activeResidents as $resident) {
             $noteCount = rand(1, 4);
-            
+
             for ($i = 0; $i < $noteCount; $i++) {
                 NursingNote::create([
                     'resident_id' => $resident->id,

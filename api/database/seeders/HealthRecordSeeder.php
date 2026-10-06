@@ -28,7 +28,7 @@ class HealthRecordSeeder extends Seeder
 
         foreach ($activeResidents as $resident) {
             $recordCount = rand(1, 3);
-            
+
             for ($i = 0; $i < $recordCount; $i++) {
                 HealthRecord::create([
                     'resident_id' => $resident->id,

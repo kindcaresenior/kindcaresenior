@@ -8,6 +8,7 @@ use App\Enums\ThickeningLevel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class NutritionalPrescription extends Model
@@ -56,5 +57,10 @@ class NutritionalPrescription extends Model
     public function dietitian(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dietitian_id');
+    }
+
+    public function prescribedMeals(): HasMany
+    {
+        return $this->hasMany(PrescribedMeal::class);
     }
 }

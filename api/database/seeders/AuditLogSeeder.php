@@ -12,8 +12,8 @@ class AuditLogSeeder extends Seeder
 {
     public function run(): void
     {
-        $nurse = User::whereHas('roles', fn($q) => $q->where('name', 'nurse'))->first();
-        $admin = User::whereHas('roles', fn($q) => $q->where('name', 'admin'))->first();
+        $nurse = User::whereHas('roles', fn ($q) => $q->where('name', 'nurse'))->first();
+        $admin = User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))->first();
         $activeResidents = Resident::where('status', 'active')->take(10)->get();
         $notes = NursingNote::latest()->take(10)->get();
 

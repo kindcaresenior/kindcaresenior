@@ -36,6 +36,7 @@ class NutritionalPrescriptionResource extends JsonResource
                 'name' => $this->dietitian->name,
                 'email' => $this->dietitian->email,
             ]),
+            'meals' => $this->whenLoaded('prescribedMeals', fn () => PrescribedMealResource::collection($this->prescribedMeals->load('items'))->toArray($request)),
         ];
     }
 }

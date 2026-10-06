@@ -13,9 +13,9 @@ class ResidentBirthdaySeeder extends Seeder
     public function run(): void
     {
         $facilityId = 1;
-        
+
         $today = Carbon::today();
-        
+
         $specialBirthdays = [
             ['name' => 'Carlos Mendes', 'birth_date' => $today->subYears(70)->toDateString(), 'care_status' => ResidentCareStatus::Stable->value],
             ['name' => 'Ana Silva', 'birth_date' => $today->subYears(65)->toDateString(), 'care_status' => ResidentCareStatus::Stable->value],

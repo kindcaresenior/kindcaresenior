@@ -13,7 +13,7 @@ abstract class BasePolicy
      * Policies don't repeat `$user->hasAnyRole(...)` logic everywhere.
      *
      * @param  string|array  $roles  A single role name or an array of role names
-     * @return bool  True if the user has at least one of the specified roles
+     * @return bool True if the user has at least one of the specified roles
      */
     protected function hasRole(User $user, string|array $roles): bool
     {

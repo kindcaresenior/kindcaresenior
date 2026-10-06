@@ -2,14 +2,15 @@
 
 namespace App\Policies;
 
-use App\Models\NursingNote;
 use App\Models\Resident;
 use App\Models\User;
 
 class NursingNotePolicy extends BasePolicy
 {
     private const CREATE_ROLES = ['admin', 'nurse', 'caregiver'];
+
     private const WRITE_ROLES = ['admin', 'nurse'];
+
     private const READ_ROLES = ['admin', 'nurse', 'caregiver'];
 
     public function viewAny(User $user): bool

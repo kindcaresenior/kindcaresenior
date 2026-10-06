@@ -11,6 +11,7 @@ use App\Http\Resources\NutritionalPrescriptionResource;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
 use App\Policies\NutritionalPrescriptionPolicy;
+use App\Services\PrescriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -31,7 +32,7 @@ class NutritionalPrescriptionController extends Controller
             $query->where('is_active', $request->boolean('is_active'));
         }
 
-        $prescriptions = $query->with(['resident', 'dietitian'])
+        $prescriptions = $query->with(['resident', 'dietitian', 'prescribedMeals.items'])
             ->latest()
             ->paginate($request->input('per_page', 15));
 
@@ -56,13 +57,7 @@ class NutritionalPrescriptionController extends Controller
 
         $this->ensureSameFacility($resident, $request->user());
 
-        $prescription = NutritionalPrescription::create([
-            ...$validated,
-            'facility_id' => $request->user()->facility_id,
-            'dietitian_id' => $request->user()->id,
-            'route' => $validated['route'] ?? 'oral',
-            'thickening_level' => $validated['thickening_level'] ?? 'none',
-        ]);
+        $prescription = (new PrescriptionService)->createPrescription($validated, $request->user());
 
         RecordModified::dispatch(
             NutritionalPrescription::class,
@@ -72,7 +67,7 @@ class NutritionalPrescriptionController extends Controller
             'create'
         );
 
-        return (new NutritionalPrescriptionResource($prescription->load(['resident', 'dietitian'])))
+        return (new NutritionalPrescriptionResource($prescription->load(['resident', 'dietitian', 'prescribedMeals.items'])))
             ->response()
             ->setStatusCode(201);
     }
@@ -82,7 +77,7 @@ class NutritionalPrescriptionController extends Controller
         $user = $request->user();
         $this->authorizeAbility('view', $nutritional_prescription, $user);
 
-        $nutritional_prescription->load(['resident', 'dietitian']);
+        $nutritional_prescription->load(['resident', 'dietitian', 'prescribedMeals.items']);
 
         RecordAccessed::dispatch(
             NutritionalPrescription::class,

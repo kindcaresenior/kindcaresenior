@@ -7,6 +7,8 @@ use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Models\Facility;
 use App\Models\NutritionalPrescription;
+use App\Models\PrescribedMeal;
+use App\Models\PrescribedMealItem;
 use App\Models\Resident;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -586,4 +588,142 @@ it('dispara RecordModified no soft delete', function () {
         return $event->action === 'delete'
             && $event->modelId == $prescription->id;
     });
+});
+
+it('cria nova prescrição e desativa a anterior do mesmo residente', function () {
+    $previous = NutritionalPrescription::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+        'is_active' => true,
+        'valid_until' => null,
+    ]);
+
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id))
+        ->assertStatus(201);
+
+    $previous->refresh();
+
+    expect($previous->is_active)->toBeFalse()
+        ->and($previous->valid_until)->not->toBeNull()
+        ->and($previous->valid_until->format('Y-m-d H:i:s'))->toBe(now()->format('Y-m-d H:i:s'));
+
+    $activeCount = NutritionalPrescription::where('resident_id', $this->residentA->id)
+        ->where('is_active', true)
+        ->count();
+    expect($activeCount)->toBe(1);
+});
+
+it('não afeta prescrições de outros residentes ao criar nova', function () {
+    $otherPrescription = NutritionalPrescription::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentB->id,
+        'is_active' => true,
+        'valid_until' => null,
+    ]);
+
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id))
+        ->assertStatus(201);
+
+    $otherPrescription->refresh();
+
+    expect($otherPrescription->is_active)->toBeTrue()
+        ->and($otherPrescription->valid_until)->toBeNull();
+});
+
+it('cria prescrição com refeições e itens aninhados em uma única chamada', function () {
+    $payload = ($this->validPayload)($this->residentA->id, [
+        'meals' => [
+            [
+                'meal_type' => 'lunch',
+                'scheduled_time' => '12:30',
+                'caregiver_instructions' => 'Postura 90 graus',
+                'items' => [
+                    [
+                        'item_description' => 'Purê de mandioquinha',
+                        'preparation_notes' => 'Cozinhar até ficar macio',
+                        'is_substitution' => false,
+                    ],
+                    [
+                        'item_description' => 'Frango grelhado',
+                        'preparation_notes' => null,
+                        'is_substitution' => true,
+                    ],
+                ],
+            ],
+            [
+                'meal_type' => 'dinner',
+                'scheduled_time' => '18:00',
+                'items' => [
+                    [
+                        'item_description' => 'Sopa de legumes',
+                        'is_substitution' => false,
+                    ],
+                ],
+            ],
+        ],
+    ]);
+
+    $response = $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', $payload);
+
+    $response->assertStatus(201);
+
+    $prescription = NutritionalPrescription::find($response->json('data.id'));
+
+    expect($prescription->prescribedMeals)->toHaveCount(2);
+
+    $lunch = $prescription->prescribedMeals->firstWhere('meal_type', 'lunch');
+    expect($lunch->scheduled_time)->toBe('12:30')
+        ->and($lunch->items)->toHaveCount(2);
+
+    $dinner = $prescription->prescribedMeals->firstWhere('meal_type', 'dinner');
+    expect($dinner->items)->toHaveCount(1);
+
+    $response->assertJsonPath('data.meals.0.meal_type', 'lunch')
+        ->assertJsonPath('data.meals.0.items.0.item_description', 'Purê de mandioquinha')
+        ->assertJsonPath('data.meals.0.items.1.is_substitution', true);
+});
+
+it('remove refeições e itens associados no cascade delete', function () {
+    $prescription = NutritionalPrescription::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+    ]);
+
+    $meal = PrescribedMeal::factory()->create([
+        'nutritional_prescription_id' => $prescription->id,
+    ]);
+
+    $item = PrescribedMealItem::factory()->create([
+        'prescribed_meal_id' => $meal->id,
+    ]);
+
+    $prescription->forceDelete();
+
+    $mealExists = PrescribedMeal::where('id', $meal->id)->exists();
+    $itemExists = PrescribedMealItem::where('id', $item->id)->exists();
+
+    expect($mealExists)->toBeFalse()
+        ->and($itemExists)->toBeFalse();
+});
+
+it('soft delete da API não remove refeições (prescrição permanece no banco)', function () {
+    $prescription = NutritionalPrescription::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+    ]);
+
+    $meal = PrescribedMeal::factory()->create([
+        'nutritional_prescription_id' => $prescription->id,
+    ]);
+
+    $this->actingAs($this->adminA)
+        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}")
+        ->assertStatus(200);
+
+    $this->assertSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
+
+    expect(PrescribedMeal::where('id', $meal->id)->exists())->toBeTrue();
 });
