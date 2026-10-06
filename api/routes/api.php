@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\EmployeePhotoController;
 use App\Http\Controllers\Api\EmployeePositionController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\HealthRecordController;
+use App\Http\Controllers\Api\KitchenProductionController;
 use App\Http\Controllers\Api\MedicationController;
 use App\Http\Controllers\Api\MedicationScheduleController;
 use App\Http\Controllers\Api\MedicationStockAlertController;
@@ -65,6 +66,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::controller(MedicationScheduleController::class)->group(function () {
         Route::get('/medication-schedules', 'index');
         Route::patch('/medication-schedules/{medicationSchedule}', 'update');
+    });
+
+    // Kitchen production map (read-only)
+    Route::controller(KitchenProductionController::class)->group(function () {
+        Route::get('/kitchen/production-summary', 'summary');
+        Route::get('/kitchen/exceptions', 'exceptions');
+        Route::get('/kitchen/labels', 'labels');
     });
 
     // Dashboard feed (read-only)
