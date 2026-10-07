@@ -18,16 +18,17 @@ class NutritionalPrescriptionFactory extends Factory
 
     public function definition(): array
     {
-        $facility = Facility::inRandomOrder()->first() ?? DB::table('facilities')->value('id');
-        $resident = Resident::where('facility_id', $facility)->inRandomOrder()->first()
-            ?? Resident::factory()->create(['facility_id' => $facility]);
-        $dietitian = User::where('facility_id', $facility)->whereHas('roles', function ($q) {
+        $facilityId = Facility::inRandomOrder()->first()?->id
+            ?? DB::table('facilities')->value('id');
+        $resident = Resident::where('facility_id', $facilityId)->inRandomOrder()->first()
+            ?? Resident::factory()->create(['facility_id' => $facilityId]);
+        $dietitian = User::where('facility_id', $facilityId)->whereHas('roles', function ($q) {
             $q->whereIn('name', ['admin', 'nutritionist']);
         })->inRandomOrder()->first()
-            ?? User::factory()->create(['facility_id' => $facility]);
+            ?? User::factory()->withRole('nutritionist')->create(['facility_id' => $facilityId]);
 
         return [
-            'facility_id' => $facility,
+            'facility_id' => $facilityId,
             'resident_id' => $resident->id,
             'dietitian_id' => $dietitian->id,
             'diet_type' => fake()->randomElement(DietType::values()),

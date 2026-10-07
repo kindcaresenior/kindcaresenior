@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\NutritionalPrescriptionController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
+use App\Http\Controllers\Api\SeniorNutriDashboardController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\WingController;
@@ -86,6 +87,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/caregiver/hydrations', 'store');
         Route::get('/caregiver/hydrations/resident/{resident}/daily-total', 'dailyTotal');
     });
+
+    // SeniorNutri dashboard (KPIs + alerts, read-only)
+    Route::get('/nutrition/dashboard', [SeniorNutriDashboardController::class, 'index']);
 
     // Dashboard feed (read-only)
     Route::get('/dashboard/activity', [AuditLogController::class, 'index']);
