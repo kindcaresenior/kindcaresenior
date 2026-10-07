@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\EmployeePhotoController;
 use App\Http\Controllers\Api\EmployeePositionController;
 use App\Http\Controllers\Api\FacilityController;
 use App\Http\Controllers\Api\HealthRecordController;
+use App\Http\Controllers\Api\HydrationLogController;
 use App\Http\Controllers\Api\KitchenProductionController;
+use App\Http\Controllers\Api\MealIngestionLogController;
 use App\Http\Controllers\Api\MedicationController;
 use App\Http\Controllers\Api\MedicationScheduleController;
 use App\Http\Controllers\Api\MedicationStockAlertController;
@@ -73,6 +75,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/kitchen/production-summary', 'summary');
         Route::get('/kitchen/exceptions', 'exceptions');
         Route::get('/kitchen/labels', 'labels');
+    });
+
+    // Caregiver meal ingestion & hydration logs (mobile/tablet)
+    Route::controller(MealIngestionLogController::class)->group(function () {
+        Route::post('/caregiver/meal-ingestions', 'store');
+        Route::get('/caregiver/meal-ingestions/resident/{resident}', 'residentSummary');
+    });
+    Route::controller(HydrationLogController::class)->group(function () {
+        Route::post('/caregiver/hydrations', 'store');
+        Route::get('/caregiver/hydrations/resident/{resident}/daily-total', 'dailyTotal');
     });
 
     // Dashboard feed (read-only)

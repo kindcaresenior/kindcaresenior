@@ -68,4 +68,14 @@ class Resident extends Model
     {
         return $this->hasMany(Prescription::class);
     }
+
+    public function ingestionLogs(): HasMany
+    {
+        return $this->hasMany(MealIngestionLog::class);
+    }
+
+    public function hydrationLogs(): HasMany
+    {
+        return $this->hasMany(HydrationLog::class);
+    }
 }
