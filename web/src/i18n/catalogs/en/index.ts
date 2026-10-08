@@ -9,6 +9,7 @@ import { en as home } from "@/modules/home/messages";
 import { en as landing } from "@/modules/landing/messages";
 import { en as medications } from "@/modules/medications/messages";
 import { en as nursingNotes } from "@/modules/nursing-notes/messages";
+import { en as nutrition } from "@/modules/nutrition/messages";
 import { en as prescriptions } from "@/modules/prescriptions/messages";
 import { en as residents } from "@/modules/residentes/messages";
 import { en as users } from "@/modules/users/messages";
@@ -30,6 +31,7 @@ export const messages = {
   ...landing,
   ...medications,
   ...nursingNotes,
+  ...nutrition,
   ...prescriptions,
   ...residents,
   ...users,

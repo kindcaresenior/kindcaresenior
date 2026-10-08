@@ -133,6 +133,12 @@ const routes = [
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
   {
+    path: "/nutrition/dashboard",
+    name: "nutrition-dashboard",
+    component: () => import("@/modules/nutrition/views/SeniorNutriDashboardView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] },
+  },
+  {
     path: "/funcionarios",
     name: "funcionarios-list",
     component: () => import("@/modules/funcionarios/views/EmployeeListView.vue"),

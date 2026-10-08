@@ -65,7 +65,8 @@ const nav: NavItem[] = [
       },
     ],
   },
-  // TODO: rota 'schedules' será criada pela tarefa de escalas.
+  { labelKey: "common.nav.nutrition", icon: "restaurant_menu", to: { name: "nutrition-dashboard" } },
+  // TODO: rota 'scales' será criada pela tarefa de escalas.
   { labelKey: "common.nav.scales", icon: "calendar_month", to: null },
   // TODO: rota 'reports' será criada pela tarefa de relatórios.
   { labelKey: "common.nav.reports", icon: "assessment", to: null },

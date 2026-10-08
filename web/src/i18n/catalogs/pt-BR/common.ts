@@ -118,6 +118,7 @@ export default {
       medicationsOverview: "Visão Geral",
       medicationsSchedule: "Agenda de Medicamentos",
       pharmacy: "Farmácia",
+      nutrition: "Nutrição",
       scales: "Escalas",
       reports: "Relatórios",
       facility: "Instituição",

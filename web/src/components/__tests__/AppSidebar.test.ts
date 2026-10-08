@@ -18,6 +18,7 @@ function buildRouter() {
       { path: "/medicamentos/:id/editar", name: "medication-edit", component: { template: "<div />" } },
       { path: "/medicamentos/agendamento/novo", name: "medication-schedule-new", component: { template: "<div />" } },
       { path: "/medicamentos/agendamento/:residentId/:id/editar", name: "medication-schedule-edit", component: { template: "<div />" } },
+      { path: "/nutrition/dashboard", name: "nutrition-dashboard", component: { template: "<div />" } },
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },

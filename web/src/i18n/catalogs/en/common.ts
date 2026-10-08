@@ -110,6 +110,7 @@ export default {
       medicationsOverview: "Overview",
       medicationsSchedule: "Medication schedule",
       pharmacy: "Pharmacy",
+      nutrition: "Nutrition",
       scales: "Shift schedules",
       reports: "Reports",
       facility: "Facility",

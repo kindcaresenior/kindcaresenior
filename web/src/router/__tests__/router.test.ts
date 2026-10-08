@@ -33,6 +33,11 @@ vi.mock("@/modules/medications/views/ScheduleCreateView.vue", () => ({
   default: { template: "<div>schedule-create</div>" },
 }));
 
+// Evita carregar o componente real (com store/api) na navegação ao dashboard do SeniorNutri
+vi.mock("@/modules/nutrition/views/SeniorNutriDashboardView.vue", () => ({
+  default: { template: "<div>nutrition-dashboard</div>" },
+}));
+
 import router from "../index";
 
 function loginAs(roles: string[]) {
@@ -220,5 +225,29 @@ describe("router navigation guards", () => {
     loginAs(["caregiver"]);
     await router.push("/funcionarios/1");
     expect(router.currentRoute.value.name).toBe("funcionarios-detail");
+  });
+
+  it("redireciona usuário não autenticado de /nutrition/dashboard para /login", async () => {
+    await router.push("/nutrition/dashboard");
+    expect(router.currentRoute.value.name).toBe("login");
+    expect(router.currentRoute.value.query.redirect).toBe("/nutrition/dashboard");
+  });
+
+  it("permite navegação de nutritionist para /nutrition/dashboard (papel permitido)", async () => {
+    loginAs(["nutritionist"]);
+    await router.push("/nutrition/dashboard");
+    expect(router.currentRoute.value.name).toBe("nutrition-dashboard");
+  });
+
+  it("permite navegação de caregiver para /nutrition/dashboard (papel permitido)", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/nutrition/dashboard");
+    expect(router.currentRoute.value.name).toBe("nutrition-dashboard");
+  });
+
+  it("redireciona familiar de /nutrition/dashboard para /dashboard (papel não permitido)", async () => {
+    loginAs(["familiar"]);
+    await router.push("/nutrition/dashboard");
+    expect(router.currentRoute.value.name).toBe("dashboard");
   });
 });
