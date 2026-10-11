@@ -250,4 +250,25 @@ describe("SeniorNutriDashboardView", () => {
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("nutrition-dashboard");
   });
+
+  it("desabilita o atalho de nova prescrição para papel sem permissão mesmo com a rota registrada", async () => {
+    getNutritionDashboard.mockResolvedValue(dashboardPayload);
+
+    // nurse acessa o dashboard, mas a rota da prescrição é admin/nutritionist.
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    const prescription = wrapper.find(
+      "[data-test='quick-action-nutrition-prescription-new']",
+    );
+    expect(prescription.attributes("disabled")).toBeDefined();
+    expect(
+      prescription.find("[data-test='quick-action-no-permission']").exists(),
+    ).toBe(true);
+    expect(
+      prescription.find("[data-test='quick-action-coming-soon']").exists(),
+    ).toBe(false);
+
+    await prescription.trigger("click");
+    expect(prescription.attributes("disabled")).toBeDefined();
+  });
 });

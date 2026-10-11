@@ -14,6 +14,7 @@ beforeEach(function () {
     $this->adminA = User::factory()->withRole('admin')->create(['facility_id' => $this->facilityA->id]);
     $this->nurseA = User::factory()->withRole('nurse')->create(['facility_id' => $this->facilityA->id]);
     $this->caregiverA = User::factory()->withRole('caregiver')->create(['facility_id' => $this->facilityA->id]);
+    $this->nutritionistA = User::factory()->withRole('nutritionist')->create(['facility_id' => $this->facilityA->id]);
     $this->familiar = User::factory()->withRole('familiar')->create(['facility_id' => $this->facilityA->id]);
 
     $this->residentA = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
@@ -42,6 +43,18 @@ it('familiar de facility A NÃO lista residentes (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/residents');
 
     $response->assertStatus(403);
+});
+
+it('nutricionista de facility A lista residentes da facility A', function () {
+    $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents');
+
+    $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
+});
+
+it('nutricionista de facility A NÃO lista residentes da facility B (isolamento no index)', function () {
+    $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents');
+
+    $response->assertStatus(200)->assertDontSee($this->residentB->name);
 });
 
 it('admin de facility A NÃO lista residentes da facility B (isolamento no index)', function () {
@@ -137,6 +150,18 @@ it('cuidador de facility A vê residente da facility A', function () {
 
 it('familiar NÃO vê residente (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/residents/'.$this->residentA->id);
+
+    $response->assertStatus(403);
+});
+
+it('nutricionista de facility A vê residente da facility A', function () {
+    $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents/'.$this->residentA->id);
+
+    $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
+});
+
+it('nutricionista de facility A NÃO vê residente da facility B (403)', function () {
+    $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents/'.$this->residentB->id);
 
     $response->assertStatus(403);
 });

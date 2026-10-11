@@ -35,6 +35,7 @@ export default {
       caregiver: "Caregiver",
       familiar: "Family member",
       nurse: "Nurse",
+      nutritionist: "Nutritionist",
     },
     // API field labels — the key is the snake_case field name sent by the
     // API (mirror of `../pt-BR/common.ts`).

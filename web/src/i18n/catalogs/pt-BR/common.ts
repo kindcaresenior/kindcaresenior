@@ -40,6 +40,7 @@ export default {
       caregiver: "Cuidador",
       familiar: "Familiar",
       nurse: "Enfermeiro",
+      nutritionist: "Nutricionista",
     },
     // Rótulos dos campos que a API aceita/retorna — a chave é exatamente o
     // nome do campo (snake_case) que a API usa, então a mensagem de erro

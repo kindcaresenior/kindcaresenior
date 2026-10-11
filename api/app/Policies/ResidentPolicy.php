@@ -9,12 +9,12 @@ class ResidentPolicy extends BasePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $this->hasRole($user, ['admin', 'nurse', 'caregiver']);
+        return $this->hasRole($user, ['admin', 'nurse', 'caregiver', 'nutritionist']);
     }
 
     public function view(User $user, Resident $resident): bool
     {
-        if (! $this->hasRole($user, ['admin', 'nurse', 'caregiver'])) {
+        if (! $this->hasRole($user, ['admin', 'nurse', 'caregiver', 'nutritionist'])) {
             return false;
         }
 

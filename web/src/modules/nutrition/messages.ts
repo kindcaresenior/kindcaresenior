@@ -64,6 +64,141 @@ export const ptBR = {
         registerIntake: "Registrar Ingestão",
         registerIntakeHint: "Visão dos cuidadores",
         comingSoon: "Em breve",
+        noPermission: "Sem permissão",
+      },
+    },
+
+    // -------------------------------------------------------------------------
+    // TASK-307 — Visão Clínica da Nutricionista + Wizard de prescrição.
+    // Os rótulos de enum (`dietTypes`, `routes`, `thickeningLevels`,
+    // `mealTypes`) usam a CHAVE == valor do backend (regra do TASK-600).
+    // -------------------------------------------------------------------------
+    clinical: {
+      title: "Visão Clínica da Nutrição",
+      subtitle: "Prescrições dietéticas por residente",
+      loadError: "Não foi possível carregar a visão clínica.",
+      retry: "Tentar novamente",
+      loading: "Carregando a visão clínica…",
+      empty: "Nenhum residente encontrado.",
+      room: "Quarto {room}",
+      noActivePrescription: "Sem prescrição ativa",
+      pagination: "Página {page} de {lastPage} · {total} residentes",
+      previousPage: "Anterior",
+      nextPage: "Próxima",
+
+      filters: {
+        sectionTitle: "Filtros",
+        dietType: "Tipo de dieta",
+        allDiets: "Todas as dietas",
+        onlyActive: "Apenas prescrições ativas",
+      },
+
+      status: {
+        active: "Ativa",
+        pending: "Pendente",
+      },
+
+      row: {
+        prescribe: "Nova prescrição",
+      },
+
+      // Enums compartilhados: a linha da tabela, o filtro e o wizard exibem
+      // dieta/espessamento, então ficam na raiz (não dentro de `wizard`).
+      dietTypes: {
+        general: "Normal",
+        soft: "Mole",
+        pureed: "Purê",
+        liquid: "Líquida",
+        enteral: "Enteral",
+      },
+      thickeningLevels: {
+        none: "Nenhum",
+        level_1: "Nível 1",
+        level_2: "Nível 2",
+        level_3_honey: "Nível 3 (mel)",
+        level_4_pudding: "Nível 4 (pudim)",
+      },
+
+      wizard: {
+        title: "Nova Prescrição Dietética",
+        stepIndicator: "Etapa {current} de {total}",
+        steps: {
+          targets: "Metas & Parâmetros",
+          specification: "Especificação Clínica",
+          schedule: "Cronograma de Refeições",
+          items: "Itens & Adaptações",
+        },
+        context: {
+          age: "{age} anos",
+          currentDiet: "Dieta atual",
+          currentTargets: "Metas atuais",
+          noPrevious: "Sem prescrição anterior",
+          willClose: "Será encerrada ao salvar a nova prescrição",
+        },
+        fields: {
+          validFrom: "Vigente desde",
+          caloricTarget: "Meta calórica (kcal)",
+          hydrationTarget: "Meta hídrica (ml)",
+          dietType: "Tipo de dieta",
+          route: "Via de administração",
+          thickeningLevel: "Nível de espessamento",
+          selectPlaceholder: "Selecione…",
+          mealType: "Refeição",
+          scheduledTime: "Horário",
+          caregiverInstructions: "Orientações para o cuidador",
+          itemDescription: "Item do cardápio",
+          preparationNotes: "Instruções de preparo",
+          isSubstitution: "Substituição do cardápio geral",
+        },
+        meals: {
+          sectionTitle: "Refeições previstas",
+          add: "Adicionar refeição",
+          remove: "Remover",
+          empty: "Nenhuma refeição definida ainda.",
+        },
+        items: {
+          add: "Adicionar item",
+          remove: "Remover",
+          empty: "Nenhum item adicionado.",
+          mealHeading: "{meal} · {time}",
+        },
+        actions: {
+          back: "Voltar",
+          next: "Avançar",
+          save: "Salvar prescrição",
+          saving: "Salvando…",
+        },
+        errors: {
+          invalidDate: "Informe a data de início da vigência.",
+          invalidTarget:
+            "As metas precisam ser números inteiros maiores ou iguais a zero.",
+          selectDietType: "Selecione o tipo de dieta.",
+          atLeastOneMeal: "Adicione pelo menos uma refeição ao cronograma.",
+          mealIncomplete: "Cada refeição precisa de tipo e horário.",
+          itemIncomplete: "Cada item precisa de uma descrição.",
+        },
+        confirm: {
+          title: "Confirmar prescrição",
+          message:
+            "Atenção: Salvar esta nova prescrição encerrará a prescrição ativa anterior do residente.",
+        },
+        messages: {
+          created: "Prescrição criada com sucesso.",
+          createError: "Não foi possível salvar a prescrição.",
+        },
+        routes: {
+          oral: "Oral",
+          enteral_tube: "Sonda enteral",
+          nasogastric_tube: "Sonda nasogástrica",
+        },
+        mealTypes: {
+          breakfast: "Café da manhã",
+          morning_snack: "Lanche da manhã",
+          lunch: "Almoço",
+          afternoon_snack: "Lanche da tarde",
+          dinner: "Jantar",
+          supper: "Ceia",
+        },
       },
     },
   },
@@ -118,6 +253,133 @@ export const en: typeof ptBR = {
         registerIntake: "Record Intake",
         registerIntakeHint: "Caregiver view",
         comingSoon: "Coming soon",
+        noPermission: "No permission",
+      },
+    },
+
+    clinical: {
+      title: "Clinical Nutrition View",
+      subtitle: "Dietary prescriptions by resident",
+      loadError: "Could not load the clinical view.",
+      retry: "Try again",
+      loading: "Loading the clinical view…",
+      empty: "No residents found.",
+      room: "Room {room}",
+      noActivePrescription: "No active prescription",
+      pagination: "Page {page} of {lastPage} · {total} residents",
+      previousPage: "Previous",
+      nextPage: "Next",
+
+      filters: {
+        sectionTitle: "Filters",
+        dietType: "Diet type",
+        allDiets: "All diets",
+        onlyActive: "Active prescriptions only",
+      },
+
+      status: {
+        active: "Active",
+        pending: "Pending",
+      },
+
+      row: {
+        prescribe: "New prescription",
+      },
+
+      dietTypes: {
+        general: "Regular",
+        soft: "Soft",
+        pureed: "Pureed",
+        liquid: "Liquid",
+        enteral: "Enteral",
+      },
+      thickeningLevels: {
+        none: "None",
+        level_1: "Level 1",
+        level_2: "Level 2",
+        level_3_honey: "Level 3 (honey)",
+        level_4_pudding: "Level 4 (pudding)",
+      },
+
+      wizard: {
+        title: "New Dietary Prescription",
+        stepIndicator: "Step {current} of {total}",
+        steps: {
+          targets: "Targets & Parameters",
+          specification: "Clinical Specification",
+          schedule: "Meal Schedule",
+          items: "Items & Adaptations",
+        },
+        context: {
+          age: "{age} years old",
+          currentDiet: "Current diet",
+          currentTargets: "Current targets",
+          noPrevious: "No previous prescription",
+          willClose: "Will be closed when the new prescription is saved",
+        },
+        fields: {
+          validFrom: "Valid from",
+          caloricTarget: "Caloric target (kcal)",
+          hydrationTarget: "Hydration target (ml)",
+          dietType: "Diet type",
+          route: "Administration route",
+          thickeningLevel: "Thickening level",
+          selectPlaceholder: "Select…",
+          mealType: "Meal",
+          scheduledTime: "Time",
+          caregiverInstructions: "Instructions for the caregiver",
+          itemDescription: "Menu item",
+          preparationNotes: "Preparation notes",
+          isSubstitution: "Substitution of the general menu",
+        },
+        meals: {
+          sectionTitle: "Scheduled meals",
+          add: "Add meal",
+          remove: "Remove",
+          empty: "No meals defined yet.",
+        },
+        items: {
+          add: "Add item",
+          remove: "Remove",
+          empty: "No items added yet.",
+          mealHeading: "{meal} · {time}",
+        },
+        actions: {
+          back: "Back",
+          next: "Next",
+          save: "Save prescription",
+          saving: "Saving…",
+        },
+        errors: {
+          invalidDate: "Enter the start date of the validity period.",
+          invalidTarget: "Targets must be whole numbers greater than or equal to zero.",
+          selectDietType: "Select the diet type.",
+          atLeastOneMeal: "Add at least one meal to the schedule.",
+          mealIncomplete: "Each meal needs a type and a time.",
+          itemIncomplete: "Each item needs a description.",
+        },
+        confirm: {
+          title: "Confirm prescription",
+          message:
+            "Attention: Saving this new prescription will close the resident's current active prescription.",
+        },
+        messages: {
+          created: "Prescription created successfully.",
+          createError: "Could not save the prescription.",
+        },
+        routes: {
+          oral: "Oral",
+          enteral_tube: "Enteral tube",
+          nasogastric_tube: "Nasogastric tube",
+        },
+        mealTypes: {
+          breakfast: "Breakfast",
+          morning_snack: "Morning snack",
+          lunch: "Lunch",
+          afternoon_snack: "Afternoon snack",
+          dinner: "Dinner",
+          supper: "Supper",
+        },
       },
     },
   },

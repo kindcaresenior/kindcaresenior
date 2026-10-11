@@ -38,6 +38,11 @@ vi.mock("@/modules/nutrition/views/SeniorNutriDashboardView.vue", () => ({
   default: { template: "<div>nutrition-dashboard</div>" },
 }));
 
+// Evita carregar o componente real (com store/api) na navegação à Visão Clínica
+vi.mock("@/modules/nutrition/views/ClinicalNutritionView.vue", () => ({
+  default: { template: "<div>nutrition-clinical</div>" },
+}));
+
 import router from "../index";
 
 function loginAs(roles: string[]) {
@@ -248,6 +253,36 @@ describe("router navigation guards", () => {
   it("redireciona familiar de /nutrition/dashboard para /dashboard (papel não permitido)", async () => {
     loginAs(["familiar"]);
     await router.push("/nutrition/dashboard");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("redireciona usuário não autenticado de /nutrition/clinical para /login com query.redirect", async () => {
+    await router.push("/nutrition/clinical");
+    expect(router.currentRoute.value.name).toBe("login");
+    expect(router.currentRoute.value.query.redirect).toBe("/nutrition/clinical");
+  });
+
+  it("permite navegação de nutritionist para /nutrition/clinical (papel permitido)", async () => {
+    loginAs(["nutritionist"]);
+    await router.push("/nutrition/clinical");
+    expect(router.currentRoute.value.name).toBe("nutrition-prescription-new");
+  });
+
+  it("permite navegação de admin para /nutrition/clinical", async () => {
+    loginAs(["admin"]);
+    await router.push("/nutrition/clinical");
+    expect(router.currentRoute.value.name).toBe("nutrition-prescription-new");
+  });
+
+  it("redireciona nurse de /nutrition/clinical para /dashboard (papel não permitido)", async () => {
+    loginAs(["nurse"]);
+    await router.push("/nutrition/clinical");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("redireciona caregiver de /nutrition/clinical para /dashboard (papel não permitido)", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/nutrition/clinical");
     expect(router.currentRoute.value.name).toBe("dashboard");
   });
 });

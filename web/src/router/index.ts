@@ -138,6 +138,16 @@ const routes = [
     component: () => import("@/modules/nutrition/views/SeniorNutriDashboardView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] },
   },
+  // Visão Clínica (TASK-307). O NOME é `nutrition-prescription-new` de
+  // propósito: é o destino do atalho "Nova Prescrição" do dashboard
+  // (NUTRITION_ROUTES.prescriptionNew) — `router.hasRoute()` nele habilita
+  // o atalho. Escrita na API só para admin/nutritionist (NutritionalPrescriptionPolicy).
+  {
+    path: "/nutrition/clinical",
+    name: "nutrition-prescription-new",
+    component: () => import("@/modules/nutrition/views/ClinicalNutritionView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
+  },
   {
     path: "/funcionarios",
     name: "funcionarios-list",

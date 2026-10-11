@@ -2,42 +2,56 @@
 import { computed } from "vue";
 import { useRouter } from "vue-router";
 import { useLocale } from "@/i18n";
+import { usePermission } from "@/shared/composables/usePermission";
 import { NUTRITION_ROUTES } from "../../constants";
 
 const router = useRouter();
 const { t } = useLocale();
+const { hasRole } = usePermission();
 
-// Atalhos para os módulos vizinhos do SeniorNutri. As rotas de destino
-// (prescrição/Mapa da Cozinha/ingestão) serão registradas pelas tasks
-// seguintes — enquanto `hasRoute` seja falso (mesmo guard do Home.vue),
-// o botão fica desabilitado com o selo "Em breve", sem navegação morta.
-// Assim que a rota existir, o atalho se habilita sem mudar este componente.
+// Atalhos para os módulos vizinhos do SeniorNutri. Um atalho só habilita
+// quando as DUAS condições valem (revisão da TASK-306):
+//  1. a rota de destino já existe (`router.hasRoute`) — as de TASK-308/309
+//     ainda não, então mostram "Em breve";
+//  2. o papel do usuário pode acessar a rota (`hasRole`) — ex. "Nova
+//     Prescrição" é admin/nutritionist; cuidador veria "Sem permissão".
 const actions = [
   {
     routeName: NUTRITION_ROUTES.prescriptionNew,
     labelKey: "nutrition.dashboard.quickActions.newPrescription",
     hintKey: "nutrition.dashboard.quickActions.newPrescriptionHint",
     icon: "note_add",
+    roles: ["admin", "nutritionist"],
   },
   {
     routeName: NUTRITION_ROUTES.kitchenMap,
     labelKey: "nutrition.dashboard.quickActions.kitchenMap",
     hintKey: "nutrition.dashboard.quickActions.kitchenMapHint",
     icon: "kitchen",
+    roles: null,
   },
   {
     routeName: NUTRITION_ROUTES.intakeRegister,
     labelKey: "nutrition.dashboard.quickActions.registerIntake",
     hintKey: "nutrition.dashboard.quickActions.registerIntakeHint",
     icon: "edit_note",
+    roles: null,
   },
 ] as const;
 
 const availability = computed(() =>
-  actions.map((action) => ({
-    ...action,
-    available: router.hasRoute(action.routeName),
-  })),
+  actions.map((action) => {
+    const routeExists = router.hasRoute(action.routeName);
+    const allowed = action.roles === null || hasRole([...action.roles]);
+    return {
+      ...action,
+      routeExists,
+      available: routeExists && allowed,
+      // Sem rota = feature futura ("Em breve"); com rota mas sem papel =
+      // permissão (fica desabilitado com selo próprio).
+      comingSoon: !routeExists,
+    };
+  }),
 );
 
 function go(routeName: string) {
@@ -80,11 +94,18 @@ function go(routeName: string) {
             </span>
           </span>
           <span
-            v-if="!action.available"
+            v-if="action.comingSoon"
             class="badge-muted label-sm whitespace-nowrap ml-auto self-center"
             data-test="quick-action-coming-soon"
           >
             {{ t("nutrition.dashboard.quickActions.comingSoon") }}
+          </span>
+          <span
+            v-else-if="!action.available"
+            class="badge-warning label-sm whitespace-nowrap ml-auto self-center"
+            data-test="quick-action-no-permission"
+          >
+            {{ t("nutrition.dashboard.quickActions.noPermission") }}
           </span>
           <span
             v-else
