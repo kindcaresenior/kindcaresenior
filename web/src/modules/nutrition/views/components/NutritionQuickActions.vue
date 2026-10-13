@@ -28,7 +28,9 @@ const actions = [
     labelKey: "nutrition.dashboard.quickActions.kitchenMap",
     hintKey: "nutrition.dashboard.quickActions.kitchenMapHint",
     icon: "kitchen",
-    roles: null,
+    // Mesmos papéis da rota/KDS (TASK-308). Sem este gating, cuidador e
+    // familiar veriam um atalho que a guarda redireciona de volta ao dashboard.
+    roles: ["admin", "nutritionist", "kitchen", "nurse"],
   },
   {
     routeName: NUTRITION_ROUTES.intakeRegister,

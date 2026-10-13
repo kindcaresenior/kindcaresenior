@@ -226,3 +226,95 @@ export async function getNutritionalPrescription(
   );
   return data.data;
 }
+
+// ---------------------------------------------------------------------------
+// Produção da Cozinha (TASK-308 — KDS / Mapa de Copa).
+//
+// Shapes de `GET /api/kitchen/*` (ver `KitchenProductionService` no backend):
+// todas as rotas são read-only, escopadas pela facility do usuário e aceitam o
+// filtro opcional `meal_type`. Atenção: as respostas NÃO trazem dado clínico
+// sensível (sem peso/altura/IMC/diagnóstico) — apenas dieta, consistência, via,
+// substituições e alergias. A tela também nunca deve acrescentar esse dado.
+// ---------------------------------------------------------------------------
+
+export interface KitchenProductionGroup {
+  diet_type: DietType;
+  thickening_level: ThickeningLevel;
+  route: AdministrationRoute;
+  meals_count: number;
+}
+
+export interface KitchenProductionSummary {
+  meal_type: MealType | null;
+  total_meals: number;
+  // Dicionários `valor_do_enum -> contagem` (só as chaves com contagem > 0).
+  by_diet_type: Partial<Record<DietType, number>>;
+  by_thickening_level: Partial<Record<ThickeningLevel, number>>;
+  by_route: Partial<Record<AdministrationRoute, number>>;
+  groups: KitchenProductionGroup[];
+}
+
+export interface KitchenExceptionEntry {
+  meal_type: MealType;
+  item_description: string | null;
+  is_substitution: boolean;
+  preparation_notes: string | null;
+  caregiver_instructions: string | null;
+}
+
+export interface KitchenException {
+  resident_id: number;
+  resident_name: string;
+  room: string | null;
+  diet_type: DietType;
+  thickening_level: ThickeningLevel;
+  route: AdministrationRoute;
+  exceptions: KitchenExceptionEntry[];
+}
+
+export interface KitchenTrayLabel {
+  room: string | null;
+  resident_name: string;
+  meal_type: MealType;
+  diet_type: DietType;
+  thickening_level: ThickeningLevel;
+  route: AdministrationRoute;
+  substitutions: string[];
+  allergies: string[];
+}
+
+function mealTypeParams(
+  mealType?: MealType | null,
+): Record<string, string> {
+  return mealType ? { meal_type: mealType } : {};
+}
+
+export async function getKitchenProductionSummary(
+  mealType?: MealType | null,
+): Promise<KitchenProductionSummary> {
+  const { data } = await api.get<{ data: KitchenProductionSummary }>(
+    "/kitchen/production-summary",
+    { params: mealTypeParams(mealType) },
+  );
+  return data.data;
+}
+
+export async function getKitchenExceptions(
+  mealType?: MealType | null,
+): Promise<KitchenException[]> {
+  const { data } = await api.get<{ data: KitchenException[] }>(
+    "/kitchen/exceptions",
+    { params: mealTypeParams(mealType) },
+  );
+  return data.data;
+}
+
+export async function getKitchenTrayLabels(
+  mealType?: MealType | null,
+): Promise<KitchenTrayLabel[]> {
+  const { data } = await api.get<{ data: KitchenTrayLabel[] }>(
+    "/kitchen/labels",
+    { params: mealTypeParams(mealType) },
+  );
+  return data.data;
+}

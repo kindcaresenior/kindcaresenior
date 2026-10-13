@@ -148,6 +148,17 @@ const routes = [
     component: () => import("@/modules/nutrition/views/ClinicalNutritionView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
   },
+  // Cozinha & Produção / KDS (TASK-308). NOME `nutrition-kitchen-map` de
+  // propósito: é o destino do atalho "Mapa de Substituições" do dashboard
+  // (NUTRITION_ROUTES.kitchenMap) — `router.hasRoute()` nele habilita o atalho.
+  // Papéis iguais à KitchenProductionPolicy do backend (admin/nutritionist/
+  // kitchen/nurse). O papel `kitchen` NÃO acessa `/nutrition/dashboard`.
+  {
+    path: "/nutrition/kitchen",
+    name: "nutrition-kitchen-map",
+    component: () => import("@/modules/nutrition/views/KitchenProductionView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "kitchen", "nurse"] },
+  },
   {
     path: "/funcionarios",
     name: "funcionarios-list",

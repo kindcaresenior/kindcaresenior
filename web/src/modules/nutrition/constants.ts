@@ -2,10 +2,10 @@
 //
 // `dashboard` existe desde a TASK-306; `prescriptionNew` foi registrado na
 // TASK-307 (path `/nutrition/clinical` — a Visão Clínica é onde se cria a
-// prescrição). Os demais são os destinos dos atalhos do dashboard e serão
-// registrados pelas tasks seguintes (TASK-308 mapa da cozinha, TASK-309
-// ingestão). Enquanto não existirem, `SeniorNutriDashboardView` exibe o
-// atalho desabilitado ("Em breve") — ver
+// prescrição); `kitchenMap` foi registrado na TASK-308 (path
+// `/nutrition/kitchen` — o KDS). `intakeRegister` é o destino restante, que
+// será registrado pela TASK-309. Enquanto não existir, `SeniorNutriDashboardView`
+// exibe o atalho desabilitado ("Em breve") — ver
 // `views/components/NutritionQuickActions.vue`, que também checa o papel do
 // usuário (`roles`) além da existência da rota.
 export const NUTRITION_ROUTES = {
@@ -14,3 +14,39 @@ export const NUTRITION_ROUTES = {
   kitchenMap: "nutrition-kitchen-map",
   intakeRegister: "nutrition-intake-register",
 } as const;
+
+// Valores dos enums do backend (ver `api/app/Enums/{MealType,DietType,
+// ThickeningLevel,AdministrationRoute}.php`) — fonte única no frontend.
+// A CHAVE do rótulo é o valor (TASK-600), então um valor novo de enum exige
+// um label correspondente em `messages.ts`; `__tests__/i18nKeys.test.ts`
+// falha se algum valor ficar sem rótulo em pt-BR ou en.
+export const MEAL_TYPES = [
+  "breakfast",
+  "morning_snack",
+  "lunch",
+  "afternoon_snack",
+  "dinner",
+  "supper",
+] as const;
+
+export const DIET_TYPES = [
+  "general",
+  "soft",
+  "pureed",
+  "liquid",
+  "enteral",
+] as const;
+
+export const THICKENING_LEVELS = [
+  "none",
+  "level_1",
+  "level_2",
+  "level_3_honey",
+  "level_4_pudding",
+] as const;
+
+export const ADMINISTRATION_ROUTES = [
+  "oral",
+  "enteral_tube",
+  "nasogastric_tube",
+] as const;

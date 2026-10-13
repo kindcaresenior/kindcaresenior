@@ -1,6 +1,12 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { testI18n, setTestLocale } from "@/test/i18n";
 import { DEFAULT_LOCALE } from "@/i18n";
+import {
+  ADMINISTRATION_ROUTES,
+  DIET_TYPES,
+  MEAL_TYPES,
+  THICKENING_LEVELS,
+} from "../constants";
 
 // Trava de regressão da TASK-603/604: se alguém digitar
 // `t("nutrition.dashboard.titel")`, o componente cai no fallback e renderiza
@@ -48,5 +54,42 @@ describe("chaves de catálogo citadas no módulo nutrition", () => {
 
     setTestLocale("en");
     expect(missingIn(keys)).toEqual([]);
+  });
+});
+
+// As chaves DINÂMICAS (`` `nutrition.kitchen.dietTypes.${v}` ``) não entram na
+// varredura estática acima. Sem este teste, um valor novo de enum — ou um
+// label esquecido — renderizaria a chave crua (ex.: "Mole" viraria
+// "nutrition.kitchen.dietTypes.soft") em vez de quebrar o build.
+describe("rótulos de enum do KDS existem em pt-BR e en", () => {
+  const KDS_ENUMS: Array<[namespace: string, values: readonly string[]]> = [
+    ["dietTypes", DIET_TYPES],
+    ["thickeningLevels", THICKENING_LEVELS],
+    ["routes", ADMINISTRATION_ROUTES],
+    ["mealType.types", MEAL_TYPES],
+  ];
+
+  const missingLabels = (locale: "pt-BR" | "en"): string[] => {
+    setTestLocale(locale);
+    const missing: string[] = [];
+    for (const [namespace, values] of KDS_ENUMS) {
+      for (const value of values) {
+        const key = `nutrition.kitchen.${namespace}.${value}`;
+        const label = testI18n.global.t(key);
+        // `t()` devolve a própria chave quando ausente; valor vazio é igual falha.
+        if (!testI18n.global.te(key) || label === key || label === "") {
+          missing.push(key);
+        }
+      }
+    }
+    return missing;
+  };
+
+  it("pt-BR tem rótulo para todos os valores dos enums do backend", () => {
+    expect(missingLabels(DEFAULT_LOCALE)).toEqual([]);
+  });
+
+  it("en tem rótulo para todos os valores dos enums do backend", () => {
+    expect(missingLabels("en")).toEqual([]);
   });
 });

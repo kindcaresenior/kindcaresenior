@@ -43,6 +43,11 @@ vi.mock("@/modules/nutrition/views/ClinicalNutritionView.vue", () => ({
   default: { template: "<div>nutrition-clinical</div>" },
 }));
 
+// Evita carregar o componente real (com store/api) na navegação ao KDS/cozinha
+vi.mock("@/modules/nutrition/views/KitchenProductionView.vue", () => ({
+  default: { template: "<div>nutrition-kitchen</div>" },
+}));
+
 import router from "../index";
 
 function loginAs(roles: string[]) {
@@ -285,4 +290,28 @@ describe("router navigation guards", () => {
     await router.push("/nutrition/clinical");
     expect(router.currentRoute.value.name).toBe("dashboard");
   });
+
+  it("redireciona usuário não autenticado de /nutrition/kitchen para /login com query.redirect", async () => {
+    await router.push("/nutrition/kitchen");
+    expect(router.currentRoute.value.name).toBe("login");
+    expect(router.currentRoute.value.query.redirect).toBe("/nutrition/kitchen");
+  });
+
+  it.each(["admin", "nutritionist", "kitchen", "nurse"])(
+    "permite navegação de %s para /nutrition/kitchen (papel permitido)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/kitchen");
+      expect(router.currentRoute.value.name).toBe("nutrition-kitchen-map");
+    },
+  );
+
+  it.each(["caregiver", "familiar"])(
+    "redireciona %s de /nutrition/kitchen para /dashboard (papel não permitido)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/kitchen");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
 });

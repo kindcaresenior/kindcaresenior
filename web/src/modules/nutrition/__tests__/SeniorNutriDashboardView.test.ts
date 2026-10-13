@@ -271,4 +271,40 @@ describe("SeniorNutriDashboardView", () => {
     await prescription.trigger("click");
     expect(prescription.attributes("disabled")).toBeDefined();
   });
+
+  it("desabilita o atalho do mapa da cozinha para cuidador (papel não permitido) mesmo com a rota registrada", async () => {
+    getNutritionDashboard.mockResolvedValue(dashboardPayload);
+
+    // caregiver acessa o dashboard, mas o KDS é admin/nutritionist/kitchen/nurse.
+    const { wrapper } = await mountWithUser(["caregiver"]);
+
+    const kitchen = wrapper.find(
+      "[data-test='quick-action-nutrition-kitchen-map']",
+    );
+    expect(kitchen.attributes("disabled")).toBeDefined();
+    expect(
+      kitchen.find("[data-test='quick-action-no-permission']").exists(),
+    ).toBe(true);
+    expect(
+      kitchen.find("[data-test='quick-action-coming-soon']").exists(),
+    ).toBe(false);
+
+    await kitchen.trigger("click");
+    expect(kitchen.attributes("disabled")).toBeDefined();
+  });
+
+  it("habilita o atalho do mapa da cozinha para nurse (papel permitido)", async () => {
+    getNutritionDashboard.mockResolvedValue(dashboardPayload);
+
+    const { wrapper, router } = await mountWithUser(["nurse"]);
+
+    const kitchen = wrapper.find(
+      "[data-test='quick-action-nutrition-kitchen-map']",
+    );
+    expect(kitchen.attributes("disabled")).toBeUndefined();
+
+    await kitchen.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("nutrition-kitchen-map");
+  });
 });

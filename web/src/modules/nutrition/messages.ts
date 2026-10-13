@@ -201,6 +201,101 @@ export const ptBR = {
         },
       },
     },
+
+    // -------------------------------------------------------------------------
+    // TASK-308 — Cozinha & Produção (KDS / Mapa de Copa). Visão de alto
+    // contraste, somente leitura, SEM dado clínico sensível: exibe dieta,
+    // consistência, via, substituições e alergias — nunca peso/IMC/diagnóstico.
+    // -------------------------------------------------------------------------
+    kitchen: {
+      title: "Cozinha & Produção",
+      subtitle:
+        "Consolidado de panela, mapa de substituições e etiquetas de bandeja",
+      loadError: "Não foi possível carregar a produção da cozinha.",
+      retry: "Tentar novamente",
+      loading: "Carregando a produção da cozinha…",
+
+      mealType: {
+        label: "Turno / Refeição",
+        all: "Todas as refeições",
+        // CHAVE == valor do enum MealType do backend.
+        types: {
+          breakfast: "Café da manhã",
+          morning_snack: "Lanche da manhã",
+          lunch: "Almoço",
+          afternoon_snack: "Lanche da tarde",
+          dinner: "Jantar",
+          supper: "Ceia",
+        },
+      },
+
+      tabs: {
+        summary: "Consolidado de Produção",
+        exceptions: "Mapa de Substituições por Leito",
+      },
+
+      summary: {
+        sectionTitle: "Consolidado de Panela",
+        totalMeals: "Total de refeições",
+        byDiet: "Por tipo de dieta",
+        byThickening: "Por consistência",
+        byRoute: "Por via de administração",
+        groupsTitle: "Lotes por dieta × consistência × via",
+        mealsCount: "{total} refeições",
+        empty: "Nenhuma produção para esta refeição.",
+      },
+
+      exceptions: {
+        sectionTitle: "Substituições e exceções",
+        room: "Quarto {room}",
+        substitution: "Substituir por: {item}",
+        item: "Item: {item}",
+        preparationNote: "Preparo: {note}",
+        caregiverInstructions: "Atenção: {instruction}",
+        empty: "Nenhuma substituição ou exceção para esta refeição.",
+      },
+
+      labels: {
+        title: "Etiquetas de Bandeja",
+        print: "Imprimir Etiquetas de Bandeja",
+        close: "Fechar",
+        diet: "Dieta",
+        consistency: "Consistência",
+        thickening: "Espessamento",
+        route: "Via",
+        allergies: "Alergias",
+        substitutions: "Substituições",
+        noAllergies: "Sem alergias",
+        noSubstitutions: "Sem substituições",
+        empty: "Nenhuma etiqueta para esta refeição.",
+        loading: "Carregando etiquetas…",
+        loadError: "Não foi possível carregar as etiquetas de bandeja.",
+        retry: "Tentar novamente",
+      },
+
+      // Rótulos de enum do domínio (chave == valor do backend): a tela não
+      // depende do idioma da API. Copiados aqui porque o módulo é o dono do
+      // próprio texto — não há dependência do catálogo `clinical`.
+      dietTypes: {
+        general: "Normal",
+        soft: "Mole",
+        pureed: "Purê",
+        liquid: "Líquida",
+        enteral: "Enteral",
+      },
+      thickeningLevels: {
+        none: "Nenhum",
+        level_1: "Nível 1",
+        level_2: "Nível 2",
+        level_3_honey: "Nível 3 (mel)",
+        level_4_pudding: "Nível 4 (pudim)",
+      },
+      routes: {
+        oral: "Oral",
+        enteral_tube: "Sonda enteral",
+        nasogastric_tube: "Sonda nasogástrica",
+      },
+    },
   },
 };
 
@@ -380,6 +475,91 @@ export const en: typeof ptBR = {
           dinner: "Dinner",
           supper: "Supper",
         },
+      },
+    },
+
+    kitchen: {
+      title: "Kitchen & Production",
+      subtitle: "Batch consolidation, substitution map and tray labels",
+      loadError: "Could not load kitchen production.",
+      retry: "Try again",
+      loading: "Loading kitchen production…",
+
+      mealType: {
+        label: "Shift / Meal",
+        all: "All meals",
+        types: {
+          breakfast: "Breakfast",
+          morning_snack: "Morning snack",
+          lunch: "Lunch",
+          afternoon_snack: "Afternoon snack",
+          dinner: "Dinner",
+          supper: "Supper",
+        },
+      },
+
+      tabs: {
+        summary: "Production Consolidation",
+        exceptions: "Substitution Map by Bed",
+      },
+
+      summary: {
+        sectionTitle: "Batch Consolidation",
+        totalMeals: "Total meals",
+        byDiet: "By diet type",
+        byThickening: "By consistency",
+        byRoute: "By administration route",
+        groupsTitle: "Batches by diet × consistency × route",
+        mealsCount: "{total} meals",
+        empty: "No production for this meal.",
+      },
+
+      exceptions: {
+        sectionTitle: "Substitutions and exceptions",
+        room: "Room {room}",
+        substitution: "Replace with: {item}",
+        item: "Item: {item}",
+        preparationNote: "Preparation: {note}",
+        caregiverInstructions: "Attention: {instruction}",
+        empty: "No substitutions or exceptions for this meal.",
+      },
+
+      labels: {
+        title: "Tray Labels",
+        print: "Print Tray Labels",
+        close: "Close",
+        diet: "Diet",
+        consistency: "Consistency",
+        thickening: "Thickening",
+        route: "Route",
+        allergies: "Allergies",
+        substitutions: "Substitutions",
+        noAllergies: "No allergies",
+        noSubstitutions: "No substitutions",
+        empty: "No labels for this meal.",
+        loading: "Loading labels…",
+        loadError: "Could not load the tray labels.",
+        retry: "Try again",
+      },
+
+      dietTypes: {
+        general: "Regular",
+        soft: "Soft",
+        pureed: "Pureed",
+        liquid: "Liquid",
+        enteral: "Enteral",
+      },
+      thickeningLevels: {
+        none: "None",
+        level_1: "Level 1",
+        level_2: "Level 2",
+        level_3_honey: "Level 3 (honey)",
+        level_4_pudding: "Level 4 (pudding)",
+      },
+      routes: {
+        oral: "Oral",
+        enteral_tube: "Enteral tube",
+        nasogastric_tube: "Nasogastric tube",
       },
     },
   },
