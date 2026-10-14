@@ -318,3 +318,107 @@ export async function getKitchenTrayLabels(
   );
   return data.data;
 }
+
+// ---------------------------------------------------------------------------
+// Registro do Cuidador (TASK-309 — visão mobile/tablet à beira do leito).
+//
+// `IngestionStatus` espelha `api/app/Enums/IngestionStatus.php` (atenção aos
+// nomes: `full_100`, `partial_75`, `half_50`, `minimal_25`, `refused`). As
+// quatro rotas aceitam os papéis admin/nurse/caregiver/nutritionist (polícias
+// `MealIngestionLogPolicy`/`HydrationLogPolicy`) e escopam tudo pela facility
+// do usuário — `facility_id`/`logged_by_user_id` são `prohibited` no payload.
+// `incident_type` é string livre (max 50) no backend; o frontend envia tokens
+// estáveis (`coughing`/`choking`/`drowsiness`, ver `INCIDENT_TYPES`).
+// ---------------------------------------------------------------------------
+
+export type IngestionStatus =
+  | "full_100"
+  | "partial_75"
+  | "half_50"
+  | "minimal_25"
+  | "refused";
+
+export interface MealIngestionLog {
+  id: number;
+  resident_id: number;
+  prescribed_meal_id: number | null;
+  logged_by_user_id: number;
+  ingestion_status: IngestionStatus;
+  notes: string | null;
+  has_incident: boolean;
+  incident_type: string | null;
+  recorded_at: string | null;
+}
+
+export interface MealIngestionLogPayload {
+  resident_id: number;
+  // Opcional: o registo do cuidador à beira do leito não exige amarrar a uma
+  // refeição da prescrição (o backend aceita `null`).
+  prescribed_meal_id?: number | null;
+  ingestion_status: IngestionStatus;
+  notes?: string | null;
+  has_incident?: boolean;
+  incident_type?: string | null;
+}
+
+export interface HydrationLog {
+  id: number;
+  resident_id: number;
+  logged_by_user_id: number;
+  amount_ml: number;
+  recorded_at: string | null;
+}
+
+export interface HydrationLogPayload {
+  resident_id: number;
+  // `integer` + `gt:0` no FormRequest — sem decimais, sem zero/negativo.
+  amount_ml: number;
+}
+
+export interface HydrationDailyTotal {
+  resident_id: number;
+  date: string;
+  total_ml: number;
+}
+
+export async function createMealIngestion(
+  payload: MealIngestionLogPayload,
+): Promise<MealIngestionLog> {
+  const { data } = await api.post<{ data: MealIngestionLog }>(
+    "/caregiver/meal-ingestions",
+    payload,
+  );
+  return data.data;
+}
+
+export async function listMealIngestionLogs(
+  residentId: number,
+  limit = 20,
+): Promise<MealIngestionLog[]> {
+  const { data } = await api.get<{ data: MealIngestionLog[] }>(
+    `/caregiver/meal-ingestions/resident/${residentId}`,
+    { params: { limit } },
+  );
+  return data.data;
+}
+
+export async function createHydration(
+  payload: HydrationLogPayload,
+): Promise<HydrationLog> {
+  const { data } = await api.post<{ data: HydrationLog }>(
+    "/caregiver/hydrations",
+    payload,
+  );
+  return data.data;
+}
+
+export async function getHydrationDailyTotal(
+  residentId: number,
+  date?: string,
+): Promise<HydrationDailyTotal> {
+  const { data } = await api.get<{ data: HydrationDailyTotal }>(
+    `/caregiver/hydrations/resident/${residentId}/daily-total`,
+    { params: date ? { date } : {} },
+  );
+  return data.data;
+}

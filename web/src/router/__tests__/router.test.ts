@@ -48,6 +48,12 @@ vi.mock("@/modules/nutrition/views/KitchenProductionView.vue", () => ({
   default: { template: "<div>nutrition-kitchen</div>" },
 }));
 
+// Evita carregar o componente real (com store/api) na navegação à visão
+// mobile do cuidador (TASK-309)
+vi.mock("@/modules/nutrition/views/CaregiverMobileView.vue", () => ({
+  default: { template: "<div>nutrition-caregiver</div>" },
+}));
+
 import router from "../index";
 
 function loginAs(roles: string[]) {
@@ -311,6 +317,35 @@ describe("router navigation guards", () => {
     async (role) => {
       loginAs([role]);
       await router.push("/nutrition/kitchen");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
+
+  // -------------------------------------------------------------------------
+  // Registro do Cuidador mobile (TASK-309) — papéis das polícias de escrita
+  // MealIngestionLogPolicy/HydrationLogPolicy do backend.
+  // -------------------------------------------------------------------------
+
+  it("redireciona usuário não autenticado de /nutrition/caregiver para /login com query.redirect", async () => {
+    await router.push("/nutrition/caregiver");
+    expect(router.currentRoute.value.name).toBe("login");
+    expect(router.currentRoute.value.query.redirect).toBe("/nutrition/caregiver");
+  });
+
+  it.each(["admin", "nutritionist", "nurse", "caregiver"])(
+    "permite navegação de %s para /nutrition/caregiver (papel permitido)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/caregiver");
+      expect(router.currentRoute.value.name).toBe("nutrition-intake-register");
+    },
+  );
+
+  it.each(["kitchen", "familiar"])(
+    "redireciona %s de /nutrition/caregiver para /dashboard (papel não permitido)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/caregiver");
       expect(router.currentRoute.value.name).toBe("dashboard");
     },
   );

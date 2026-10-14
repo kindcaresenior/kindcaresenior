@@ -296,6 +296,92 @@ export const ptBR = {
         nasogastric_tube: "Sonda nasogástrica",
       },
     },
+
+    // -------------------------------------------------------------------------
+    // TASK-309 — Registro do Cuidador (mobile/tablet à beira do leito). Os
+    // cartões reutilizam `clinical.dietTypes`/`clinical.thickeningLevels`
+    // (mesmos enums, mesma tradução); só o que é exclusivo desta visão mora
+    // aqui — inclusive os tokens de `incident_type` (`coughing` etc.) e o
+    // enum `IngestionStatus` (chave == valor do backend).
+    // -------------------------------------------------------------------------
+    caregiver: {
+      title: "Registro do Cuidador",
+      subtitle: "Refeições e hidratação à beira do leito",
+      loadError: "Não foi possível carregar os residentes.",
+      retry: "Tentar novamente",
+      loading: "Carregando residentes…",
+      empty: "Nenhum residente encontrado.",
+
+      filters: {
+        searchLabel: "Buscar residente",
+        searchPlaceholder: "Buscar por nome ou quarto",
+        floor: "Pavimento",
+        floors: {
+          all: "Todos",
+          value: "{n}º andar",
+          unknown: "Sem pavimento",
+        },
+      },
+
+      card: {
+        room: "Quarto {room}",
+        noRoom: "Sem quarto",
+        allergyTag: "Alergia: {name}",
+        moreAllergies: "+{total}",
+        thickenedTag: "Espessado: {level}",
+        noPrescription: "Sem prescrição ativa",
+        registerMeal: "Registrar Refeição",
+        registerHydration: "Registrar Hidratação",
+        todayHydration: "Hoje: {ml} ml",
+      },
+
+      meal: {
+        title: "Registrar Refeição",
+        forResident: "{name}",
+        statusLabel: "Aceitação da refeição",
+        incidentsLabel: "Intercorrências (opcional)",
+        notesLabel: "Observações (opcional)",
+        notesPlaceholder: "Ex.: comeu devagar, recusou o lanche…",
+        save: "Salvar registro",
+        saving: "Salvando…",
+        success: "Refeição de {name} registrada.",
+        saveError: "Não foi possível registrar a refeição.",
+        selectStatus: "Selecione a aceitação da refeição.",
+        // CHAVE == valor do enum IngestionStatus do backend.
+        ingestionStatuses: {
+          full_100: "100%",
+          partial_75: "75%",
+          half_50: "50%",
+          minimal_25: "25%",
+          refused: "Recusado",
+        },
+        // Tokens estáveis de `incident_type` (ver INCIDENT_TYPES em
+        // `constants.ts`).
+        incidents: {
+          coughing: "Tosse",
+          choking: "Engasgo",
+          drowsiness: "Sonolência",
+        },
+      },
+
+      hydration: {
+        title: "Registrar Hidratação",
+        forResident: "{name}",
+        today: "Hoje",
+        todayAmount: "{ml} ml",
+        goal: "Meta diária",
+        noGoal: "Sem meta hídrica na prescrição ativa",
+        progress: "{today} ml de {goal} ml",
+        quickAdd: "Incrementos rápidos",
+        amountLabel: "Volume (ml)",
+        pending: "A registrar: {ml} ml",
+        save: "Registrar {ml} ml",
+        saving: "Salvando…",
+        success: "{ml} ml registrados para {name}.",
+        saveError: "Não foi possível registrar a hidratação.",
+        amountRequired: "Informe um volume maior que zero.",
+      },
+    },
   },
 };
 
@@ -560,6 +646,82 @@ export const en: typeof ptBR = {
         oral: "Oral",
         enteral_tube: "Enteral tube",
         nasogastric_tube: "Nasogastric tube",
+      },
+    },
+
+    caregiver: {
+      title: "Caregiver Log",
+      subtitle: "Meals and hydration at the bedside",
+      loadError: "Could not load residents.",
+      retry: "Try again",
+      loading: "Loading residents…",
+      empty: "No residents found.",
+
+      filters: {
+        searchLabel: "Search resident",
+        searchPlaceholder: "Search by name or room",
+        floor: "Floor",
+        floors: {
+          all: "All",
+          value: "Floor {n}",
+          unknown: "No floor",
+        },
+      },
+
+      card: {
+        room: "Room {room}",
+        noRoom: "No room",
+        allergyTag: "Allergy: {name}",
+        moreAllergies: "+{total}",
+        thickenedTag: "Thickened: {level}",
+        noPrescription: "No active prescription",
+        registerMeal: "Log Meal",
+        registerHydration: "Log Hydration",
+        todayHydration: "Today: {ml} ml",
+      },
+
+      meal: {
+        title: "Log Meal",
+        forResident: "{name}",
+        statusLabel: "Meal acceptance",
+        incidentsLabel: "Incidents (optional)",
+        notesLabel: "Notes (optional)",
+        notesPlaceholder: "e.g. ate slowly, refused the snack…",
+        save: "Save log",
+        saving: "Saving…",
+        success: "{name}'s meal was logged.",
+        saveError: "Could not log the meal.",
+        selectStatus: "Select the meal acceptance.",
+        ingestionStatuses: {
+          full_100: "100%",
+          partial_75: "75%",
+          half_50: "50%",
+          minimal_25: "25%",
+          refused: "Refused",
+        },
+        incidents: {
+          coughing: "Coughing",
+          choking: "Choking",
+          drowsiness: "Drowsiness",
+        },
+      },
+
+      hydration: {
+        title: "Log Hydration",
+        forResident: "{name}",
+        today: "Today",
+        todayAmount: "{ml} ml",
+        goal: "Daily goal",
+        noGoal: "No hydration goal in the active prescription",
+        progress: "{today} ml of {goal} ml",
+        quickAdd: "Quick increments",
+        amountLabel: "Amount (ml)",
+        pending: "Logging: {ml} ml",
+        save: "Log {ml} ml",
+        saving: "Saving…",
+        success: "{ml} ml logged for {name}.",
+        saveError: "Could not log the hydration.",
+        amountRequired: "Enter an amount greater than zero.",
       },
     },
   },

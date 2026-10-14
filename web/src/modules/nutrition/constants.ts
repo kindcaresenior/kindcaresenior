@@ -3,11 +3,11 @@
 // `dashboard` existe desde a TASK-306; `prescriptionNew` foi registrado na
 // TASK-307 (path `/nutrition/clinical` — a Visão Clínica é onde se cria a
 // prescrição); `kitchenMap` foi registrado na TASK-308 (path
-// `/nutrition/kitchen` — o KDS). `intakeRegister` é o destino restante, que
-// será registrado pela TASK-309. Enquanto não existir, `SeniorNutriDashboardView`
-// exibe o atalho desabilitado ("Em breve") — ver
-// `views/components/NutritionQuickActions.vue`, que também checa o papel do
-// usuário (`roles`) além da existência da rota.
+// `/nutrition/kitchen` — o KDS); `intakeRegister` foi registrado na TASK-309
+// (path `/nutrition/caregiver` — visão mobile do cuidador). O nome do route
+// `name` é o destino do atalho correspondente em
+// `views/components/NutritionQuickActions.vue`, que checa a existência da rota
+// (`router.hasRoute`) e o papel do usuário (`roles`).
 export const NUTRITION_ROUTES = {
   dashboard: "nutrition-dashboard",
   prescriptionNew: "nutrition-prescription-new",
@@ -50,3 +50,17 @@ export const ADMINISTRATION_ROUTES = [
   "enteral_tube",
   "nasogastric_tube",
 ] as const;
+
+// `IngestionStatus` de `api/app/Enums/IngestionStatus.php` (TASK-309).
+export const INGESTION_STATUSES = [
+  "full_100",
+  "partial_75",
+  "half_50",
+  "minimal_25",
+  "refused",
+] as const;
+
+// `incident_type` é string livre (max 50) no backend — o frontend envia estes
+// tokens estáveis para que o dashboard filtre intercorrências sem depender do
+// idioma digitado pelo cuidador.
+export const INCIDENT_TYPES = ["coughing", "choking", "drowsiness"] as const;

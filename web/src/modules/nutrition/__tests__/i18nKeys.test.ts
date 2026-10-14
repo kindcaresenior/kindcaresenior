@@ -4,6 +4,8 @@ import { DEFAULT_LOCALE } from "@/i18n";
 import {
   ADMINISTRATION_ROUTES,
   DIET_TYPES,
+  INCIDENT_TYPES,
+  INGESTION_STATUSES,
   MEAL_TYPES,
   THICKENING_LEVELS,
 } from "../constants";
@@ -60,21 +62,31 @@ describe("chaves de catálogo citadas no módulo nutrition", () => {
 // As chaves DINÂMICAS (`` `nutrition.kitchen.dietTypes.${v}` ``) não entram na
 // varredura estática acima. Sem este teste, um valor novo de enum — ou um
 // label esquecido — renderizaria a chave crua (ex.: "Mole" viraria
-// "nutrition.kitchen.dietTypes.soft") em vez de quebrar o build.
-describe("rótulos de enum do KDS existem em pt-BR e en", () => {
-  const KDS_ENUMS: Array<[namespace: string, values: readonly string[]]> = [
-    ["dietTypes", DIET_TYPES],
-    ["thickeningLevels", THICKENING_LEVELS],
-    ["routes", ADMINISTRATION_ROUTES],
-    ["mealType.types", MEAL_TYPES],
+// "nutrition.kitchen.dietTypes.soft") em vez de quebrar o build. Cobre também
+// os enums que o cartão do cuidador lê do catálogo `clinical`.
+describe("rótulos de enum usados dinamicamente existem em pt-BR e en", () => {
+  const ENUM_NAMESPACES: Array<
+    [prefix: string, values: readonly string[]]
+  > = [
+    // KDS (TASK-308)
+    ["nutrition.kitchen.dietTypes", DIET_TYPES],
+    ["nutrition.kitchen.thickeningLevels", THICKENING_LEVELS],
+    ["nutrition.kitchen.routes", ADMINISTRATION_ROUTES],
+    ["nutrition.kitchen.mealType.types", MEAL_TYPES],
+    // Registro do Cuidador (TASK-309)
+    ["nutrition.caregiver.meal.ingestionStatuses", INGESTION_STATUSES],
+    ["nutrition.caregiver.meal.incidents", INCIDENT_TYPES],
+    // Reutilizados dinamicamente pelo CaregiverResidentCard (TASK-309)
+    ["nutrition.clinical.dietTypes", DIET_TYPES],
+    ["nutrition.clinical.thickeningLevels", THICKENING_LEVELS],
   ];
 
   const missingLabels = (locale: "pt-BR" | "en"): string[] => {
     setTestLocale(locale);
     const missing: string[] = [];
-    for (const [namespace, values] of KDS_ENUMS) {
+    for (const [prefix, values] of ENUM_NAMESPACES) {
       for (const value of values) {
-        const key = `nutrition.kitchen.${namespace}.${value}`;
+        const key = `${prefix}.${value}`;
         const label = testI18n.global.t(key);
         // `t()` devolve a própria chave quando ausente; valor vazio é igual falha.
         if (!testI18n.global.te(key) || label === key || label === "") {

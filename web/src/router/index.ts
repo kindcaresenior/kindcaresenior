@@ -159,6 +159,17 @@ const routes = [
     component: () => import("@/modules/nutrition/views/KitchenProductionView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nutritionist", "kitchen", "nurse"] },
   },
+  // Registro do Cuidador mobile (TASK-309). O NOME `nutrition-intake-register`
+  // é de propósito: é o destino do atalho "Registrar Ingestão" do dashboard
+  // (NUTRITION_ROUTES.intakeRegister). Papéis iguais às polícias de escrita
+  // do backend (MealIngestionLogPolicy/HydrationLogPolicy): admin/nurse/
+  // caregiver/nutritionist — o papel `kitchen` fica de fora.
+  {
+    path: "/nutrition/caregiver",
+    name: "nutrition-intake-register",
+    component: () => import("@/modules/nutrition/views/CaregiverMobileView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] },
+  },
   {
     path: "/funcionarios",
     name: "funcionarios-list",

@@ -11,8 +11,7 @@ const { hasRole } = usePermission();
 
 // Atalhos para os módulos vizinhos do SeniorNutri. Um atalho só habilita
 // quando as DUAS condições valem (revisão da TASK-306):
-//  1. a rota de destino já existe (`router.hasRoute`) — as de TASK-308/309
-//     ainda não, então mostram "Em breve";
+//  1. a rota de destino já existe (`router.hasRoute`);
 //  2. o papel do usuário pode acessar a rota (`hasRole`) — ex. "Nova
 //     Prescrição" é admin/nutritionist; cuidador veria "Sem permissão".
 const actions = [
@@ -37,7 +36,9 @@ const actions = [
     labelKey: "nutrition.dashboard.quickActions.registerIntake",
     hintKey: "nutrition.dashboard.quickActions.registerIntakeHint",
     icon: "edit_note",
-    roles: null,
+    // Mesmos papéis da rota (TASK-309): caregiver e nurse acessam a visão
+    // mobile; kitchen e familiar ficam de fora.
+    roles: ["admin", "nutritionist", "nurse", "caregiver"],
   },
 ] as const;
 

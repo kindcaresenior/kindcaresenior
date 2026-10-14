@@ -307,4 +307,35 @@ describe("SeniorNutriDashboardView", () => {
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("nutrition-kitchen-map");
   });
+
+  it("habilita o atalho de registrar ingestão para caregiver (papel permitido)", async () => {
+    getNutritionDashboard.mockResolvedValue(dashboardPayload);
+
+    // O caregiver é justamente o público da visão mobile (TASK-309).
+    const { wrapper, router } = await mountWithUser(["caregiver"]);
+
+    const intake = wrapper.find(
+      "[data-test='quick-action-nutrition-intake-register']",
+    );
+    expect(intake.attributes("disabled")).toBeUndefined();
+
+    await intake.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("nutrition-intake-register");
+  });
+
+  it("desabilita o atalho de registrar ingestão para kitchen (papel não permitido)", async () => {
+    getNutritionDashboard.mockResolvedValue(dashboardPayload);
+
+    // kitchen acessa o KDS, mas não as polícias de ingestão/hidratação.
+    const { wrapper } = await mountWithUser(["kitchen"]);
+
+    const intake = wrapper.find(
+      "[data-test='quick-action-nutrition-intake-register']",
+    );
+    expect(intake.attributes("disabled")).toBeDefined();
+    expect(
+      intake.find("[data-test='quick-action-no-permission']").exists(),
+    ).toBe(true);
+  });
 });
