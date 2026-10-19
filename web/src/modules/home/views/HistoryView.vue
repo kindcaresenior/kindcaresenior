@@ -131,7 +131,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="history-view min-h-screen flex flex-col">
+  <section class="history-view flex flex-col">
     <div class="px-4 py-6 md:px-8 md:py-8 max-w-2xl mx-auto w-full flex-1">
       <header class="flex items-center gap-3 mb-6">
         <button

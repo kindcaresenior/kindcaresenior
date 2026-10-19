@@ -148,6 +148,7 @@ function save() {
         min="0"
         step="10"
         class="field"
+        :placeholder="t('nutrition.caregiver.hydration.amountPlaceholder')"
         data-test="hydration-amount"
       />
       <p

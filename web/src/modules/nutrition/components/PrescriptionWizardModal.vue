@@ -708,6 +708,7 @@ function submit() {
                   type="text"
                   class="field"
                   required
+                  :placeholder="t('nutrition.clinical.wizard.fields.itemDescriptionPlaceholder')"
                   :data-test="`item-description-${mealIndex}-${itemIndex}`"
                 />
               </div>

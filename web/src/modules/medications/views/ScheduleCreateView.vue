@@ -414,7 +414,7 @@ const submit = async () => {
               :min-chars="3"
               :debounce-ms="300"
               :loading="residentSearching"
-              :placeholder="t('F.residentPlaceholder')"
+              :placeholder="t('medications.scheduleForm.residentPlaceholder')"
               data-test="schedule-resident"
               @select="onResidentSelect"
             >
@@ -448,7 +448,7 @@ const submit = async () => {
               :min-chars="2"
               :debounce-ms="300"
               :loading="medicationSearching"
-              :placeholder="t('F.medicationPlaceholder')"
+              :placeholder="t('medications.scheduleForm.medicationPlaceholder')"
               data-test="schedule-medication"
               @select="onMedicationSelect"
             >
@@ -513,7 +513,7 @@ const submit = async () => {
               id="dosagem"
               v-model="dosage"
               class="field"
-              :placeholder="t('F.dosagePlaceholder')"
+              :placeholder="t('medications.scheduleForm.dosagePlaceholder')"
               type="text"
               data-test="schedule-dosage"
             />
@@ -535,7 +535,7 @@ const submit = async () => {
 
               <optgroup
                 v-if="recentRoutes.length > 0"
-                :label="t('F.routeRecentlyUsed')"
+                :label="t('medications.scheduleForm.routeRecentlyUsed')"
                 data-test="recent-routes-group"
               >
                 <option
@@ -720,7 +720,7 @@ const submit = async () => {
             v-model="notes"
             class="field resize-y"
             rows="3"
-            :placeholder="t('F.notesPlaceholder')"
+            :placeholder="t('medications.scheduleForm.notesPlaceholder')"
             data-test="schedule-notes"
           ></textarea>
         </div>

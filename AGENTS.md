@@ -10,8 +10,15 @@ docker compose up -d --build
 curl -i http://localhost:8000/api/health
 # Expected: HTTP 200, {"status":"ok"}
 
-# 3. Run migrations inside the API container
+# 3. Run migrations and seed the base data (roles + admin + residents)
 docker compose exec api php artisan migrate
+docker compose exec api php artisan db:seed
+# Or, for a clean local database: migrate:fresh --seed
+# Optional: demo records (prescriptions, schedules, health records, notes)
+docker compose exec api php artisan db:seed --class=DashboardDataSeeder
+
+# `queue` and `scheduler` services start with the stack: the worker persists
+# audit events and the scheduler generates today's medication schedules on boot.
 
 # 4. Frontend (separate from Docker Compose — runs on host)
 cd web

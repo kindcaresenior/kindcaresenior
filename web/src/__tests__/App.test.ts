@@ -106,6 +106,45 @@ describe("App + router-view", () => {
     expect(wrapper.find(".app-shell").exists()).toBe(false);
   });
 
+  it("deixa o main como container de rolagem no desktop e o topbar fora do fluxo sticky", async () => {
+    setUser({
+      id: 1,
+      name: "Ana Souza",
+      email: "ana@test.com",
+      facility_id: 1,
+      status: "active",
+      roles: ["nurse"],
+    });
+    const r = buildRouter();
+    const wrapper = mount(App, {
+      global: { plugins: [r, pinia] },
+    });
+    await r.push("/dashboard");
+    await r.isReady();
+    await wrapper.vm.$nextTick();
+
+    // O shell precisa caber na viewport em md+ para o main ter altura definida
+    // e ser o único container de rolagem (o documento fica preso).
+    expect(wrapper.find(".app-shell").classes()).toEqual(
+      expect.arrayContaining(["md:h-screen", "md:overflow-hidden", "md:min-h-0"]),
+    );
+
+    expect(wrapper.find("main").classes()).toEqual(
+      expect.arrayContaining([
+        "min-h-0",
+        "md:overflow-y-auto",
+        "md:scrollbar-thin",
+        "pb-20",
+        "md:pb-0",
+      ]),
+    );
+
+    // No desktop o topbar não deve ser sticky (evita rolagem dupla/descolamento).
+    expect(wrapper.find(".app-topbar").classes()).toEqual(
+      expect.arrayContaining(["md:static", "shrink-0"]),
+    );
+  });
+
   it("exibe a migalha de pão 'Medicamentos' no topbar em /medicamentos", async () => {
     setUser({
       id: 1,

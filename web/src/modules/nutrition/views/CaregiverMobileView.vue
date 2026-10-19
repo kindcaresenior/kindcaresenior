@@ -91,7 +91,7 @@ async function onHydrationSubmit(amountMl: number) {
 </script>
 
 <template>
-  <section class="min-h-screen flex flex-col">
+  <section class="flex flex-col">
     <div class="px-4 py-6 md:px-10 md:py-8 max-w-2xl mx-auto w-full flex-1">
       <header class="mb-6">
         <p

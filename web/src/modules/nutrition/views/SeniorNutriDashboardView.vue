@@ -15,7 +15,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="min-h-screen flex flex-col">
+  <section class="flex flex-col">
     <div class="px-4 py-6 md:px-10 md:py-8 max-w-7xl mx-auto w-full flex-1">
       <!-- Cabeçalho da página -->
       <header class="mb-8">

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { mount, flushPromises } from "@vue/test-utils";
+import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { reactive } from "vue";
 import { setUser } from "@/shared/stores/auth";
@@ -14,6 +14,17 @@ vi.mock("@/modules/residentes/api", () => ({
   updateResident: vi.fn(),
   getResident: vi.fn(),
   deleteResident: vi.fn(),
+}));
+
+const residentsStore = reactive({
+  activeCount: 12 as number | null,
+  activeCountLoading: false,
+  activeCountError: null as string | null,
+  fetchActiveCount: vi.fn(),
+});
+
+vi.mock("@/modules/residentes/store", () => ({
+  useResidentsStore: () => residentsStore,
 }));
 
 const dashboardStore = reactive({
@@ -71,6 +82,11 @@ describe("Dashboard (HomeView)", () => {
       activityLoading: false,
       activityError: null,
     });
+    Object.assign(residentsStore, {
+      activeCount: null,
+      activeCountLoading: false,
+      activeCountError: null,
+    });
   });
 
   it("exibe saudação com o primeiro nome do usuário autenticado", () => {
@@ -80,32 +96,31 @@ describe("Dashboard (HomeView)", () => {
     expect(wrapper.text()).toContain("Olá, Maria");
   });
 
-  it("exibe a contagem real de residentes ativos a partir da API", async () => {
-    listResidents.mockResolvedValue({
-      data: [],
-      total: 12,
-      per_page: 20,
-      last_page: 1,
-    });
+  it("exibe a contagem real de residentes ativos a partir do store", () => {
+    residentsStore.activeCount = 12;
 
     const wrapper = mount(HomeView, {
       global: { plugins: [pinia] },
     });
-    await flushPromises();
 
-    expect(listResidents).toHaveBeenCalledWith(1, { status: "active" });
     expect(wrapper.find("[data-test=active-count]").text()).toContain("12");
   });
 
-  it("exibe '—' quando a chamada da API de contagem falha", async () => {
-    listResidents.mockRejectedValue(new Error("falha de rede"));
+  it("exibe '—' e o aviso de indisponibilidade quando a contagem de residentes falha", async () => {
+    residentsStore.activeCount = null;
+    residentsStore.activeCountError = "Erro ao carregar residentes ativos";
 
     const wrapper = mount(HomeView, {
       global: { plugins: [pinia] },
     });
-    await flushPromises();
 
     expect(wrapper.find("[data-test=active-count]").text()).toContain("—");
+    expect(wrapper.text()).toContain("Indisponível");
+    expect(wrapper.find("[data-test=active-retry]").exists()).toBe(true);
+
+    residentsStore.fetchActiveCount.mockClear();
+    await wrapper.find("[data-test=active-retry]").trigger("click");
+    expect(residentsStore.fetchActiveCount).toHaveBeenCalled();
   });
 
   it("exibe a contagem de atenção e alertas a partir do store do dashboard", () => {
@@ -129,6 +144,40 @@ describe("Dashboard (HomeView)", () => {
     });
 
     expect(wrapper.find("[data-test=attention-count]").text()).toContain("—");
+  });
+
+  it("mostra o aviso de indisponível e o botão de tentar novamente quando a atenção falha", async () => {
+    dashboardStore.attention = null;
+    dashboardStore.attentionError = "Erro ao carregar atenção do dia";
+
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.text()).toContain("Indisponível");
+    const retry = wrapper.find("[data-test=attention-retry]");
+    expect(retry.exists()).toBe(true);
+
+    dashboardStore.loadAttention.mockClear();
+    await retry.trigger("click");
+    expect(dashboardStore.loadAttention).toHaveBeenCalled();
+  });
+
+  it("mostra o aviso de indisponível e o botão de tentar novamente quando os alertas falham", async () => {
+    dashboardStore.alertCount = null;
+    dashboardStore.alertError = "Erro ao carregar alertas de medicamento";
+
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia] },
+    });
+
+    expect(wrapper.find("[data-test=medication-count]").text()).toContain("—");
+    const retry = wrapper.find("[data-test=medication-retry]");
+    expect(retry.exists()).toBe(true);
+
+    dashboardStore.loadAlerts.mockClear();
+    await retry.trigger("click");
+    expect(dashboardStore.loadAlerts).toHaveBeenCalled();
   });
 
   it("renderiza a lista de atividade recente a partir do store", () => {

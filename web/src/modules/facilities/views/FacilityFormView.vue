@@ -58,7 +58,14 @@ const submit = async () => {
       <form data-test="facility-form" @submit.prevent="submit" class="space-y-4">
         <div class="form-group">
           <label class="field-label" for="name">{{ t("facilities.form.fields.name") }}</label>
-          <input id="name" v-model="form.name" name="name" class="field" required />
+          <input
+            id="name"
+            v-model="form.name"
+            name="name"
+            class="field"
+            :placeholder="t('facilities.form.fields.namePlaceholder')"
+            required
+          />
         </div>
         <div class="form-group">
           <label class="field-label" for="cnpj">{{ t("facilities.form.fields.cnpj") }}</label>
@@ -68,21 +75,41 @@ const submit = async () => {
             v-mask="maskCnpj"
             name="cnpj"
             class="field"
+            :placeholder="t('facilities.form.fields.cnpjPlaceholder')"
             inputmode="numeric"
             maxlength="18"
           />
         </div>
         <div class="form-group">
           <label class="field-label" for="address">{{ t("facilities.form.fields.address") }}</label>
-          <input id="address" v-model="form.address" name="address" class="field" />
+          <input
+            id="address"
+            v-model="form.address"
+            name="address"
+            class="field"
+            :placeholder="t('facilities.form.fields.addressPlaceholder')"
+          />
         </div>
         <div class="form-group">
           <label class="field-label" for="city">{{ t("facilities.form.fields.city") }}</label>
-          <input id="city" v-model="form.city" name="city" class="field" />
+          <input
+            id="city"
+            v-model="form.city"
+            name="city"
+            class="field"
+            :placeholder="t('facilities.form.fields.cityPlaceholder')"
+          />
         </div>
         <div class="form-group">
           <label class="field-label" for="state">{{ t("facilities.form.fields.state") }}</label>
-          <input id="state" v-model="form.state" name="state" class="field" maxlength="2" />
+          <input
+            id="state"
+            v-model="form.state"
+            name="state"
+            class="field"
+            maxlength="2"
+            :placeholder="t('facilities.form.fields.statePlaceholder')"
+          />
         </div>
         <div class="form-group">
           <label class="field-label" for="phone">{{ t("facilities.form.fields.phone") }}</label>
@@ -94,11 +121,19 @@ const submit = async () => {
             type="tel"
             class="field"
             maxlength="15"
+            :placeholder="t('facilities.form.fields.phonePlaceholder')"
           />
         </div>
         <div class="form-group">
           <label class="field-label" for="email">{{ t("facilities.form.fields.email") }}</label>
-          <input id="email" v-model="form.email" name="email" type="email" class="field" />
+          <input
+            id="email"
+            v-model="form.email"
+            name="email"
+            type="email"
+            class="field"
+            :placeholder="t('facilities.form.fields.emailPlaceholder')"
+          />
         </div>
         <div class="form-group">
           <label class="field-label" for="status">{{ t("facilities.form.fields.status") }}</label>

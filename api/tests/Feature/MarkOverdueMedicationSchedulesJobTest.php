@@ -108,3 +108,29 @@ it('uses the configured late tolerance minutes', function () {
 
     expect($schedule->fresh()->status)->toBe(MedicationScheduleStatus::Late);
 });
+
+it('skips schedules whose resident was removed without crashing', function () {
+    Event::fake([MedicationScheduleOverdue::class, RecordModified::class]);
+
+    $removedResident = Resident::factory()->create(['facility_id' => $this->facility->id]);
+    $orphan = MedicationSchedule::factory()->create([
+        'prescription_id' => $this->prescription->id,
+        'resident_id' => $removedResident->id,
+        'medication_id' => $this->medication->id,
+        'scheduled_at' => now()->subMinutes(45),
+        'status' => 'pending',
+    ]);
+    $valid = createSchedule(now()->subMinutes(50));
+
+    // Simulate leftover data: the resident row disappears while the schedule
+    // keeps pointing at it (no FK cascade on medication_schedules).
+    $removedResident->delete();
+
+    (new MarkOverdueMedicationSchedulesJob)->handle();
+
+    expect($orphan->fresh()->status)->toBe(MedicationScheduleStatus::Pending)
+        ->and($valid->fresh()->status)->toBe(MedicationScheduleStatus::Late);
+
+    Event::assertDispatchedTimes(MedicationScheduleOverdue::class, 1);
+    Event::assertDispatchedTimes(RecordModified::class, 1);
+});

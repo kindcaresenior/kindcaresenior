@@ -322,7 +322,7 @@ const submit = async () => {
                   id="quantidade"
                   v-model.number="form.stock_quantity"
                   class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
-                  placeholder="0"
+                  :placeholder="t('medications.form.quantityPlaceholder')"
                   type="number"
                   min="0"
                   data-test="medication-stock"

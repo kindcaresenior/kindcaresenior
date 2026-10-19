@@ -697,6 +697,7 @@ const goBack = () => {
                 icon="person"
                 required
                 autocomplete="name"
+                :placeholder="t('employees.form.fields.namePlaceholder')"
                 autofocus
                 data-test="input-name"
                 :error="fieldErrors.name"
@@ -713,6 +714,7 @@ const goBack = () => {
                 type="email"
                 required
                 autocomplete="email"
+                :placeholder="t('employees.form.fields.emailPlaceholder')"
                 data-test="input-email"
                 :error="fieldErrors.email"
               />
@@ -727,7 +729,7 @@ const goBack = () => {
                 icon="fingerprint"
                 required
                 inputmode="numeric"
-                placeholder="000.000.000-00"
+                :placeholder="t('employees.form.fields.cpfPlaceholder')"
                 autocomplete="cc-number"
                 maxlength="14"
                 :mask="maskCpf"
@@ -745,7 +747,7 @@ const goBack = () => {
                 icon="call"
                 type="tel"
                 autocomplete="tel"
-                placeholder="(00) 00000-0000"
+                :placeholder="t('employees.form.fields.phonePlaceholder')"
                 maxlength="15"
                 :mask="maskPhoneBR"
                 data-test="input-phone"
@@ -1134,13 +1136,15 @@ const goBack = () => {
           <!-- ESTADO 1: criar conta (funcionário sem usuário vinculado) -->
           <template v-if="!hasLinkedUser">
             <p v-if="!formData.access_enabled" class="text-sm text-on-surface-variant">
-              Nenhum acesso configurado. O acesso é opcional.
+              {{ t("employees.form.access.noneConfigured") }}
             </p>
 
             <div v-if="formData.access_enabled" class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               <!-- Login de Acesso -->
               <div class="space-y-1.5">
-                <label for="suggested_login" class="block text-xs font-bold text-on-surface">Login de Acesso</label>
+                <label for="suggested_login" class="block text-xs font-bold text-on-surface">
+                  {{ t("employees.form.access.suggestedLoginLabel") }}
+                </label>
                 <div class="relative">
                   <span class="form-icon material-symbols-outlined">alternate_email</span>
                   <input
@@ -1148,17 +1152,20 @@ const goBack = () => {
                     :value="formData.email"
                     type="text"
                     readonly
+                    :placeholder="t('employees.form.fields.suggestedLoginPlaceholder')"
                     class="form-field form-field-icon bg-surface-container-low text-on-surface-variant"
                     data-test="suggested-login"
                   />
                 </div>
-                <span class="text-[11px] text-outline block">O login será o e-mail cadastrado.</span>
+                <span class="text-[11px] text-outline block">
+                  {{ t("employees.form.access.loginHint") }}
+                </span>
               </div>
 
               <!-- Perfil de Permissão -->
               <div class="space-y-1.5">
                 <label id="label_access_role_create" class="block text-xs font-bold text-on-surface">
-                  Perfil de Permissão <span class="text-error">*</span>
+                  {{ t("employees.form.access.permissionProfile") }} <span class="text-error">*</span>
                 </label>
                 <div class="relative">
                   <Listbox v-model="formData.access_role" as="div" class="relative">
@@ -1250,7 +1257,7 @@ const goBack = () => {
                     class="rounded border-outline-variant text-primary focus:ring-primary"
                     data-test="input-send-instructions"
                   />
-                  Enviar e-mail com instruções de primeiro acesso
+                  {{ t("employees.form.access.sendInstructions") }}
                 </label>
               </div>
             </div>
@@ -1263,13 +1270,15 @@ const goBack = () => {
               class="p-4 rounded-field bg-slate-50 border border-slate-200 text-sm text-slate-600"
               data-test="access-disabled-note"
             >
-              Este usuário está vinculado ao funcionário, mas o acesso está desabilitado.
+              {{ t("employees.form.access.disabledNote") }}
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               <!-- Login de acesso -->
               <div class="space-y-1.5">
-                <label for="employee_access_login" class="block text-xs font-bold text-on-surface">Login de Acesso</label>
+                <label for="employee_access_login" class="block text-xs font-bold text-on-surface">
+                  {{ t("employees.form.access.suggestedLoginLabel") }}
+                </label>
                 <div class="relative">
                   <span class="form-icon material-symbols-outlined">alternate_email</span>
                   <input
@@ -1277,6 +1286,7 @@ const goBack = () => {
                     :value="store.currentEmployee?.access?.email ?? formData.email"
                     type="text"
                     readonly
+                    :placeholder="t('employees.form.fields.suggestedLoginPlaceholder')"
                     class="form-field form-field-icon bg-surface-container-low text-on-surface-variant"
                     data-test="input-access-login"
                   />
@@ -1285,7 +1295,9 @@ const goBack = () => {
 
               <!-- Perfil de Permissão -->
               <div class="space-y-1.5">
-                <label id="label_access_role_manage" class="block text-xs font-bold text-on-surface">Perfil de Permissão</label>
+                <label id="label_access_role_manage" class="block text-xs font-bold text-on-surface">
+                  {{ t("employees.form.access.permissionProfile") }}
+                </label>
                 <div class="relative">
                   <Listbox v-model="formData.access_role" as="div" class="relative">
                     <span class="form-icon material-symbols-outlined z-10">verified_user</span>
@@ -1547,7 +1559,7 @@ const goBack = () => {
                 data-test="input-wing-type"
               >
                 <option value="wing">{{ wingTypeOptionLabel("wing") }}</option>
-                <option value="care_station">Posto de Atendimento</option>
+                <option value="care_station">{{ t("employees.form.access.careStation") }}</option>
               </select>
             </div>
           </div>
@@ -1574,6 +1586,7 @@ const goBack = () => {
             id="wing_description"
             v-model="wingForm.description"
             rows="3"
+            :placeholder="t('employees.wingModal.descriptionPlaceholder')"
             class="form-field resize-y"
             data-test="input-wing-description"
           ></textarea>

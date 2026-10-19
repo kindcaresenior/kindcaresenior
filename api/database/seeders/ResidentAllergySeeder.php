@@ -18,7 +18,7 @@ class ResidentAllergySeeder extends Seeder
             $selectedAllergies = $allergies->random(min($allergyCount, $allergies->count()));
 
             foreach ($selectedAllergies as $allergy) {
-                $resident->allergies()->attach($allergy->id);
+                $resident->allergies()->syncWithoutDetaching([$allergy->id]);
             }
         }
     }

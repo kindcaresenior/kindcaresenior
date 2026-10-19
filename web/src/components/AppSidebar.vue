@@ -158,29 +158,33 @@ async function handleLogout() {
       </button>
     </div>
 
-    <!-- Modo colapsado: trilho de navegação -->
+    <!-- Modo colapsado: trilho de navegação (com scroll próprio quando a
+         altura da janela não comporta todos os ícones; o rodapé permanece
+         sempre visível) -->
     <div
       v-if="collapsed"
       id="sidebar-menu"
-      class="flex flex-col items-center gap-1.5 w-full px-2.5 my-auto"
+      class="flex-1 min-h-0 w-full overflow-y-auto scrollbar-thin"
     >
-      <ul class="flex flex-col items-center gap-1.5 w-full">
-        <SidebarNavItem v-for="item in nav" :key="item.labelKey" :item="item" :collapsed="true" />
-      </ul>
-      <div class="w-8 h-px bg-outline-variant/60 my-1"></div>
-      <ul class="flex flex-col items-center gap-1.5 w-full">
-        <SidebarNavItem
-          v-for="item in adminNav"
-          :key="item.labelKey"
-          :item="item"
-          :collapsed="true"
-          :subtle="true"
-        />
-      </ul>
+      <div class="min-h-full flex flex-col items-center justify-center gap-1.5 px-2.5 py-2">
+        <ul class="flex flex-col items-center gap-1.5 w-full">
+          <SidebarNavItem v-for="item in nav" :key="item.labelKey" :item="item" :collapsed="true" />
+        </ul>
+        <div class="w-8 h-px bg-outline-variant/60 my-1"></div>
+        <ul class="flex flex-col items-center gap-1.5 w-full">
+          <SidebarNavItem
+            v-for="item in adminNav"
+            :key="item.labelKey"
+            :item="item"
+            :collapsed="true"
+            :subtle="true"
+          />
+        </ul>
+      </div>
     </div>
 
     <!-- Modo expandido: menu (inalterado) -->
-    <div v-else id="sidebar-menu" class="flex-1 overflow-y-auto py-4 px-2">
+    <div v-else id="sidebar-menu" class="flex-1 overflow-y-auto py-4 px-2 scrollbar-thin">
       <ul class="space-y-2">
         <SidebarNavItem v-for="item in nav" :key="item.labelKey" :item="item" />
       </ul>

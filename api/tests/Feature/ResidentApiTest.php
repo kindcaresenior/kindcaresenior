@@ -253,6 +253,35 @@ it('admin de facility A soft delete de residente da facility A', function () {
     $response->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
+it('aceita as formas textuais e numéricas do filtro withTrashed', function () {
+    $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentA->id)->assertStatus(200);
+
+    foreach (['true', '1', 1, true] as $value) {
+        $this->actingAs($this->adminA)
+            ->getJson('/api/residents?withTrashed='.urlencode((string) $value))
+            ->assertStatus(200)
+            ->assertJsonFragment(['name' => $this->residentA->name]);
+    }
+});
+
+it('não inclui deletados quando withTrashed é falso', function () {
+    $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentA->id)->assertStatus(200);
+
+    foreach (['false', '0'] as $value) {
+        $this->actingAs($this->adminA)
+            ->getJson('/api/residents?withTrashed='.$value)
+            ->assertStatus(200)
+            ->assertJsonMissing(['name' => $this->residentA->name]);
+    }
+});
+
+it('rejeita valor inválido de withTrashed (422)', function () {
+    $this->actingAs($this->adminA)
+        ->getJson('/api/residents?withTrashed=maybe')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('withTrashed');
+});
+
 it('enfermeiro NÃO pode soft delete (403)', function () {
     $response = $this->actingAs($this->nurseA)->deleteJson('/api/residents/'.$this->residentA->id);
 

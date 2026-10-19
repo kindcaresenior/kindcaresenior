@@ -32,7 +32,7 @@ function onMealTypeChange(event: Event) {
 </script>
 
 <template>
-  <section class="min-h-screen flex flex-col">
+  <section class="flex flex-col">
     <div class="px-4 py-6 md:px-10 md:py-8 max-w-7xl mx-auto w-full flex-1">
       <!-- Cabeçalho + ação de impressão -->
       <header class="mb-8 flex flex-col md:flex-row md:items-end md:justify-between gap-4">

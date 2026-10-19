@@ -216,8 +216,9 @@ function print() {
       display: none !important;
     }
 
-    /* `min-h-screen` na raiz do app e na view mapeia para uma página inteira
-       em impressão: zera nos ancestrais para não estender o fluxo. */
+    /* `min-h-screen` (quando ainda existir) na raiz do app ou na view mapeia
+       para uma página inteira na impressão: zera nos ancestrais para não
+       estender o fluxo. */
     body:has(.tray-print-area) :has(.tray-print-area) {
       min-height: 0 !important;
     }

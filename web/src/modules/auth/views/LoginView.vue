@@ -125,7 +125,7 @@ const handleSubmit = async (e: Event) => {
             class="w-full h-[48px] mt-2 bg-primary hover:bg-primary-container text-on-primary label-md rounded shadow-sm transition-all duration-200 hover:shadow-md active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
             data-test="login-submit"
           >
-            <span v-if="isLoading">{{ t("auth.loggingIn") }}</span>
+            <span v-if="isLoading">{{ t("auth.login.loggingIn") }}</span>
             <span v-else>{{ t("auth.login.signIn") }}</span>
           </button>
 

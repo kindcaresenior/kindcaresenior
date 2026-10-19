@@ -1,19 +1,70 @@
+x-api-base: &api-base
+  build:
+    context: ./api
+    dockerfile: Dockerfile
+  image: kindcaresenior-api:latest
+  restart: unless-stopped
+  volumes:
+    - ./api:/var/www
+  networks:
+    - repouso_net
+
 services:
   api:
-    build:
-      context: ./api
-      dockerfile: Dockerfile
+    <<: *api-base
     container_name: repouso_care_api
-    restart: unless-stopped
     ports:
       - "8000:8000"
-    volumes:
-      - ./api:/var/www
     depends_on:
-      - mysql
-      - redis
-    networks:
-      - repouso_net
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Processes queued jobs (audit log listener, overdue medication checks).
+  # Without it, RecordAccessed/RecordModified events never reach audit_logs.
+  queue:
+    <<: *api-base
+    container_name: repouso_care_queue
+    command:
+      - php
+      - artisan
+      - queue:work
+      - --sleep=3
+      - --tries=3
+      - --timeout=90
+      - --max-time=3600
+    depends_on:
+      api:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # Runs Laravel's scheduler (daily medication schedule generation and the
+  # overdue sweep). Generates today's schedules on boot so a mid-day restart
+  # still leaves the caregiver/kitchen screens populated.
+  scheduler:
+    <<: *api-base
+    container_name: repouso_care_scheduler
+    command:
+      - sh
+      - -c
+      - php artisan medications:generate-schedule && exec php artisan schedule:work
+    depends_on:
+      api:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
   mysql:
     image: mysql:8.0
@@ -28,6 +79,12 @@ services:
       MYSQL_PASSWORD: repouso_password
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-proot_password"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
     networks:
       - repouso_net
 
@@ -39,6 +96,11 @@ services:
       - "63791:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - repouso_net
 

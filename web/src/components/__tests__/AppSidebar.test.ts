@@ -233,6 +233,22 @@ describe("AppSidebar", () => {
       expect(wrapper.find("#sidebar-menu").exists()).toBe(true);
     });
 
+    it("mantém a navegação rolável nos dois modos para não cortar itens em telas baixas", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+      const collapsedMenu = wrapper.find("#sidebar-menu");
+      expect(collapsedMenu.classes()).toEqual(
+        expect.arrayContaining(["flex-1", "overflow-y-auto", "scrollbar-thin"]),
+      );
+
+      await wrapper.find("[data-test='sidebar-toggle']").trigger("click");
+      await flushPromises();
+
+      const expandedMenu = wrapper.find("#sidebar-menu");
+      expect(expandedMenu.classes()).toEqual(
+        expect.arrayContaining(["flex-1", "overflow-y-auto", "scrollbar-thin"]),
+      );
+    });
+
     it("expande, persiste no localStorage e recolhe novamente", async () => {
       const { wrapper } = await mountSidebar("/dashboard");
 

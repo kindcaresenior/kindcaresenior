@@ -127,6 +127,7 @@
                 v-model="formData.name"
                 type="text"
                 class="field"
+                :placeholder="t('residents.form.fields.namePlaceholder')"
                 required
                 :disabled="!canEdit"
                 autocomplete="name"
@@ -159,7 +160,7 @@
                 v-mask="maskCpf"
                 type="text"
                 class="field"
-                placeholder="000.000.000-00"
+                :placeholder="t('residents.form.fields.cpfPlaceholder')"
                 autocomplete="cc-number"
                 inputmode="numeric"
               />
@@ -186,6 +187,7 @@
                 v-model="formData.room"
                 type="text"
                 class="field"
+                :placeholder="t('residents.form.fields.roomPlaceholder')"
                 autocomplete="room-number"
               />
             </div>
@@ -250,6 +252,7 @@
               v-model="formData.emergency_contact_name"
               type="text"
               class="field"
+              :placeholder="t('residents.form.fields.emergencyContactNamePlaceholder')"
               autocomplete="name"
             />
           </div>

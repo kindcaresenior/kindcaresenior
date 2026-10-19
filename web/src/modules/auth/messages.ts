@@ -10,7 +10,7 @@ const ptBR = {
     login: {
       welcomeBack: "Bem-vindo de volta. Acesse sua conta.",
       emailLabel: "E-mail",
-      emailPlaceholder: "seu.email.exemplo.com",
+      emailPlaceholder: "seu.email{'@'}exemplo.com",
       passwordLabel: "Senha",
       passwordPlaceholder: "••••••••",
       signIn: "Entrar",
@@ -32,7 +32,7 @@ const en: AuthMessages = {
     login: {
       welcomeBack: "Welcome back. Sign in to your account.",
       emailLabel: "Email",
-      emailPlaceholder: "your.email@example.com",
+      emailPlaceholder: "your.email{'@'}example.com",
       passwordLabel: "Password",
       passwordPlaceholder: "••••••••",
       signIn: "Sign in",

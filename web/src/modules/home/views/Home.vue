@@ -58,10 +58,22 @@ function goToMedications() {
 function viewAllHistory() {
   router.push({ name: "dashboard-history" });
 }
+
+function retryAttention() {
+  dashboardStore.loadAttention();
+}
+
+function retryAlerts() {
+  dashboardStore.loadAlerts();
+}
+
+function retryResidents() {
+  residentsStore.fetchActiveCount();
+}
 </script>
 
 <template>
-  <section class="dashboard-view min-h-screen flex flex-col">
+  <section class="dashboard-view flex flex-col">
     <div class="px-4 py-6 md:px-10 md:py-8 max-w-7xl mx-auto w-full flex-1">
       <!-- Cabeçalho da página -->
       <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
@@ -100,17 +112,25 @@ function viewAllHistory() {
             </div>
             <h2 class="display-lg text-on-surface mb-1" data-test="active-count">
               <span v-if="activeLoading">—</span>
-              <span
-                v-else-if="activeError"
-                class="inline-flex items-center gap-1"
-                :title="activeError"
-              >
-                <span class="material-symbols-outlined text-[18px]">error_outline</span>
-                —
-              </span>
+              <span v-else-if="activeError" class="text-outline">—</span>
               <span v-else>{{ activeCount }}</span>
             </h2>
             <p class="body-md text-on-surface-variant font-medium">{{ t("home.dashboard.activeResidents") }}</p>
+            <p v-if="activeError" class="body-sm text-error mt-1 flex items-center gap-2">
+              <span
+                class="material-symbols-outlined text-[16px]"
+                aria-hidden="true"
+              >error_outline</span>
+              {{ t("home.dashboard.cardUnavailable") }}
+              <button
+                type="button"
+                class="font-label text-primary hover:underline bg-transparent border-0 cursor-pointer p-0"
+                data-test="active-retry"
+                @click="retryResidents"
+              >
+                {{ t("home.dashboard.cardRetry") }}
+              </button>
+            </p>
           </div>
         </div>
 
@@ -134,18 +154,26 @@ function viewAllHistory() {
             </div>
             <h2 class="display-lg text-on-surface mb-1" data-test="attention-count">
               <span v-if="dashboardStore.attentionLoading">—</span>
-              <span
-                v-else-if="dashboardStore.attentionError"
-                class="inline-flex items-center gap-1"
-                :title="dashboardStore.attentionError"
-              >
-                <span class="material-symbols-outlined text-[18px]">error_outline</span>
-                —
-              </span>
+              <span v-else-if="dashboardStore.attentionError" class="text-outline">—</span>
               <span v-else>{{ dashboardStore.attention }}</span>
             </h2>
             <p class="body-md text-on-surface-variant font-medium">{{ t("home.dashboard.attentionToday") }}</p>
-            <p class="body-sm text-outline mt-1">{{ t("home.dashboard.attentionHint") }}</p>
+            <p v-if="dashboardStore.attentionError" class="body-sm text-error mt-1 flex items-center gap-2">
+              <span
+                class="material-symbols-outlined text-[16px]"
+                aria-hidden="true"
+              >error_outline</span>
+              {{ t("home.dashboard.cardUnavailable") }}
+              <button
+                type="button"
+                class="font-label text-primary hover:underline bg-transparent border-0 cursor-pointer p-0"
+                data-test="attention-retry"
+                @click="retryAttention"
+              >
+                {{ t("home.dashboard.cardRetry") }}
+              </button>
+            </p>
+            <p v-else class="body-sm text-outline mt-1">{{ t("home.dashboard.attentionHint") }}</p>
           </div>
         </div>
 
@@ -167,18 +195,26 @@ function viewAllHistory() {
             </div>
             <h2 class="display-lg text-on-surface mb-1" data-test="medication-count">
               <span v-if="dashboardStore.alertLoading">—</span>
-              <span
-                v-else-if="dashboardStore.alertError"
-                class="inline-flex items-center gap-1"
-                :title="dashboardStore.alertError"
-              >
-                <span class="material-symbols-outlined text-[18px]">error_outline</span>
-                —
-              </span>
+              <span v-else-if="dashboardStore.alertError" class="text-outline">—</span>
               <span v-else>{{ dashboardStore.alertCount }}</span>
             </h2>
             <p class="body-md text-on-surface-variant font-medium">
               {{ t("home.dashboard.medicationAlerts") }}
+            </p>
+            <p v-if="dashboardStore.alertError" class="body-sm text-error mt-1 flex items-center gap-2">
+              <span
+                class="material-symbols-outlined text-[16px]"
+                aria-hidden="true"
+              >error_outline</span>
+              {{ t("home.dashboard.cardUnavailable") }}
+              <button
+                type="button"
+                class="font-label text-primary hover:underline bg-transparent border-0 cursor-pointer p-0"
+                data-test="medication-retry"
+                @click="retryAlerts"
+              >
+                {{ t("home.dashboard.cardRetry") }}
+              </button>
             </p>
             <button
               class="mt-3 inline-flex items-center gap-1 text-secondary font-label hover:underline bg-transparent border-0 cursor-pointer p-0"

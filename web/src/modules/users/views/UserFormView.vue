@@ -438,6 +438,7 @@ const goBack = () => {
                   name="name"
                   required
                   class="block w-full pl-11 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 font-medium transition"
+                  :placeholder="t('users.form.fields.namePlaceholder')"
                   :class="{ 'border-error': fieldErrors.name }"
                   :aria-invalid="!!fieldErrors.name"
                 />
@@ -447,7 +448,7 @@ const goBack = () => {
 
             <div class="space-y-1.5">
               <label for="emailInput" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">
-                E-mail Profissional <span class="text-rose-600">*</span>
+                {{ t("users.form.fields.email") }} <span class="text-rose-600">*</span>
               </label>
               <div class="relative flex items-center">
                 <span class="material-symbols-outlined absolute left-3.5 text-slate-400 pointer-events-none text-xl">mail</span>
@@ -458,6 +459,7 @@ const goBack = () => {
                   name="email"
                   required
                   class="block w-full pl-11 pr-4 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary text-slate-800 font-medium transition"
+                  :placeholder="t('users.form.fields.emailPlaceholder')"
                   :class="{ 'border-error': fieldErrors.email }"
                   :aria-invalid="!!fieldErrors.email"
                 />
@@ -532,7 +534,8 @@ const goBack = () => {
         <div class="space-y-4">
           <div class="form-group">
             <label class="field-label" for="password">
-              Senha{{ isEditing ? " (deixe em branco para manter)" : "" }}
+              {{ t("users.form.fields.password")
+              }}{{ isEditing ? ` ${t("users.form.fields.passwordKeepHint")}` : "" }}
             </label>
             <div class="relative">
               <input
@@ -543,6 +546,7 @@ const goBack = () => {
                 class="field pr-11"
                 :class="{ 'border-error': fieldErrors.password }"
                 :aria-invalid="!!fieldErrors.password"
+                :placeholder="t('users.form.fields.passwordPlaceholder')"
                 :required="!isEditing"
                 minlength="8"
                 data-test="input-password"
@@ -552,7 +556,9 @@ const goBack = () => {
           </div>
 
           <div class="form-group">
-            <label class="field-label" for="password-confirmation">Confirmar senha</label>
+            <label class="field-label" for="password-confirmation">{{
+              t("users.form.password.confirmPassword")
+            }}</label>
             <div class="relative">
               <input
                 id="password-confirmation"
@@ -562,6 +568,7 @@ const goBack = () => {
                 class="field pr-11"
                 :class="{ 'border-error': fieldErrors.password_confirmation || passwordMismatch }"
                 :aria-invalid="!!fieldErrors.password_confirmation || passwordMismatch"
+                :placeholder="t('users.form.fields.passwordConfirmPlaceholder')"
                 data-test="input-password-confirmation"
               />
             </div>

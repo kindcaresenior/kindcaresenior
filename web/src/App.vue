@@ -31,11 +31,14 @@ const ready = computed(() => !authStore.hydrating);
     <router-view />
   </template>
   <template v-else>
-    <div class="app-shell flex min-h-screen bg-background">
+    <!-- Desktop (md+): shell preso à viewport — a rolagem acontece só no
+         `main`, com topbar e sidebar fixos. Mobile: o documento inteiro rola
+         (a BottomNav é fixed) e o `pb-20` do `main` reserva o espaço dela. -->
+    <div class="app-shell flex min-h-screen md:min-h-0 md:h-screen md:overflow-hidden bg-background">
       <AppSidebar />
       <div class="app-main flex-1 flex flex-col min-h-0 min-w-0">
         <AppTopbar />
-        <main class="flex-1 pb-20 md:pb-0 min-w-0 min-h-0">
+        <main class="flex-1 min-w-0 min-h-0 md:overflow-y-auto md:scrollbar-thin pb-20 md:pb-0">
           <router-view />
         </main>
       </div>

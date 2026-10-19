@@ -203,7 +203,7 @@ async function submit() {
             name="photo_url"
             type="url"
             class="field"
-            placeholder="https://example.com/foto.png"
+            :placeholder="t('users.form.photo.urlPlaceholder')"
           />
           <p v-if="errors.photo_url" class="mt-1 body-sm text-error">{{ errors.photo_url }}</p>
         </div>
@@ -217,6 +217,7 @@ async function submit() {
             v-model="form.name"
             name="name"
             class="field"
+            :placeholder="t('users.form.fields.namePlaceholder')"
             :class="{ 'border-error': errors.name }"
             :aria-invalid="!!errors.name"
             required
@@ -232,6 +233,7 @@ async function submit() {
             name="email"
             type="email"
             class="field"
+            :placeholder="t('users.form.fields.emailPlaceholder')"
             :class="{ 'border-error': errors.email }"
             :aria-invalid="!!errors.email"
             required
@@ -317,13 +319,14 @@ async function submit() {
               class="field pr-11"
               :class="{ 'border-error': errors.password }"
               :aria-invalid="!!errors.password"
+              :placeholder="t('users.form.fields.passwordPlaceholder')"
               :required="!isEdit"
               minlength="8"
             />
             <button
               type="button"
               class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
-              :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+              :aria-label="showPassword ? t('users.form.password.hide') : t('users.form.password.show')"
               @click="showPassword = !showPassword"
             >
               <span class="material-symbols-outlined">
@@ -335,7 +338,9 @@ async function submit() {
         </div>
 
     <div class="form-group">
-      <label class="field-label" for="password-confirmation">Confirmar senha</label>
+      <label class="field-label" for="password-confirmation">{{
+        t("users.form.password.confirmPassword")
+      }}</label>
       <div class="relative">
         <input
           id="password-confirmation"
@@ -345,12 +350,15 @@ async function submit() {
           class="field pr-11"
           :class="{ 'border-error': errors.password_confirmation || passwordMismatch }"
           :aria-invalid="!!errors.password_confirmation || passwordMismatch"
+          :placeholder="t('users.form.fields.passwordConfirmPlaceholder')"
           @input="errors.password_confirmation = ''"
         />
         <button
           type="button"
           class="absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
-          :aria-label="showPasswordConfirmation ? 'Ocultar senha' : 'Mostrar senha'"
+          :aria-label="
+            showPasswordConfirmation ? t('users.form.password.hide') : t('users.form.password.show')
+          "
           @click="showPasswordConfirmation = !showPasswordConfirmation"
         >
           <span class="material-symbols-outlined">

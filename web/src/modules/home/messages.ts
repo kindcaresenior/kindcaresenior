@@ -23,6 +23,8 @@ const ptBR = {
       footerPrivacy: "Privacidade",
       footerTerms: "Termos de Serviço",
       footerSupport: "Suporte",
+      cardUnavailable: "Indisponível",
+      cardRetry: "Tentar novamente",
     },
 
     history: {
@@ -106,6 +108,8 @@ const en: HomeMessages = {
       footerPrivacy: "Privacy",
       footerTerms: "Terms of Service",
       footerSupport: "Support",
+      cardUnavailable: "Unavailable",
+      cardRetry: "Try again",
     },
 
     history: {

@@ -121,7 +121,7 @@ const breadcrumb = computed(() => {
 
 <template>
   <header
-    class="app-topbar bg-surface-bright/80 backdrop-blur-md flex justify-between items-center h-16 px-4 md:px-8 border-b border-outline-variant/20 sticky top-0 z-30"
+    class="app-topbar bg-surface-bright/80 backdrop-blur-md flex justify-between items-center h-16 px-4 md:px-8 border-b border-outline-variant/20 sticky top-0 md:static z-30 shrink-0"
   >
     <!-- 1. Visão Padrão (Breadcrumbs + Ações) -->
     <div

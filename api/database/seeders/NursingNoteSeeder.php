@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\Shift;
 use App\Models\NursingNote;
 use App\Models\Resident;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class NursingNoteSeeder extends Seeder
@@ -25,6 +26,11 @@ class NursingNoteSeeder extends Seeder
         ];
 
         $activeResidents = Resident::where('status', 'active')->get();
+        $userIds = User::query()->pluck('id');
+
+        if ($activeResidents->isEmpty() || $userIds->isEmpty()) {
+            return;
+        }
 
         foreach ($activeResidents as $resident) {
             $noteCount = rand(1, 4);
@@ -32,7 +38,7 @@ class NursingNoteSeeder extends Seeder
             for ($i = 0; $i < $noteCount; $i++) {
                 NursingNote::create([
                     'resident_id' => $resident->id,
-                    'author_id' => rand(1, 5),
+                    'author_id' => $userIds->random(),
                     'note' => $notes[array_rand($notes)],
                     'shift' => Shift::values()[array_rand(Shift::values())],
                     'recorded_at' => now()->subMinutes(rand(5, 1440)),

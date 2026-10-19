@@ -76,7 +76,9 @@ const ptBR = {
       },
       fields: {
         name: "Nome Completo",
+        namePlaceholder: "Ex: João Pereira Lima",
         email: "E-mail Institucional",
+        emailPlaceholder: "Ex: joao.lima{'@'}instituicao.com.br",
         cpf: "CPF",
         cpfPlaceholder: "000.000.000-00",
         phone: "Telefone / WhatsApp",
@@ -89,6 +91,8 @@ const ptBR = {
         registryPlaceholder: "Ex.: CBO 5162-10 (Cuidador)",
         wing: "Ala / Posto de Atendimento Principal",
         wingPlaceholder: "Selecione a ala...",
+        suggestedLogin: "Login sugerido",
+        suggestedLoginPlaceholder: "Ex: joao.lima",
       },
       statusOptions: {
         active: "Ativo (Regular)",
@@ -104,6 +108,8 @@ const ptBR = {
         noneConfigured: "Nenhum acesso configurado. O acesso é opcional.",
         login: "Login de Acesso",
         loginHint: "O login será o e-mail cadastrado.",
+        suggestedLoginLabel: "Login de Acesso",
+        suggestedLoginPlaceholder: "Ex: joao.lima",
         permissionProfile: "Perfil de Permissão",
         profilePlaceholder: "Selecione o perfil...",
         enabled: "Ativo",
@@ -114,6 +120,7 @@ const ptBR = {
         disabledNote:
           "Este usuário está vinculado ao funcionário, mas o acesso está desabilitado.",
         newWing: "Nova Ala",
+        careStation: "Posto de Atendimento",
       },
       password: {
         label: "Senha",
@@ -188,6 +195,7 @@ const ptBR = {
       floor: "Andar / Localização",
       floorPlaceholder: "Ex.: Térreo",
       description: "Descrição",
+      descriptionPlaceholder: "Ex.: Ala destinada à reabilitação motora.",
       actions: {
         cancel: "Cancelar",
         save: "Cadastrar Ala",
@@ -311,7 +319,9 @@ const en: EmployeesMessages = {
       },
       fields: {
         name: "Full name",
+        namePlaceholder: "E.g. João Pereira Lima",
         email: "Institutional email",
+        emailPlaceholder: "E.g. joao.lima{'@'}facility.com",
         cpf: "CPF",
         cpfPlaceholder: "000.000.000-00",
         phone: "Phone / WhatsApp",
@@ -324,6 +334,8 @@ const en: EmployeesMessages = {
         registryPlaceholder: "Ex.: CBO 5162-10 (Caregiver)",
         wing: "Main wing / care station",
         wingPlaceholder: "Select the wing...",
+        suggestedLogin: "Suggested login",
+        suggestedLoginPlaceholder: "E.g. joao.lima",
       },
       statusOptions: {
         active: "Active (regular)",
@@ -339,6 +351,8 @@ const en: EmployeesMessages = {
         noneConfigured: "No access configured. Access is optional.",
         login: "Access login",
         loginHint: "The login will be the registered email.",
+        suggestedLoginLabel: "Access login",
+        suggestedLoginPlaceholder: "E.g. joao.lima",
         permissionProfile: "Permission profile",
         profilePlaceholder: "Select the profile...",
         enabled: "Active",
@@ -349,6 +363,7 @@ const en: EmployeesMessages = {
         disabledNote:
           "This user is linked to the employee, but access is disabled.",
         newWing: "New wing",
+        careStation: "Care station",
       },
       password: {
         label: "Password",
@@ -423,6 +438,7 @@ const en: EmployeesMessages = {
       floor: "Floor / location",
       floorPlaceholder: "Ex.: Ground floor",
       description: "Description",
+      descriptionPlaceholder: "E.g. Wing dedicated to motor rehabilitation.",
       actions: {
         cancel: "Cancel",
         save: "Register wing",

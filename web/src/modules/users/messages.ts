@@ -67,6 +67,7 @@ const ptBR = {
         removing: "Removendo...",
         initialsHint: "Iniciais usadas quando não há foto",
         urlLabel: "Foto (URL)",
+        urlPlaceholder: "Ex: https://exemplo.com/foto.png",
         errors: {
           invalidFormat: "Formato de imagem inválido. Use JPEG, PNG ou WebP.",
           tooLarge: "Arquivo muito grande. Tamanho máximo: 2MB.",
@@ -79,11 +80,16 @@ const ptBR = {
       },
       fields: {
         name: "Nome Completo",
+        namePlaceholder: "Ex: Maria Silva Santos",
         email: "E-mail Profissional",
+        emailPlaceholder: "Ex: maria.santos{'@'}instituicao.com.br",
         phone: "Telefone / WhatsApp",
         phoneModal: "Telefone",
         phonePlaceholder: "(00) 00000-0000",
         password: "Senha",
+        passwordPlaceholder: "Mínimo de 8 caracteres",
+        passwordNewPlaceholder: "Mínimo de 8 caracteres",
+        passwordConfirmPlaceholder: "Repita a senha",
         // Parêntese do label de senha quando o usuário já existe.
         passwordKeepHint: "(deixe em branco para manter)",
         passwordConfirmation: "Confirmar senha",
@@ -98,6 +104,7 @@ const ptBR = {
       password: {
         show: "Mostrar senha",
         hide: "Ocultar senha",
+        confirmPassword: "Confirmar senha",
         mismatch: "As senhas não coincidem",
       },
       actions: {
@@ -213,6 +220,7 @@ const en: UsersMessages = {
         removing: "Removing...",
         initialsHint: "Initials used when there is no photo",
         urlLabel: "Photo (URL)",
+        urlPlaceholder: "E.g. https://example.com/photo.png",
         errors: {
           invalidFormat: "Invalid image format. Use JPEG, PNG or WebP.",
           tooLarge: "File too large. Maximum size: 2MB.",
@@ -225,11 +233,16 @@ const en: UsersMessages = {
       },
       fields: {
         name: "Full name",
+        namePlaceholder: "E.g. Maria Silva Santos",
         email: "Professional email",
+        emailPlaceholder: "E.g. maria.santos{'@'}facility.com",
         phone: "Phone / WhatsApp",
         phoneModal: "Phone",
         phonePlaceholder: "(00) 00000-0000",
         password: "Password",
+        passwordPlaceholder: "At least 8 characters",
+        passwordNewPlaceholder: "At least 8 characters",
+        passwordConfirmPlaceholder: "Repeat the password",
         passwordKeepHint: "(leave blank to keep)",
         passwordConfirmation: "Confirm password",
         status: "Status",
@@ -243,6 +256,7 @@ const en: UsersMessages = {
       password: {
         show: "Show password",
         hide: "Hide password",
+        confirmPassword: "Confirm password",
         mismatch: "Passwords do not match",
       },
       actions: {

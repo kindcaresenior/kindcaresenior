@@ -29,10 +29,9 @@ const config: Config = {
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        // O produto defaulta a pt-BR (DEFAULT_LOCALE). Forçar o locale do browser
-        // garante que detectInitialLocale() carrega o catálogo pt-BR, cujo
-        // placeholder `seu.email.exemplo.com` (sem @) não dispara o erro de
-        // compilação do vue-i18n que o catálogo EN (seu.email@exemplo.com) causa.
+        // O produto defaulta a pt-BR (DEFAULT_LOCALE) e os asserts de texto dos
+        // testes estão em português; fixar o locale do browser mantém a suíte
+        // determinística independente do idioma da máquina.
         locale: "pt-BR",
       },
     },

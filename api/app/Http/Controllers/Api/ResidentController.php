@@ -12,6 +12,7 @@ use App\Models\Resident;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 class ResidentController extends Controller
 {
@@ -26,7 +27,10 @@ class ResidentController extends Controller
             'care_status' => ['sometimes', 'string', 'in:'.implode(',', ResidentCareStatus::values())],
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
             'birthday' => ['sometimes', 'nullable', 'date_format:m-d'],
-            'withTrashed' => ['sometimes', 'boolean'],
+            // Query strings arrive as strings, so accept the textual boolean
+            // forms understood by Request::boolean() ("true"/"false"/"1"/"0"),
+            // not just the numeric ones the `boolean` rule allows.
+            'withTrashed' => ['sometimes', Rule::in(['true', 'false', '1', '0'])],
         ]);
 
         $query = Resident::query()

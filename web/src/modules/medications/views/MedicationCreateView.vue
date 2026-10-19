@@ -91,7 +91,7 @@ const submit = async () => {
             @click="router.push('/medicamentos')"
           >
             <span class="material-symbols-outlined text-[18px]">arrow_back</span>
-            Xmedications.actions.backToMedications") }}
+            {{ t("medications.actions.backToMedications") }}
           </a>
           <span class="text-outline-variant">•</span>
           <span class="text-xs text-on-surface-variant">{{
@@ -100,17 +100,17 @@ const submit = async () => {
         </div>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 pt-1">
           <h2 class="headline-lg text-on-surface tracking-tight" data-test="page-title">
-            Xmedications.form.createTitle") }}
+            {{ t("medications.form.createTitle") }}
           </h2>
           <span
             class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-primary-fixed text-primary text-xs font-semibold w-fit"
           >
             <span class="material-symbols-outlined text-[14px]">verified</span>
-            Xmedications.form.createBadge") }}
+            {{ t("medications.form.createBadge") }}
           </span>
         </div>
         <p class="text-sm text-on-surface-variant font-medium">
-          Xmedications.form.createDescription") }}
+          {{ t("medications.form.createDescription") }}
         </p>
       </div>
 
@@ -133,13 +133,13 @@ const submit = async () => {
                   {{ t("medications.form.identificationTitle") }}
                 </h3>
                 <p class="text-xs text-on-surface-variant">
-                  Xmedications.form.identificationHint") }}
+                  {{ t("medications.form.identificationHint") }}
                 </p>
               </div>
             </div>
             <span
               class="text-xs font-semibold px-2.5 py-0.5 rounded bg-surface-container text-on-surface-variant"
-              >Xmedications.form.requiredBadge") }}</span
+              >{{ t("medications.form.requiredBadge") }}</span
             >
           </div>
           <div class="p-6 space-y-5">
@@ -148,7 +148,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="nome"
-                  >Xmedications.form.nameLabel") }}
+                  >{{ t("medications.form.nameLabel") }}
                   <span class="text-error">*</span></label
                 >
                 <input
@@ -165,7 +165,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="principio"
-                  >Xmedications.form.activeIngredientLabel") }}</label
+                  >{{ t("medications.form.activeIngredientLabel") }}</label
                 >
                 <input
                   id="principio"
@@ -182,7 +182,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="forma"
-                  >Xmedications.form.formLabel") }}
+                  >{{ t("medications.form.formLabel") }}
                   <span class="text-error">*</span></label
                 >
                 <div class="relative">
@@ -194,7 +194,7 @@ const submit = async () => {
                     data-test="medication-pharma-form"
                   >
                     <option disabled value="">
-                      Xmedications.form.formPlaceholder") }}
+                      {{ t("medications.form.formPlaceholder") }}
                     </option>
                     <option
                       v-for="opt in MEDICATION_FORM_OPTIONS"
@@ -247,13 +247,13 @@ const submit = async () => {
                   {{ t("medications.form.stockTitle") }}
                 </h3>
                 <p class="text-xs text-on-surface-variant">
-                  Xmedications.form.stockHint") }}
+                  {{ t("medications.form.stockHint") }}
                 </p>
               </div>
             </div>
             <span
               class="text-xs font-semibold px-2.5 py-0.5 rounded bg-surface-container text-on-surface-variant"
-              >Xmedications.form.dispensingBadge") }}</span
+              >{{ t("medications.form.dispensingBadge") }}</span
             >
           </div>
           <div class="p-6 space-y-5">
@@ -262,14 +262,14 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="quantidade"
-                  >Xmedications.form.quantityLabel") }}</label
+                  >{{ t("medications.form.quantityLabel") }}</label
                 >
                 <div class="relative">
                   <input
                     id="quantidade"
                     v-model.number="form.stock_quantity"
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
-                    placeholder="0"
+                    :placeholder="t('medications.form.quantityPlaceholder')"
                     type="number"
                     min="0"
                     data-test="medication-stock"
@@ -280,7 +280,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="unidade"
-                  >Xmedications.form.unitLabel") }}</label
+                  >{{ t("medications.form.unitLabel") }}</label
                 >
                 <div class="relative">
                   <select
@@ -289,6 +289,9 @@ const submit = async () => {
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-stock-unit"
                   >
+                    <option disabled value="">
+                      {{ t("medications.form.unitPlaceholder") }}
+                    </option>
                     <option v-for="opt in STOCK_UNIT_OPTIONS" :key="opt.value" :value="opt.value">
                       {{ enumLabel(opt.labelKey) }}
                     </option>
@@ -305,7 +308,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="minimo"
-                  >Xmedications.form.minStockLabel") }}</label
+                  >{{ t("medications.form.minStockLabel") }}</label
                 >
                 <input
                   id="minimo"
@@ -318,14 +321,14 @@ const submit = async () => {
                 />
                 <p class="text-[12px] text-on-surface-variant flex items-center mt-1.5 gap-1">
                   <span class="material-symbols-outlined text-[15px] text-primary">info</span>
-                  Xmedications.form.minStockHint") }}
+                  {{ t("medications.form.minStockHint") }}
                 </p>
               </div>
               <div>
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="temperatura"
-                  >Xmedications.form.storageLabel") }}</label
+                  >{{ t("medications.form.storageLabel") }}</label
                 >
                 <div class="relative">
                   <select
@@ -334,6 +337,9 @@ const submit = async () => {
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-storage"
                   >
+                    <option disabled value="">
+                      {{ t("medications.form.storagePlaceholder") }}
+                    </option>
                     <option
                       v-for="opt in STORAGE_CONDITION_OPTIONS"
                       :key="opt.value"
@@ -370,7 +376,7 @@ const submit = async () => {
                   {{ t("medications.form.paramsTitle") }}
                 </h3>
                 <p class="text-xs text-on-surface-variant">
-                  Xmedications.form.paramsHint") }}
+                  {{ t("medications.form.paramsHint") }}
                 </p>
               </div>
             </div>
@@ -381,7 +387,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="receita"
-                  >Xmedications.form.prescriptionTypeLabel") }}</label
+                  >{{ t("medications.form.prescriptionTypeLabel") }}</label
                 >
                 <div class="relative">
                   <select
@@ -390,6 +396,9 @@ const submit = async () => {
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-prescription-type"
                   >
+                    <option disabled value="">
+                      {{ t("medications.form.prescriptionTypePlaceholder") }}
+                    </option>
                     <option
                       v-for="opt in PRESCRIPTION_TYPE_OPTIONS"
                       :key="opt.value"
@@ -408,7 +417,7 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="instrucoes"
-                  >Xmedications.form.instructionsLabel") }}</label
+                  >{{ t("medications.form.instructionsLabel") }}</label
                 >
                 <input
                   id="instrucoes"
@@ -429,10 +438,10 @@ const submit = async () => {
                 >
                 <div>
                   <h4 class="text-sm font-bold text-on-surface">
-                    Xmedications.form.activeLabel") }}
+                    {{ t("medications.form.activeLabel") }}
                   </h4>
                   <p class="text-xs text-on-surface-variant mt-0.5">
-                    Xmedications.form.activeHint") }}
+                    {{ t("medications.form.activeHint") }}
                   </p>
                 </div>
               </div>
@@ -457,7 +466,7 @@ const submit = async () => {
         >
           <div class="flex items-center gap-2 text-xs text-on-surface-variant font-medium">
             <span class="material-symbols-outlined text-[16px] text-primary">lock</span>
-            Xmedications.form.protectedHint") }}
+            {{ t("medications.form.protectedHint") }}
           </div>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto justify-end">
             <button
@@ -466,7 +475,7 @@ const submit = async () => {
               data-test="btn-cancel"
               @click="router.push('/medicamentos')"
             >
-              Xmedications.actions.cancel") }}
+              {{ t("medications.actions.cancel") }}
             </button>
             <button
               type="submit"
@@ -489,7 +498,7 @@ const submit = async () => {
               @click="resetForm"
             >
               <span class="material-symbols-outlined text-[19px]">add</span>
-              Xmedications.actions.newRecord") }}
+              {{ t("medications.actions.newRecord") }}
             </button>
           </div>
         </div>
