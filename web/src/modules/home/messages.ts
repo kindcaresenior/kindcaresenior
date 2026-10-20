@@ -65,10 +65,14 @@ const ptBR = {
         "App\\Models\\Allergy": "Alergia",
         "App\\Models\\MedicationSchedule": "Medicação",
         "App\\Models\\Medication": "Medicamento",
+        "App\\Models\\MedicationStockAlert": "Alerta de estoque",
         "App\\Models\\Prescription": "Prescrição",
         "App\\Models\\Employee": "Funcionário",
         "App\\Models\\User": "Usuário",
         "App\\Models\\Facility": "Instituição",
+        "App\\Models\\NutritionalPrescription": "Prescrição nutricional",
+        "App\\Models\\HydrationLog": "Registro de hidratação",
+        "App\\Models\\MealIngestionLog": "Registro de ingestão",
       },
 
       // Categorias de atividade (chips / dots)
@@ -147,10 +151,14 @@ const en: HomeMessages = {
         "App\\Models\\Allergy": "Allergy",
         "App\\Models\\MedicationSchedule": "Medication",
         "App\\Models\\Medication": "Medication",
+        "App\\Models\\MedicationStockAlert": "Stock alert",
         "App\\Models\\Prescription": "Prescription",
         "App\\Models\\Employee": "Employee",
         "App\\Models\\User": "User",
         "App\\Models\\Facility": "Facility",
+        "App\\Models\\NutritionalPrescription": "Nutritional prescription",
+        "App\\Models\\HydrationLog": "Hydration log",
+        "App\\Models\\MealIngestionLog": "Meal ingestion log",
       },
 
       categories: {

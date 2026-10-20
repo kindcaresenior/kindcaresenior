@@ -19,15 +19,19 @@ export function userRoleLabelKey(role: string | null | undefined): string {
  * Chave de categoria da atividade (para o catálogo).
  */
 export function activityCategoryKey(item: DashboardActivity): "clinical" | "medication" | "registry" {
+  const medication = [
+    "App\\Models\\Medication",
+    "App\\Models\\MedicationSchedule",
+    "App\\Models\\MedicationStockAlert",
+    "App\\Models\\Prescription",
+  ];
   const clinical = [
     "App\\Models\\NursingNote",
     "App\\Models\\HealthRecord",
     "App\\Models\\Allergy",
-  ];
-  const medication = [
-    "App\\Models\\Medication",
-    "App\\Models\\MedicationSchedule",
-    "App\\Models\\Prescription",
+    "App\\Models\\NutritionalPrescription",
+    "App\\Models\\HydrationLog",
+    "App\\Models\\MealIngestionLog",
   ];
 
   if (clinical.includes(item.model_type)) return "clinical";
