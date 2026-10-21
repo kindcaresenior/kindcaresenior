@@ -28,6 +28,11 @@ vi.mock("@/modules/medications/views/MedicationCreateView.vue", () => ({
   default: { template: "<div>medication-create</div>" },
 }));
 
+// Evita carregar o componente real ao navegar para /medicamentos/entrada-estoque
+vi.mock("@/modules/medications/views/StockEntryView.vue", () => ({
+  default: { template: "<div>stock-entry</div>" },
+}));
+
 // Evita carregar o componente real ao navegar para /medicamentos/agendamento/novo
 vi.mock("@/modules/medications/views/ScheduleCreateView.vue", () => ({
   default: { template: "<div>schedule-create</div>" },
@@ -182,6 +187,30 @@ describe("router navigation guards", () => {
     loginAs(["nurse"]);
     await router.push("/medicamentos/agendamento/novo");
     expect(router.currentRoute.value.name).toBe("medication-schedule-new");
+  });
+
+  it("redireciona usuário não autenticado de /medicamentos/entrada-estoque para /login", async () => {
+    await router.push("/medicamentos/entrada-estoque");
+    expect(router.currentRoute.value.name).toBe("login");
+    expect(router.currentRoute.value.query.redirect).toBe("/medicamentos/entrada-estoque");
+  });
+
+  it("redireciona caregiver de /medicamentos/entrada-estoque para /dashboard (papel não permitido)", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/medicamentos/entrada-estoque");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("permite navegação de admin para /medicamentos/entrada-estoque", async () => {
+    loginAs(["admin"]);
+    await router.push("/medicamentos/entrada-estoque");
+    expect(router.currentRoute.value.name).toBe("medications-stock-entry");
+  });
+
+  it("permite navegação de nurse para /medicamentos/entrada-estoque", async () => {
+    loginAs(["nurse"]);
+    await router.push("/medicamentos/entrada-estoque");
+    expect(router.currentRoute.value.name).toBe("medications-stock-entry");
   });
 
   it("redireciona usuário não autenticado de /funcionarios para /login", async () => {

@@ -4,8 +4,6 @@ import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
-import { useToast } from "@/shared/composables/useToast";
-import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { useTranslator } from "@/i18n";
 import {
   getFormLabelKey,
@@ -18,8 +16,6 @@ import {
   isActiveMedication,
 } from "../domain";
 import type { Medication } from "../api";
-import { updateMedication } from "../api";
-import StockEntryModal, { type StockEntryPayload } from "../components/StockEntryModal.vue";
 
 const SEARCH_DEBOUNCE_MS = 250;
 
@@ -38,41 +34,9 @@ function enumLabel(key: string): string {
 const store = useMedicationsModuleStore();
 const router = useRouter();
 const { hasRole } = usePermission();
-const { push } = useToast();
 const { medications, loading, error } = storeToRefs(store);
 
 const canManage = computed(() => hasRole(["admin", "nurse"]));
-
-const showStockModal = ref(false);
-const stockSubmitting = ref(false);
-
-async function handleStockSubmit(payload: StockEntryPayload) {
-  if (stockSubmitting.value) return;
-  stockSubmitting.value = true;
-  try {
-    const target = medications.value.find((m) => m.id === payload.medication_id);
-    if (!target) throw new Error(t("medications.messages.notFoundInCatalog"));
-    await updateMedication(payload.medication_id, {
-      stock_quantity: target.stock_quantity + payload.quantity,
-      lot_number: payload.batch_number,
-      expiration_date: payload.expiration_date || null,
-    });
-    await store.loadStockAndCatalog();
-    push(t("medications.messages.stockInSuccess"), "success");
-    showStockModal.value = false;
-  } catch (e) {
-    push(
-      extractApiErrorLocalized(
-        { t, te } satisfies Translator,
-        e,
-        "medications.messages.stockInError",
-      ),
-      "error",
-    );
-  } finally {
-    stockSubmitting.value = false;
-  }
-}
 
 const rawSearch = ref("");
 const searchQuery = ref("");
@@ -378,15 +342,14 @@ const navigateToNew = () => {
         </p>
       </div>
       <div v-if="canManage" class="flex flex-wrap gap-2 sm:gap-3 w-full sm:w-auto">
-        <button
-          type="button"
+        <RouterLink
+          :to="{ name: 'medications-stock-entry' }"
           class="inline-flex items-center gap-2 px-4 py-2.5 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
           data-test="btn-stock-in"
-          @click="showStockModal = true"
         >
           <span class="material-symbols-outlined text-primary">move_to_inbox</span>
           {{ t('medications.pharmacy.stockIn') }}
-        </button>
+        </RouterLink>
         <button
           type="button"
           class="inline-flex items-center gap-2 px-4 py-2.5 bg-primary hover:bg-primary-container text-on-primary rounded-xl text-sm font-semibold transition-all shadow-sm whitespace-nowrap"
@@ -895,12 +858,5 @@ const navigateToNew = () => {
       </div>
     </template>
 
-    <StockEntryModal
-      :open="showStockModal"
-      :medications="activeMedications"
-      :submitting="stockSubmitting"
-      @close="showStockModal = false"
-      @submit="handleStockSubmit"
-    />
   </div>
 </template>

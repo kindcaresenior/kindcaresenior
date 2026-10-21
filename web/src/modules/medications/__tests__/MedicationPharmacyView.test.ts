@@ -105,6 +105,11 @@ function buildRouter() {
         name: "medication-edit",
         component: { template: "<div />" },
       },
+      {
+        path: "/medicamentos/entrada-estoque",
+        name: "medications-stock-entry",
+        component: { template: "<div>entrada-estoque</div>" },
+      },
     ],
   });
 }
@@ -364,14 +369,15 @@ describe("MedicationPharmacyView", () => {
     expect(editLink.attributes("href")).toContain("/medicamentos/1/editar");
   });
 
-  it("abre o modal ao clicar em 'Entrada de Estoque'", async () => {
+  it("navega para a página de entrada de estoque ao clicar em 'Entrada de Estoque'", async () => {
     listMedications.mockResolvedValue(catalogMedications);
 
-    const { wrapper } = await mountWithUser(["nurse"]);
+    const { wrapper, router } = await mountWithUser(["nurse"]);
 
-    expect(wrapper.find("[data-test='stock-entry-modal']").exists()).toBe(false);
-    await wrapper.find("[data-test='btn-stock-in']").trigger("click");
-    expect(wrapper.find("[data-test='stock-entry-modal']").exists()).toBe(true);
-    expect(wrapper.text()).toContain("Registrar Entrada de Estoque");
+    const link = wrapper.find("[data-test='btn-stock-in']");
+    expect(link.attributes("href")).toBe("/medicamentos/entrada-estoque");
+    await link.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("medications-stock-entry");
   });
 });

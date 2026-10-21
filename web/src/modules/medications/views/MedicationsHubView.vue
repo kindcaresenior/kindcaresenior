@@ -3,19 +3,14 @@ import { computed, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
-import { useToast } from "@/shared/composables/useToast";
-import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { useLocale, useTranslator } from "@/i18n";
 import { parseDate } from "@/shared/utils";
 import { getFormLabelKey, SHIFT_PEAK_LABEL_KEYS } from "../constants";
 import { shiftOf, stockLevelOf, isControlled, isActiveMedication } from "../domain";
 import type { MedicationSchedule } from "../api";
-import { updateMedication } from "../api";
-import StockEntryModal, { type StockEntryPayload } from "../components/StockEntryModal.vue";
 
 const store = useMedicationsModuleStore();
 const { hasRole } = usePermission();
-const { push } = useToast();
 const {
   schedules,
   medications,
@@ -44,37 +39,6 @@ function timeLabel(iso: string): string {
   const date = parseDate(iso);
   if (!date) return t("medications.terms.unknownValue");
   return d(date, { hour: "2-digit", minute: "2-digit" });
-}
-
-const showStockModal = ref(false);
-const stockSubmitting = ref(false);
-
-async function handleStockSubmit(payload: StockEntryPayload) {
-  if (stockSubmitting.value) return;
-  stockSubmitting.value = true;
-  try {
-    const target = medications.value.find((m) => m.id === payload.medication_id);
-    if (!target) throw new Error(t("medications.messages.notFoundInCatalog"));
-    await updateMedication(payload.medication_id, {
-      stock_quantity: target.stock_quantity + payload.quantity,
-      lot_number: payload.batch_number,
-      expiration_date: payload.expiration_date || null,
-    });
-    await store.loadStockAndCatalog();
-    push(t("medications.messages.stockInSuccess"), "success");
-    showStockModal.value = false;
-  } catch (e) {
-    push(
-      extractApiErrorLocalized(
-        { t, te } satisfies Translator,
-        e,
-        "medications.messages.stockInError",
-      ),
-      "error",
-    );
-  } finally {
-    stockSubmitting.value = false;
-  }
 }
 
 const activeMedications = computed(() =>
@@ -233,15 +197,14 @@ onMounted(() => {
         v-if="canManage"
         class="flex flex-wrap items-center gap-3"
       >
-        <button
-          type="button"
+        <RouterLink
+          :to="{ name: 'medications-stock-entry' }"
           class="inline-flex items-center gap-2 border border-primary text-primary label-md px-4 py-2.5 rounded-lg hover:bg-primary/5 transition-all h-12"
           data-test="btn-stock-in"
-          @click="showStockModal = true"
         >
           <span class="material-symbols-outlined text-lg">input</span>
-{{ t('medications.hub.stockIn') }}
-        </button>
+ {{ t('medications.hub.stockIn') }}
+        </RouterLink>
         <RouterLink
           :to="{ name: 'medication-schedule-new' }"
           class="inline-flex items-center gap-2 bg-primary text-on-primary label-md px-4 py-2.5 rounded-lg shadow-[0_4px_12px_rgba(13,148,136,0.15)] hover:bg-primary-container hover:shadow-[0_6px_16px_rgba(13,148,136,0.2)] transition-all h-12"
@@ -664,12 +627,5 @@ onMounted(() => {
       </div>
     </div>
 
-    <StockEntryModal
-      :open="showStockModal"
-      :medications="activeMedications"
-      :submitting="stockSubmitting"
-      @close="showStockModal = false"
-      @submit="handleStockSubmit"
-    />
   </div>
 </template>
