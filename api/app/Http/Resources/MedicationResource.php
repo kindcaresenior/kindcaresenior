@@ -20,6 +20,8 @@ class MedicationResource extends JsonResource
             'minimum_stock_threshold' => $this->minimum_stock_threshold,
             'dosage' => $this->dosage,
             'storage_conditions' => $this->storage_conditions,
+            'storage_location_id' => $this->storage_location_id,
+            'storage_location' => new StorageLocationResource($this->whenLoaded('storageLocation')),
             'lot_number' => $this->lot_number,
             'expiration_date' => $this->expiration_date?->format('Y-m-d'),
             'prescription_type' => $this->prescription_type,

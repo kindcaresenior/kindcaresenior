@@ -6,6 +6,7 @@ use App\Enums\MedicationForm;
 use App\Enums\MedicationStatus;
 use App\Models\Facility;
 use App\Models\Medication;
+use App\Models\StorageLocation;
 use Illuminate\Database\Seeder;
 
 class MedicationSeeder extends Seeder
@@ -16,6 +17,11 @@ class MedicationSeeder extends Seeder
     public function run(): void
     {
         $facilityId = Facility::first()?->id ?? 1;
+
+        // Maps storage_conditions -> storage_location code for automatic assignment.
+        $conditionToLocation = StorageLocation::where('facility_id', $facilityId)
+            ->pluck('id', 'code')
+            ->toArray();
 
         $medications = [
             // Anti-hipertensivos & Cardiovasculares
@@ -859,12 +865,19 @@ class MedicationSeeder extends Seeder
         ];
 
         foreach ($medications as $medData) {
+            $code = str_contains($medData['storage_conditions'] ?? '', 'Refriger')
+                ? 'fridge_01'
+                : 'cabinet_a1';
+
             Medication::updateOrCreate(
                 [
                     'facility_id' => $facilityId,
                     'name' => $medData['name'],
                 ],
-                $medData
+                [
+                    ...$medData,
+                    'storage_location_id' => $conditionToLocation[$code] ?? null,
+                ]
             );
         }
     }

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\MedicationForm;
 use App\Enums\MedicationStatus;
+use App\Models\StorageLocation;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreMedicationRequest extends FormRequest
@@ -24,11 +25,30 @@ class StoreMedicationRequest extends FormRequest
             'minimum_stock_threshold' => ['sometimes', 'numeric', 'min:0'],
             'dosage' => ['nullable', 'string', 'max:100'],
             'storage_conditions' => ['nullable', 'string', 'max:100'],
+            'storage_location_id' => ['sometimes', 'nullable', 'integer', 'exists:storage_locations,id'],
             'lot_number' => ['nullable', 'string', 'max:100'],
             'expiration_date' => ['nullable', 'date'],
             'prescription_type' => ['nullable', 'string', 'max:100'],
             'instructions' => ['nullable', 'string', 'max:1000'],
             'status' => ['sometimes', 'in:'.implode(',', MedicationStatus::values())],
         ];
+    }
+
+    public function withValidator($validator): void
+    {
+        $validator->after(function ($validator) {
+            $storageLocationId = $this->input('storage_location_id');
+
+            if ($storageLocationId) {
+                $storageLocation = StorageLocation::find($storageLocationId);
+
+                if ($storageLocation && $storageLocation->facility_id !== $this->user()->facility_id) {
+                    $validator->errors()->add(
+                        'storage_location_id',
+                        'The storage location must belong to the same facility as the user.'
+                    );
+                }
+            }
+        });
     }
 }

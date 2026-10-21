@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
 use App\Http\Controllers\Api\SeniorNutriDashboardController;
+use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\WingController;
@@ -60,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('nutritional-prescriptions', NutritionalPrescriptionController::class);
     Route::apiResource('employee-positions', EmployeePositionController::class);
     Route::apiResource('wings', WingController::class);
+    Route::apiResource('storage-locations', StorageLocationController::class);
 
     // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);

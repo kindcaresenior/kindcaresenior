@@ -29,6 +29,7 @@ class MedicationController extends Controller
         ]);
 
         $query = Medication::query()
+            ->with('storageLocation')
             ->where('facility_id', $user->facility_id)
             ->when($request->filled('status'), function ($q) use ($request) {
                 $q->where('status', $request->input('status'));
@@ -71,6 +72,7 @@ class MedicationController extends Controller
         $validated['status'] = $validated['status'] ?? MedicationStatus::Ativo->value;
 
         $medication = Medication::create($validated);
+        $medication->load('storageLocation');
 
         RecordModified::dispatch(
             Medication::class,
@@ -86,6 +88,8 @@ class MedicationController extends Controller
     public function show(Medication $medication): MedicationResource
     {
         $this->authorize('view', $medication);
+
+        $medication->load('storageLocation');
 
         RecordAccessed::dispatch(
             Medication::class,
@@ -105,6 +109,7 @@ class MedicationController extends Controller
         $validated = $request->validated();
 
         $medication->update($validated);
+        $medication->load('storageLocation');
 
         RecordModified::dispatch(
             Medication::class,

@@ -27,6 +27,7 @@ class MedicationFactory extends Factory
             'stock_quantity' => fake()->randomFloat(2, 0, 500),
             'stock_unit' => fake()->randomElement(['comprimidos', 'ml', 'ampolas', 'cápsulas']),
             'minimum_stock_threshold' => fake()->randomFloat(2, 0, 100),
+            'storage_location_id' => null,
             'status' => fake()->randomElement(MedicationStatus::values()),
         ];
     }

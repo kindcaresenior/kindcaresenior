@@ -6,6 +6,7 @@ use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Models\Facility;
 use App\Models\Medication;
+use App\Models\StorageLocation;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Event;
@@ -438,4 +439,39 @@ it('criar/atualizar medicamento com novos campos dispara eventos de auditoria', 
     $this->actingAs($this->adminA)->getJson('/api/medications')->assertStatus(200);
 
     Event::assertDispatched(RecordAccessed::class);
+});
+
+it('admin de facility A NÃO pode usar storage_location da facility B ao criar medicamento', function () {
+    $storageLocationB = StorageLocation::factory()->create(['facility_id' => $this->facilityB->id]);
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
+        'name' => 'Medicamento Teste',
+        'storage_location_id' => $storageLocationB->id,
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['storage_location_id']);
+});
+
+it('admin de facility A NÃO pode usar storage_location da facility B ao atualizar medicamento', function () {
+    $storageLocationB = StorageLocation::factory()->create(['facility_id' => $this->facilityB->id]);
+
+    $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'storage_location_id' => $storageLocationB->id,
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['storage_location_id']);
+});
+
+it('admin de facility A PODE usar storage_location da própria facility ao criar medicamento', function () {
+    $storageLocationA = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
+
+    $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
+        'name' => 'Medicamento Teste',
+        'storage_location_id' => $storageLocationA->id,
+    ]);
+
+    $response->assertStatus(201)
+        ->assertJsonPath('data.storage_location_id', $storageLocationA->id);
 });

@@ -24,6 +24,7 @@ class Medication extends Model
         'minimum_stock_threshold',
         'dosage',
         'storage_conditions',
+        'storage_location_id',
         'lot_number',
         'expiration_date',
         'prescription_type',
@@ -45,6 +46,11 @@ class Medication extends Model
     public function facility(): BelongsTo
     {
         return $this->belongsTo(Facility::class);
+    }
+
+    public function storageLocation(): BelongsTo
+    {
+        return $this->belongsTo(StorageLocation::class);
     }
 
     public function prescriptions(): HasMany

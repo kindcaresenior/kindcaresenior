@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             EmployeePositionSeeder::class,
             WingSeeder::class,
+            StorageLocationSeeder::class,
             AllergySeeder::class,
             ResidentSeeder::class,
             MedicationSeeder::class,
