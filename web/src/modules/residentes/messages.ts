@@ -155,7 +155,7 @@ export const ptBR = {
         emergencyContactName: "Contato de emergência - Nome",
         emergencyContactNamePlaceholder: "Ex: Ana Silva Santos",
         emergencyContactPhone: "Contato de emergência - Telefone",
-        emergencyContactPhonePlaceholder: "(00) 0000-0000 / (00) 00000-0000",
+        emergencyContactPhonePlaceholder: "(00) 00000-0000",
         cpfPlaceholder: "000.000.000-00",
       },
       actions: {
@@ -608,7 +608,7 @@ export const en: typeof ptBR = {
         emergencyContactName: "Emergency contact - Name",
         emergencyContactNamePlaceholder: "E.g. Ana Silva Santos",
         emergencyContactPhone: "Emergency contact - Phone",
-        emergencyContactPhonePlaceholder: "(00) 0000-0000 / (00) 00000-0000",
+        emergencyContactPhonePlaceholder: "(00) 00000-0000",
       },
       actions: {
         saveTitle: {

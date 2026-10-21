@@ -730,7 +730,7 @@ const goBack = () => {
                 required
                 inputmode="numeric"
                 :placeholder="t('employees.form.fields.cpfPlaceholder')"
-                autocomplete="cc-number"
+                autocomplete="off"
                 maxlength="14"
                 :mask="maskCpf"
                 data-test="input-cpf"

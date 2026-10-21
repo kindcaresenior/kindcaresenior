@@ -161,7 +161,7 @@
                 type="text"
                 class="field"
                 :placeholder="t('residents.form.fields.cpfPlaceholder')"
-                autocomplete="cc-number"
+                autocomplete="off"
                 inputmode="numeric"
               />
             </div>
@@ -268,7 +268,7 @@
               type="tel"
               class="field"
               :placeholder="t('residents.form.fields.emergencyContactPhonePlaceholder')"
-              autocomplete="telephone"
+              autocomplete="tel-area-code tel-local tel mobile"
               inputmode="tel"
             />
           </div>
