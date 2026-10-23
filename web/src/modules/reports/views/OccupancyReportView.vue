@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { useReportsStore } from "../store";
 import { useLocale } from "@/i18n";
@@ -8,7 +8,9 @@ import { barWidth, careStatusLabelKey, residentStatusLabelKey, ageRangeLabelKey 
 import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
 import ReportKpiCard from "../components/ReportKpiCard.vue";
 import ReportTable, { type ReportColumn } from "../components/ReportTable.vue";
+import ReportPagination from "../components/ReportPagination.vue";
 import ReportExportButton from "../components/ReportExportButton.vue";
+import { useReportPagination } from "../composables/useReportPagination";
 
 /** Relatório de Ocupação (TASK-312) — somente leitura, isolado por facility. */
 const store = useReportsStore();
@@ -28,6 +30,32 @@ function exportCsv() {
     /* o erro já está no store e é exibido abaixo */
   });
 }
+
+// ─── Paginação ───────────────────────────────────────────────────────
+
+/**
+ * A ocupação devolve TODOS os residentes do período (o seed já passa de 50).
+ * A paginação é local, como no estoque — ver `useReportPagination`.
+ */
+const allRows = computed(
+  () => (data.value?.rows ?? []) as unknown as Array<Record<string, unknown>>,
+);
+const tableSection = ref<HTMLElement | null>(null);
+
+const {
+  page,
+  total: totalRows,
+  totalPages,
+  paged: pageRows,
+  rangeStart,
+  rangeEnd,
+  hasPagination,
+  reset: resetPage,
+  goToPage,
+} = useReportPagination(allRows, { scrollTarget: tableSection });
+
+// Trocar o período muda o conjunto de residentes: volta para a página 1.
+watch(filters, resetPage);
 
 // ─── Barras simples (sem biblioteca de gráficos) ─────────────────────
 
@@ -209,11 +237,15 @@ onMounted(() => {
     </div>
 
     <!-- Tabela -->
-    <section v-if="data" class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-5">
+    <section
+      v-if="data"
+      ref="tableSection"
+      class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-5 scroll-mt-20 md:scroll-mt-0"
+    >
       <h2 class="label-lg text-on-surface m-0 mb-4">{{ t("reports.sections.rows") }}</h2>
       <ReportTable
         :columns="translatedColumns"
-        :rows="(data.rows as unknown as Array<Record<string, unknown>>)"
+        :rows="pageRows"
         :row-key="rowKey"
         :empty-message="t('reports.states.empty')"
         :fallback="t('reports.terms.unknownValue')"
@@ -239,6 +271,17 @@ onMounted(() => {
           {{ row.age === null || row.age === undefined ? t("reports.terms.unknownValue") : n(row.age as number) }}
         </template>
       </ReportTable>
+
+      <ReportPagination
+        v-if="hasPagination"
+        :page="page"
+        :total-pages="totalPages"
+        :range-start="rangeStart"
+        :range-end="rangeEnd"
+        :total="totalRows"
+        :loading="occupancy.loading"
+        @change="goToPage"
+      />
     </section>
   </div>
 </template>
