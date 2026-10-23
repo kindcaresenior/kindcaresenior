@@ -182,12 +182,14 @@ async function handleLogout() {
             <span>{{ t("common.nav.facility") }}</span>
           </button>
 
-          <!-- Relatórios (Todos) -->
+          <!-- Relatórios: só admin/nurse/nutritionist (ReportPolicy::viewAny) -->
           <button
+            v-if="hasRole(['admin', 'nurse', 'nutritionist'])"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
+            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'reports' }"
             data-test="more-item-reports"
-            @click="close"
+            @click="router.push({ name: 'reports' }); close()"
           >
             <span class="material-symbols-outlined text-primary">assessment</span>
             <span>{{ t("common.nav.reports") }}</span>

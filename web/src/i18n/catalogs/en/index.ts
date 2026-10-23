@@ -11,6 +11,7 @@ import { en as medications } from "@/modules/medications/messages";
 import { en as nursingNotes } from "@/modules/nursing-notes/messages";
 import { en as nutrition } from "@/modules/nutrition/messages";
 import { en as prescriptions } from "@/modules/prescriptions/messages";
+import { en as reports } from "@/modules/reports/messages";
 import { en as residents } from "@/modules/residentes/messages";
 import { en as users } from "@/modules/users/messages";
 import common from "./common";
@@ -33,6 +34,7 @@ export const messages = {
   ...nursingNotes,
   ...nutrition,
   ...prescriptions,
+  ...reports,
   ...residents,
   ...users,
 };

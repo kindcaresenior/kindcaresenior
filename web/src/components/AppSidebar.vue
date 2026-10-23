@@ -2,12 +2,13 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { roleLabelKey } from "@/shared/composables/usePermission";
+import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useLocale } from "@/i18n";
 import SidebarNavItem, { type NavItem } from "./SidebarNavItem.vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
+const { hasRole } = usePermission();
 const { t } = useLocale();
 
 const collapsed = ref(localStorage.getItem("sidebar-collapsed") !== "false");
@@ -73,9 +74,24 @@ const nav: NavItem[] = [
   { labelKey: "common.nav.nutrition", icon: "restaurant_menu", to: { name: "nutrition-dashboard" } },
   // TODO: rota 'scales' será criada pela tarefa de escalas.
   { labelKey: "common.nav.scales", icon: "calendar_month", to: null },
-  // TODO: rota 'reports' será criada pela tarefa de relatórios.
-  { labelKey: "common.nav.reports", icon: "assessment", to: null },
+  // Relatórios (TASK-312): o item só aparece para os papéis que passam na
+  // `ReportPolicy::viewAny`. A autorização real continua no backend.
+  {
+    labelKey: "common.nav.reports",
+    icon: "assessment",
+    to: { name: "reports" },
+    roles: ["admin", "nurse", "nutritionist"],
+  },
 ];
+
+// Filtra itens por papel (NavItem.roles). Ausente = visível para todos, então
+// os itens existentes continuam exatamente como estavam.
+const visibleNav = computed(() => nav.filter((item) => hasRoleForNav(item)));
+const visibleAdminNav = computed(() => adminNav.filter((item) => hasRoleForNav(item)));
+
+function hasRoleForNav(item: NavItem): boolean {
+  return !item.roles || item.roles.length === 0 || hasRole(item.roles);
+}
 
 const adminNav: NavItem[] = [
   { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" } },
@@ -173,12 +189,12 @@ async function handleLogout() {
     >
       <div class="min-h-full flex flex-col items-center justify-center gap-1.5 px-2.5 py-2">
         <ul class="flex flex-col items-center gap-1.5 w-full">
-          <SidebarNavItem v-for="item in nav" :key="item.labelKey" :item="item" :collapsed="true" />
+          <SidebarNavItem v-for="item in visibleNav" :key="item.labelKey" :item="item" :collapsed="true" />
         </ul>
         <div class="w-8 h-px bg-outline-variant/60 my-1"></div>
         <ul class="flex flex-col items-center gap-1.5 w-full">
           <SidebarNavItem
-            v-for="item in adminNav"
+            v-for="item in visibleAdminNav"
             :key="item.labelKey"
             :item="item"
             :collapsed="true"
@@ -191,7 +207,7 @@ async function handleLogout() {
     <!-- Modo expandido: menu (inalterado) -->
     <div v-else id="sidebar-menu" class="flex-1 overflow-y-auto py-4 px-2 scrollbar-thin">
       <ul class="space-y-2">
-        <SidebarNavItem v-for="item in nav" :key="item.labelKey" :item="item" />
+        <SidebarNavItem v-for="item in visibleNav" :key="item.labelKey" :item="item" />
       </ul>
 
       <div class="pt-4 mt-4 border-t border-outline-variant/30">
@@ -199,7 +215,7 @@ async function handleLogout() {
           t("common.sidebar.administration")
         }}</span>
         <ul class="space-y-2">
-          <SidebarNavItem v-for="item in adminNav" :key="item.labelKey" :item="item" />
+          <SidebarNavItem v-for="item in visibleAdminNav" :key="item.labelKey" :item="item" />
         </ul>
       </div>
 

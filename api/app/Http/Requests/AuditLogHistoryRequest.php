@@ -17,7 +17,7 @@ class AuditLogHistoryRequest extends FormRequest
         return [
             'page' => ['integer', 'min:1'],
             'per_page' => ['integer', 'min:1', 'max:100'],
-            'action' => ['nullable', 'string', Rule::in(['create', 'update', 'delete', 'view'])],
+            'action' => ['nullable', 'string', Rule::in(['create', 'update', 'delete', 'view', 'export'])],
             'model_type' => ['nullable', 'array', 'min:1'],
             'model_type.*' => ['string', 'max:255'],
         ];

@@ -18,6 +18,12 @@ export interface NavItem {
   icon: string;
   to?: { name: string } | null;
   children?: NavSubItem[];
+  /**
+   * Papéis (valores do enum `UserRole`, em inglês) que podem ver este item.
+   * Ausente = visível para todos. A autorização real continua no backend —
+   * aqui é só conveniência de UI (TASK-312).
+   */
+  roles?: string[];
 }
 
 const props = defineProps<{ item: NavItem; collapsed?: boolean; subtle?: boolean }>();

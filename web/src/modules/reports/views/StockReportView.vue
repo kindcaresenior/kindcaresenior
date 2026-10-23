@@ -1,0 +1,340 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import { RouterLink } from "vue-router";
+
+import { useReportsStore } from "../store";
+import { useLocale } from "@/i18n";
+import { parseDate } from "@/shared/utils";
+import { stockLevelLabelKey, stockLevelClasses } from "../domain";
+import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
+import ReportKpiCard from "../components/ReportKpiCard.vue";
+import ReportTable, { type ReportColumn } from "../components/ReportTable.vue";
+import ReportExportButton from "../components/ReportExportButton.vue";
+
+/**
+ * Posição de estoque (TASK-312).
+ *
+ * O backend trata como snapshot: `from`/`to` não filtram linhas, só
+ * validam/nomeiam o CSV. Os filtros abaixo são os que realmente reduzem a
+ * tabela (`below_minimum`, `controlled`, `expiring_in_days`, `search`).
+ */
+const store = useReportsStore();
+const stock = store.stock;
+const { t, d, n } = useLocale();
+
+const data = computed(() => stock.data);
+const filters = computed(() => stock.filters);
+
+/** Rascunho local: só aplica na API ao confirmar, para não refazer a busca a cada tecla. */
+const searchDraft = ref(filters.value.search ?? "");
+const expiringDraft = ref<string>(
+  filters.value.expiring_in_days ? String(filters.value.expiring_in_days) : "",
+);
+
+const belowMinimum = computed<boolean>({
+  get: () => filters.value.below_minimum ?? false,
+  set: (value) => stock.patchFilters({ below_minimum: value }),
+});
+
+const controlled = computed<boolean>({
+  get: () => filters.value.controlled ?? false,
+  set: (value) => stock.patchFilters({ controlled: value }),
+});
+
+function applyTextFilters() {
+  const expiring = Number(expiringDraft.value);
+  stock.patchFilters({
+    search: searchDraft.value.trim(),
+    expiring_in_days:
+      expiringDraft.value !== "" && Number.isFinite(expiring) && expiring > 0
+        ? expiring
+        : undefined,
+  });
+  stock.load();
+}
+
+function resetFilters() {
+  searchDraft.value = "";
+  expiringDraft.value = "";
+  stock.resetFilters();
+  stock.load();
+}
+
+function onPeriodApply(period: { from: string; to: string }) {
+  stock.patchFilters(period);
+  stock.load();
+}
+
+function exportCsv() {
+  stock.exportCsv().catch(() => {
+    /* o erro já está no store e é exibido abaixo */
+  });
+}
+
+// ─── Tabela ──────────────────────────────────────────────────────────
+
+const COLUMNS: Array<{ key: string; numeric?: boolean }> = [
+  { key: "name" },
+  { key: "active_ingredient" },
+  { key: "form" },
+  { key: "stock_quantity", numeric: true },
+  { key: "minimum_stock_threshold", numeric: true },
+  { key: "stock_level" },
+  { key: "lot_number" },
+  { key: "expiration_date" },
+  { key: "days_to_expire", numeric: true },
+  { key: "controlled" },
+  { key: "prescription_type" },
+  { key: "status" },
+];
+
+const columns = computed<ReportColumn[]>(() =>
+  COLUMNS.map((col) => ({
+    key: col.key,
+    label: t(`reports.stock.table.${col.key}`),
+    align: col.numeric ? ("right" as const) : ("left" as const),
+  })),
+);
+
+function rowKey(row: Record<string, unknown>, index: number): string | number {
+  return (row.medication_id as number) ?? index;
+}
+
+function formatDate(value: unknown): string {
+  const date = typeof value === "string" ? parseDate(value) : null;
+  return date ? d(date, "medium") : t("reports.terms.unknownValue");
+}
+
+/** Dias a vencer: negativo já significa vencido. */
+function daysToExpireText(value: unknown): string {
+  if (value === null || value === undefined) return t("reports.terms.unknownValue");
+  const days = Number(value);
+  if (days < 0) return `${n(Math.abs(days))}`;
+  return n(days);
+}
+
+function daysTone(value: unknown): string {
+  if (value === null || value === undefined) return "text-on-surface-variant";
+  const days = Number(value);
+  if (days < 0) return "text-error font-bold";
+  if (days <= 30) return "text-secondary font-bold";
+  return "text-on-surface";
+}
+
+onMounted(() => {
+  stock.load();
+});
+</script>
+
+<template>
+  <div class="max-w-7xl mx-auto w-full px-4 py-8 md:px-10 md:py-12">
+    <div class="mb-6">
+      <RouterLink
+        :to="{ name: 'reports' }"
+        class="inline-flex items-center gap-1 label-md text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary rounded"
+        data-test="back-to-reports"
+      >
+        <span class="material-symbols-outlined text-lg" aria-hidden="true">arrow_back</span>
+        {{ t("reports.actions.backToReports") }}
+      </RouterLink>
+      <h1 class="headline-lg text-on-background m-0 mt-2" data-test="page-title">
+        {{ t("reports.stock.title") }}
+      </h1>
+      <p class="body-md text-on-surface-variant mt-1">
+        {{ t("reports.stock.subtitle") }}
+      </p>
+    </div>
+
+    <div
+      v-if="stock.error"
+      class="rounded-xl p-4 bg-error-container text-on-error-container body-md mb-6"
+      role="alert"
+      data-test="report-error"
+    >
+      {{ stock.error }}
+    </div>
+
+    <div
+      v-if="stock.exportError"
+      class="rounded-xl p-4 bg-error-container text-on-error-container body-md mb-6"
+      role="alert"
+      data-test="report-export-error"
+    >
+      {{ stock.exportError }}
+    </div>
+
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+      <ReportPeriodFilter
+        :from="filters.from ?? ''"
+        :to="filters.to ?? ''"
+        :loading="stock.loading"
+        @apply="onPeriodApply"
+      />
+      <ReportExportButton
+        :loading="stock.exporting"
+        :disabled="stock.loading || !data"
+        @export="exportCsv"
+      />
+    </div>
+
+    <!-- Filtros específicos -->
+    <div
+      class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-4 mb-6 flex flex-wrap items-end gap-4"
+      data-test="report-filters"
+    >
+      <label class="flex flex-col gap-1">
+        <span class="label-sm text-on-surface-variant">{{ t("reports.filters.search") }}</span>
+        <input
+          v-model="searchDraft"
+          type="search"
+          class="border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface w-72 focus-visible:outline-2 focus-visible:outline-primary"
+          data-test="filter-search"
+          @keyup.enter="applyTextFilters"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1">
+        <span class="label-sm text-on-surface-variant">{{ t("reports.filters.expiringInDays") }}</span>
+        <input
+          v-model="expiringDraft"
+          type="number"
+          min="1"
+          max="365"
+          class="border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface w-32 focus-visible:outline-2 focus-visible:outline-primary"
+          data-test="filter-expiring"
+        />
+      </label>
+
+      <label class="inline-flex items-center gap-2 body-md text-on-surface cursor-pointer">
+        <input
+          v-model="belowMinimum"
+          type="checkbox"
+          class="accent-primary size-4"
+          data-test="filter-below-minimum"
+          @change="stock.load()"
+        />
+        {{ t("reports.filters.belowMinimum") }}
+      </label>
+
+      <label class="inline-flex items-center gap-2 body-md text-on-surface cursor-pointer">
+        <input
+          v-model="controlled"
+          type="checkbox"
+          class="accent-primary size-4"
+          data-test="filter-controlled"
+          @change="stock.load()"
+        />
+        {{ t("reports.filters.controlled") }}
+      </label>
+
+      <div class="flex items-center gap-2 ml-auto">
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 bg-primary text-on-primary label-md px-4 py-2 rounded-lg hover:bg-primary-container transition-all"
+          data-test="filter-apply"
+          @click="applyTextFilters"
+        >
+          <span class="material-symbols-outlined text-lg">filter_alt</span>
+          {{ t("reports.actions.apply") }}
+        </button>
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 border border-surface-variant text-on-surface-variant label-md px-4 py-2 rounded-lg hover:bg-surface-container-low transition-all"
+          data-test="filter-reset"
+          @click="resetFilters"
+        >
+          {{ t("reports.actions.reset") }}
+        </button>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div v-if="data" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4 mb-8" data-test="report-kpis">
+      <ReportKpiCard :label="t('reports.kpi.totalItems')" :value="n(data.summary.total_items)" icon="inventory_2" />
+      <ReportKpiCard :label="t('reports.kpi.activeItems')" :value="n(data.summary.active_items)" icon="check" />
+      <ReportKpiCard
+        :label="t('reports.kpi.belowMinimum')"
+        :value="n(data.summary.below_minimum)"
+        :tone="data.summary.below_minimum > 0 ? 'attention' : 'default'"
+        icon="low_priority"
+      />
+      <ReportKpiCard
+        :label="t('reports.kpi.outOfStock')"
+        :value="n(data.summary.out_of_stock)"
+        :tone="data.summary.out_of_stock > 0 ? 'critical' : 'default'"
+        icon="remove_shopping_cart"
+      />
+      <ReportKpiCard
+        :label="t('reports.kpi.expiringIn90Days')"
+        :value="n(data.summary.expiring_in_90_days)"
+        :tone="data.summary.expiring_in_90_days > 0 ? 'attention' : 'default'"
+        icon="hourglass_bottom"
+      />
+      <ReportKpiCard
+        :label="t('reports.kpi.expired')"
+        :value="n(data.summary.expired)"
+        :tone="data.summary.expired > 0 ? 'critical' : 'default'"
+        icon="event_busy"
+      />
+      <ReportKpiCard :label="t('reports.kpi.controlled')" :value="n(data.summary.controlled)" icon="lock" />
+    </div>
+
+    <!-- Tabela -->
+    <section v-if="data" class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-5">
+      <h2 class="label-lg text-on-surface m-0 mb-4">{{ t("reports.sections.rows") }}</h2>
+      <ReportTable
+        :columns="columns"
+        :rows="(data.rows as unknown as Array<Record<string, unknown>>)"
+        :row-key="rowKey"
+        :empty-message="t('reports.states.empty')"
+        :fallback="t('reports.terms.unknownValue')"
+        :loading="stock.loading"
+        :caption="t('reports.stock.title')"
+      >
+        <template #cell-stock_quantity="{ row }">
+          {{ n(row.stock_quantity as number) }}
+        </template>
+        <template #cell-minimum_stock_threshold="{ row }">
+          {{ n(row.minimum_stock_threshold as number) }}
+        </template>
+        <template #cell-stock_level="{ row }">
+          <span
+            class="inline-flex items-center rounded-full px-2 py-0.5 label-sm"
+            :class="stockLevelClasses(row.stock_level as 'out' | 'low' | 'regular')"
+            :data-test="`stock-level-${row.medication_id}`"
+          >
+            {{ t(stockLevelLabelKey(row.stock_level as "out" | "low" | "regular")) }}
+          </span>
+        </template>
+        <template #cell-expiration_date="{ row }">
+          {{ formatDate(row.expiration_date) }}
+        </template>
+        <template #cell-days_to_expire="{ row }">
+          <span :class="daysTone(row.days_to_expire)">
+            {{ daysToExpireText(row.days_to_expire) }}
+          </span>
+        </template>
+        <template #cell-controlled="{ row }">
+          <span class="material-symbols-outlined text-lg" :class="row.controlled ? 'text-secondary' : 'text-on-surface-variant/40'">
+            {{ row.controlled ? "lock" : "lock_open" }}
+          </span>
+        </template>
+        <template #cell-status="{ row }">
+          <!-- `MedicationStatus` pertence ao módulo de medicações: reusa a chave
+               em vez de duplicar o rótulo do enum. -->
+          {{ row.status ? t(`medications.medicationStatus.${row.status}`) : t("reports.terms.unknownValue") }}
+        </template>
+      </ReportTable>
+
+      <p
+        v-if="data"
+        class="body-sm text-on-surface-variant mt-4"
+        data-test="report-generated-at"
+      >
+        {{ t("reports.period.generatedAt") }}:
+        {{ data.generated_at ? formatDate(data.generated_at) : t("reports.terms.unknownValue") }}
+        — {{ t("reports.period.snapshot") }}
+      </p>
+    </section>
+  </div>
+</template>

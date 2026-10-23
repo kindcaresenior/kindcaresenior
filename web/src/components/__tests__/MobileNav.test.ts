@@ -235,7 +235,8 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(wrapper.find("[data-test='more-item-funcionarios']").exists()).toBe(false);
     expect(wrapper.find("[data-test='more-item-users']").exists()).toBe(false);
     expect(wrapper.find("[data-test='more-item-facilities']").exists()).toBe(false);
-    expect(wrapper.find("[data-test='more-item-reports']").exists()).toBe(true);
+    // Relatórios é role-gated (admin/nurse/nutritionist): caregiver não vê.
+    expect(wrapper.find("[data-test='more-item-reports']").exists()).toBe(false);
     expect(wrapper.find("[data-test='more-item-settings']").exists()).toBe(true);
   });
 

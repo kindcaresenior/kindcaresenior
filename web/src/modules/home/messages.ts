@@ -73,6 +73,7 @@ const ptBR = {
         "App\\Models\\NutritionalPrescription": "Prescrição nutricional",
         "App\\Models\\HydrationLog": "Registro de hidratação",
         "App\\Models\\MealIngestionLog": "Registro de ingestão",
+        report: "Relatório",
       },
 
       // Categorias de atividade (chips / dots)
@@ -159,6 +160,7 @@ const en: HomeMessages = {
         "App\\Models\\NutritionalPrescription": "Nutritional prescription",
         "App\\Models\\HydrationLog": "Hydration log",
         "App\\Models\\MealIngestionLog": "Meal ingestion log",
+        report: "Report",
       },
 
       categories: {

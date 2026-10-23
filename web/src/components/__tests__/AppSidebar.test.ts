@@ -20,6 +20,7 @@ function buildRouter() {
       { path: "/medicamentos/agendamento/novo", name: "medication-schedule-new", component: { template: "<div />" } },
       { path: "/medicamentos/agendamento/:residentId/:id/editar", name: "medication-schedule-edit", component: { template: "<div />" } },
       { path: "/nutrition/dashboard", name: "nutrition-dashboard", component: { template: "<div />" } },
+      { path: "/reports", name: "reports", component: { template: "<div />" } },
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
@@ -286,7 +287,9 @@ describe("AppSidebar", () => {
 
       expect(wrapper.find("a[aria-label='Dashboard']").exists()).toBe(true);
       expect(wrapper.find("button[aria-label='Escalas']").exists()).toBe(true);
-      expect(wrapper.find("button[aria-label='Relatórios']").exists()).toBe(true);
+      // Relatórios ganhou rota real (TASK-312), então vira link — não mais
+      // button placeholder.
+      expect(wrapper.find("a[aria-label='Relatórios']").exists()).toBe(true);
     });
 
     it("abre o flyout de Medicamentos ao clicar e mostra os submódulos", async () => {

@@ -16,6 +16,10 @@ use App\Http\Controllers\Api\MedicationStockAlertController;
 use App\Http\Controllers\Api\NursingNoteController;
 use App\Http\Controllers\Api\NutritionalPrescriptionController;
 use App\Http\Controllers\Api\PrescriptionController;
+use App\Http\Controllers\Api\Reports\MedicationAdherenceReportController;
+use App\Http\Controllers\Api\Reports\NutritionReportController;
+use App\Http\Controllers\Api\Reports\OccupancyReportController;
+use App\Http\Controllers\Api\Reports\StockReportController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
 use App\Http\Controllers\Api\SeniorNutriDashboardController;
@@ -96,6 +100,19 @@ Route::middleware('auth:sanctum')->group(function () {
     // Dashboard feed (read-only)
     Route::get('/dashboard/activity', [AuditLogController::class, 'index']);
     Route::get('/dashboard/history', [AuditLogController::class, 'history'])->name('dashboard-history');
+
+    // Reports (read-only). Authorization lives in ReportPolicy via each
+    // FormRequest; export reuses the same ability as its JSON endpoint.
+    Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('occupancy', [OccupancyReportController::class, 'index'])->name('occupancy');
+        Route::get('occupancy/export', [OccupancyReportController::class, 'export'])->name('occupancy.export');
+        Route::get('medication-adherence', [MedicationAdherenceReportController::class, 'index'])->name('medication-adherence');
+        Route::get('medication-adherence/export', [MedicationAdherenceReportController::class, 'export'])->name('medication-adherence.export');
+        Route::get('stock', [StockReportController::class, 'index'])->name('stock');
+        Route::get('stock/export', [StockReportController::class, 'export'])->name('stock.export');
+        Route::get('nutrition', [NutritionReportController::class, 'index'])->name('nutrition');
+        Route::get('nutrition/export', [NutritionReportController::class, 'export'])->name('nutrition.export');
+    });
 
     // Resident sub-resources
     Route::prefix('residents/{resident}')->group(function () {

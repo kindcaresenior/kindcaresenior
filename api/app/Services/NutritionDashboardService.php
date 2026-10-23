@@ -8,6 +8,7 @@ use App\Models\HydrationLog;
 use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
+use App\Support\IngestionAcceptance;
 use Illuminate\Support\Collection;
 
 class NutritionDashboardService
@@ -173,13 +174,6 @@ class NutritionDashboardService
 
     private function acceptanceWeight(string $status): int
     {
-        return match ($status) {
-            IngestionStatus::FULL_100->value => 100,
-            IngestionStatus::PARTIAL_75->value => 75,
-            IngestionStatus::HALF_50->value => 50,
-            IngestionStatus::MINIMAL_25->value => 25,
-            IngestionStatus::REFUSED->value => 0,
-            default => 0,
-        };
+        return IngestionAcceptance::weight($status);
     }
 }

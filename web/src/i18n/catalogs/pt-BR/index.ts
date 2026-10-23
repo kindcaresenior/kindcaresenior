@@ -15,6 +15,7 @@ import { ptBR as medications } from "@/modules/medications/messages";
 import { ptBR as nursingNotes } from "@/modules/nursing-notes/messages";
 import { ptBR as nutrition } from "@/modules/nutrition/messages";
 import { ptBR as prescriptions } from "@/modules/prescriptions/messages";
+import { ptBR as reports } from "@/modules/reports/messages";
 import { ptBR as residents } from "@/modules/residentes/messages";
 import { ptBR as users } from "@/modules/users/messages";
 import common from "./common";
@@ -37,6 +38,7 @@ export const messages = {
   ...nursingNotes,
   ...nutrition,
   ...prescriptions,
+  ...reports,
   ...residents,
   ...users,
 };

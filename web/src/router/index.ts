@@ -144,6 +144,40 @@ const routes = [
     component: () => import("@/modules/medications/views/ScheduleEditView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
+  // Relatórios (TASK-312). Somente leitura; os `roles` espelham a
+  // `ReportPolicy` do backend. O hub exige viewAny (admin/nurse/nutritionist);
+  // cada relatório tem a sua própria capacidade.
+  {
+    path: "/reports",
+    name: "reports",
+    component: () => import("@/modules/reports/views/ReportsHubView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "nutritionist"] },
+  },
+  {
+    path: "/reports/occupancy",
+    name: "reports-occupancy",
+    component: () => import("@/modules/reports/views/OccupancyReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/reports/medication-adherence",
+    name: "reports-medication-adherence",
+    component: () =>
+      import("@/modules/reports/views/MedicationAdherenceReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/reports/stock",
+    name: "reports-stock",
+    component: () => import("@/modules/reports/views/StockReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/reports/nutrition",
+    name: "reports-nutrition",
+    component: () => import("@/modules/reports/views/NutritionReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse"] },
+  },
   {
     path: "/nutrition/dashboard",
     name: "nutrition-dashboard",

@@ -1,0 +1,300 @@
+# Relatórios — Módulo de Indicadores (TASK-312)
+
+> Documentação técnica do módulo de Relatórios: quatro relatórios de só
+> leitura (Ocupação, Adesão à Medicação, Estoque e Nutrição), com exportação
+> CSV auditada e UI em hub + quatro telas.
+
+O módulo consolida indicadores operacionais da ILPI a partir de dados que já
+existem (residentes, medicações/schedules, estoque e registros de
+nutrição/hidratação). **Não cria tabelas nem escritas**: é puramente leitura,
+isolado por `facility_id` e auditado no export.
+
+---
+
+## 1. Objetivo e escopo
+
+| Relatório | Slug | Resumo |
+|---|---|---|
+| Ocupação | `occupancy` | Retrato atual da população: status, nível de cuidado e faixa etária. |
+| Adesão à Medicação | `medication-adherence` | Doses agendadas no período × administradas/atradas/pendentes/canceladas. |
+| Estoque | `stock` | Posição atual do estoque de medicamentos (ruptura, mínimo, validade). |
+| Nutrição | `nutrition` | Aceitação de refeições, recusas, intercorrências e hidratação vs. meta. |
+
+### Fora de escopo (limitações conhecidas)
+
+- **Sem exportação PDF/XLSX** — apenas CSV.
+- **Sem livro de escrituração ANVISA** (retentivas/entorpecentes): o relatório
+  de estoque é indicativo, não substitui o livro oficial.
+- **Sem tabela de movimentação de estoque** — não há histórico de entradas e
+  saídas; o estoque é um *snapshot* do momento.
+- **Sem paginação** — os relatórios devolvem o conjunto completo do período.
+
+---
+
+## 2. Arquitetura
+
+### Backend (`api/`)
+
+- `Http/Controllers/Api/Reports/*` — finos; orquestram Request → Service → JSON
+  ou `StreamedResponse` (CSV).
+- `Http/Requests/Reports/DateRangeRequest` — base com `from`/`to` (default:
+  últimos 30 dias; máximo 366 dias). Subclasses adicionam filtros e sobrescrevem
+  a capacidade de policy.
+- `Policies/ReportPolicy` — única fonte de autorização (nenhum check de papel no
+  controller).
+- `Services/Reports/*ReportService` — agregações SQL por facility.
+- `Services/Reports/CsvReportExporter` — escrita do CSV (`;`, BOM UTF-8, `\n`,
+  cabeçalhos em inglês).
+
+### Frontend (`web/src/modules/reports/`)
+
+- `api.ts` — contratos TypeScript + chamadas axios + `downloadReportCsv` (blob).
+- `store.ts` — Pinia; **uma fatia `reactive()` por relatório**
+  (`data/loading/error/filters/exporting/exportError` + ações).
+- `constants.ts` — cards do hub (slug, rota, ícone, papéis) e atalhos de período.
+- `domain/` — chaves de rótulo (valor do enum → chave i18n) e regras de
+  apresentação (banda de adesão, classes de nível de estoque, barras CSS).
+- `components/` — `ReportPeriodFilter`, `ReportKpiCard`, `ReportTable`,
+  `ReportExportButton`.
+- `views/` — hub + 4 telas.
+
+Rotas (todas com `requiresAuth` e `roles` em inglês, espelhando a policy):
+
+| Path | Name | Roles |
+|---|---|---|
+| `/reports` | `reports` | admin, nurse, nutritionist |
+| `/reports/occupancy` | `reports-occupancy` | admin, nurse |
+| `/reports/medication-adherence` | `reports-medication-adherence` | admin, nurse |
+| `/reports/stock` | `reports-stock` | admin, nurse |
+| `/reports/nutrition` | `reports-nutrition` | admin, nutritionist, nurse |
+
+---
+
+## 3. Contratos dos endpoints
+
+Todos sob `Authorization: Bearer`. **Nenhum aceita `facility_id` do cliente** —
+a instituição vem sempre do usuário autenticado.
+
+### `GET /api/reports/occupancy`
+
+Filtros: `from`, `to` (ISO). Resposta (`data`):
+
+```json
+{
+  "period": { "from": "2026-01-01", "to": "2026-01-30" },
+  "summary": {
+    "active_now": 12,
+    "admitted": 2,
+    "discharged": 1,
+    "by_status": [ { "status": "active", "count": 12 } ]
+  },
+  "by_care_status": [ { "care_status": "stable", "count": 8 } ],
+  "by_age_range": [ { "range": "80-89", "count": 4 } ],
+  "rows": [
+    {
+      "resident_id": 1, "name": "…", "room": "101",
+      "status": "active", "care_status": "stable",
+      "birth_date": "1940-05-01", "age": 85,
+      "admission_date": "2025-01-10", "discharge_date": null
+    }
+  ]
+}
+```
+
+- **Não há taxa de ocupação**: o modelo não guarda capacidade de leitos.
+- 5 faixas etárias fixas: `0-59`, `60-69`, `70-79`, `80-89`, `90+`; idade =
+  anos completos na data `to` (nula quando `birth_date` ausente).
+- Residentes com soft-delete são excluídos.
+
+### `GET /api/reports/medication-adherence`
+
+Filtros: `from`, `to`, `resident_id` (opcional), `status[]` (subconjunto de
+`pending|administered|late|cancelled`).
+
+```json
+{
+  "period": { "from": "…", "to": "…" },
+  "filters": { "resident_id": null, "status": [] },
+  "summary": {
+    "scheduled": 100, "administered": 92, "late": 3,
+    "pending": 4, "cancelled": 1, "adherence_rate": 92.93
+  },
+  "by_resident": [
+    {
+      "resident_id": 1, "name": "…", "room": "101",
+      "scheduled": 30, "administered": 28, "late": 1,
+      "pending": 1, "cancelled": 0, "adherence_rate": 93.33
+    }
+  ],
+  "by_caregiver": [ { "user_id": 2, "name": "…", "administered": 40, "late": 2 } ]
+}
+```
+
+- Residentes com soft-delete excluídos (join com `whereNull('residents.deleted_at')`).
+- Contagens via agregação condicional em SQL (`SUM(CASE WHEN …)`).
+- `by_caregiver` só inclui schedules com `administered_by` não nulo.
+
+### `GET /api/reports/stock`
+
+Filtros: `below_minimum` (boolean), `controlled` (boolean),
+`expiring_in_days` (inteiro), `search` (texto). `from`/`to` são aceitos e
+validados (uniformidade do `DateRangeRequest` e nome do CSV), mas **não filtram
+linhas** — o estoque é snapshot.
+
+```json
+{
+  "generated_at": "2026-01-30T12:00:00Z",
+  "summary": {
+    "total_items": 50, "active_items": 45, "below_minimum": 3,
+    "out_of_stock": 1, "expiring_in_90_days": 4, "expired": 1, "controlled": 6
+  },
+  "rows": [
+    {
+      "medication_id": 1, "name": "…", "active_ingredient": "…",
+      "form": "tablet", "stock_quantity": 4, "stock_unit": "unidade",
+      "minimum_stock_threshold": 10, "stock_level": "low",
+      "lot_number": "L1", "expiration_date": "2026-03-01",
+      "days_to_expire": 31, "prescription_type": "controlled",
+      "controlled": true, "storage_conditions": "…", "status": "active"
+    }
+  ]
+}
+```
+
+- **O `summary` é calculado sobre TODOS os medicamentos da facility**
+  (sem filtros); os filtros aplicam apenas às `rows`.
+- Ordenação: `out` → `low` → `regular`, depois por nome.
+- `days_to_expire` negativo quando já vencido; `expiring_in_days` inclui os já
+  vencidos.
+
+### `GET /api/reports/nutrition`
+
+Filtros: `from`, `to`, `diet_type`, `meal_type` (restringem as métricas de
+refeição; **não** afetam a hidratação).
+
+```json
+{
+  "period": { "from": "…", "to": "…" },
+  "summary": {
+    "meals_logged": 200, "residents_with_intake": 15,
+    "average_acceptance_percentage": 87.5,
+    "refusals": 12, "incidents": 3,
+    "hydration_ml_total": 45000,
+    "residents_below_hydration_target": 2
+  },
+  "by_meal_type": [ { "meal_type": "lunch", "count": 60, "average_acceptance_percentage": 90 } ],
+  "by_diet_type": [ { "diet_type": "general", "count": 120, "average_acceptance_percentage": 88 } ],
+  "by_resident": [
+    {
+      "resident_id": 1, "name": "…", "room": "101",
+      "meals_logged": 20, "average_acceptance_percentage": 90,
+      "refusals": 1, "incidents": 0,
+      "hydration_ml_total": 3000, "hydration_days": 10,
+      "hydration_target_ml": 2500, "hydration_percentage": 120
+    }
+  ]
+}
+```
+
+- Registros de residentes com soft-delete excluídos.
+- Logs com `prescribed_meal_id` nulo contam no `summary`, mas não entram em
+  `by_meal_type`/`by_diet_type`.
+- Meta de hidratação = prescrição vigente no fim do período (mais recente por
+  `valid_from`, com `valid_until` nulo ou `>=` o último dia do período).
+  `is_active` **não** é usado: ele reflete o estado atual, e uma prescrição
+  substituída depois sumiria de um relatório histórico.
+- `residents_below_hydration_target` = residentes com `hydration_percentage < 60`.
+
+### `GET /api/reports/{slug}/export`
+
+Mesmos filtros do relatório correspondente. Resposta:
+
+- `Content-Type: text/csv; charset=UTF-8`
+- `Content-Disposition: attachment; filename="<slug>-<to>.csv"`
+- Delimitador `;`, BOM UTF-8, linhas separadas por `\n`.
+- Cabeçalhos em inglês, datas ISO, decimais com ponto.
+
+---
+
+## 4. Regras de cálculo
+
+| Métrica | Fórmula |
+|---|---|
+| `adherence_rate` | `administered / (scheduled - cancelled) × 100`; `null` quando o denominador é 0. Canceladas saem do denominador. |
+| `stock_level` | `out` (quantidade 0), `low` (abaixo do mínimo), `regular` (demais). |
+| `days_to_expire` | dias entre hoje e `expiration_date`; negativo se vencido. |
+| `average_acceptance_percentage` | média das aceitações registradas no período (null quando sem registros). |
+| `hydration_percentage` | `hydration_ml_total / hydration_days / hydration_target_ml × 100`. |
+
+---
+
+## 5. RBAC e isolamento
+
+`ReportPolicy` é a única autorização (controllers não checam papéis):
+
+| Capacidade | Papéis |
+|---|---|
+| `viewAny` (hub) | admin, nurse, nutritionist |
+| `viewOccupancy` | admin, nurse |
+| `viewMedicationAdherence` | admin, nurse |
+| `viewStock` | admin, nurse |
+| `viewNutrition` | admin, nutritionist, nurse |
+
+- Todas as capacidades exigem `facility_id` não nulo (senão 403).
+- Exportação reusa a capacidade do relatório correspondente.
+- `caregiver`, `kitchen` e `familiar` não acessam nenhum relatório.
+- **`facility_id` sempre derivado do usuário autenticado** — nunca do payload.
+- No frontend, o hub e a sidebar filtram itens por papel
+  (`usePermission().hasRole`) — conveniência de UX, não segurança.
+
+---
+
+## 6. Auditoria de exportação (LGPD)
+
+Antes de transmitir o CSV, o controller despacha o evento existente
+`RecordAccessed`:
+
+```php
+new RecordAccessed(
+    modelClass: 'report',
+    modelId: $slug,          // 'occupancy' | 'medication-adherence' | 'stock' | 'nutrition'
+    residentId: null,
+    userId: $request->user()->id,
+    action: 'export',
+);
+```
+
+O listener existente (TASK-107) persiste em `audit_logs`. **Nenhuma classe de
+evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
+`AuditLogHistoryRequest`.
+
+---
+
+## 7. Frontend: padrões e decisões
+
+- **Estado**: cada relatório é uma fatia `reactive()` no store Pinia (evita o
+  mismatch tipo/runtime de refs aninhadas). Loading, vazio e erro são
+  obrigatórios em toda tela.
+- **Download CSV**: `axios` com `responseType: "blob"` + `URL.createObjectURL`
+  (nunca `window.location` — o endpoint exige Bearer).
+- **i18n**: chaves em inglês; o valor do enum É a chave (`reports.stockLevel.out`).
+  Formatação sempre via `d()`/`n()` do `useLocale()` — nunca `Intl` com locale fixo.
+- **Tabela**: `ReportTable` exige estado vazio (`data-test="report-empty"`) e
+  suporta slots por coluna (`cell-<key>`).
+- **Filtros de período**: `ReportPeriodFilter` mantém estado local e só aplica
+  no botão/atalho (sem requisição por tecla).
+
+---
+
+## 8. Testes
+
+- **Backend** (`api/tests/Feature/Reports/`): contrato JSON de cada relatório,
+  isolamento por facility (A não acessa B), 403 por papel, export CSV com
+  delimitador/BOM/cabeçalhos e evento `RecordAccessed` despachado
+  (`Event::fake` + `assertDispatched`).
+- **Frontend** (`web/src/modules/reports/__tests__/`): serialização de filtros +
+  download blob (axios mockado), store (sucesso/erro/reset), domínio
+  (`stock_level`, bandas, chaves de rótulo), hub por papel e view de estoque.
+- **E2E** (`web/e2e/reports.spec.ts`): login admin → hub (4 cards) → estoque →
+  export CSV (evento `download`); mais smoke de RBAC por rota (nurse → ocupação,
+  nutritionist → nutrição).

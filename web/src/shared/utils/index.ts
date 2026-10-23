@@ -23,6 +23,19 @@ export function parseDate(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+/**
+ * Inverso de `parseDate`: formata uma `Date` local como `YYYY-MM-DD`, o formato
+ * que `<input type="date">` usa como valor e que a API aceita em `from`/`to`.
+ * Monta as partes no fuso local (não usa `toISOString()`, que volta em UTC e
+ * pode cair no dia vizinho).
+ */
+export function toIsoDateInput(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
 export function formatDate(
   value: string | null | undefined,
   locale: string = DEFAULT_LOCALE,
