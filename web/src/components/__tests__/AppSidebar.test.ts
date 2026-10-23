@@ -14,6 +14,7 @@ function buildRouter() {
       { path: "/medicamentos", name: "medications-hub", component: { template: "<div />" } },
       { path: "/medicamentos/agenda", name: "medications-schedule", component: { template: "<div />" } },
       { path: "/medicamentos/farmacia", name: "medications-pharmacy", component: { template: "<div />" } },
+      { path: "/medicamentos/locais-armazenamento", name: "storage-locations", component: { template: "<div />" } },
       { path: "/medicamentos/novo", name: "medication-new", component: { template: "<div />" } },
       { path: "/medicamentos/:id/editar", name: "medication-edit", component: { template: "<div />" } },
       { path: "/medicamentos/agendamento/novo", name: "medication-schedule-new", component: { template: "<div />" } },

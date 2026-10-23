@@ -7,6 +7,7 @@ import { setUser } from "../../../shared/stores/auth";
 const listSchedules = vi.fn();
 const confirmSchedule = vi.fn();
 const listMedications = vi.fn();
+const listStorageLocations = vi.fn();
 const listStockAlerts = vi.fn();
 
 vi.mock("../api", () => ({
@@ -14,6 +15,7 @@ vi.mock("../api", () => ({
   confirmSchedule: (...args: unknown[]) => confirmSchedule(...args),
   cancelSchedule: vi.fn(),
   listMedications: (...args: unknown[]) => listMedications(...args),
+  listStorageLocations: (...args: unknown[]) => listStorageLocations(...args),
   listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
 }));
 
@@ -102,7 +104,9 @@ describe("MedicationsView", () => {
     listSchedules.mockReset();
     confirmSchedule.mockReset();
     listMedications.mockReset();
+    listStorageLocations.mockReset();
     listStockAlerts.mockReset();
+    listStorageLocations.mockResolvedValue([]);
   });
 
   it("renders page header with title and subtitle", async () => {

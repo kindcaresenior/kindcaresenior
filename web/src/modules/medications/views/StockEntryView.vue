@@ -20,7 +20,7 @@ export interface StockEntryPayload {
   expiration_date: string;
   supplier: string;
   invoice: string;
-  storage_location: string;
+  storage_location_id: number;
   notes: string;
 }
 
@@ -38,20 +38,11 @@ const store = useMedicationsModuleStore();
 const router = useRouter();
 const { push } = useToast();
 
-const { medications, loading, error } = storeToRefs(store);
+const { medications, loading, error, activeStorageLocations } = storeToRefs(store);
 
 const submitting = ref(false);
 const errors = ref<Record<string, string>>({});
 const medicationQuery = ref("");
-
-const STORAGE_LOCATION_OPTIONS = [
-  { value: "cabinet_a1", labelKey: "medications.stockEntry.locationCabinetA1" },
-  { value: "cabinet_a3", labelKey: "medications.stockEntry.locationCabinetA3" },
-  { value: "cabinet_b2", labelKey: "medications.stockEntry.locationCabinetB2" },
-  { value: "fridge_01", labelKey: "medications.stockEntry.locationFridge01" },
-  { value: "safe_a02", labelKey: "medications.stockEntry.locationSafeA02" },
-  { value: "central", labelKey: "medications.stockEntry.locationCentral" },
-];
 
 const initialForm = (): StockEntryPayload => ({
   medication_id: 0,
@@ -61,7 +52,7 @@ const initialForm = (): StockEntryPayload => ({
   expiration_date: "",
   supplier: "",
   invoice: "",
-  storage_location: "",
+  storage_location_id: 0,
   notes: "",
 });
 
@@ -136,7 +127,7 @@ function validate(): boolean {
     next.quantity = t("medications.stockEntry.errorQuantity");
   if (!form.expiration_date)
     next.expiration_date = t("medications.stockEntry.errorExpiration");
-  if (!form.storage_location)
+  if (!form.storage_location_id)
     next.storage_location = t("medications.stockEntry.errorLocation");
   if (
     form.manufactured_at &&
@@ -160,6 +151,7 @@ async function submit() {
       stock_quantity: target.stock_quantity + Number(form.quantity),
       lot_number: form.batch_number.trim(),
       expiration_date: form.expiration_date || null,
+      storage_location_id: form.storage_location_id || null,
     });
     await store.loadStockAndCatalog();
     push(t("medications.messages.stockInSuccess"), "success");
@@ -419,33 +411,51 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Local destino -->
+       <!-- Local destino -->
       <div class="flex flex-col gap-1.5">
         <label for="stock-location" class="text-sm font-semibold text-on-surface">
           {{ t("medications.stockEntry.storageLocationLabel") }}
           <span class="text-error">*</span>
         </label>
-        <div class="relative">
+        <div
+          v-if="activeStorageLocations.length === 0 && !loading"
+          class="rounded-xl p-4 bg-surface-container text-on-surface-variant body-sm"
+          data-test="no-storage-locations"
+        >
+          <div class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-[18px]">warning</span>
+            <span>
+              {{ t("medications.stockEntry.noStorageLocations") }}
+              <RouterLink
+                :to="{ name: 'storage-locations' }"
+                class="text-primary hover:underline font-semibold"
+              >
+                {{ t("medications.stockEntry.noStorageLocationsAction") }}
+              </RouterLink>
+            </span>
+          </div>
+        </div>
+        <div v-else class="relative">
           <span
             class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none"
             >shelves</span
           >
           <select
             id="stock-location"
-            v-model="form.storage_location"
+            v-model.number="form.storage_location_id"
             data-test="field-location"
-            required
+            :required="true"
             class="w-full bg-surface-container-low text-on-surface text-sm pl-11 pr-10 py-3 rounded-xl appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
           >
-            <option value="" disabled>
+            <option :value="0" disabled>
               {{ t("medications.stockEntry.locationPlaceholder") }}
             </option>
             <option
-              v-for="opt in STORAGE_LOCATION_OPTIONS"
-              :key="opt.value"
-              :value="opt.value"
+              v-for="loc in activeStorageLocations"
+              :key="loc.id"
+              :value="loc.id"
             >
-              {{ enumLabel(opt.labelKey) }}
+              {{ loc.name }}
             </option>
           </select>
           <span

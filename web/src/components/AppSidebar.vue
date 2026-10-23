@@ -63,6 +63,11 @@ const nav: NavItem[] = [
         icon: "inventory_2",
         to: { name: "medications-pharmacy" },
       },
+      {
+        labelKey: "common.nav.medicationsStorage",
+        icon: "shelves",
+        to: { name: "storage-locations" },
+      },
     ],
   },
   { labelKey: "common.nav.nutrition", icon: "restaurant_menu", to: { name: "nutrition-dashboard" } },

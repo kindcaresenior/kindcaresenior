@@ -5,10 +5,12 @@ import { createRouter, createMemoryHistory } from "vue-router";
 import { setUser } from "../../../shared/stores/auth";
 
 const listMedications = vi.fn();
+const listStorageLocations = vi.fn();
 const updateMedication = vi.fn();
 
 vi.mock("../api", () => ({
   listMedications: (...args: unknown[]) => listMedications(...args),
+  listStorageLocations: (...args: unknown[]) => listStorageLocations(...args),
   listStockAlerts: vi.fn(),
   updateMedication: (...args: unknown[]) => updateMedication(...args),
   listSchedules: vi.fn(),
@@ -80,6 +82,11 @@ function buildRouter() {
         name: "medications-pharmacy",
         component: { template: "<div>farmacia</div>" },
       },
+      {
+        path: "/medicamentos/locais-armazenamento",
+        name: "storage-locations",
+        component: { template: "<div>storage</div>" },
+      },
     ],
   });
 }
@@ -125,18 +132,26 @@ async function fillValid(wrapper: ReturnType<typeof mount>) {
   await wrapper.find("[data-test='field-batch']").setValue("LT-2024-88A");
   await wrapper.find("[data-test='field-quantity']").setValue(150);
   await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
-  await wrapper.find("[data-test='field-location']").setValue("fridge_01");
+  await wrapper.find("[data-test='field-location']").setValue("2");
 }
 
 describe("StockEntryView", () => {
+  const storageLocations = [
+    { id: 1, facility_id: 1, name: "Armário A1", code: "cabinet_a1", description: null, icon: "shelves", is_active: true, created_at: null, updated_at: null, deleted_at: null },
+    { id: 2, facility_id: 1, name: "Geladeira 01", code: "fridge_01", description: null, icon: "kitchen", is_active: true, created_at: null, updated_at: null, deleted_at: null },
+  ];
+
   beforeEach(() => {
     setActivePinia(createPinia());
     listMedications.mockReset();
+    listStorageLocations.mockReset();
     updateMedication.mockReset();
   });
 
   it("renderiza título, subtítulo, breadcrumb e todos os 9 campos", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+    listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
@@ -168,6 +183,7 @@ describe("StockEntryView", () => {
 
   it("exibe ícones move_to_inbox, shelves e check_circle do layout", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
@@ -178,6 +194,7 @@ describe("StockEntryView", () => {
 
   it("filtra o catálogo ao digitar e exibe o ícone do fármaco na opção", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
@@ -195,6 +212,7 @@ describe("StockEntryView", () => {
 
   it("bloqueia submit inválido e mostra erros dos obrigatórios", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
@@ -205,6 +223,7 @@ describe("StockEntryView", () => {
 
   it("registra a entrada somando ao estoque e navega para a farmácia", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
     updateMedication.mockResolvedValue({
       ...medications[1],
       stock_quantity: 162,
@@ -219,7 +238,7 @@ describe("StockEntryView", () => {
     await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
     await wrapper.find("[data-test='field-supplier']").setValue("EMS");
     await wrapper.find("[data-test='field-invoice']").setValue("NF-e 004.892");
-    await wrapper.find("[data-test='field-location']").setValue("fridge_01");
+    await wrapper.find("[data-test='field-location']").setValue("2");
     await wrapper.find("[data-test='field-notes']").setValue("Lacres intactos");
 
     await wrapper.find("[data-test='btn-confirm-stock']").trigger("click");
@@ -231,6 +250,7 @@ describe("StockEntryView", () => {
         stock_quantity: 162,
         lot_number: "LT-2024-88A",
         expiration_date: "2026-12-31",
+        storage_location_id: 2,
       }),
     );
     // Após sucesso, navega para a farmácia
@@ -240,6 +260,7 @@ describe("StockEntryView", () => {
 
   it("rejeita validade anterior à fabricação", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
@@ -247,7 +268,7 @@ describe("StockEntryView", () => {
     await wrapper.find("[data-test='field-batch']").setValue("LT-2024-88A");
     await wrapper.find("[data-test='field-quantity']").setValue(150);
     await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
-    await wrapper.find("[data-test='field-location']").setValue("fridge_01");
+    await wrapper.find("[data-test='field-location']").setValue("2");
     await wrapper
       .find("[data-test='field-manufactured']")
       .setValue("2026-12-31");
@@ -261,6 +282,7 @@ describe("StockEntryView", () => {
 
   it("botão Cancelar navega de volta para a farmácia", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper, router } = await mountWithUser(["nurse"]);
 
@@ -272,6 +294,7 @@ describe("StockEntryView", () => {
 
   it("botão de volta (breadcrumb) navega para o hub de medicamentos", async () => {
     listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper, router } = await mountWithUser(["nurse"]);
 
@@ -288,5 +311,24 @@ describe("StockEntryView", () => {
 
     expect(wrapper.find("[data-test='stock-entry-page']").exists()).toBe(true);
     expect(wrapper.find("[data-test='stock-entry-form']").exists()).toBe(true);
+  });
+
+  it("mostra aviso quando não há locais de armazenamento ativos", async () => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue([]);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(wrapper.find("[data-test='no-storage-locations']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='field-location']").exists()).toBe(false);
+  });
+
+  it("carrega locais de armazenamento na montagem do componente", async () => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+
+    await mountWithUser(["nurse"]);
+
+    expect(listStorageLocations).toHaveBeenCalledTimes(1);
   });
 });

@@ -6,6 +6,7 @@ import { setUser } from "../../../shared/stores/auth";
 
 const listSchedules = vi.fn();
 const listMedications = vi.fn();
+const listStorageLocations = vi.fn();
 const listStockAlerts = vi.fn();
 const updateMedication = vi.fn();
 
@@ -14,6 +15,7 @@ vi.mock("../api", () => ({
   confirmSchedule: vi.fn(),
   cancelSchedule: vi.fn(),
   listMedications: (...args: unknown[]) => listMedications(...args),
+  listStorageLocations: (...args: unknown[]) => listStorageLocations(...args),
   listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
   updateMedication: (...args: unknown[]) => updateMedication(...args),
 }));
@@ -140,12 +142,17 @@ describe("MedicationsHubView", () => {
     setActivePinia(createPinia());
     listSchedules.mockReset();
     listMedications.mockReset();
+    listStorageLocations.mockReset();
     listStockAlerts.mockReset();
+
+    // Default mocks — individual tests override as needed
+    listStorageLocations.mockResolvedValue([]);
   });
 
   it("renderiza header com badge, título e subtítulo", async () => {
     listSchedules.mockResolvedValue([schedule()]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["nurse"]);
@@ -162,6 +169,7 @@ describe("MedicationsHubView", () => {
   it("admin e nurse veem os botões de ação rápida", async () => {
     listSchedules.mockResolvedValue([]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     for (const role of ["admin", "nurse"]) {
@@ -174,6 +182,7 @@ describe("MedicationsHubView", () => {
   it("caregiver não vê os botões de ação rápida", async () => {
     listSchedules.mockResolvedValue([]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["caregiver"]);
@@ -195,6 +204,7 @@ describe("MedicationsHubView", () => {
       schedule({ id: 3, status: "late", scheduled_at: now }),
     ]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["nurse"]);
@@ -220,6 +230,7 @@ describe("MedicationsHubView", () => {
       schedule({ id: 2, scheduled_at: future }),
     ]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["nurse"]);
@@ -237,6 +248,7 @@ describe("MedicationsHubView", () => {
   it("mostra estado vazio quando não há aprazamentos pendentes", async () => {
     listSchedules.mockResolvedValue([schedule({ status: "administered" })]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["nurse"]);
@@ -307,6 +319,7 @@ describe("MedicationsHubView", () => {
       schedule({ id: 2, status: "late", scheduled_at: "2026-09-07T13:00:00Z" }),
     ]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["nurse"]);
@@ -325,6 +338,7 @@ describe("MedicationsHubView", () => {
       schedule({ status: "pending", scheduled_at: "2026-09-07T20:00:00Z" }),
     ]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["nurse"]);
@@ -366,6 +380,7 @@ describe("MedicationsHubView", () => {
   it("botões dos pilares navegam para agenda e farmácia", async () => {
     listSchedules.mockResolvedValue([]);
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper, router } = await mountWithUser(["nurse"]);
@@ -383,6 +398,7 @@ describe("MedicationsHubView", () => {
   it("verifica erro de carregamento exibido quando a API falha", async () => {
     listSchedules.mockRejectedValue(new Error("falha"));
     listMedications.mockResolvedValue([]);
+    listStorageLocations.mockResolvedValue([]);
     listStockAlerts.mockResolvedValue([]);
 
     const { wrapper } = await mountWithUser(["nurse"]);

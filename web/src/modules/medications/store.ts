@@ -6,9 +6,11 @@ import {
   listMedications,
   listSchedules,
   listStockAlerts,
+  listStorageLocations,
   type Medication,
   type MedicationSchedule,
   type MedicationStockAlert,
+  type StorageLocation,
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
@@ -26,6 +28,7 @@ const translator: Translator = {
 export const useMedicationsModuleStore = defineStore("medicationsModule", () => {
   const schedules = ref<MedicationSchedule[]>([]);
   const medications = ref<Medication[]>([]);
+  const storageLocations = ref<StorageLocation[]>([]);
   const stockAlerts = ref<MedicationStockAlert[]>([]);
   const selectedDate = ref(new Date().toISOString().slice(0, 10));
   const filterStatus = ref<string>("all");
@@ -59,6 +62,26 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     );
     return medications.value.filter((m) => medicationIds.has(m.id)).length;
   });
+
+  const activeStorageLocations = computed(() =>
+    storageLocations.value.filter((l) => l.is_active),
+  );
+
+  const loadStorageLocations = async () => {
+    loading.value = true;
+    error.value = null;
+    try {
+      storageLocations.value = await listStorageLocations();
+    } catch (e) {
+      error.value = extractApiErrorLocalized(
+        translator,
+        e,
+        "medications.messages.loadCatalogError",
+      );
+    } finally {
+      loading.value = false;
+    }
+  };
 
   const loadDaySchedules = async (date?: string) => {
     if (date) selectedDate.value = date;
@@ -118,6 +141,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     error.value = null;
     try {
       medications.value = await listMedications();
+      storageLocations.value = await listStorageLocations();
     } catch (e) {
       error.value = extractApiErrorLocalized(translator, e, "medications.messages.loadCatalogError");
     } finally {
@@ -145,6 +169,8 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
   return {
     schedules,
     medications,
+    storageLocations,
+    activeStorageLocations,
     stockAlerts,
     selectedDate,
     filterStatus,
@@ -160,6 +186,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     confirmSchedule,
     cancelSchedule,
     loadStockAndCatalog,
+    loadStorageLocations,
     loadStockAlerts,
     setFilterStatus,
   };

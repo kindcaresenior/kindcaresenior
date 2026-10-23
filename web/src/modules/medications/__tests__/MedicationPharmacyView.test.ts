@@ -5,11 +5,13 @@ import { createRouter, createMemoryHistory } from "vue-router";
 import { setUser } from "../../../shared/stores/auth";
 
 const listMedications = vi.fn();
+const listStorageLocations = vi.fn();
 const listStockAlerts = vi.fn();
 const updateMedication = vi.fn();
 
 vi.mock("../api", () => ({
   listMedications: (...args: unknown[]) => listMedications(...args),
+  listStorageLocations: (...args: unknown[]) => listStorageLocations(...args),
   listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
   updateMedication: (...args: unknown[]) => updateMedication(...args),
   listSchedules: vi.fn(),
@@ -141,6 +143,10 @@ describe("MedicationPharmacyView", () => {
     setActivePinia(createPinia());
     listMedications.mockReset();
     listStockAlerts.mockReset();
+    listStorageLocations.mockReset();
+
+    // Default mock — individual tests override as needed
+    listStorageLocations.mockResolvedValue([]);
   });
 
   afterEach(() => {

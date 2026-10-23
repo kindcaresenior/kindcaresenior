@@ -5,6 +5,7 @@ const listSchedules = vi.fn();
 const confirmSchedule = vi.fn();
 const cancelSchedule = vi.fn();
 const listMedications = vi.fn();
+const listStorageLocations = vi.fn();
 const listStockAlerts = vi.fn();
 
 vi.mock("../api", () => ({
@@ -12,6 +13,7 @@ vi.mock("../api", () => ({
   confirmSchedule: (...args: unknown[]) => confirmSchedule(...args),
   cancelSchedule: (...args: unknown[]) => cancelSchedule(...args),
   listMedications: (...args: unknown[]) => listMedications(...args),
+  listStorageLocations: (...args: unknown[]) => listStorageLocations(...args),
   listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
 }));
 
@@ -64,6 +66,7 @@ describe("useMedicationsModuleStore", () => {
     confirmSchedule.mockReset();
     cancelSchedule.mockReset();
     listMedications.mockReset();
+    listStorageLocations.mockReset();
     listStockAlerts.mockReset();
   });
 
@@ -129,14 +132,20 @@ describe("useMedicationsModuleStore", () => {
     expect(store.schedules[0].status).toBe("cancelled");
   });
 
-  it("loadStockAndCatalog populates medications", async () => {
+  it("loadStockAndCatalog populates medications and storage locations", async () => {
     const store = useMedicationsModuleStore();
     listMedications.mockResolvedValue([schedule().medication]);
+    listStorageLocations.mockResolvedValue([
+      { id: 1, facility_id: 1, name: "Armário A1", code: "cabinet_a1", description: null, icon: "shelves", is_active: true, created_at: null, updated_at: null, deleted_at: null },
+    ]);
 
     await store.loadStockAndCatalog();
 
     expect(store.medications).toHaveLength(1);
     expect(store.medications[0].name).toBe("Losartana");
+    expect(store.storageLocations).toHaveLength(1);
+    expect(store.storageLocations[0].code).toBe("cabinet_a1");
+    expect(store.activeStorageLocations).toHaveLength(1);
   });
 
   it("loadStockAlerts populates stock alerts and tracks active medication ids", async () => {

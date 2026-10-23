@@ -11,11 +11,26 @@ export interface Medication {
   stock_unit: string;
   minimum_stock_threshold: number;
   storage_conditions: string | null;
+  storage_location_id: number | null;
+  storage_location?: StorageLocation | null;
   lot_number: string | null;
   expiration_date: string | null;
   prescription_type: string | null;
   instructions: string | null;
   status: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  deleted_at: string | null;
+}
+
+export interface StorageLocation {
+  id: number;
+  facility_id: number;
+  name: string;
+  code: string;
+  description: string | null;
+  icon: string;
+  is_active: boolean;
   created_at: string | null;
   updated_at: string | null;
   deleted_at: string | null;
@@ -73,6 +88,7 @@ export interface MedicationPayload {
   stock_unit?: string;
   minimum_stock_threshold?: number;
   storage_conditions?: string | null;
+  storage_location_id?: number | null;
   lot_number?: string | null;
   expiration_date?: string | null;
   prescription_type?: string | null;
@@ -253,4 +269,53 @@ export async function updateMedication(
     payload,
   );
   return data.data;
+}
+
+// --- Storage Location CRUD ---
+
+export async function listStorageLocations(): Promise<StorageLocation[]> {
+  const { data } = await api.get<{ data: StorageLocation[] }>(
+    "/storage-locations",
+  );
+  return data.data;
+}
+
+export async function getStorageLocation(id: number): Promise<StorageLocation> {
+  const { data } = await api.get<{ data: StorageLocation }>(
+    `/storage-locations/${id}`,
+  );
+  return data.data;
+}
+
+export interface StorageLocationPayload {
+  name: string;
+  code: string;
+  description?: string | null;
+  icon?: string;
+  is_active?: boolean;
+}
+
+export async function createStorageLocation(
+  payload: StorageLocationPayload,
+): Promise<StorageLocation> {
+  const { data } = await api.post<{ data: StorageLocation }>(
+    "/storage-locations",
+    payload,
+  );
+  return data.data;
+}
+
+export async function updateStorageLocation(
+  id: number,
+  payload: Partial<StorageLocationPayload>,
+): Promise<StorageLocation> {
+  const { data } = await api.put<{ data: StorageLocation }>(
+    `/storage-locations/${id}`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function deleteStorageLocation(id: number): Promise<void> {
+  await api.delete(`/storage-locations/${id}`);
 }

@@ -115,6 +115,12 @@ const routes = [
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
   {
+    path: "/medicamentos/locais-armazenamento",
+    name: "storage-locations",
+    component: () => import("@/modules/medications/views/StorageLocationListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
     path: "/medicamentos/novo",
     name: "medication-new",
     component: () => import("@/modules/medications/views/MedicationCreateView.vue"),
