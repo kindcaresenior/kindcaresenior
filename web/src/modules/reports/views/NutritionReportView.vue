@@ -103,23 +103,44 @@ const dietBars = computed(() =>
 
 // ─── Tabela ──────────────────────────────────────────────────────────
 
-const ROW_COLUMNS: Array<{ key: string; numeric?: boolean }> = [
-  { key: "name" },
-  { key: "room" },
-  { key: "meals_logged", numeric: true },
-  { key: "average_acceptance_percentage", numeric: true },
-  { key: "refusals", numeric: true },
-  { key: "incidents", numeric: true },
-  { key: "hydration_ml_total", numeric: true },
-  { key: "hydration_days", numeric: true },
-  { key: "hydration_target_ml", numeric: true },
-  { key: "hydration_percentage", numeric: true },
+/** `key` é o campo da API; `labelKey` é a chave (curta) do catálogo. */
+const ROW_COLUMNS: Array<{ key: string; labelKey: string; numeric?: boolean }> = [
+  { key: "name", labelKey: "reports.nutrition.table.resident" },
+  { key: "room", labelKey: "reports.nutrition.table.room" },
+  { key: "meals_logged", labelKey: "reports.nutrition.table.meals", numeric: true },
+  {
+    key: "average_acceptance_percentage",
+    labelKey: "reports.nutrition.table.acceptance",
+    numeric: true,
+  },
+  { key: "refusals", labelKey: "reports.nutrition.table.refusals", numeric: true },
+  { key: "incidents", labelKey: "reports.nutrition.table.incidents", numeric: true },
+  {
+    key: "hydration_ml_total",
+    labelKey: "reports.nutrition.table.hydrationMl",
+    numeric: true,
+  },
+  {
+    key: "hydration_days",
+    labelKey: "reports.nutrition.table.hydrationDays",
+    numeric: true,
+  },
+  {
+    key: "hydration_target_ml",
+    labelKey: "reports.nutrition.table.hydrationTarget",
+    numeric: true,
+  },
+  {
+    key: "hydration_percentage",
+    labelKey: "reports.nutrition.table.hydrationPct",
+    numeric: true,
+  },
 ];
 
 const rowColumns = computed<ReportColumn[]>(() =>
   ROW_COLUMNS.map((col) => ({
     key: col.key,
-    label: t(`reports.nutrition.table.${col.key}`),
+    label: t(col.labelKey),
     align: col.numeric ? ("right" as const) : ("left" as const),
   })),
 );

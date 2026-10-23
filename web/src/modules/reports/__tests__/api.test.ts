@@ -160,4 +160,26 @@ describe("downloadReportCsv", () => {
     env.restore();
     vi.unstubAllGlobals();
   });
+
+  it("decodifica o JSON escondido no Blob de erro antes de relançar", async () => {
+    get.mockRejectedValue({
+      response: {
+        status: 403,
+        data: new Blob([JSON.stringify({ message: "This action is unauthorized." })]),
+      },
+    });
+
+    await expect(downloadReportCsv("stock")).rejects.toMatchObject({
+      response: { status: 403, data: { message: "This action is unauthorized." } },
+    });
+  });
+
+  it("mantém o erro original quando o Blob não é JSON", async () => {
+    const body = new Blob(["<html>gateway error</html>"]);
+    get.mockRejectedValue({ response: { status: 502, data: body } });
+
+    await expect(downloadReportCsv("stock")).rejects.toMatchObject({
+      response: { status: 502, data: body },
+    });
+  });
 });

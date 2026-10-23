@@ -55,6 +55,7 @@ const ptBR = {
       update: "Atualização de {model}",
       delete: "Remoção de {model}",
       view: "Acesso a {model}",
+      export: "Exportação de {model}",
       unknown: "{model} ({action})",
 
       // Rótulos de modelo (chave = valor do enum da API)
@@ -143,6 +144,7 @@ const en: HomeMessages = {
       update: "Update of {model}",
       delete: "Removal of {model}",
       view: "Access to {model}",
+      export: "Export of {model}",
       unknown: "{model} ({action})",
 
       models: {

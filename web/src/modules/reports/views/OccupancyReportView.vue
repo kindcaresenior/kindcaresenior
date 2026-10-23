@@ -72,31 +72,30 @@ const ageRangeBars = computed(() =>
 
 // ─── Tabela ──────────────────────────────────────────────────────────
 
-const columns: ReportColumn[] = [
-  { key: "name", label: "" },
-  { key: "room", label: "" },
-  { key: "status", label: "" },
-  { key: "care_status", label: "" },
-  { key: "birth_date", label: "" },
-  { key: "age", label: "" },
-  { key: "admission_date", label: "" },
-  { key: "discharge_date", label: "" },
+/** `key` é o campo da API; `labelKey` é a chave do catálogo (nomes diferem de propósito). */
+const COLUMNS: Array<{ key: string; labelKey: string }> = [
+  { key: "name", labelKey: "reports.occupancy.table.resident" },
+  { key: "room", labelKey: "reports.occupancy.table.room" },
+  { key: "status", labelKey: "reports.occupancy.table.status" },
+  { key: "care_status", labelKey: "reports.occupancy.table.careStatus" },
+  { key: "birth_date", labelKey: "reports.occupancy.table.birthDate" },
+  { key: "age", labelKey: "reports.occupancy.table.age" },
+  { key: "admission_date", labelKey: "reports.occupancy.table.admissionDate" },
+  { key: "discharge_date", labelKey: "reports.occupancy.table.dischargeDate" },
 ];
 
 const translatedColumns = computed<ReportColumn[]>(() =>
-  columns.map((col) => ({
-    ...col,
-    label: t(`reports.occupancy.table.${col.key}`),
-  })),
+  COLUMNS.map((col) => ({ key: col.key, label: t(col.labelKey) })),
 );
 
 function rowKey(row: Record<string, unknown>, index: number): string | number {
   return (row.resident_id as number) ?? index;
 }
 
+/** `d()` sem chave de formato: a instância não declara `datetimeFormats`. */
 function formatDate(value: unknown): string {
   const date = typeof value === "string" ? parseDate(value) : null;
-  return date ? d(date, "medium") : t("reports.terms.unknownValue");
+  return date ? d(date) : t("reports.terms.unknownValue");
 }
 
 onMounted(() => {

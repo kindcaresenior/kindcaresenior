@@ -73,25 +73,34 @@ function exportCsv() {
 
 // ─── Tabela ──────────────────────────────────────────────────────────
 
-const COLUMNS: Array<{ key: string; numeric?: boolean }> = [
-  { key: "name" },
-  { key: "active_ingredient" },
-  { key: "form" },
-  { key: "stock_quantity", numeric: true },
-  { key: "minimum_stock_threshold", numeric: true },
-  { key: "stock_level" },
-  { key: "lot_number" },
-  { key: "expiration_date" },
-  { key: "days_to_expire", numeric: true },
-  { key: "controlled" },
-  { key: "prescription_type" },
-  { key: "status" },
+/**
+ * `key` é o campo da API; `labelKey` é a chave do catálogo. São coisas
+ * diferentes de propósito: o catálogo usa nomes curtos (`stock`, `level`)
+ * para o rótulo, não o nome da coluna no JSON.
+ */
+const COLUMNS: Array<{ key: string; labelKey: string; numeric?: boolean }> = [
+  { key: "name", labelKey: "reports.stock.table.name" },
+  { key: "active_ingredient", labelKey: "reports.stock.table.activeIngredient" },
+  { key: "form", labelKey: "reports.stock.table.form" },
+  { key: "stock_quantity", labelKey: "reports.stock.table.stock", numeric: true },
+  {
+    key: "minimum_stock_threshold",
+    labelKey: "reports.stock.table.minimum",
+    numeric: true,
+  },
+  { key: "stock_level", labelKey: "reports.stock.table.level" },
+  { key: "lot_number", labelKey: "reports.stock.table.lot" },
+  { key: "expiration_date", labelKey: "reports.stock.table.expiration" },
+  { key: "days_to_expire", labelKey: "reports.stock.table.daysToExpire", numeric: true },
+  { key: "controlled", labelKey: "reports.stock.table.controlled" },
+  { key: "prescription_type", labelKey: "reports.stock.table.prescriptionType" },
+  { key: "status", labelKey: "reports.stock.table.status" },
 ];
 
 const columns = computed<ReportColumn[]>(() =>
   COLUMNS.map((col) => ({
     key: col.key,
-    label: t(`reports.stock.table.${col.key}`),
+    label: t(col.labelKey),
     align: col.numeric ? ("right" as const) : ("left" as const),
   })),
 );
@@ -100,17 +109,16 @@ function rowKey(row: Record<string, unknown>, index: number): string | number {
   return (row.medication_id as number) ?? index;
 }
 
+/** `d()` sem chave de formato: a instância não declara `datetimeFormats`. */
 function formatDate(value: unknown): string {
   const date = typeof value === "string" ? parseDate(value) : null;
-  return date ? d(date, "medium") : t("reports.terms.unknownValue");
+  return date ? d(date) : t("reports.terms.unknownValue");
 }
 
-/** Dias a vencer: negativo já significa vencido. */
+/** Dias a vencer: negativo já significa vencido (o sinal é preservado). */
 function daysToExpireText(value: unknown): string {
   if (value === null || value === undefined) return t("reports.terms.unknownValue");
-  const days = Number(value);
-  if (days < 0) return `${n(Math.abs(days))}`;
-  return n(days);
+  return n(Number(value));
 }
 
 function daysTone(value: unknown): string {

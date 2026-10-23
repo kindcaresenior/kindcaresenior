@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
 import { useReportsStore } from "../store";
@@ -23,15 +23,26 @@ const data = computed(() => adherence.data);
 const filters = computed(() => adherence.filters);
 
 /**
- * Opções de residente vêm do próprio relatório carregado — evita uma segunda
- * chamada e acoplamento com o módulo de residentes. A primeira carga traz
- * "Todos"; filtrar por residente refina a partir daí.
+ * Opções do filtro de residente.
+ *
+ * Montadas a partir do próprio relatório sem filtro — evita uma segunda chamada
+ * e acoplamento com o módulo de residentes. Ficam congeladas enquanto há um
+ * residente selecionado: nesse estado a API devolve só ele, e sem isso trocar
+ * de A para B exigiria voltar em "Todos" antes.
  */
-const residentOptions = computed(() =>
-  (data.value?.by_resident ?? []).map((row) => ({
-    id: row.resident_id,
-    name: row.name,
-  })),
+const residentOptions = ref<Array<{ id: number; name: string }>>([]);
+
+watch(
+  () => data.value?.by_resident,
+  (rows) => {
+    if (!rows || filters.value.resident_id != null) return;
+
+    residentOptions.value = rows.map((row) => ({
+      id: row.resident_id,
+      name: row.name,
+    }));
+  },
+  { immediate: true },
 );
 
 const selectedResidentId = computed({
@@ -90,37 +101,48 @@ function rateClasses(rate: number | null | undefined): string {
 
 // ─── Tabela ──────────────────────────────────────────────────────────
 
-const ROW_COLUMNS: Array<{ key: string }> = [
-  { key: "name" },
-  { key: "room" },
-  { key: "scheduled" },
-  { key: "administered" },
-  { key: "late" },
-  { key: "pending" },
-  { key: "cancelled" },
-  { key: "adherence_rate" },
+/**
+ * A coluna `name` tem rótulos diferentes por tabela ("Residente" x
+ * "Cuidador(a)"), por isso o `labelKey` é explícito em vez de derivado da key.
+ */
+const ROW_COLUMNS: Array<{ key: string; labelKey: string }> = [
+  { key: "name", labelKey: "reports.adherence.table.resident" },
+  { key: "room", labelKey: "reports.adherence.table.room" },
+  { key: "scheduled", labelKey: "reports.adherence.table.scheduled" },
+  { key: "administered", labelKey: "reports.adherence.table.administered" },
+  { key: "late", labelKey: "reports.adherence.table.late" },
+  { key: "pending", labelKey: "reports.adherence.table.pending" },
+  { key: "cancelled", labelKey: "reports.adherence.table.cancelled" },
+  { key: "adherence_rate", labelKey: "reports.adherence.table.rate" },
 ];
 
-const CAREGIVER_COLUMNS: Array<{ key: string }> = [
-  { key: "name" },
-  { key: "administered" },
-  { key: "late" },
+const CAREGIVER_COLUMNS: Array<{ key: string; labelKey: string }> = [
+  { key: "name", labelKey: "reports.adherence.table.caregiver" },
+  { key: "administered", labelKey: "reports.adherence.table.administered" },
+  { key: "late", labelKey: "reports.adherence.table.late" },
+];
+
+const NUMERIC_COLUMNS = [
+  "scheduled",
+  "administered",
+  "late",
+  "pending",
+  "cancelled",
+  "adherence_rate",
 ];
 
 const rowColumns = computed<ReportColumn[]>(() =>
   ROW_COLUMNS.map((col) => ({
     key: col.key,
-    label: t(`reports.adherence.table.${col.key === "adherence_rate" ? "rate" : col.key}`),
-    align: ["scheduled", "administered", "late", "pending", "cancelled", "adherence_rate"].includes(col.key)
-      ? ("right" as const)
-      : ("left" as const),
+    label: t(col.labelKey),
+    align: NUMERIC_COLUMNS.includes(col.key) ? ("right" as const) : ("left" as const),
   })),
 );
 
 const caregiverColumns = computed<ReportColumn[]>(() =>
   CAREGIVER_COLUMNS.map((col) => ({
     key: col.key,
-    label: t(`reports.adherence.table.${col.key}`),
+    label: t(col.labelKey),
     align: col.key === "name" ? ("left" as const) : ("right" as const),
   })),
 );

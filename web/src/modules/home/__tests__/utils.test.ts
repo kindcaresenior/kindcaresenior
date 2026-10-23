@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activityTitle, activityCategoryKey } from "@/modules/home/utils";
 import type { DashboardActivity } from "@/modules/home/api";
 import type { Translator } from "@/shared/errors";
+import { messages } from "@/i18n/catalogs/pt-BR";
 
 // Catalog-backed translator with the real keys loaded. The labels for the
 // `models.*` keys are defined in `modules/home/messages.ts`; a model_type
@@ -26,6 +27,30 @@ const translator: Translator = {
   te: (key: string) => Boolean(KNOWN_MODELS[key.split(".")[3] ?? ""]),
 };
 
+/** Traduz com o catálogo PT-BR de verdade (para chaves que não são models). */
+function catalogTranslator(): Translator {
+  const valueAt = (key: string): unknown =>
+    key
+      .split(".")
+      .reduce<unknown>(
+        (node, part) => (node as Record<string, unknown> | undefined)?.[part],
+        messages,
+      );
+
+  return {
+    t: (key, named) => {
+      const value = valueAt(key);
+      if (typeof value !== "string") return key;
+
+      return Object.entries(named ?? {}).reduce(
+        (text, [name, replacement]) => text.replace(`{${name}}`, String(replacement)),
+        value,
+      );
+    },
+    te: (key) => typeof valueAt(key) === "string",
+  };
+}
+
 describe("activityTitle", () => {
   it("traz o rótulo amigável para MedicationStockAlert em vez do FQCN", () => {
     const item = {
@@ -48,6 +73,16 @@ describe("activityTitle", () => {
       const out = activityTitle(translator, item);
       expect(out).not.toContain("App\\Models\\");
     }
+  });
+
+  it("traduz a ação export dos relatórios sem vazar o valor da API", () => {
+    const out = activityTitle(catalogTranslator(), {
+      action: "export",
+      model_type: "report",
+    } as DashboardActivity);
+
+    expect(out).toBe("Exportação de Relatório");
+    expect(out).not.toContain("export");
   });
 
   it("classifica MedicationStockAlert como categoria medication", () => {

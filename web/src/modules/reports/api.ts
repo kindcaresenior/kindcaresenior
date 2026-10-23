@@ -265,6 +265,26 @@ const EXPORT_PATHS: Record<ReportSlug, string> = {
 };
 
 /**
+ * Com `responseType: "blob"` o corpo de erro também vem como Blob, então
+ * `response.data.message`/`errors` ficariam escondidos e o store só conseguiria
+ * mostrar a mensagem genérica. Decodifica o JSON antes de relançar.
+ */
+async function decodeBlobError(error: unknown): Promise<unknown> {
+  const response = (error as { response?: { data?: unknown } } | undefined)?.response;
+  const body = response?.data;
+
+  if (typeof Blob === "undefined" || !(body instanceof Blob)) return error;
+
+  try {
+    (response as { data?: unknown }).data = JSON.parse(await body.text());
+  } catch {
+    // Corpo não era JSON (página do proxy, corpo vazio...): mantém o original.
+  }
+
+  return error;
+}
+
+/**
  * Baixa o CSV do relatório e dispara o download no navegador.
  *
  * Usa `responseType: "blob"` porque o endpoint exige Bearer token — um link
@@ -276,10 +296,11 @@ export async function downloadReportCsv(
   filters: Record<string, FilterValue> = {},
 ): Promise<void> {
   const qs = serializeFilters(filters);
-  const response = await api.get(
-    `${EXPORT_PATHS[slug]}${qs ? `?${qs}` : ""}`,
-    { responseType: "blob" },
-  );
+  const response = await api
+    .get(`${EXPORT_PATHS[slug]}${qs ? `?${qs}` : ""}`, { responseType: "blob" })
+    .catch(async (error: unknown) => {
+      throw await decodeBlobError(error);
+    });
 
   const url = URL.createObjectURL(response.data as Blob);
 
