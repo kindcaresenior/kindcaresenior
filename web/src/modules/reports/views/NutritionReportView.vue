@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
 import { useReportsStore } from "../store";
@@ -15,7 +15,9 @@ import {
 import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
 import ReportKpiCard from "../components/ReportKpiCard.vue";
 import ReportTable, { type ReportColumn } from "../components/ReportTable.vue";
+import ReportPagination from "../components/ReportPagination.vue";
 import ReportExportButton from "../components/ReportExportButton.vue";
+import { useReportPagination } from "../composables/useReportPagination";
 
 /**
  * Nutrição e hidratação (TASK-312).
@@ -148,6 +150,30 @@ const rowColumns = computed<ReportColumn[]>(() =>
 function rowKey(row: Record<string, unknown>, index: number): string | number {
   return (row.resident_id as number) ?? index;
 }
+
+// ─── Paginação da tabela por residente ─────────────────────────────────
+//
+// O backend devolve todos os residentes do período; a paginação é local, como
+// estoque/ocupação. Aplicar diet/meal ou trocar o período muda o conjunto e
+// volta para a página 1.
+const allRows = computed(
+  () => (data.value?.by_resident ?? []) as unknown as Array<Record<string, unknown>>,
+);
+const tableSection = ref<HTMLElement | null>(null);
+
+const {
+  page,
+  total: totalRows,
+  totalPages,
+  paged: pageRows,
+  rangeStart,
+  rangeEnd,
+  hasPagination,
+  reset: resetPage,
+  goToPage,
+} = useReportPagination(allRows, { scrollTarget: tableSection });
+
+watch(filters, resetPage);
 
 onMounted(() => {
   nutrition.load();
@@ -316,11 +342,15 @@ onMounted(() => {
     </div>
 
     <!-- Tabela por residente -->
-    <section v-if="data" class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-5">
+    <section
+      v-if="data"
+      ref="tableSection"
+      class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-5 scroll-mt-20 md:scroll-mt-0"
+    >
       <h2 class="label-lg text-on-surface m-0 mb-4">{{ t("reports.sections.byResident") }}</h2>
       <ReportTable
         :columns="rowColumns"
-        :rows="(data.by_resident as unknown as Array<Record<string, unknown>>)"
+        :rows="pageRows"
         :row-key="rowKey"
         :empty-message="t('reports.states.empty')"
         :fallback="t('reports.terms.unknownValue')"
@@ -353,6 +383,17 @@ onMounted(() => {
           </span>
         </template>
       </ReportTable>
+
+      <ReportPagination
+        v-if="hasPagination"
+        :page="page"
+        :total-pages="totalPages"
+        :range-start="rangeStart"
+        :range-end="rangeEnd"
+        :total="totalRows"
+        :loading="nutrition.loading"
+        @change="goToPage"
+      />
     </section>
   </div>
 </template>

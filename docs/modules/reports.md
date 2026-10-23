@@ -286,15 +286,15 @@ evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
   vira o título do cartão e os slots `cell-<key>` valem nos dois layouts.
 - **Filtros de período**: `ReportPeriodFilter` mantém estado local e só aplica
   no botão/atalho (sem requisição por tecla).
-- **Paginação**: estoque e ocupação paginam **no cliente** (10 linhas por
+- **Paginação**: estoque, ocupação e nutrição paginam **no cliente** (10 linhas por
   página, padrão de `UserListView`) — o backend devolve a lista inteira, então
   paginar no servidor exigiria um contrato novo. A lógica vive em
   `composables/useReportPagination.ts` (corte das linhas, resumo, clamp quando a
   lista encolhe) e os controles em `components/ReportPagination.vue`, usados
-  pelas duas telas. Trocar de página rola de volta até a seção da tabela (com
+  pelas três telas. Trocar de página rola de volta até a seção da tabela (com
   `scroll-mt-20 md:scroll-mt-0` para o topbar sticky do mobile) e qualquer filtro
-  aplicado volta para a página 1. Relatórios sem paginação ainda são listas
-  curtas (adesão, nutrição) — ao crescer, basta reusar os dois artefatos.
+  aplicado volta para a página 1. Adesão ainda é uma lista curta — ao crescer,
+  basta reusar os dois artefatos.
 
 - **Dados de demonstração (seed)**: o relatório de **Nutrição e Hidratação**
   chega vazio na base do `db:seed` base (só cria papéis + admin + residentes).
