@@ -55,18 +55,20 @@ const ICON_OPTIONS = [
   { value: "vpn_key", labelKey: "medications.storageLocations.icons.safeKey" },
 ] as const;
 
+interface IconOption {
+  value: string;
+  labelKey: string;
+}
+
 /**
  * Um registro já salvo pode ter um ícone fora da lista. Sem este fallback o
  * `<select>` renderizaria vazio (a opção não existe) e salvar de novo trocaria
  * o ícone sem o usuário perceber.
  */
-const iconSelectOptions = computed(() => {
+const iconSelectOptions = computed<readonly IconOption[]>(() => {
   const known = ICON_OPTIONS.some((o) => o.value === form.icon);
   if (known || !form.icon) return ICON_OPTIONS;
-  return [
-    { value: form.icon, labelKey: form.icon },
-    ...ICON_OPTIONS,
-  ] as typeof ICON_OPTIONS;
+  return [{ value: form.icon, labelKey: form.icon }, ...ICON_OPTIONS];
 });
 
 onMounted(() => {

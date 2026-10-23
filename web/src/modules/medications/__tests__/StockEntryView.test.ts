@@ -127,14 +127,6 @@ async function selectMedication(
   await target!.trigger("mousedown");
 }
 
-async function fillValid(wrapper: ReturnType<typeof mount>) {
-  await selectMedication(wrapper, "Insulina Glargina 100 UI/ml");
-  await wrapper.find("[data-test='field-batch']").setValue("LT-2024-88A");
-  await wrapper.find("[data-test='field-quantity']").setValue(150);
-  await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
-  await wrapper.find("[data-test='field-location']").setValue("2");
-}
-
 describe("StockEntryView", () => {
   const storageLocations = [
     { id: 1, facility_id: 1, name: "Armário A1", code: "cabinet_a1", description: null, icon: "shelves", is_active: true, created_at: null, updated_at: null, deleted_at: null },

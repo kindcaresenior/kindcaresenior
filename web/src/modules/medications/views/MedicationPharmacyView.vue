@@ -159,10 +159,18 @@ const QUICK_FILTERS = [
 
 const STOCK_UNIT_SHORT_KEYS: Record<string, string> = {
   tablet: "medications.stockUnit.tabletShort",
+  capsule: "medications.stockUnit.capsuleShort",
   drops: "medications.stockUnit.dropsShort",
   ml: "medications.stockUnit.mlShort",
   ampoule: "medications.stockUnit.ampouleShort",
   sachet: "medications.stockUnit.sachetShort",
+  tube: "medications.stockUnit.tubeShort",
+  bottle: "medications.stockUnit.bottleShort",
+  puff: "medications.stockUnit.puffShort",
+  patch: "medications.stockUnit.patchShort",
+  suppository: "medications.stockUnit.suppositoryShort",
+  iu: "medications.stockUnit.iuShort",
+  ftu: "medications.stockUnit.ftuShort",
   box: "medications.stockUnit.boxShort",
 };
 

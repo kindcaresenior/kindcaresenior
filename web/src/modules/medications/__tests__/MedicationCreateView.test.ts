@@ -180,6 +180,43 @@ describe("MedicationCreateView", () => {
     expect(createMedication).toHaveBeenCalledTimes(2);
   });
 
+  it("exibe a UPD e as novas unidades no seletor de unidade de estoque", async () => {
+    const wrapper = await mountView();
+
+    const options = wrapper
+      .find("[data-test='medication-stock-unit']")
+      .findAll("option")
+      .map((o) => o.attributes("value"));
+
+    // Critério de aceite: o seletor exibe a UPD e as unidades essenciais.
+    expect(options).toEqual(
+      expect.arrayContaining([
+        "ftu",
+        "tube",
+        "capsule",
+        "bottle",
+        "puff",
+        "patch",
+        "suppository",
+        "iu",
+      ]),
+    );
+    // Rótulo legível da UPD no próprio select.
+    expect(
+      wrapper.find("[data-test='medication-stock-unit']").text(),
+    ).toContain("Unidade de Ponta de Dedo (UPD)");
+  });
+
+  it("mostra a dica da UPD abaixo do campo de dosagem", async () => {
+    const wrapper = await mountView();
+
+    const help = wrapper.find("[data-test='dosage-ftu-help']");
+    expect(help.exists()).toBe(true);
+    expect(help.text()).toContain("Unidade de Ponta de Dedo");
+    // Não vaza a chave de catálogo.
+    expect(help.text()).not.toContain("medications.form.ftuHelp");
+  });
+
   it("envia o valor canônico da forma farmacêutica (injetável -> injectable)", async () => {
     const wrapper = await mountView();
 

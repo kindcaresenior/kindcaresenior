@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";

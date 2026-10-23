@@ -480,6 +480,15 @@ const submit = async () => {
               type="text"
               data-test="schedule-dosage"
             />
+            <p
+              class="text-[12px] text-on-surface-variant flex items-center mt-1.5 gap-1"
+              data-test="dosage-ftu-help"
+            >
+              <span class="material-symbols-outlined text-[15px] text-primary"
+                >info</span
+              >
+              {{ t("medications.scheduleForm.ftuHelp") }}
+            </p>
           </div>
           <div class="form-group">
             <label class="field-label" for="via">{{

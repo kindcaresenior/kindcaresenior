@@ -79,19 +79,35 @@ export const getPrescriptionTypeLabelKey = keyByValue({
 
 export const STOCK_UNIT_OPTIONS: EnumOption[] = [
   { value: "tablet", labelKey: "medications.stockUnit.tablet" },
+  { value: "capsule", labelKey: "medications.stockUnit.capsule" },
   { value: "drops", labelKey: "medications.stockUnit.drops" },
   { value: "ml", labelKey: "medications.stockUnit.ml" },
   { value: "ampoule", labelKey: "medications.stockUnit.ampoule" },
   { value: "sachet", labelKey: "medications.stockUnit.sachet" },
+  { value: "tube", labelKey: "medications.stockUnit.tube" },
+  { value: "bottle", labelKey: "medications.stockUnit.bottle" },
+  { value: "puff", labelKey: "medications.stockUnit.puff" },
+  { value: "patch", labelKey: "medications.stockUnit.patch" },
+  { value: "suppository", labelKey: "medications.stockUnit.suppository" },
+  { value: "iu", labelKey: "medications.stockUnit.iu" },
+  { value: "ftu", labelKey: "medications.stockUnit.ftu" },
   { value: "box", labelKey: "medications.stockUnit.box" },
 ];
 
 export const getStockUnitLabelKey = keyByValue({
   tablet: "medications.stockUnit.tabletLabel",
+  capsule: "medications.stockUnit.capsuleLabel",
   drops: "medications.stockUnit.dropsLabel",
   ml: "medications.stockUnit.mlLabel",
   ampoule: "medications.stockUnit.ampouleLabel",
   sachet: "medications.stockUnit.sachetLabel",
+  tube: "medications.stockUnit.tubeLabel",
+  bottle: "medications.stockUnit.bottleLabel",
+  puff: "medications.stockUnit.puffLabel",
+  patch: "medications.stockUnit.patchLabel",
+  suppository: "medications.stockUnit.suppositoryLabel",
+  iu: "medications.stockUnit.iuLabel",
+  ftu: "medications.stockUnit.ftuLabel",
   box: "medications.stockUnit.boxLabel",
 });
 

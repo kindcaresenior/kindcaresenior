@@ -51,6 +51,7 @@ const schedule = (
     prescription_type: null,
     instructions: null,
     status: "ativo",
+    storage_location_id: null,
     created_at: "",
     updated_at: "",
     deleted_at: null,

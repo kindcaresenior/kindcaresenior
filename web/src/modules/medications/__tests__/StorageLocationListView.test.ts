@@ -20,7 +20,8 @@ vi.mock("@/shared/stores/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/shared/stores/auth")>();
   return {
     ...actual,
-    setUser: (user: unknown) => actual.setUser(user),
+    setUser: (user: Parameters<typeof actual.setUser>[0]) =>
+      actual.setUser(user),
   };
 });
 
@@ -240,7 +241,7 @@ describe("StorageLocationListView", () => {
 
     await wrapper.find("[data-test='edit-9']").trigger("click");
 
-    const select = wrapper.find("select[data-test='field-icon']");
+    const select = wrapper.find<HTMLSelectElement>("select[data-test='field-icon']");
     expect(select.element.value).toBe("kitchen_alt");
     // Sem o fallback a opção não existiria e o valor sumiria do select.
     expect(select.findAll("option").map((o) => o.attributes("value")))

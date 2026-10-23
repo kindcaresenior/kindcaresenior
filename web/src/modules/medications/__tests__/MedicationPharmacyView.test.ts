@@ -193,6 +193,29 @@ describe("MedicationPharmacyView", () => {
     expect(wrapper.find("[data-test='med-row-5']").exists()).toBe(false);
   });
 
+  it("exibe a sigla UPD para medicamentos com unidade ftu", async () => {
+    listMedications.mockResolvedValue([
+      medication({
+        id: 9,
+        name: "Sulfadiazina de Prata 1% Creme",
+        active_ingredient: "Sulfadiazina de Prata",
+        form: "topical",
+        stock_quantity: 20,
+        stock_unit: "ftu",
+        minimum_stock_threshold: 5,
+      }),
+    ]);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    const row = wrapper.find("[data-test='med-row-9']");
+    expect(row.exists()).toBe(true);
+    // Critério de aceite: a tabela exibe a sigla UPD.
+    expect(row.text()).toContain("UPD");
+    // Não vaza a chave de catálogo nem o valor cru "ftu".
+    expect(row.text()).not.toContain("ftuShort");
+  });
+
   it("exibe descontinuados ao desmarcar 'Somente ativos'", async () => {
     listMedications.mockResolvedValue(catalogMedications);
 
