@@ -280,7 +280,10 @@ evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
 - **i18n**: chaves em inglês; o valor do enum É a chave (`reports.stockLevel.out`).
   Formatação sempre via `d()`/`n()` do `useLocale()` — nunca `Intl` com locale fixo.
 - **Tabela**: `ReportTable` exige estado vazio (`data-test="report-empty"`) e
-  suporta slots por coluna (`cell-<key>`).
+  suporta slots por coluna (`cell-<key>`). Em `< md` a tabela vira uma lista de
+  cartões (mesmo padrão de `UserListView`): são 8–12 colunas e a rolagem
+  horizontal esconderia quase todos os dados em 360–390px. A primeira coluna
+  vira o título do cartão e os slots `cell-<key>` valem nos dois layouts.
 - **Filtros de período**: `ReportPeriodFilter` mantém estado local e só aplica
   no botão/atalho (sem requisição por tecla).
 

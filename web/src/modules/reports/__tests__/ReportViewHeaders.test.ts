@@ -293,6 +293,33 @@ describe("cabeçalhos dos relatórios", () => {
     expect(cells).toContain("-5");
   });
 
+  it("estoque: cartões de mobile trazem todos os campos e os mesmos slots", async () => {
+    fetchStockReport.mockResolvedValue(stockReport);
+    const wrapper = await mountView(StockReportView);
+
+    const card = wrapper.find("[data-test='report-card']");
+    expect(card.find("h3").text()).toBe("Losartana");
+
+    expect(card.findAll("dt").map((dt) => dt.text())).toEqual([
+      "Princípio ativo",
+      "Forma",
+      "Estoque",
+      "Mínimo",
+      "Nível",
+      "Lote",
+      "Validade",
+      "Dias p/ vencer",
+      "Controlado",
+      "Tipo de receita",
+      "Status",
+    ]);
+
+    // Slots (`cell-expiration_date`, `cell-days_to_expire`) valem no cartão.
+    const text = card.text();
+    expect(text).toContain("18/10/2026");
+    expect(text).toContain("-5");
+  });
+
   it("nutrição: traduz todas as colunas", async () => {
     fetchNutritionReport.mockResolvedValue(nutritionReport);
     const wrapper = await mountView(NutritionReportView);

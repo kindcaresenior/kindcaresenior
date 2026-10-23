@@ -190,12 +190,12 @@ onMounted(() => {
       class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-4 mb-6 flex flex-wrap items-end gap-4"
       data-test="report-filters"
     >
-      <label class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1 w-full sm:w-72">
         <span class="label-sm text-on-surface-variant">{{ t("reports.filters.search") }}</span>
         <input
           v-model="searchDraft"
           type="search"
-          class="border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface w-72 focus-visible:outline-2 focus-visible:outline-primary"
+          class="border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface w-full focus-visible:outline-2 focus-visible:outline-primary"
           data-test="filter-search"
           @keyup.enter="applyTextFilters"
         />
