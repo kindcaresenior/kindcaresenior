@@ -63,6 +63,13 @@ export const ptBR = {
       snapshot: "Foto do momento — não depende do período",
     },
 
+    pagination: {
+      summary: "Mostrando {start} a {end} de {total} registros",
+      page: "Página {page} de {total}",
+      previous: "Página anterior",
+      next: "Próxima página",
+    },
+
     filters: {
       title: "Filtros",
       resident: "Residente",
@@ -335,6 +342,13 @@ export const en: typeof ptBR = {
       quick90: "90 days",
       generatedAt: "Generated on",
       snapshot: "Point-in-time snapshot — does not depend on the period",
+    },
+
+    pagination: {
+      summary: "Showing {start} to {end} of {total} records",
+      page: "Page {page} of {total}",
+      previous: "Previous page",
+      next: "Next page",
     },
 
     filters: {

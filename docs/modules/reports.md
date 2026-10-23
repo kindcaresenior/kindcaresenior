@@ -286,6 +286,11 @@ evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
   vira o título do cartão e os slots `cell-<key>` valem nos dois layouts.
 - **Filtros de período**: `ReportPeriodFilter` mantém estado local e só aplica
   no botão/atalho (sem requisição por tecla).
+- **Paginação**: o estoque pagina **no cliente** (10 linhas por página, padrão
+  de `UserListView`) — o backend devolve o snapshot inteiro, então paginar no
+  servidor exigiria um contrato novo. Trocar de página rola de volta até a
+  seção da tabela (com `scroll-mt` para o topbar sticky do mobile) e qualquer
+  filtro aplicado volta para a página 1.
 
 ---
 

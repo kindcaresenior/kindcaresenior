@@ -19,7 +19,7 @@ vi.mock("../api", () => ({
 }));
 
 import StockReportView from "../views/StockReportView.vue";
-import type { StockReport } from "../api";
+import type { StockReport, StockRow } from "../api";
 
 const stockReport: StockReport = {
   generated_at: "2026-01-30T12:00:00Z",
@@ -71,6 +71,15 @@ const stockReport: StockReport = {
 };
 
 const emptyReport: StockReport = { ...stockReport, rows: [] };
+
+/** N linhas sintéticas, com nome sequencial para conferir a página corrente. */
+function makeRows(count: number): StockRow[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...stockReport.rows[0],
+    medication_id: index + 1,
+    name: `Medicamento ${String(index + 1).padStart(2, "0")}`,
+  }));
+}
 
 const createTestRouter = () =>
   createRouter({
@@ -179,5 +188,87 @@ describe("StockReportView", () => {
     expect(wrapper.find("[data-test='back-to-reports']").attributes("href")).toBe(
       "/reports",
     );
+  });
+
+  it("não mostra paginação quando tudo cabe em uma página", async () => {
+    fetchStockReport.mockResolvedValue(stockReport);
+    const { wrapper } = await mountView();
+
+    expect(wrapper.find("[data-test='report-pagination']").exists()).toBe(false);
+  });
+
+  it("pagina as linhas de 10 em 10, com resumo e botões desabilitados nas pontas", async () => {
+    fetchStockReport.mockResolvedValue({ ...stockReport, rows: makeRows(25) });
+    const { wrapper } = await mountView();
+
+    const cards = () => wrapper.findAll("[data-test='report-card']");
+    const info = () => wrapper.find("[data-test='pagination-info']").text();
+    const pageLabel = () => wrapper.find("[data-test='pagination-page']").text();
+
+    expect(cards()).toHaveLength(10);
+    expect(cards()[0].text()).toContain("Medicamento 01");
+    expect(info()).toBe("Mostrando 1 a 10 de 25 registros");
+    expect(pageLabel()).toBe("Página 1 de 3");
+    expect(wrapper.find("[data-test='prev-page']").attributes("disabled")).toBeDefined();
+    expect(wrapper.find("[data-test='next-page']").attributes("disabled")).toBeUndefined();
+
+    await wrapper.find("[data-test='next-page']").trigger("click");
+
+    expect(cards()).toHaveLength(10);
+    expect(cards()[0].text()).toContain("Medicamento 11");
+    expect(info()).toBe("Mostrando 11 a 20 de 25 registros");
+    expect(pageLabel()).toBe("Página 2 de 3");
+    expect(wrapper.find("[data-test='prev-page']").attributes("disabled")).toBeUndefined();
+
+    await wrapper.find("[data-test='next-page']").trigger("click");
+
+    expect(cards()).toHaveLength(5);
+    expect(cards()[0].text()).toContain("Medicamento 21");
+    expect(cards()[4].text()).toContain("Medicamento 25");
+    expect(info()).toBe("Mostrando 21 a 25 de 25 registros");
+    expect(pageLabel()).toBe("Página 3 de 3");
+    expect(wrapper.find("[data-test='next-page']").attributes("disabled")).toBeDefined();
+  });
+
+  it("pagina também a tabela do desktop", async () => {
+    fetchStockReport.mockResolvedValue({ ...stockReport, rows: makeRows(25) });
+    const { wrapper } = await mountView();
+
+    const tableRows = () => wrapper.findAll("[data-test='report-table'] tbody tr");
+
+    expect(tableRows()).toHaveLength(10);
+    expect(tableRows()[0].text()).toContain("Medicamento 01");
+
+    await wrapper.find("[data-test='next-page']").trigger("click");
+
+    expect(tableRows()).toHaveLength(10);
+    expect(tableRows()[0].text()).toContain("Medicamento 11");
+  });
+
+  it("aplica um filtro e volta para a primeira página", async () => {
+    fetchStockReport.mockResolvedValue({ ...stockReport, rows: makeRows(25) });
+    const { wrapper } = await mountView();
+
+    await wrapper.find("[data-test='next-page']").trigger("click");
+    expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 2 de 3");
+
+    await wrapper.find("[data-test='filter-apply']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 1 de 3");
+    expect(wrapper.findAll("[data-test='report-card']")[0].text()).toContain(
+      "Medicamento 01",
+    );
+  });
+
+  it("volta para a primeira página ao limpar os filtros", async () => {
+    fetchStockReport.mockResolvedValue({ ...stockReport, rows: makeRows(25) });
+    const { wrapper } = await mountView();
+
+    await wrapper.find("[data-test='next-page']").trigger("click");
+    await wrapper.find("[data-test='filter-reset']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 1 de 3");
   });
 });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 
 import { useReportsStore } from "../store";
@@ -69,6 +69,64 @@ function exportCsv() {
   stock.exportCsv().catch(() => {
     /* o erro já está no store e é exibido abaixo */
   });
+}
+
+// ─── Paginação ───────────────────────────────────────────────────────
+
+/**
+ * A API devolve o snapshot inteiro (não há paginação no backend), então a
+ * paginação é local — mesmo padrão de `UserListView`. O estoque do seed já passa
+ * de 50 itens e a tabela tem 12 colunas: sem paginação a tela fica impraticável,
+ * principalmente em mobile.
+ */
+const PAGE_SIZE = 10;
+
+const page = ref(1);
+const tableSection = ref<HTMLElement | null>(null);
+
+const allRows = computed(
+  () => (data.value?.rows ?? []) as unknown as Array<Record<string, unknown>>,
+);
+const totalRows = computed(() => allRows.value.length);
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(totalRows.value / PAGE_SIZE)),
+);
+
+const pageRows = computed(() => {
+  const start = (page.value - 1) * PAGE_SIZE;
+  return allRows.value.slice(start, start + PAGE_SIZE);
+});
+
+const rangeStart = computed(() =>
+  totalRows.value === 0 ? 0 : (page.value - 1) * PAGE_SIZE + 1,
+);
+const rangeEnd = computed(() =>
+  Math.min(page.value * PAGE_SIZE, totalRows.value),
+);
+
+// Qualquer filtro aplicado invalida a página atual (o conjunto de linhas muda).
+// `patchFilters`/`resetFilters` trocam a identidade do objeto, então um watch
+// raso cobre período, busca, checkboxes e "Limpar filtros" de uma vez.
+watch(filters, () => {
+  page.value = 1;
+});
+
+// Se a lista encolher (ex.: filtro mais restritivo), não deixa a página órfã.
+watch(totalPages, (value) => {
+  if (page.value > value) page.value = value;
+});
+
+function goToPage(next: number) {
+  if (next < 1 || next > totalPages.value || next === page.value) return;
+
+  page.value = next;
+
+  // Em mobile a paginação fica no fim de uma lista longa: sem isso o usuário
+  // troca de página e continua vendo o rodapé.
+  const section = tableSection.value;
+  if (section && typeof section.scrollIntoView === "function") {
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 // ─── Tabela ──────────────────────────────────────────────────────────
@@ -288,11 +346,15 @@ onMounted(() => {
     </div>
 
     <!-- Tabela -->
-    <section v-if="data" class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-5">
+    <section
+      v-if="data"
+      ref="tableSection"
+      class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-5 scroll-mt-20 md:scroll-mt-0"
+    >
       <h2 class="label-lg text-on-surface m-0 mb-4">{{ t("reports.sections.rows") }}</h2>
       <ReportTable
         :columns="columns"
-        :rows="(data.rows as unknown as Array<Record<string, unknown>>)"
+        :rows="pageRows"
         :row-key="rowKey"
         :empty-message="t('reports.states.empty')"
         :fallback="t('reports.terms.unknownValue')"
@@ -333,6 +395,48 @@ onMounted(() => {
           {{ row.status ? t(`medications.medicationStatus.${row.status}`) : t("reports.terms.unknownValue") }}
         </template>
       </ReportTable>
+
+      <!-- Paginação local (o backend devolve o snapshot inteiro) -->
+      <div
+        v-if="totalRows > PAGE_SIZE"
+        class="mt-4 flex flex-wrap items-center justify-between gap-3"
+        data-test="report-pagination"
+      >
+        <p class="body-sm text-on-surface-variant m-0" data-test="pagination-info">
+          {{
+            t("reports.pagination.summary", {
+              start: rangeStart,
+              end: rangeEnd,
+              total: totalRows,
+            })
+          }}
+        </p>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-surface-variant text-on-surface-variant hover:bg-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            data-test="prev-page"
+            :aria-label="t('reports.pagination.previous')"
+            :disabled="page <= 1 || stock.loading"
+            @click="goToPage(page - 1)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+          </button>
+          <span class="label-sm text-on-surface-variant" data-test="pagination-page">
+            {{ t("reports.pagination.page", { page, total: totalPages }) }}
+          </span>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-surface-variant text-on-surface-variant hover:bg-surface-container-low disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            data-test="next-page"
+            :aria-label="t('reports.pagination.next')"
+            :disabled="page >= totalPages || stock.loading"
+            @click="goToPage(page + 1)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </div>
 
       <p
         v-if="data"
