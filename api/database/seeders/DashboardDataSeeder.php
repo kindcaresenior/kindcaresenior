@@ -15,6 +15,7 @@ class DashboardDataSeeder extends Seeder
             NursingNoteSeeder::class,
             MedicationScheduleSeeder::class,
             MedicationStockAlertSeeder::class,
+            NutritionDataSeeder::class,
         ]);
     }
 }

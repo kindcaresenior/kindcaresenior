@@ -296,6 +296,17 @@ evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
   aplicado volta para a página 1. Relatórios sem paginação ainda são listas
   curtas (adesão, nutrição) — ao crescer, basta reusar os dois artefatos.
 
+- **Dados de demonstração (seed)**: o relatório de **Nutrição e Hidratação**
+  chega vazio na base do `db:seed` base (só cria papéis + admin + residentes).
+  `DashboardDataSeeder` agora inclui `NutritionDataSeeder`
+  (`api/database/seeders/NutritionDataSeeder.php`), que planta na janela padrão
+  (últimos 21 dias): prescrições cobrindo **todas** as dietas, um prato
+  prescrito por tipo de refeição, logs de ingestão ligados a esses pratos (com
+  distribuição realista de aceitação — e residentes com baixa aceitação), e logs
+  de hidratação com alguns residentes deliberadamente **abaixo dos 60%** para
+  disparar o KPI vermelho. É idempotente por facility (autolimpa em caso de
+  seed parcial) e parte do fluxo `php artisan migrate:fresh --seed`.
+
 ---
 
 ## 8. Testes

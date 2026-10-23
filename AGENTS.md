@@ -14,7 +14,8 @@ curl -i http://localhost:8000/api/health
 docker compose exec api php artisan migrate
 docker compose exec api php artisan db:seed
 # Or, for a clean local database: migrate:fresh --seed
-# Optional: demo records (prescriptions, schedules, health records, notes)
+# Optional: demo records (prescriptions, schedules, health records, notes,
+# nutrition & hydration logs)
 docker compose exec api php artisan db:seed --class=DashboardDataSeeder
 
 # `queue` and `scheduler` services start with the stack: the worker persists
