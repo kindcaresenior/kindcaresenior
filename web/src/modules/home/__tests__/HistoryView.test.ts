@@ -210,6 +210,30 @@ describe("HistoryView", () => {
     expect(fetchHistory).toHaveBeenCalledTimes(3);
   });
 
+  it("traduz o model_type desconhecido em vez de mostrar o nome da classe", async () => {
+    fetchHistory.mockResolvedValue(
+      pageResponse(
+        [
+          {
+            ...baseItem(1),
+            model_type: "App\\Models\\StorageLocation",
+          } as ReturnType<typeof baseItem>,
+        ],
+        1,
+      ),
+    );
+
+    const wrapper = mount(HistoryView, {
+      global: { plugins: [pinia] },
+    });
+    await flushPromises();
+
+    // "Registro de Local de armazenamento" (action create) — nunca
+    // "App\\Models\\StorageLocation" cru vindo do fallback de utils.ts
+    expect(wrapper.text()).toContain("Local de armazenamento");
+    expect(wrapper.text()).not.toContain("App\\Models\\StorageLocation");
+  });
+
   it("botão voltar navega para o dashboard", async () => {
     fetchHistory.mockResolvedValue(pageResponse([baseItem(1)], 1));
 
