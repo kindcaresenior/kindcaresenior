@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\Reports\StockReportController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
 use App\Http\Controllers\Api\SeniorNutriDashboardController;
+use App\Http\Controllers\Api\StaffShiftController;
 use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
@@ -66,6 +67,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('employee-positions', EmployeePositionController::class);
     Route::apiResource('wings', WingController::class);
     Route::apiResource('storage-locations', StorageLocationController::class);
+
+    // Staff schedule: recurring weekly shift blocks (Sunday–Saturday)
+    Route::apiResource('staff-shifts', StaffShiftController::class)->except(['show']);
+    Route::put('/users/{user}/weekly-schedule', [StaffShiftController::class, 'syncWeekly'])
+        ->name('users.weekly-schedule');
 
     // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);
