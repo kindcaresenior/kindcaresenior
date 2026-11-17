@@ -1,4 +1,4 @@
-# Prompt para agente de IA — TASK-401
+# Prompt para agente de IA — TASK-701
 
 Copie tudo abaixo (a partir de "## Contexto do projeto") e cole na íntegra para o agente.
 
@@ -19,7 +19,9 @@ Pressupostos já resolvidos (não refaça, não questione): `Facility` e `User` 
 
 Esta é a **primeira tarefa do módulo de Escala de Funcionários (Staff Schedule)**. Ela cria a estrutura de grade horária semanal recorrente por funcionário (blocos de entrada/saída por dia da semana, diferenciando período de trabalho, intervalo/refeição e plantão).
 
-## Tarefa: TASK-401 — Model + Migration + API `StaffShift` (Grade Horária Semanal)
+> **Limitação conhecida:** esta tarefa modela uma grade semanal fixa (a mesma grade se repete toda semana). Isso atende 5x2 e 6x1, mas **não a escala 12x36**, cujos dias de trabalho se invertem a cada semana. O ciclo de 2 semanas foi incorporado na **TASK-704**, que adiciona `week_index` aos blocos e o ciclo por funcionário.
+
+## Tarefa: TASK-701 — Model + Migration + API `StaffShift` (Grade Horária Semanal)
 
 ### Objetivo
 
@@ -108,12 +110,12 @@ Permitir cadastrar, listar, editar e remover blocos de horário recorrentes (Dom
 ### O que NÃO fazer nesta tarefa
 
 * Não crie registro de ponto eletrônico / batida de ponto biométrica (este módulo é de **planejamento de escala**).
-* Não crie telas Vue nesta tarefa (será feito na TASK-403).
+* Não crie telas Vue nesta tarefa (será feito na TASK-703).
 
 ### Entrega
 
 Prepare as alterações para commit seguindo Conventional Commits (`feat: add StaffShift model, weekly schedule sync and API`) e aguarde aprovação antes de commitar/pushar.
 
-branch: `feature/TASK-401-staff-shift-api`
+branch: `feature/TASK-701-staff-shift-api`
 
 ---
