@@ -6,7 +6,11 @@ use App\Enums\ShiftBlockType;
 use App\Enums\Status;
 use App\Models\StaffShift;
 use App\Models\User;
+use App\Support\StaffCycle;
 use App\Support\StaffShiftOverlap;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +20,25 @@ class StaffCoverageService
     public function __construct(private readonly StaffShiftService $shifts) {}
 
     /**
-     * Staff scheduled on a weekday, grouped by role and block type.
+     * Coverage for a weekday of the CURRENT week (Sunday-based), by role and
+     * block type. See {@see getCoverageForDate()}.
+     *
+     * @return array<string, mixed>
+     */
+    public function getDailyCoverage(int $facilityId, int $dayOfWeek): array
+    {
+        return $this->getCoverageForDate(
+            $facilityId,
+            StaffCycle::weekStart(CarbonImmutable::now())->addDays($dayOfWeek)
+        );
+    }
+
+    /**
+     * Staff scheduled on a date, grouped by role and block type.
+     *
+     * Employees on a 2-week cycle (e.g. 12x36) only count when the block's
+     * `week_index` matches the cycle week that `$date` falls in; everyone
+     * else repeats every week.
      *
      * Blocks are attributed to the weekday on which they START: an overnight
      * block (e.g. Monday 19:00 → Tuesday 07:00) counts for Monday only, not for
@@ -29,17 +51,20 @@ class StaffCoverageService
      * of them; the overall `employees` total counts them once.
      *
      * @return array{
+     *     date: string,
      *     day_of_week: int,
      *     roles: array<string, array{work: int, break: int, on_call: int, employees: int}>,
      *     totals: array{work: int, break: int, on_call: int, employees: int}
      * }
      */
-    public function getDailyCoverage(int $facilityId, int $dayOfWeek): array
+    public function getCoverageForDate(int $facilityId, CarbonInterface $date): array
     {
+        $dayOfWeek = $date->dayOfWeek;
         $tables = config('permission.table_names');
 
         $rows = DB::table('staff_shifts')
             ->join('users', 'users.id', '=', 'staff_shifts.user_id')
+            ->leftJoin('staff_schedule_cycles as cycles', 'cycles.user_id', '=', 'staff_shifts.user_id')
             ->join($tables['model_has_roles'], function ($join) use ($tables) {
                 $join->on("{$tables['model_has_roles']}.model_id", '=', 'users.id')
                     ->where("{$tables['model_has_roles']}.model_type", (new User)->getMorphClass());
@@ -55,8 +80,17 @@ class StaffCoverageService
             ->get([
                 'staff_shifts.user_id',
                 'staff_shifts.block_type',
+                'staff_shifts.week_index',
+                'cycles.cycle_weeks',
+                'cycles.anchor_date',
                 "{$tables['roles']}.name as role",
-            ]);
+            ])
+            // Keep only the blocks of the cycle week this date falls in.
+            ->filter(fn ($row) => (int) $row->week_index === StaffCycle::weekIndex(
+                (int) ($row->cycle_weeks ?? 1),
+                $row->anchor_date ? Carbon::parse($row->anchor_date) : null,
+                $date
+            ));
 
         $empty = $this->emptyCounts();
         $roles = [];
@@ -83,6 +117,7 @@ class StaffCoverageService
         ksort($roles);
 
         return [
+            'date' => $date->toDateString(),
             'day_of_week' => $dayOfWeek,
             'roles' => $roles,
             'totals' => $totals,
@@ -92,15 +127,24 @@ class StaffCoverageService
     /**
      * Copy the schedule of `$sourceUser` onto `$targetUser`, atomically.
      *
-     * With `$dayOfWeek` only that weekday is replaced on the target; without
-     * it the whole weekly grid is replaced. Whatever the target had in the
-     * replaced scope is soft-deleted. Both employees must belong to the same
-     * facility.
+     * Whole schedule (no `$dayOfWeek`): the target's blocks are replaced and
+     * the target adopts the source's cycle (1 or 2 weeks). For a 2-week cycle
+     * `$anchorDate` sets the target's cycle week 0 — pass the other week to
+     * give a colleague the opposite 12x36 alternation; it defaults to the
+     * source's anchor.
+     *
+     * One weekday: only that weekday (in every cycle week) is replaced on the
+     * target and the rest is kept, so both employees must already be on the
+     * same cycle length.
+     *
+     * Whatever the target had in the replaced scope is soft-deleted. Both
+     * employees must belong to the same facility.
      *
      * @throws AuthorizationException when the employees are in different facilities
-     * @throws ValidationException when the resulting grid has overlapping blocks
+     * @throws ValidationException when the cycles are incompatible or the
+     *                             resulting grid has overlapping blocks
      */
-    public function copySchedule(User $sourceUser, User $targetUser, ?int $dayOfWeek = null): void
+    public function copySchedule(User $sourceUser, User $targetUser, ?int $dayOfWeek = null, ?string $anchorDate = null): void
     {
         if ($sourceUser->facility_id === null || $sourceUser->facility_id !== $targetUser->facility_id) {
             throw new AuthorizationException('Both employees must belong to the same facility.');
@@ -112,10 +156,20 @@ class StaffCoverageService
             ]);
         }
 
-        DB::transaction(function () use ($sourceUser, $targetUser, $dayOfWeek) {
+        DB::transaction(function () use ($sourceUser, $targetUser, $dayOfWeek, $anchorDate) {
             // Always lock in id order so two opposite copies cannot deadlock.
             foreach (collect([$sourceUser->id, $targetUser->id])->sort() as $userId) {
                 $this->shifts->lockEmployee($userId, $sourceUser->facility_id);
+            }
+
+            $sourceCycle = $this->shifts->cycleFor($sourceUser);
+            $targetCycle = $this->shifts->cycleFor($targetUser);
+            $weeks = $sourceCycle->cycle_weeks;
+
+            if ($dayOfWeek !== null && $weeks !== $targetCycle->cycle_weeks) {
+                throw ValidationException::withMessages([
+                    'day_of_week' => 'The employees have different schedule cycles; copy the whole schedule instead.',
+                ]);
             }
 
             $scope = fn ($query) => $query
@@ -127,7 +181,7 @@ class StaffCoverageService
                 ->tap($scope)
                 ->get();
 
-            // A whole-grid copy replaces everything, so nothing is kept; a
+            // A whole-schedule copy replaces everything, so nothing is kept; a
             // partial copy keeps every other weekday of the target.
             $kept = $dayOfWeek === null
                 ? collect()
@@ -138,17 +192,22 @@ class StaffCoverageService
                     ->where('is_active', true)
                     ->get();
 
-            // A partial copy keeps the target's other days, and an overnight
-            // block can spill over into a neighbouring day: check the result.
+            // An overnight block can spill over into a neighbouring day: check
+            // the resulting grid, not just the copied blocks.
             $resulting = $kept
                 ->concat($sourceBlocks->where('is_active', true))
                 ->map->toArray()
                 ->all();
 
-            if (StaffShiftOverlap::firstConflict($resulting) !== null) {
+            if (StaffShiftOverlap::firstConflict($resulting, $weeks) !== null) {
                 throw ValidationException::withMessages([
                     'day_of_week' => 'The copied blocks would overlap existing blocks of the target employee.',
                 ]);
+            }
+
+            if ($dayOfWeek === null) {
+                $anchor = $weeks > 1 ? ($anchorDate ?: $sourceCycle->anchor_date) : null;
+                $this->shifts->saveCycle($targetUser, $weeks, $anchor);
             }
 
             StaffShift::query()
@@ -162,6 +221,7 @@ class StaffCoverageService
                     'facility_id' => $sourceUser->facility_id,
                     'user_id' => $targetUser->id,
                     'day_of_week' => $block->day_of_week,
+                    'week_index' => $block->week_index,
                     'start_time' => $block->start_time,
                     'end_time' => $block->end_time,
                     'block_type' => $block->block_type,

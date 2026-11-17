@@ -19,6 +19,7 @@ class StaffShift extends Model
         'facility_id',
         'user_id',
         'day_of_week',
+        'week_index',
         'start_time',
         'end_time',
         'block_type',
@@ -30,6 +31,7 @@ class StaffShift extends Model
     {
         return [
             'day_of_week' => 'integer',
+            'week_index' => 'integer',
             'block_type' => ShiftBlockType::class,
             'is_active' => 'boolean',
         ];

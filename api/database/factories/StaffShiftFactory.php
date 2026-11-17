@@ -24,6 +24,7 @@ class StaffShiftFactory extends Factory
                 ->create(['facility_id' => $attributes['facility_id']])
                 ->id,
             'day_of_week' => fake()->numberBetween(0, 6),
+            'week_index' => 0,
             'start_time' => '07:00:00',
             'end_time' => '15:00:00',
             'block_type' => ShiftBlockType::Work,

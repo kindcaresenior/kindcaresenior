@@ -43,6 +43,10 @@ class CopyStaffScheduleRequest extends FormRequest
             ],
             // Omit to copy the whole weekly grid.
             'day_of_week' => ['nullable', 'integer', 'between:0,6'],
+            // Only for a whole-schedule copy of a 2-week cycle: the Sunday that
+            // starts cycle week 0 on the target (e.g. the opposite alternation
+            // of the source). Defaults to the source's anchor.
+            'anchor_date' => ['nullable', 'date_format:Y-m-d', Rule::prohibitedIf(fn () => $this->filled('day_of_week'))],
         ];
     }
 

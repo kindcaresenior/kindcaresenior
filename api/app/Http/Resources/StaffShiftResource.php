@@ -19,6 +19,7 @@ class StaffShiftResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
             ]),
+            'week_index' => $this->week_index,
             'day_of_week' => $this->day_of_week,
             // Same `H:i` format accepted on input.
             'start_time' => substr((string) $this->start_time, 0, 5),

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\ShiftBlockType;
 use App\Models\StaffShift;
+use App\Support\StaffCycle;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -27,6 +28,7 @@ class UpdateStaffShiftRequest extends FormRequest
             // A block cannot be moved to another employee: delete and recreate.
             'user_id' => ['prohibited'],
             'day_of_week' => ['sometimes', 'integer', 'between:0,6'],
+            'week_index' => ['sometimes', 'integer', 'between:0,'.(StaffCycle::MAX_WEEKS - 1)],
             'start_time' => ['sometimes', 'date_format:H:i'],
             'end_time' => ['sometimes', 'date_format:H:i'],
             'block_type' => ['sometimes', Rule::enum(ShiftBlockType::class)],

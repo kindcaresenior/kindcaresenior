@@ -5,11 +5,16 @@ namespace App\Support;
 use App\Enums\ShiftBlockType;
 
 /**
- * Overlap detection for weekly schedule blocks.
+ * Overlap detection for recurring schedule blocks.
  *
- * Blocks are modelled on a circular week (Sunday 00:00 → next Sunday 00:00),
- * so an overnight block (end_time <= start_time, e.g. 19:00 → 07:00) runs into
- * the following day — and Saturday night runs into Sunday morning.
+ * Blocks live on a circular timeline that repeats every `$cycleWeeks` weeks
+ * (default 1: Sunday 00:00 → next Sunday 00:00). A block's position is its
+ * `week_index` (cycle week, default 0), `day_of_week` and start time, so:
+ * - an overnight block (end_time <= start_time, e.g. 19:00 → 07:00) runs into
+ *   the following day, and the last night of the cycle runs into its first
+ *   morning;
+ * - the same hours on the same weekday of two different cycle weeks never
+ *   conflict (that is how a 12x36 shift alternates).
  *
  * Rules:
  * - paused blocks (`is_active = false`) never conflict;
@@ -18,8 +23,8 @@ use App\Enums\ShiftBlockType;
  * - `work` and `on_call` blocks are checked against each other.
  *
  * Each block is an array with `day_of_week`, `start_time` (`H:i` or `H:i:s`),
- * `end_time`, and optionally `block_type` (default `work`) and `is_active`
- * (default true).
+ * `end_time`, and optionally `week_index`, `block_type` (default `work`) and
+ * `is_active` (default true).
  */
 final class StaffShiftOverlap
 {
@@ -33,10 +38,10 @@ final class StaffShiftOverlap
      * @param  array<string, mixed>  $candidate
      * @param  iterable<array<string, mixed>>  $others
      */
-    public static function conflictsWithAny(array $candidate, iterable $others): bool
+    public static function conflictsWithAny(array $candidate, iterable $others, int $cycleWeeks = 1): bool
     {
         foreach ($others as $other) {
-            if (self::overlaps($candidate, $other)) {
+            if (self::overlaps($candidate, $other, $cycleWeeks)) {
                 return true;
             }
         }
@@ -50,13 +55,13 @@ final class StaffShiftOverlap
      * @param  array<int, array<string, mixed>>  $blocks
      * @return array{0: int, 1: int}|null
      */
-    public static function firstConflict(array $blocks): ?array
+    public static function firstConflict(array $blocks, int $cycleWeeks = 1): ?array
     {
         $blocks = array_values($blocks);
 
         for ($i = 0; $i < count($blocks); $i++) {
             for ($j = $i + 1; $j < count($blocks); $j++) {
-                if (self::overlaps($blocks[$i], $blocks[$j])) {
+                if (self::overlaps($blocks[$i], $blocks[$j], $cycleWeeks)) {
                     return [$i, $j];
                 }
             }
@@ -69,7 +74,7 @@ final class StaffShiftOverlap
      * @param  array<string, mixed>  $a
      * @param  array<string, mixed>  $b
      */
-    public static function overlaps(array $a, array $b): bool
+    public static function overlaps(array $a, array $b, int $cycleWeeks = 1): bool
     {
         if (! self::isActive($a) || ! self::isActive($b)) {
             return false;
@@ -81,9 +86,10 @@ final class StaffShiftOverlap
 
         [$aStart, $aEnd] = self::interval($a);
         [$bStart, $bEnd] = self::interval($b);
+        $period = max(1, $cycleWeeks) * self::MINUTES_PER_WEEK;
 
-        // Compare on a circle: also try `b` shifted a week back and forward.
-        foreach ([0, self::MINUTES_PER_WEEK, -self::MINUTES_PER_WEEK] as $shift) {
+        // Compare on a circle: also try `b` shifted a full cycle back and forward.
+        foreach ([0, $period, -$period] as $shift) {
             if ($aStart < $bEnd + $shift && $bStart + $shift < $aEnd) {
                 return true;
             }
@@ -94,7 +100,7 @@ final class StaffShiftOverlap
 
     /**
      * @param  array<string, mixed>  $block
-     * @return array{0: int, 1: int} start and end, in minutes since Sunday 00:00
+     * @return array{0: int, 1: int} start and end, in minutes since the cycle start
      */
     private static function interval(array $block): array
     {
@@ -102,7 +108,8 @@ final class StaffShiftOverlap
         $end = self::minutes((string) $block['end_time']);
 
         $length = $end > $start ? $end - $start : $end + self::MINUTES_PER_DAY - $start;
-        $begin = ((int) $block['day_of_week']) * self::MINUTES_PER_DAY + $start;
+        $day = ((int) ($block['week_index'] ?? 0)) * 7 + (int) $block['day_of_week'];
+        $begin = $day * self::MINUTES_PER_DAY + $start;
 
         return [$begin, $begin + $length];
     }

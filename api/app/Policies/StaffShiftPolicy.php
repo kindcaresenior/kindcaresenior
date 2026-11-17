@@ -75,4 +75,18 @@ class StaffShiftPolicy extends BasePolicy
     {
         return $this->hasRole($user, self::MANAGER_ROLES) && $user->facility_id !== null;
     }
+
+    /** Read an employee's schedule cycle: managers any, staff only their own. */
+    public function viewCycle(User $user, User $employee): bool
+    {
+        if ($employee->facility_id !== $user->facility_id) {
+            return false;
+        }
+
+        if ($this->hasRole($user, self::MANAGER_ROLES)) {
+            return true;
+        }
+
+        return $this->hasRole($user, self::STAFF_ROLES) && $employee->id === $user->id;
+    }
 }

@@ -14,6 +14,8 @@ use App\Models\StaffShift;
 use App\Models\User;
 use App\Services\StaffCoverageService;
 use App\Services\StaffShiftService;
+use App\Support\StaffCycle;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -38,6 +40,7 @@ class StaffShiftController extends Controller
             ->unless($actor->can('viewAll', StaffShift::class), fn ($query) => $query->where('user_id', $actor->id))
             ->when(isset($filters['user_id']), fn ($query) => $query->where('user_id', $filters['user_id']))
             ->when(isset($filters['day_of_week']), fn ($query) => $query->where('day_of_week', $filters['day_of_week']))
+            ->when(isset($filters['week_index']), fn ($query) => $query->where('week_index', $filters['week_index']))
             ->when(isset($filters['is_active']), fn ($query) => $query->where('is_active', $filters['is_active']))
             ->when(isset($filters['role']), fn ($query) => $query->whereHas(
                 'user',
@@ -85,21 +88,41 @@ class StaffShiftController extends Controller
      */
     public function syncWeekly(SyncStaffWeeklyScheduleRequest $request, User $user): AnonymousResourceCollection
     {
-        $shifts = $this->service->syncWeekly($user, $request->validated()['blocks']);
+        $validated = $request->validated();
+        $cycle = array_intersect_key($validated, array_flip(['cycle_weeks', 'anchor_date']));
 
-        return StaffShiftResource::collection($shifts);
+        $shifts = $this->service->syncWeekly($user, $validated['blocks'], $cycle ?: null);
+
+        return StaffShiftResource::collection($shifts)
+            ->additional(['meta' => ['cycle' => $this->service->cycleSummary($user)]]);
     }
 
-    /** Blocks starting on a weekday (today by default), by role and block type. */
+    /** The employee's schedule cycle (1 week: 5x2, 6x1...; 2 weeks: 12x36). */
+    public function cycle(User $user): JsonResponse
+    {
+        // `Gate::before` lets admins bypass Policies, so the facility is
+        // checked explicitly as well.
+        abort_unless($user->facility_id === auth()->user()->facility_id, 403);
+        $this->authorize('viewCycle', [StaffShift::class, $user]);
+
+        return response()->json(['data' => $this->service->cycleSummary($user)]);
+    }
+
+    /**
+     * Blocks starting on a day, by role and block type. The day is a `date`,
+     * or a `day_of_week` of the current week, or today by default; employees
+     * on a 2-week cycle count according to the cycle week of that date.
+     */
     public function coverage(StaffCoverageRequest $request): JsonResponse
     {
-        // `integer()` would turn an empty/null value into 0 (Sunday).
-        $dayOfWeek = $request->filled('day_of_week')
-            ? $request->integer('day_of_week')
-            : now()->dayOfWeek;
+        $date = match (true) {
+            $request->filled('date') => CarbonImmutable::parse($request->string('date')->toString()),
+            $request->filled('day_of_week') => StaffCycle::weekStart(now())->addDays($request->integer('day_of_week')),
+            default => CarbonImmutable::now(),
+        };
 
         return response()->json([
-            'data' => $this->coverage->getDailyCoverage($request->user()->facility_id, $dayOfWeek),
+            'data' => $this->coverage->getCoverageForDate($request->user()->facility_id, $date),
         ]);
     }
 
@@ -113,8 +136,10 @@ class StaffShiftController extends Controller
             $source,
             $target,
             $request->filled('day_of_week') ? $request->integer('day_of_week') : null,
+            $request->input('anchor_date'),
         );
 
-        return StaffShiftResource::collection($this->service->weeklySchedule($target));
+        return StaffShiftResource::collection($this->service->weeklySchedule($target))
+            ->additional(['meta' => ['cycle' => $this->service->cycleSummary($target)]]);
     }
 }

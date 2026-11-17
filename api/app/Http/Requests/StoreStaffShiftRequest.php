@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\ShiftBlockType;
 use App\Models\StaffShift;
+use App\Support\StaffCycle;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +27,8 @@ class StoreStaffShiftRequest extends FormRequest
                     ->whereNull('deleted_at'),
             ],
             'day_of_week' => ['required', 'integer', 'between:0,6'],
+            // Cycle week; checked against the employee's cycle by the service.
+            'week_index' => ['sometimes', 'integer', 'between:0,'.(StaffCycle::MAX_WEEKS - 1)],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'different:start_time'],
             'block_type' => ['sometimes', Rule::enum(ShiftBlockType::class)],
