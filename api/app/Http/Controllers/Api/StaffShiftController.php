@@ -3,20 +3,26 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CopyStaffScheduleRequest;
 use App\Http\Requests\IndexStaffShiftRequest;
+use App\Http\Requests\StaffCoverageRequest;
 use App\Http\Requests\StoreStaffShiftRequest;
 use App\Http\Requests\SyncStaffWeeklyScheduleRequest;
 use App\Http\Requests\UpdateStaffShiftRequest;
 use App\Http\Resources\StaffShiftResource;
 use App\Models\StaffShift;
 use App\Models\User;
+use App\Services\StaffCoverageService;
 use App\Services\StaffShiftService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class StaffShiftController extends Controller
 {
-    public function __construct(private readonly StaffShiftService $service) {}
+    public function __construct(
+        private readonly StaffShiftService $service,
+        private readonly StaffCoverageService $coverage,
+    ) {}
 
     public function index(IndexStaffShiftRequest $request): AnonymousResourceCollection
     {
@@ -82,5 +88,33 @@ class StaffShiftController extends Controller
         $shifts = $this->service->syncWeekly($user, $request->validated()['blocks']);
 
         return StaffShiftResource::collection($shifts);
+    }
+
+    /** Blocks starting on a weekday (today by default), by role and block type. */
+    public function coverage(StaffCoverageRequest $request): JsonResponse
+    {
+        // `integer()` would turn an empty/null value into 0 (Sunday).
+        $dayOfWeek = $request->filled('day_of_week')
+            ? $request->integer('day_of_week')
+            : now()->dayOfWeek;
+
+        return response()->json([
+            'data' => $this->coverage->getDailyCoverage($request->user()->facility_id, $dayOfWeek),
+        ]);
+    }
+
+    /** Copy one employee's schedule (whole week, or one weekday) onto another. */
+    public function copySchedule(CopyStaffScheduleRequest $request): AnonymousResourceCollection
+    {
+        $source = User::findOrFail($request->integer('source_user_id'));
+        $target = User::findOrFail($request->integer('target_user_id'));
+
+        $this->coverage->copySchedule(
+            $source,
+            $target,
+            $request->filled('day_of_week') ? $request->integer('day_of_week') : null,
+        );
+
+        return StaffShiftResource::collection($this->service->weeklySchedule($target));
     }
 }

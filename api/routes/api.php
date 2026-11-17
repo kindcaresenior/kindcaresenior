@@ -72,6 +72,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('staff-shifts', StaffShiftController::class)->except(['show']);
     Route::put('/users/{user}/weekly-schedule', [StaffShiftController::class, 'syncWeekly'])
         ->name('users.weekly-schedule');
+    Route::get('/staff/coverage', [StaffShiftController::class, 'coverage'])->name('staff.coverage');
+    Route::post('/staff/copy-schedule', [StaffShiftController::class, 'copySchedule'])->name('staff.copy-schedule');
 
     // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);

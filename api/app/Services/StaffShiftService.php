@@ -140,7 +140,7 @@ class StaffShiftService
     }
 
     /** Lock the employee row; every schedule write goes through it first. */
-    private function lockEmployee(int $userId, ?int $facilityId): User
+    public function lockEmployee(int $userId, ?int $facilityId): User
     {
         return User::query()
             ->whereKey($userId)

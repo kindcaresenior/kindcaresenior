@@ -63,4 +63,16 @@ class StaffShiftPolicy extends BasePolicy
         return $this->hasRole($user, self::MANAGER_ROLES)
             && $employee->facility_id === $user->facility_id;
     }
+
+    /** Summary of schedule blocks starting on a weekday. */
+    public function viewCoverage(User $user): bool
+    {
+        return $this->hasRole($user, self::MANAGER_ROLES) && $user->facility_id !== null;
+    }
+
+    /** Copy one employee's schedule onto another. */
+    public function copySchedule(User $user): bool
+    {
+        return $this->hasRole($user, self::MANAGER_ROLES) && $user->facility_id !== null;
+    }
 }
