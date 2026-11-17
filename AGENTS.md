@@ -50,6 +50,7 @@ npm run dev
 | Dev server | `npm run dev` (from `web/`) |
 | Unit tests (Vitest) | `npm run test` |
 | Lint | `npm run lint` |
+| E2E tests (Playwright, `web/e2e/`) | `npm run test:e2e` (needs the Docker stack + `migrate:fresh --seed`) |
 | Production build | `npm run build` |
 
 ## Monorepo boundaries
@@ -63,12 +64,16 @@ npm run dev
 - `web/` — Vue 3 + Vite + TypeScript + Pinia + Vue Router SPA, **already
   scaffolded and in active development** (this is no longer a "planned"
   directory — see Frontend routing below before touching `web/src/router`)
-- Styling: **Tailwind CSS**, adopted to match the approved Google Stitch
+- Styling: **Tailwind CSS v4** (via `@tailwindcss/vite`, no
+  `tailwind.config.js`), adopted to match the approved Google Stitch
   designs. Design tokens (colors, typography, spacing, border-radius) are
-  defined inline in `web/tailwind.config.js` — never invent new values ad hoc.
-- Task files: `TASK-XXX.md` in project root — each is a self-contained AI
-  agent prompt with context, scope, acceptance criteria, and explicit "do
-  not do" boundaries.
+  defined in the `@theme` block of `web/src/style.css` — never invent new
+  values ad hoc.
+- Task files: `docs/tasks/TASK-XXX-*.md` (finished ones move to
+  `docs/tasks/completed/`; index in `docs/tasks/README.md`) — each is a
+  self-contained AI agent prompt with context, scope, acceptance criteria,
+  and explicit "do not do" boundaries.
+- Module docs: `docs/modules/` (e.g. `senior-nutri.md`, `reports.md`).
 
 ## Frontend routing (read before touching `web/src/router`)
 
@@ -77,16 +82,22 @@ The router has two route classes — **do not blur this boundary**:
 - **Public routes** (no auth required): `/` (`name: "landing"` — the
   institutional homepage, no sidebar, own top nav) and `/login`
   (`name: "login"`)
-- **Authenticated routes** (behind `AppLayout` with sidebar): `/dashboard`
+- **Authenticated routes** (rendered inside the app shell — `AppSidebar`,
+  `AppTopbar`, `AppBottomNav`, composed in `App.vue`): `/dashboard`
   (`name: "dashboard"` — this used to be `/`, it was renamed; if you see any
   code or task file still referencing route name `"home"` for the
   dashboard, that's stale, it should say `"dashboard"`), plus
-  `/residentes*`, `/instituicoes*`, `/usuarios*`
+  `/dashboard/history`, `/residentes*`, `/medicamentos*`, `/reports*`,
+  `/nutrition/*` (SeniorNutri: `dashboard`, `clinical`, `kitchen`,
+  `caregiver`), `/funcionarios*`, `/instituicoes*`, `/usuarios*`
 
 **Role names in `meta.roles` must match the backend enum exactly** —
-the API returns English values: `admin`, `nurse`, `caregiver`, `familiar`
-(from `UserRole` enum). Do **not** use Portuguese labels (`enfermeiro`,
-`cuidador`) in route meta — they will never match. Example:
+the API returns English values: `admin`, `nurse`, `caregiver`, `familiar`,
+`nutritionist`, `kitchen` (from `UserRole` enum). Route `roles` should
+mirror the backend Policy of the screen's endpoints (e.g. `kitchen` reaches
+`/nutrition/kitchen` but not `/nutrition/dashboard`). Do **not** use
+Portuguese labels (`enfermeiro`, `cuidador`) in route meta — they will
+never match. Example:
 ```ts
 meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 ```
@@ -168,10 +179,11 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
   catalog composition knows about feature modules).
 - **Every user-visible string goes in a catalog**, never as a literal in
   `.vue`/`.ts`. Shell/generic text → `catalogs/pt-BR/common.ts` (+ mirror in
-  `catalogs/en/`); screen text → the owning module's `messages.ts`, registered
-  in `catalogs/*/index.ts` (spread, one entry per namespace).
+  `catalogs/en/`); API error/validation text → `catalogs/*/errors.ts`; screen
+  text → the owning module's `messages.ts`, registered in
+  `catalogs/*/index.ts` (spread, one entry per namespace).
 - **Message keys are English by design**: when the text labels an API enum
-  value, the key IS the value (`common.roles.admin`, `...status.administristered`).
+  value, the key IS the value (`common.roles.admin`, `...status.administered`).
   Values coming from the API are never translated — only labels are.
 - In components use `useLocale()` (`t`, `te`, `d`, `n`, `locale`, `setLocale`,
   `locales`) from `@/i18n`. In `.ts` files (stores, mappers, constants) `t()` is
@@ -195,13 +207,21 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
   key in the other locale.
 - **Adding a language** (step-by-step):
   1. Create `web/src/i18n/catalogs/<locale>/` directory (e.g., `es/`)
-  2. Copy `pt-BR` catalog files as starting point: `common.ts`, `index.ts`, and each module's `messages.ts`
-  3. Translate all string values in each catalog file to the target language
-  4. Register the locale in `SUPPORTED_LOCALES` array in `web/src/i18n/index.ts`
-  5. Add the locale to the `locales` array in `web/src/i18n/composables/useLocale.ts` (for display name/native name)
+  2. Copy the `pt-BR` catalog files as starting point (`common.ts`,
+     `errors.ts`, `index.ts`); each module's `messages.ts` holds every locale
+     side by side (`export const ptBR = {...}`, `export const en: typeof ptBR`)
+     — add a new export there (e.g. `export const es: typeof ptBR`) and import
+     it in the new `catalogs/<locale>/index.ts`
+  3. Translate all string values to the target language
+  4. In `web/src/i18n/index.ts`: extend the `Locale` type, add the locale
+     (code + label) to `SUPPORTED_LOCALES` — `useLocale()` (same file)
+     exposes it as `locales`, there is no separate list — and register the
+     catalog in `createI18n({ messages })`
+  5. Extend the parity test (`locales.test.ts`) to cover the new locale
   6. Run `npm run test` — the parity test (`locales.test.ts`) will fail if any keys are missing/extra/empty
   7. Fix any parity issues, then the selector in `AppTopbar` picks up the new locale automatically
-  8. **No changes needed** to: router, layouts, components, or tests (they're locale-agnostic)
+  8. **No changes needed** to: router, layouts or components, nor to tests
+     other than the parity test (they're locale-agnostic)
   9. Optional: add date/number format overrides in `datetimeFormats`/`numberFormats` in `web/src/i18n/index.ts` if locale differs significantly from pt-BR
 
 ## Constraints from CONTRIBUTING.md
@@ -210,6 +230,8 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 - No new dependencies outside what ARCHITECTURE.md describes without
   justifying in the PR
 - Conventional Commits: `feat:`, `fix:`, `docs:`, `test:` prefixes
+- **Commits require user approval** — the agent stages changes and prepares a
+  commit message, but only commits or pushes after the user explicitly approves
 - Tasks involving auth/permission (Sanctum + Spatie) must test both the
   login flow and RBAC
 
@@ -217,10 +239,12 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 
 - Visual reference approved via Google Stitch; exported HTML/Tailwind
   snippets for approved screens are embedded directly in the relevant
-  `TASK-XXX.md` files in the project root — treat them as the visual
+  `docs/tasks/TASK-XXX-*.md` files — treat them as the visual
   source of truth for that screen, not a literal file to copy verbatim
   (recreate as idiomatic Vue components)
-- Sidebar/navigation structure is centralized in
-  `AppSidebar.vue`/`AppHeader.vue`/`AppLayout.vue` — no page should
+- Sidebar/navigation structure is centralized in `web/src/components/`
+  (`AppSidebar.vue` + `SidebarNavItem`/`SidebarFlyout`/`SidebarTooltip`,
+  `AppTopbar.vue`, `AppBottomNav.vue`/`MobileSecondaryMenu.vue` on mobile),
+  composed by `App.vue` — no page should
   hardcode its own nav or declare which sidebar item is "active"; it's
   derived automatically from the current route
