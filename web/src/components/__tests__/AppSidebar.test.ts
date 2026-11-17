@@ -31,6 +31,10 @@ function buildRouter() {
 
 describe("AppSidebar", () => {
   let pinia: ReturnType<typeof createPinia>;
+  // Mantido no escopo do describe para que `afterEach` desmonte o componente
+  // antes de limpar o `body` — os tooltips/flyouts são teleportados para o
+  // `body`, e apagar o DOM com o componente montado gera erros de patch.
+  let mounted: ReturnType<typeof mount> | null = null;
 
   beforeEach(() => {
     localStorage.setItem("sidebar-collapsed", "false");
@@ -47,8 +51,8 @@ describe("AppSidebar", () => {
   });
 
   afterEach(() => {
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    mounted?.unmount();
+    mounted = null;
     document.body.innerHTML = "";
     localStorage.removeItem("sidebar-collapsed");
   });
@@ -61,10 +65,18 @@ describe("AppSidebar", () => {
       global: { plugins: [router, pinia] },
       attachTo: host,
     });
+    mounted = wrapper;
     await router.isReady();
     await router.push(routePath);
     await flushPromises();
     return { wrapper, router };
+  }
+
+  // Tooltip e flyout são renderizados via `<Teleport to="body">` (para
+  // escapar do `overflow-y-auto` do `#sidebar-menu`), portanto não fazem
+  // parte da árvore do `wrapper`.
+  function teleported<T extends HTMLElement>(selector: string): T | null {
+    return document.body.querySelector<T>(selector);
   }
 
   it("exibe o submenu de Medicamentos colapsado por padrão em rotas não-medicamentos", async () => {
@@ -239,16 +251,43 @@ describe("AppSidebar", () => {
       const { wrapper } = await mountSidebar("/dashboard");
       const collapsedMenu = wrapper.find("#sidebar-menu");
       expect(collapsedMenu.classes()).toEqual(
-        expect.arrayContaining(["flex-1", "overflow-y-auto", "scrollbar-thin"]),
+        expect.arrayContaining(["flex-1", "min-h-0", "overflow-y-auto", "scrollbar-thin"]),
       );
+      // `overflow-x-visible` com `overflow-y-auto` é computado como `auto`
+      // pelo CSS — mantê-lo só criava a barra horizontal. Tooltips e flyouts
+      // agora são teleportados, então não dependem mais dele.
+      expect(collapsedMenu.classes()).not.toContain("overflow-x-visible");
 
       await wrapper.find("[data-test='sidebar-toggle']").trigger("click");
       await flushPromises();
 
       const expandedMenu = wrapper.find("#sidebar-menu");
+      // Modo expandido intocado (o submenu é inline, sem o padrão de
+      // clipping do trilho colapsado).
       expect(expandedMenu.classes()).toEqual(
         expect.arrayContaining(["flex-1", "overflow-y-auto", "scrollbar-thin"]),
       );
+    });
+
+    it("centraliza o trilho sem cortar o topo quando a janela é baixa", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      const collapsible = wrapper.find("#sidebar-menu > div");
+      expect(collapsible.classes()).toContain("min-h-full");
+      // `justify-center` cortava o primeiro item em janelas baixas; `my-auto`
+      // no grupo interno centraliza quando sobra espaço e resolve para 0
+      // quando o conteúdo excede a altura (mantendo o topo alcançável).
+      expect(collapsible.classes()).not.toContain("justify-center");
+      expect(collapsible.find(":scope > div").classes()).toContain("my-auto");
+    });
+
+    it("não corta o indicador do item ativo (sem offset negativo)", async () => {
+      const { wrapper } = await mountSidebar("/residentes");
+
+      const indicator = wrapper.find("a[aria-label='Residentes'] .rounded-r-full");
+      expect(indicator.exists()).toBe(true);
+      expect(indicator.classes()).toContain("left-0");
+      expect(indicator.classes()).not.toContain("-left-2.5");
     });
 
     it("expande, persiste no localStorage e recolhe novamente", async () => {
@@ -281,9 +320,13 @@ describe("AppSidebar", () => {
       const residentesLink = wrapper.find("a[aria-label='Residentes']");
       expect(residentesLink.exists()).toBe(true);
       expect(residentesLink.attributes("aria-current")).toBe("page");
-      expect(residentesLink.text()).toContain("(Ativo)");
       expect(residentesLink.find(".rounded-r-full").exists()).toBe(true);
       expect(residentesLink.classes()).toContain("ring-1");
+
+      // O sufixo "(Ativo)" passou a viver no tooltip teleportado.
+      await residentesLink.trigger("mouseenter");
+      await flushPromises();
+      expect(teleported("[data-test='nav-tooltip']")?.textContent).toContain("(Ativo)");
 
       expect(wrapper.find("a[aria-label='Dashboard']").exists()).toBe(true);
       expect(wrapper.find("button[aria-label='Escalas']").exists()).toBe(true);
@@ -292,86 +335,245 @@ describe("AppSidebar", () => {
       expect(wrapper.find("a[aria-label='Relatórios']").exists()).toBe(true);
     });
 
+    function triggerByLabel(wrapper: ReturnType<typeof mount>, ariaLabel: string) {
+      return wrapper
+        .findAll("[data-test='nav-parent']")
+        .find((el) => el.attributes("aria-label") === ariaLabel)!;
+    }
+
+    function flyout(): HTMLElement | null {
+      return teleported<HTMLElement>("[data-test='nav-flyout']");
+    }
+
+    function tooltip(): HTMLElement | null {
+      return teleported<HTMLElement>("[data-test='nav-tooltip']");
+    }
+
+    function flyoutLink(href: string): HTMLAnchorElement | undefined {
+      return Array.from(flyout()?.querySelectorAll<HTMLAnchorElement>("a") ?? []).find(
+        (a) => a.getAttribute("href") === href,
+      );
+    }
+
+    it("mostra o tooltip completo no hover e o esconde no mouseleave", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      expect(tooltip()).toBeNull();
+
+      await wrapper.find("a[aria-label='Dashboard']").trigger("mouseenter");
+      await flushPromises();
+
+      const shown = tooltip();
+      expect(shown).not.toBeNull();
+      expect(shown!.textContent).toContain("Dashboard");
+      expect(shown!.getAttribute("aria-hidden")).toBe("true");
+      // Posicionamento fora do contêiner de rolagem: `fixed` + teleportado.
+      expect(shown!.className).toContain("fixed");
+      expect(shown!.style.position === "" || shown!.style.position === "fixed").toBe(true);
+
+      await wrapper.find("a[aria-label='Dashboard']").trigger("mouseleave");
+      await flushPromises();
+      expect(tooltip()).toBeNull();
+    });
+
+    it("mostra a contagem de submódulos no tooltip do item com filhos", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      await triggerByLabel(wrapper, "Medicamentos").trigger("mouseenter");
+      await flushPromises();
+
+      expect(tooltip()?.textContent).toContain("Medicamentos");
+      expect(tooltip()?.textContent).toContain("4 submódulos");
+    });
+
+    it("mostra o tooltip ao receber foco por teclado e esconde no blur", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      const dashboard = wrapper.find("a[aria-label='Dashboard']");
+      const dashboardEl = dashboard.element as HTMLElement;
+      dashboardEl.focus();
+      await flushPromises();
+
+      expect(document.activeElement).toBe(dashboardEl);
+      expect(tooltip()?.textContent).toContain("Dashboard");
+
+      dashboardEl.blur();
+      await flushPromises();
+      expect(tooltip()).toBeNull();
+    });
+
+    it("esconde o tooltip com Escape", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      await wrapper.find("a[aria-label='Dashboard']").trigger("mouseenter");
+      await flushPromises();
+      expect(tooltip()).not.toBeNull();
+
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+      await flushPromises();
+      expect(tooltip()).toBeNull();
+    });
+
     it("abre o flyout de Medicamentos ao clicar e mostra os submódulos", async () => {
       const { wrapper } = await mountSidebar("/dashboard");
 
-      expect(wrapper.text()).not.toContain("Agenda de Medicamentos");
+      expect(flyout()).toBeNull();
 
-      const parent = wrapper.find("[data-test='nav-parent']");
+      const parent = triggerByLabel(wrapper, "Medicamentos");
       expect(parent.attributes("aria-label")).toBe("Medicamentos");
       expect(parent.attributes("aria-expanded")).toBe("false");
 
       await parent.trigger("click");
       await flushPromises();
 
-      const opened = wrapper.find("[data-test='nav-parent']");
+      const opened = triggerByLabel(wrapper, "Medicamentos");
       expect(opened.attributes("aria-expanded")).toBe("true");
       // O id do submenu vem da CHAVE de tradução (`common.nav.medications`),
       // não do texto exibido — por isso continua "medications" em qualquer
       // idioma (TASK-600).
       expect(opened.attributes("aria-controls")).toBe("sidebar-submenu-medications");
-      expect(wrapper.find("#sidebar-submenu-medications").exists()).toBe(true);
 
-      const links = wrapper.findAll("a");
-      const agendaLink = links.find((l) => l.text().includes("Agenda de Medicamentos"));
-      expect(agendaLink?.attributes("href")).toBe("/medicamentos/agenda");
-      expect(wrapper.text()).toContain("Visão Geral");
-      expect(wrapper.text()).toContain("Farmácia");
+      const panel = flyout();
+      expect(panel).not.toBeNull();
+      expect(panel!.id).toBe("sidebar-submenu-medications");
+      expect(panel!.getAttribute("role")).toBe("menu");
+      expect(panel!.className).toContain("fixed");
+      // O painel fica fora do `#sidebar-menu` (teleportado para o `body`),
+      // que é justamente o que evita o corte horizontal.
+      expect(wrapper.find("#sidebar-submenu-medications").exists()).toBe(false);
+      expect(panel!.closest("#sidebar-menu")).toBeNull();
+
+      expect(flyoutLink("/medicamentos/agenda")?.textContent).toContain(
+        "Agenda de Medicamentos",
+      );
+      expect(flyoutLink("/medicamentos")?.textContent).toContain("Visão Geral");
+      expect(flyoutLink("/medicamentos/farmacia")?.textContent).toContain("Farmácia");
+    });
+
+    it("não mostra o tooltip enquanto o flyout está aberto", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      const parent = triggerByLabel(wrapper, "Medicamentos");
+      await parent.trigger("mouseenter");
+      await flushPromises();
+      expect(tooltip()).not.toBeNull();
+
+      await parent.trigger("click");
+      await flushPromises();
+      expect(flyout()).not.toBeNull();
+      expect(tooltip()).toBeNull();
     });
 
     it("fecha o flyout com Escape e devolve o foco ao gatilho", async () => {
       const { wrapper } = await mountSidebar("/dashboard");
 
-      const parent = wrapper.find("[data-test='nav-parent']");
+      const parent = triggerByLabel(wrapper, "Medicamentos");
       await parent.trigger("click");
       await flushPromises();
-      expect(wrapper.text()).toContain("Agenda de Medicamentos");
+      expect(flyout()).not.toBeNull();
 
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       await flushPromises();
 
-      expect(wrapper.find("[data-test='nav-parent']").attributes("aria-expanded")).toBe(
+      expect(triggerByLabel(wrapper, "Medicamentos").attributes("aria-expanded")).toBe(
         "false",
       );
-      expect(wrapper.text()).not.toContain("Agenda de Medicamentos");
-      expect(document.activeElement).toBe(
-        wrapper.find("[data-test='nav-parent']").element,
-      );
+      expect(flyout()).toBeNull();
+      expect(document.activeElement).toBe(parent.element);
     });
 
     it("fecha o flyout ao clicar fora da sidebar", async () => {
       const { wrapper } = await mountSidebar("/dashboard");
 
-      await wrapper.find("[data-test='nav-parent']").trigger("click");
+      await triggerByLabel(wrapper, "Medicamentos").trigger("click");
       await flushPromises();
-      expect(wrapper.text()).toContain("Agenda de Medicamentos");
+      expect(flyout()).not.toBeNull();
 
       document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       await flushPromises();
 
-      expect(wrapper.text()).not.toContain("Agenda de Medicamentos");
+      expect(flyout()).toBeNull();
+    });
+
+    it("mantém o flyout aberto ao clicar dentro do painel", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      await triggerByLabel(wrapper, "Medicamentos").trigger("click");
+      await flushPromises();
+      expect(flyout()).not.toBeNull();
+
+      flyout()!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await flushPromises();
+
+      expect(flyout()).not.toBeNull();
+    });
+
+    it("fecha o flyout ao rolar o menu lateral", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      await triggerByLabel(wrapper, "Medicamentos").trigger("click");
+      await flushPromises();
+      expect(flyout()).not.toBeNull();
+
+      wrapper.find("#sidebar-menu").element.dispatchEvent(new Event("scroll"));
+      await flushPromises();
+
+      expect(flyout()).toBeNull();
+    });
+
+    it("fecha o flyout ao redimensionar a janela", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      await triggerByLabel(wrapper, "Medicamentos").trigger("click");
+      await flushPromises();
+      expect(flyout()).not.toBeNull();
+
+      window.dispatchEvent(new Event("resize"));
+      await flushPromises();
+
+      expect(flyout()).toBeNull();
+    });
+
+    it("fecha o flyout ao trocar de rota", async () => {
+      const { wrapper, router } = await mountSidebar("/dashboard");
+
+      await triggerByLabel(wrapper, "Medicamentos").trigger("click");
+      await flushPromises();
+      expect(flyout()).not.toBeNull();
+
+      await router.push("/residentes");
+      await flushPromises();
+
+      expect(flyout()).toBeNull();
+    });
+
+    it("fecha o flyout ao expandir a sidebar", async () => {
+      const { wrapper } = await mountSidebar("/dashboard");
+
+      await triggerByLabel(wrapper, "Medicamentos").trigger("click");
+      await flushPromises();
+      expect(flyout()).not.toBeNull();
+
+      await wrapper.find("[data-test='sidebar-toggle']").trigger("click");
+      await flushPromises();
+
+      expect(wrapper.classes()).toContain("w-64");
+      expect(flyout()).toBeNull();
     });
 
     it("abre o flyout de Cadastros com sub-links do módulo admin", async () => {
       const { wrapper } = await mountSidebar("/dashboard");
 
-      const cadastros = wrapper
-        .findAll("[data-test='nav-parent']")
-        .find((el) => el.attributes("aria-label") === "Cadastros")!;
-      await cadastros.trigger("click");
+      await triggerByLabel(wrapper, "Cadastros").trigger("click");
       await flushPromises();
 
-      const links = wrapper.findAll("a");
-      expect(
-        links.find((l) => l.text().includes("Funcionários"))?.attributes("href"),
-      ).toBe("/funcionarios");
-      expect(
-        links.find((l) => l.text().includes("Usuários"))?.attributes("href"),
-      ).toBe("/usuarios");
+      expect(flyout()?.id).toBe("sidebar-submenu-records");
+      expect(flyoutLink("/funcionarios")?.textContent).toContain("Funcionários");
+      expect(flyoutLink("/usuarios")?.textContent).toContain("Usuários");
 
       document.body.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       await flushPromises();
-      expect(wrapper.text()).not.toContain("Funcionários");
+      expect(flyout()).toBeNull();
     });
 
     it("exibe rodapé colapsado com emergência, avatar e logout acessíveis", async () => {

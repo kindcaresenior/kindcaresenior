@@ -187,20 +187,25 @@ async function handleLogout() {
       id="sidebar-menu"
       class="flex-1 min-h-0 w-full overflow-y-auto scrollbar-thin"
     >
-      <div class="min-h-full flex flex-col items-center justify-center gap-1.5 px-2.5 py-2">
-        <ul class="flex flex-col items-center gap-1.5 w-full">
-          <SidebarNavItem v-for="item in visibleNav" :key="item.labelKey" :item="item" :collapsed="true" />
-        </ul>
-        <div class="w-8 h-px bg-outline-variant/60 my-1"></div>
-        <ul class="flex flex-col items-center gap-1.5 w-full">
-          <SidebarNavItem
-            v-for="item in visibleAdminNav"
-            :key="item.labelKey"
-            :item="item"
-            :collapsed="true"
-            :subtle="true"
-          />
-        </ul>
+      <!-- `my-auto` centraliza quando há espaço sobrando, mas resolve para 0
+           quando o conteúdo é mais alto que a janela — assim o topo nunca
+           fica inalcançável em telas baixas (`justify-center` cortava). -->
+      <div class="min-h-full flex flex-col items-center px-2.5 py-2">
+        <div class="my-auto flex w-full flex-col items-center gap-1.5">
+          <ul class="flex flex-col items-center gap-1.5 w-full">
+            <SidebarNavItem v-for="item in visibleNav" :key="item.labelKey" :item="item" :collapsed="true" />
+          </ul>
+          <div class="w-8 h-px bg-outline-variant/60 my-1"></div>
+          <ul class="flex flex-col items-center gap-1.5 w-full">
+            <SidebarNavItem
+              v-for="item in visibleAdminNav"
+              :key="item.labelKey"
+              :item="item"
+              :collapsed="true"
+              :subtle="true"
+            />
+          </ul>
+        </div>
       </div>
     </div>
 
