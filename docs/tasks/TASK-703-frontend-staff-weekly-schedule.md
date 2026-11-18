@@ -24,6 +24,15 @@ A grade Dom–Sáb sozinha não representa a escala 12x36 (o funcionário trabal
 * **Copiar escala** para outro profissional usa `POST /api/staff/copy-schedule` (leva o ciclo junto; `anchor_date` opcional dá a alternância oposta). Exigir que não haja alterações não salvas antes de copiar.
 * **Não exibir** selos de conformidade jurídica fixos (como "Conforme CLT 8h/dia"): a 12x36 é legítima por acordo coletivo e seria marcada como irregular.
 
+### Atualização: entrada pelo menu "Escalas" e rota por usuário
+
+A tarefa original só previa a grade de um funcionário, sem página de entrada, e a rota usava o id do **funcionário**. Isso deixava de fora quem não tem cadastro de funcionário (o admin, por exemplo) e o item "Escalas" do menu sem destino. Ficou assim:
+
+* **Escala é de usuário.** Rota `/escalas/:userId` (`staff-schedule`), `admin` e `nurse`. O botão "Escala" da tela do funcionário só aparece quando ele tem usuário vinculado.
+* **Lista de entrada** `/escalas` (`staff-schedule-list`), ligada ao item "Escalas" do menu (visível só para `admin` e `nurse`; fica destacado também dentro da grade).
+* **Backend:** `GET /api/staff/members` (`admin` e `nurse`) lista os usuários ativos da instituição, menos familiares, com cargo e registro quando há cadastro de funcionário. É a fonte da lista, do cabeçalho da grade e dos destinatários da replicação — a lista de usuários (`GET /api/users`) é só do admin.
+* Funcionários sem acesso ao sistema só entram depois que o acesso é habilitado no cadastro.
+
 ### Objetivo
 
 Implementar a página de gestão de escala semanal do funcionário no frontend, exibindo a matriz de 7 dias (Dom a Sáb), blocos dinâmicos de trabalho e intervalos com códigos de cores (Teal para trabalho, Âmbar para intervalos), somador automático de carga horária e integração com a API de salvamento em lote.
@@ -60,7 +69,7 @@ Implementar a página de gestão de escala semanal do funcionário no frontend, 
 
 
 4. **Roteamento (`web/src/router/` ou módulo correspondente)**:
-* Registar a rota `/funcionarios/:id/escala` (ou `/staff/:id/schedule`) associada a `StaffWeeklyScheduleView.vue`, protegida por guarda de autenticação e restrita a papéis com permissão (`admin`, `nurse`).
+* Registar a rota da grade (ver a atualização acima: `/escalas/:userId`) associada a `StaffWeeklyScheduleView.vue`, protegida por guarda de autenticação e restrita a papéis com permissão (`admin`, `nurse`).
 
 
 5. **Internacionalização (`vue-i18n`)**:

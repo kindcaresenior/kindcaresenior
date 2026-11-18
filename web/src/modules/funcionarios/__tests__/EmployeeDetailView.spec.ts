@@ -121,6 +121,41 @@ describe("EmployeeDetailView", () => {
     expect(wrapper.find("[data-test='status-badge']").text()).toContain("Ativo");
   });
 
+  describe("botão Escala", () => {
+    it("abre a escala pelo id do USUÁRIO vinculado (admin)", async () => {
+      const wrapper = mountPage();
+      await flushPromises();
+
+      await wrapper.find("[data-test='open-schedule']").trigger("click");
+
+      expect(push).toHaveBeenCalledWith({ name: "staff-schedule", params: { userId: 12 } });
+    });
+
+    it("também aparece para o enfermeiro", async () => {
+      setUser({ id: 2, name: "Enf", email: "enf@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='open-schedule']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='edit-employee']").exists()).toBe(false);
+    });
+
+    it("não aparece para quem não gerencia escalas", async () => {
+      setUser({ id: 3, name: "Cuid", email: "c@test.com", facility_id: 1, status: "active", roles: ["caregiver"] });
+      const wrapper = mountPage();
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='open-schedule']").exists()).toBe(false);
+    });
+
+    it("não aparece para funcionário sem usuário no sistema (a escala é do usuário)", async () => {
+      const wrapper = mountPage({ ...baseEmployee, user_id: null, access: null });
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='open-schedule']").exists()).toBe(false);
+    });
+  });
+
   it("renders the linked access account", async () => {
     const wrapper = mountPage();
     await flushPromises();

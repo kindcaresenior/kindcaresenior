@@ -1,6 +1,6 @@
 // Catálogo do módulo de escala de funcionários (`modules/staff-schedule`,
 // TASK-703). Valores de enum da API (`block_type`) ficam como CHAVE; só o
-// rótulo é traduzido. Nome de cargo/funcionário são DADOS da API.
+// rótulo é traduzido. Nome e cargo dos profissionais são DADOS da API.
 const ptBR = {
   staff: {
     schedule: {
@@ -9,11 +9,19 @@ const ptBR = {
       breadcrumbAria: "Caminho de navegação",
       entry: "Escala",
 
-      noUser: {
-        title: "Funcionário sem acesso ao sistema",
-        message:
-          "A escala é montada para quem possui um usuário no sistema. Habilite o acesso deste funcionário para criar a escala.",
-        back: "Voltar ao funcionário",
+      list: {
+        title: "Escalas",
+        subtitle: "Escolha um profissional para ver ou montar a escala semanal.",
+        searchLabel: "Buscar profissional",
+        searchPlaceholder: "Buscar por nome ou cargo...",
+        count: "{count} profissionais",
+        countOne: "{count} profissional",
+        empty: "Nenhum profissional encontrado.",
+        emptySearch: "Nenhum profissional corresponde à busca.",
+        open: "Abrir escala",
+        openFor: "Abrir a escala de {name}",
+        hint: "Aparecem aqui os usuários ativos da instituição. Funcionários sem acesso ao sistema só entram depois que o acesso for habilitado no cadastro.",
+        error: "Não foi possível carregar os profissionais.",
       },
 
       header: {
@@ -130,13 +138,13 @@ const ptBR = {
 
       messages: {
         loadError: "Não foi possível carregar a escala.",
+        memberNotFound: "Profissional não encontrado entre os usuários ativos da instituição.",
         saveError: "Não foi possível salvar a escala.",
         fixErrors: "Corrija os pontos destacados antes de salvar.",
         saved: "Escala salva com sucesso.",
         dayCopied: "Dia copiado. Salve a escala para confirmar.",
         copied: "Escala replicada com sucesso.",
         copyError: "Não foi possível replicar a escala.",
-        copyTargetsError: "Não foi possível carregar os profissionais.",
       },
 
       errors: {
@@ -163,11 +171,19 @@ const en: StaffScheduleMessages = {
       breadcrumbAria: "Breadcrumb",
       entry: "Schedule",
 
-      noUser: {
-        title: "Employee without system access",
-        message:
-          "Schedules are built for people who have a user in the system. Enable this employee's access to create their schedule.",
-        back: "Back to employee",
+      list: {
+        title: "Schedules",
+        subtitle: "Choose a staff member to view or build their weekly schedule.",
+        searchLabel: "Search staff",
+        searchPlaceholder: "Search by name or position...",
+        count: "{count} staff members",
+        countOne: "{count} staff member",
+        empty: "No staff member found.",
+        emptySearch: "No staff member matches the search.",
+        open: "Open schedule",
+        openFor: "Open {name}'s schedule",
+        hint: "Active users of the facility appear here. Employees without system access only show up once access is enabled in their record.",
+        error: "Could not load the staff members.",
       },
 
       header: {
@@ -284,13 +300,13 @@ const en: StaffScheduleMessages = {
 
       messages: {
         loadError: "Could not load the schedule.",
+        memberNotFound: "Staff member not found among the facility's active users.",
         saveError: "Could not save the schedule.",
         fixErrors: "Fix the highlighted items before saving.",
         saved: "Schedule saved successfully.",
         dayCopied: "Day copied. Save the schedule to confirm.",
         copied: "Schedule replicated successfully.",
         copyError: "Could not replicate the schedule.",
-        copyTargetsError: "Could not load the staff members.",
       },
 
       errors: {

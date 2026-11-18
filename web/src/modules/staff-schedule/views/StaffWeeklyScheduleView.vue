@@ -2,11 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
-import { listEmployees, useEmployeeStore } from "@/modules/funcionarios";
 import { employeeInitials } from "@/modules/funcionarios/domain";
-import type { Employee } from "@/modules/funcionarios";
 import { useLocale, useTranslator } from "@/i18n";
-import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { roleLabelKey } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import CopyDayModal from "../components/CopyDayModal.vue";
 import CopyScheduleModal from "../components/CopyScheduleModal.vue";
@@ -15,30 +13,30 @@ import StaffActionsToolbar from "../components/StaffActionsToolbar.vue";
 import StaffHeaderInfo from "../components/StaffHeaderInfo.vue";
 import WeeklyScheduleMatrix from "../components/WeeklyScheduleMatrix.vue";
 import { DAY_KEYS } from "../constants";
+import { fetchStaffMembers } from "../api";
 import { isDayActive, blocksOf } from "../domain";
 import { scheduleErrorMessage } from "../errors";
 import { useStaffScheduleStore } from "../store";
-import type { BlockType, CopyTarget, CycleWeeks, DayTarget, EditableBlock } from "../types";
+import type { BlockType, CopyTarget, CycleWeeks, DayTarget, EditableBlock, StaffMember } from "../types";
 
 const route = useRoute();
 const router = useRouter();
 const { t } = useLocale();
 const translator = useTranslator();
 const { push } = useToast();
-const { isAdmin } = usePermission();
 
-const employees = useEmployeeStore();
 const schedule = useStaffScheduleStore();
 
-// A rota usa o id do FUNCIONÁRIO; a API de escala usa o id do USUÁRIO
-// (`employee.user_id`), que só existe para quem tem acesso ao sistema.
-const employeeId = computed(() => Number(route.params.id));
-const employee = ref<Employee | null>(null);
+// A escala pertence a um USUÁRIO (`/escalas/:userId`): quem não tem cadastro de
+// funcionário (um admin, por exemplo) também pode ter escala.
+const userId = computed(() => Number(route.params.userId));
+const members = ref<StaffMember[]>([]);
+const member = computed(() => members.value.find((m) => m.id === userId.value) ?? null);
 // Começa em `true` para o primeiro quadro já ser o esqueleto, não uma tela vazia.
 const loading = ref(true);
 const loadError = ref<string | null>(null);
 
-const hasUser = computed(() => employee.value?.user_id != null);
+const roleLabel = (m: StaffMember) => (m.roles[0] ? t(roleLabelKey(m.roles[0])) : "");
 
 const selectedWeek = ref(0);
 const selectedDay = ref(1);
@@ -66,18 +64,18 @@ const blockErrors = computed(() => {
 async function load() {
   loading.value = true;
   loadError.value = null;
-  copyEmployees.value = [];
+  members.value = [];
   schedule.reset();
 
   try {
-    employee.value = await employees.fetchOne(employeeId.value);
+    members.value = await fetchStaffMembers();
 
-    if (employee.value.user_id != null) {
-      const ok = await schedule.load(employee.value.user_id);
-      if (!ok) loadError.value = schedule.loadError;
+    if (!member.value) {
+      loadError.value = t("staff.schedule.messages.memberNotFound");
+    } else if (!(await schedule.load(userId.value))) {
+      loadError.value = schedule.loadError;
     }
   } catch (error: unknown) {
-    employee.value = null;
     loadError.value = scheduleErrorMessage(translator, error, "staff.schedule.messages.loadError");
   } finally {
     loading.value = false;
@@ -89,7 +87,7 @@ async function load() {
 }
 
 onMounted(load);
-watch(() => route.params.id, load);
+watch(() => route.params.userId, load);
 
 // Voltar para 1 semana some com a aba da Semana B.
 watch(
@@ -148,49 +146,19 @@ function onCopyDay(targets: DayTarget[]) {
 // ---- Replicar para outro profissional ---------------------------------------
 
 const copyScheduleOpen = ref(false);
-const loadingTargets = ref(false);
 const copying = ref(false);
 const copyError = ref<string | null>(null);
 
-// Destinatários = funcionários ativos com usuário no sistema. A lista de
-// funcionários é a fonte porque `admin` e `nurse` (que também podem replicar
-// escalas) a enxergam; a de usuários é só do admin.
-const copyEmployees = ref<Employee[]>([]);
-
+// Destinatários: os outros profissionais da lista (já vem só quem pode ter escala).
 const copyTargets = computed<CopyTarget[]>(() =>
-  copyEmployees.value
-    .filter((e) => e.user_id != null && e.user_id !== employee.value?.user_id && e.status === "active")
-    .map((e) => ({
-      id: e.user_id as number,
-      name: e.name,
-      role: e.position?.name ?? (e.access?.role ? t(roleLabelKey(e.access.role)) : ""),
-    })),
+  members.value
+    .filter((m) => m.id !== userId.value)
+    .map((m) => ({ id: m.id, name: m.name, role: m.employee?.position ?? roleLabel(m) })),
 );
 
-// A API pagina de 20 em 20: busca a primeira página e, em paralelo, as demais.
-async function loadCopyEmployees() {
-  const first = await listEmployees(1);
-  const rest = await Promise.all(
-    Array.from({ length: Math.max(0, first.last_page - 1) }, (_, index) => listEmployees(index + 2)),
-  );
-
-  copyEmployees.value = [first, ...rest].flatMap((page) => page.data);
-}
-
-async function openCopySchedule() {
+function openCopySchedule() {
   copyError.value = null;
   copyScheduleOpen.value = true;
-
-  if (copyEmployees.value.length > 0) return;
-
-  loadingTargets.value = true;
-  try {
-    await loadCopyEmployees();
-  } catch (error: unknown) {
-    copyError.value = scheduleErrorMessage(translator, error, "staff.schedule.messages.copyTargetsError");
-  } finally {
-    loadingTargets.value = false;
-  }
 }
 
 async function onCopySchedule(payload: { targetUserId: number; opposite: boolean }) {
@@ -243,21 +211,19 @@ onBeforeUnmount(() => {
 
 // ---- Navegação ------------------------------------------------------------------
 
-const goToEmployees = () => router.push({ name: "funcionarios-list" });
-const goToEmployee = () => router.push({ name: "funcionarios-detail", params: { id: employeeId.value } });
+const goToSchedules = () => router.push({ name: "staff-schedule-list" });
 </script>
 
 <template>
   <section class="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-6" data-test="staff-schedule">
     <nav class="flex items-center text-on-surface-variant body-sm" :aria-label="t('staff.schedule.breadcrumbAria')">
-      <button v-if="isAdmin" class="hover:text-primary transition-colors font-medium" @click="goToEmployees">
-        {{ t("employees.list.title") }}
+      <button class="hover:text-primary transition-colors font-medium" data-test="crumb-schedules" @click="goToSchedules">
+        {{ t("common.nav.scales") }}
       </button>
-      <span v-else class="font-medium">{{ t("employees.list.title") }}</span>
       <span class="material-symbols-outlined mx-2 text-[16px] text-outline" aria-hidden="true">chevron_right</span>
-      <button class="hover:text-primary transition-colors font-medium truncate" @click="goToEmployee">
-        {{ employee?.name ?? t("staff.schedule.loading") }}
-      </button>
+      <span class="font-medium truncate" data-test="crumb-name">
+        {{ member?.name ?? t("staff.schedule.loading") }}
+      </span>
       <span class="material-symbols-outlined mx-2 text-[16px] text-outline" aria-hidden="true">chevron_right</span>
       <span class="font-bold text-on-surface">{{ t("staff.schedule.title") }}</span>
     </nav>
@@ -287,36 +253,17 @@ const goToEmployee = () => router.push({ name: "funcionarios-detail", params: { 
       </div>
     </div>
 
-    <!-- Funcionário sem usuário no sistema: não há como escalar -->
-    <div
-      v-else-if="employee && !hasUser"
-      class="rounded-xl p-6 bg-surface-container-lowest border border-outline-variant/40 body-md"
-      role="status"
-      data-test="no-user"
-    >
-      <div class="flex items-start gap-3">
-        <span class="material-symbols-outlined text-amber-600" aria-hidden="true">info</span>
-        <div>
-          <h1 class="headline-sm text-on-surface font-semibold">{{ t("staff.schedule.noUser.title") }}</h1>
-          <p class="mt-1 text-on-surface-variant">{{ t("staff.schedule.noUser.message") }}</p>
-          <button class="mt-4 btn-secondary" @click="goToEmployee">
-            {{ t("staff.schedule.noUser.back") }}
-          </button>
-        </div>
-      </div>
-    </div>
-
     <!-- Escala -->
-    <template v-else-if="employee">
+    <template v-else-if="member">
       <header
         class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5"
       >
         <StaffHeaderInfo
-          :name="employee.name"
-          :initials="employeeInitials(employee.name)"
-          :photo-url="employee.photo_url"
-          :position-name="employee.position?.name ?? null"
-          :registry="employee.registry"
+          :name="member.name"
+          :initials="employeeInitials(member.name)"
+          :photo-url="member.photo_url"
+          :position-name="member.employee?.position ?? roleLabel(member)"
+          :registry="member.employee?.registry ?? null"
           :cycle-weeks="schedule.cycleWeeks"
           :totals="schedule.totals"
         />
@@ -380,7 +327,6 @@ const goToEmployee = () => router.push({ name: "funcionarios-detail", params: { 
     <CopyScheduleModal
       :open="copyScheduleOpen"
       :targets="copyTargets"
-      :loading="loadingTargets"
       :submitting="copying"
       :error="copyError"
       :cycle-weeks="schedule.cycleWeeks"

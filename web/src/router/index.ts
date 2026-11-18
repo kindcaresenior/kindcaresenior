@@ -240,10 +240,18 @@ const routes = [
     component: () => import("@/modules/funcionarios/views/EmployeeFormView.vue"),
     meta: { requiresAuth: true, roles: ["admin"] },
   },
-  // Escala semanal (TASK-703). `:id` é o id do FUNCIONÁRIO (como em
-  // `/funcionarios/:id`); a tela resolve o usuário escalado a partir dele.
+  // Lista de profissionais para abrir a escala (item "Escalas" do menu).
   {
-    path: "/funcionarios/:id/escala",
+    path: "/escalas",
+    name: "staff-schedule-list",
+    component: () => import("@/modules/staff-schedule/views/StaffScheduleListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  // Escala semanal de um profissional (TASK-703). `:userId` é o id do USUÁRIO
+  // (a API de escala é por usuário); quem não tem cadastro de funcionário
+  // também pode ter escala.
+  {
+    path: "/escalas/:userId",
     name: "staff-schedule",
     component: () => import("@/modules/staff-schedule/views/StaffWeeklyScheduleView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },

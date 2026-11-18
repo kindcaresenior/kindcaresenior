@@ -44,6 +44,12 @@ class User extends Authenticatable
         return $this->hasMany(StaffShift::class);
     }
 
+    /** HR record of the employee, when this user was created from one. */
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class);
+    }
+
     public function scheduleCycle(): HasOne
     {
         return $this->hasOne(StaffScheduleCycle::class);

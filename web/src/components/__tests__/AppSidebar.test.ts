@@ -21,6 +21,8 @@ function buildRouter() {
       { path: "/medicamentos/agendamento/:residentId/:id/editar", name: "medication-schedule-edit", component: { template: "<div />" } },
       { path: "/nutrition/dashboard", name: "nutrition-dashboard", component: { template: "<div />" } },
       { path: "/reports", name: "reports", component: { template: "<div />" } },
+      { path: "/escalas", name: "staff-schedule-list", component: { template: "<div />" } },
+      { path: "/escalas/:userId", name: "staff-schedule", component: { template: "<div />" } },
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
@@ -329,7 +331,9 @@ describe("AppSidebar", () => {
       expect(teleported("[data-test='nav-tooltip']")?.textContent).toContain("(Ativo)");
 
       expect(wrapper.find("a[aria-label='Dashboard']").exists()).toBe(true);
-      expect(wrapper.find("button[aria-label='Escalas']").exists()).toBe(true);
+      // Escalas ganhou a lista de profissionais, então também é link.
+      expect(wrapper.find("a[aria-label='Escalas']").exists()).toBe(true);
+      expect(wrapper.find("button[aria-label='Escalas']").exists()).toBe(false);
       // Relatórios ganhou rota real (TASK-312), então vira link — não mais
       // button placeholder.
       expect(wrapper.find("a[aria-label='Relatórios']").exists()).toBe(true);
@@ -589,6 +593,60 @@ describe("AppSidebar", () => {
       const avatar = wrapper.find("[role='img'][aria-label='Ana Souza']");
       expect(avatar.exists()).toBe(true);
       expect(avatar.text()).toBe("AS");
+    });
+  });
+
+  describe("item Escalas", () => {
+    // Os rótulos acessíveis (`aria-label`) existem no trilho (modo colapsado).
+    beforeEach(() => localStorage.setItem("sidebar-collapsed", "true"));
+
+    const scalesLink = (wrapper: ReturnType<typeof mount>) => wrapper.find("a[aria-label='Escalas']");
+
+    it("abre a lista de profissionais", async () => {
+      const { wrapper, router } = await mountSidebar();
+
+      expect(scalesLink(wrapper).attributes("href")).toBe("/escalas");
+
+      await scalesLink(wrapper).trigger("click");
+      await flushPromises();
+
+      expect(router.currentRoute.value.name).toBe("staff-schedule-list");
+    });
+
+    it("aparece para o enfermeiro", async () => {
+      setUser({ id: 2, name: "Enf", email: "e@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+      const { wrapper } = await mountSidebar();
+
+      expect(scalesLink(wrapper).exists()).toBe(true);
+    });
+
+    it.each(["caregiver", "nutritionist", "kitchen", "familiar"])("fica oculto para %s", async (role) => {
+      setUser({ id: 3, name: "Outro", email: "o@test.com", facility_id: 1, status: "active", roles: [role] });
+      const { wrapper } = await mountSidebar();
+
+      expect(scalesLink(wrapper).exists()).toBe(false);
+      expect(wrapper.find("button[aria-label='Escalas']").exists()).toBe(false);
+    });
+
+    it("fica destacado na lista e dentro da grade de um funcionário", async () => {
+      const onList = await mountSidebar("/escalas");
+      expect(scalesLink(onList.wrapper).attributes("aria-current")).toBe("page");
+      onList.wrapper.unmount();
+      mounted = null;
+
+      // Na grade a rota do link (/escalas) não é a atual, então o destaque vem do
+      // estado do item (anel + indicador), não do `aria-current` do RouterLink.
+      const onGrid = await mountSidebar("/escalas/7");
+      const gridLink = scalesLink(onGrid.wrapper);
+      expect(gridLink.classes()).toContain("ring-1");
+      expect(gridLink.find(".rounded-r-full").exists()).toBe(true);
+    });
+
+    it("não fica destacado em outras páginas", async () => {
+      const { wrapper } = await mountSidebar("/residentes");
+
+      expect(scalesLink(wrapper).attributes("aria-current")).toBeUndefined();
+      expect(scalesLink(wrapper).classes()).not.toContain("ring-1");
     });
   });
 });

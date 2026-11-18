@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Status;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CopyStaffScheduleRequest;
 use App\Http\Requests\IndexStaffShiftRequest;
@@ -9,6 +11,7 @@ use App\Http\Requests\StaffCoverageRequest;
 use App\Http\Requests\StoreStaffShiftRequest;
 use App\Http\Requests\SyncStaffWeeklyScheduleRequest;
 use App\Http\Requests\UpdateStaffShiftRequest;
+use App\Http\Resources\StaffMemberResource;
 use App\Http\Resources\StaffShiftResource;
 use App\Models\StaffShift;
 use App\Models\User;
@@ -17,6 +20,7 @@ use App\Services\StaffShiftService;
 use App\Support\StaffCycle;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class StaffShiftController extends Controller
@@ -52,6 +56,27 @@ class StaffShiftController extends Controller
             ->get();
 
         return StaffShiftResource::collection($shifts);
+    }
+
+    /**
+     * Staff that can be given a schedule: active users of the facility (not
+     * `familiar`), with their HR data when they have an employee record.
+     * Schedules belong to users, so the list is of users — an employee record
+     * is optional.
+     */
+    public function members(Request $request): AnonymousResourceCollection
+    {
+        $this->authorize('viewAll', StaffShift::class);
+
+        $members = User::query()
+            ->where('facility_id', $request->user()->facility_id)
+            ->where('status', Status::Active->value)
+            ->whereHas('roles', fn ($query) => $query->whereIn('name', UserRole::staffValues()))
+            ->with(['roles', 'employee.position'])
+            ->orderBy('name')
+            ->get();
+
+        return StaffMemberResource::collection($members);
     }
 
     public function store(StoreStaffShiftRequest $request): JsonResponse

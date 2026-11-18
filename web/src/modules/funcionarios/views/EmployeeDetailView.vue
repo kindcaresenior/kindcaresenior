@@ -101,11 +101,15 @@ const goToEdit = () => {
   router.push({ name: "funcionarios-edit", params: { id: employeeId.value } });
 };
 
-// Escala semanal (TASK-703): mesmos papéis da rota `staff-schedule`.
-const canManageSchedule = computed(() => hasRole(["admin", "nurse"]));
+// Escala semanal (TASK-703): mesmos papéis da rota `staff-schedule`. A escala é
+// do USUÁRIO, então só quem tem acesso ao sistema (`user_id`) pode ter uma.
+const canManageSchedule = computed(
+  () => hasRole(["admin", "nurse"]) && employee.value?.user_id != null,
+);
 
 const goToSchedule = () => {
-  router.push({ name: "staff-schedule", params: { id: employeeId.value } });
+  if (employee.value?.user_id == null) return;
+  router.push({ name: "staff-schedule", params: { userId: employee.value.user_id } });
 };
 
 const goBack = () => {

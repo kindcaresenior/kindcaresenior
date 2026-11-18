@@ -7,7 +7,6 @@ import type { CopyTarget } from "../types";
 const props = defineProps<{
   open: boolean;
   targets: CopyTarget[];
-  loading: boolean;
   submitting: boolean;
   error: string | null;
   cycleWeeks: number;
@@ -45,9 +44,7 @@ function confirm() {
     <div class="space-y-4" data-test="copy-schedule-modal">
       <p class="body-md text-on-surface-variant">{{ t("staff.schedule.copySchedule.description") }}</p>
 
-      <div v-if="loading" class="h-10 rounded-lg bg-surface-container-high animate-pulse" aria-busy="true"></div>
-
-      <div v-else-if="targets.length === 0" class="text-sm text-on-surface-variant" data-test="no-targets">
+      <div v-if="targets.length === 0" class="text-sm text-on-surface-variant" data-test="no-targets">
         {{ t("staff.schedule.copySchedule.noTargets") }}
       </div>
 

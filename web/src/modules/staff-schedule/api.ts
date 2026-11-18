@@ -5,6 +5,7 @@ import type {
   ScheduleCycleDto,
   ScheduleResponse,
   ShiftBlockDto,
+  StaffMember,
 } from "./types";
 
 interface ScheduleEnvelope {
@@ -14,6 +15,15 @@ interface ScheduleEnvelope {
 
 function toResponse(envelope: ScheduleEnvelope): ScheduleResponse {
   return { blocks: envelope.data, cycle: envelope.meta.cycle };
+}
+
+/**
+ * Profissionais que podem ter escala: usuários ativos da instituição (menos
+ * familiares). Disponível para `admin` e `nurse`, ao contrário de `GET /users`.
+ */
+export async function fetchStaffMembers(): Promise<StaffMember[]> {
+  const { data } = await api.get<{ data: StaffMember[] }>("/staff/members");
+  return data.data;
 }
 
 /** Todos os blocos do funcionário (ativos e pausados) — o `PUT` apaga o que faltar no payload. */

@@ -93,6 +93,15 @@ export type BlockErrorCode =
   | "overlap"
   | "weekOutsideCycle";
 
+/** Profissional que pode ter escala (`GET staff/members`): um USUÁRIO, com dados de RH quando existem. */
+export interface StaffMember {
+  id: number;
+  name: string;
+  photo_url: string | null;
+  roles: string[];
+  employee: { id: number; position: string | null; registry: string | null } | null;
+}
+
 /** Profissional que pode receber a escala copiada. */
 export interface CopyTarget {
   id: number;

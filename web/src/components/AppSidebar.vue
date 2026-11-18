@@ -72,8 +72,15 @@ const nav: NavItem[] = [
     ],
   },
   { labelKey: "common.nav.nutrition", icon: "restaurant_menu", to: { name: "nutrition-dashboard" } },
-  // TODO: rota 'scales' será criada pela tarefa de escalas.
-  { labelKey: "common.nav.scales", icon: "calendar_month", to: null },
+  // Escalas de funcionários (TASK-703): lista de profissionais e, a partir
+  // dela, a grade semanal de cada um. Mesmos papéis das rotas.
+  {
+    labelKey: "common.nav.scales",
+    icon: "calendar_month",
+    to: { name: "staff-schedule-list" },
+    activeNames: ["staff-schedule"],
+    roles: ["admin", "nurse"],
+  },
   // Relatórios (TASK-312): o item só aparece para os papéis que passam na
   // `ReportPolicy::viewAny`. A autorização real continua no backend.
   {

@@ -26,6 +26,11 @@ export interface NavItem {
    * aqui é só conveniência de UI (TASK-312).
    */
   roles?: string[];
+  /**
+   * Outras rotas que também pertencem a este item (ex.: a grade de escala de um
+   * funcionário mantém "Escalas" destacado). O `to` já conta.
+   */
+  activeNames?: string[];
 }
 
 const props = defineProps<{ item: NavItem; collapsed?: boolean; subtle?: boolean }>();
@@ -80,6 +85,7 @@ function toggleExpand() {
 
 const isItemActive = computed(() => {
   if (props.item.to && route.name === props.item.to.name) return true;
+  if (props.item.activeNames?.includes(route.name as string)) return true;
   if (props.item.children) {
     return props.item.children.some((child) => route.name === child.to.name);
   }

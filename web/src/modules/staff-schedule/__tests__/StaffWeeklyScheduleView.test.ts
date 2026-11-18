@@ -3,23 +3,14 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { setUser } from "@/shared/stores/auth";
 import { testI18n } from "@/test/i18n";
-import type { ScheduleCycleDto, ShiftBlockDto } from "../types";
+import type { ScheduleCycleDto, ShiftBlockDto, StaffMember } from "../types";
 
-const fetchEmployeeFn = vi.fn();
-const listEmployeesFn = vi.fn();
 const push = vi.fn();
 const toastPush = vi.fn();
-const routeParams: { id?: string } = {};
-
-vi.mock("@/modules/funcionarios/api", () => ({
-  fetchEmployee: (...args: unknown[]) => fetchEmployeeFn(...args),
-  updateEmployee: vi.fn(),
-  createEmployee: vi.fn(),
-  listEmployees: (...args: unknown[]) => listEmployeesFn(...args),
-  deleteEmployee: vi.fn(),
-}));
+const routeParams: { userId?: string } = {};
 
 vi.mock("../api", () => ({
+  fetchStaffMembers: vi.fn(),
   fetchStaffShifts: vi.fn(),
   fetchScheduleCycle: vi.fn(),
   saveWeeklySchedule: vi.fn(),
@@ -42,40 +33,25 @@ import StaffWeeklyScheduleView from "../views/StaffWeeklyScheduleView.vue";
 
 const t = (key: string) => testI18n.global.t(key);
 
-const joana = {
-  id: 7,
-  user_id: 12,
+const joana: StaffMember = {
+  id: 12,
   name: "Joana Souza",
-  email: "joana@test.com",
-  cpf: null,
-  status: "active",
-  phone: null,
-  birth_date: "1990-01-01",
-  admission_date: null,
-  position: { id: 2, name: "Cuidadora" },
-  registry: "COREN 123456",
-  wing: null,
-  access: { id: 12, email: "joana@test.com", role: "caregiver", status: "active" },
-  facility_id: 1,
   photo_url: null,
+  roles: ["caregiver"],
+  employee: { id: 7, position: "Cuidadora", registry: "COREN 123456" },
 };
 
 let nextId = 1;
 
-function colleague(userId: number | null, name: string, overrides: Record<string, unknown> = {}) {
+function colleague(id: number, name: string, overrides: Partial<StaffMember> = {}): StaffMember {
   return {
-    ...joana,
-    id: userId ?? 900,
-    user_id: userId,
+    id,
     name,
-    position: { id: 3, name: "Enfermeira" },
-    access: userId ? { id: userId, email: "x@t.com", role: "nurse", status: "active" } : null,
+    photo_url: null,
+    roles: ["nurse"],
+    employee: { id: id + 100, position: "Enfermeira", registry: null },
     ...overrides,
   };
-}
-
-function employeesPage(data: unknown[], page = 1, lastPage = 1) {
-  return { data, total: data.length, per_page: 20, last_page: lastPage, current_page: page };
 }
 
 function dto(overrides: Partial<ShiftBlockDto>): ShiftBlockDto {
@@ -114,8 +90,8 @@ const cycle = (overrides: Partial<ScheduleCycleDto> = {}): ScheduleCycleDto => (
   ...overrides,
 });
 
-function mountView(options: { employee?: unknown; blocks?: ShiftBlockDto[]; cycle?: ScheduleCycleDto } = {}) {
-  fetchEmployeeFn.mockResolvedValue(options.employee ?? joana);
+function mountView(options: { members?: StaffMember[]; blocks?: ShiftBlockDto[]; cycle?: ScheduleCycleDto } = {}) {
+  vi.mocked(api.fetchStaffMembers).mockResolvedValue(options.members ?? [joana]);
   vi.mocked(api.fetchStaffShifts).mockResolvedValue(options.blocks ?? joanaMonday());
   vi.mocked(api.fetchScheduleCycle).mockResolvedValue(options.cycle ?? cycle());
 
@@ -134,43 +110,54 @@ describe("StaffWeeklyScheduleView", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
-    routeParams.id = "7";
+    routeParams.userId = "12";
     setUser({ id: 1, name: "Admin", email: "admin@test.com", facility_id: 1, status: "active", roles: ["admin"] });
   });
 
   describe("estados", () => {
     it("mostra o esqueleto enquanto carrega", () => {
-      fetchEmployeeFn.mockReturnValue(new Promise(() => {}));
+      vi.mocked(api.fetchStaffMembers).mockReturnValue(new Promise(() => {}));
       const wrapper = mount(StaffWeeklyScheduleView, { global: { plugins: [createPinia()] } });
 
       expect(wrapper.find("[data-test='loading']").exists()).toBe(true);
       expect(wrapper.find("[data-test='schedule-matrix']").exists()).toBe(false);
     });
 
-    it("busca o funcionário pelo id da rota e a escala pelo id do USUÁRIO", async () => {
+    it("a rota usa o id do USUÁRIO: a escala é buscada por ele", async () => {
       await mountLoaded();
 
-      expect(fetchEmployeeFn).toHaveBeenCalledWith(7);
+      expect(api.fetchStaffMembers).toHaveBeenCalledTimes(1);
       expect(api.fetchStaffShifts).toHaveBeenCalledWith(12);
       expect(api.fetchScheduleCycle).toHaveBeenCalledWith(12);
     });
 
-    it("avisa quando o funcionário não tem usuário no sistema e não busca a escala", async () => {
-      const wrapper = await mountLoaded({ employee: { ...joana, user_id: null, access: null } });
+    it("quem não tem cadastro de funcionário também pode ter escala (ex.: o admin)", async () => {
+      const admin: StaffMember = { id: 12, name: "Admin Geral", photo_url: null, roles: ["admin"], employee: null };
+      const wrapper = await mountLoaded({ members: [admin] });
 
-      expect(wrapper.find("[data-test='no-user']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='schedule-matrix']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='staff-name']").text()).toBe("Admin Geral");
+      // Sem cargo de RH, mostra o papel de acesso.
+      expect(wrapper.find("[data-test='staff-position']").text()).toBe("Administrador");
+      expect(wrapper.find("[data-test='staff-registry']").exists()).toBe(false);
+    });
+
+    it("avisa quando o profissional não está entre os usuários ativos e não busca a escala", async () => {
+      const wrapper = await mountLoaded({ members: [colleague(30, "Ana Lima")] });
+
+      expect(wrapper.find("[data-test='load-error']").text()).toContain(t("staff.schedule.messages.memberNotFound"));
       expect(wrapper.find("[data-test='schedule-matrix']").exists()).toBe(false);
       expect(api.fetchStaffShifts).not.toHaveBeenCalled();
     });
 
     it("mostra o banner de erro e permite tentar de novo", async () => {
-      fetchEmployeeFn.mockRejectedValueOnce({ response: { data: { message: "Server error." } } });
+      vi.mocked(api.fetchStaffMembers).mockRejectedValueOnce({ response: { data: { message: "Server error." } } });
       const wrapper = mount(StaffWeeklyScheduleView, { global: { plugins: [createPinia()] } });
       await flushPromises();
 
       expect(wrapper.find("[data-test='load-error']").text()).toContain(t("errors.api.serverError"));
 
-      fetchEmployeeFn.mockResolvedValue(joana);
+      vi.mocked(api.fetchStaffMembers).mockResolvedValue([joana]);
       vi.mocked(api.fetchStaffShifts).mockResolvedValue(joanaMonday());
       vi.mocked(api.fetchScheduleCycle).mockResolvedValue(cycle());
       await wrapper.find("[data-test='retry']").trigger("click");
@@ -178,6 +165,27 @@ describe("StaffWeeklyScheduleView", () => {
 
       expect(wrapper.find("[data-test='load-error']").exists()).toBe(false);
       expect(wrapper.find("[data-test='schedule-matrix']").exists()).toBe(true);
+    });
+
+    it("erro ao carregar a escala (e não a lista) também vira banner traduzido", async () => {
+      vi.mocked(api.fetchStaffMembers).mockResolvedValue([joana]);
+      vi.mocked(api.fetchStaffShifts).mockRejectedValue({ response: { data: { message: "Server error." } } });
+      vi.mocked(api.fetchScheduleCycle).mockResolvedValue(cycle());
+      const wrapper = mount(StaffWeeklyScheduleView, { global: { plugins: [createPinia()] } });
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='load-error']").text()).toContain(t("errors.api.serverError"));
+    });
+  });
+
+  describe("navegação", () => {
+    it("o primeiro item do caminho volta para a lista de escalas (também para o enfermeiro)", async () => {
+      setUser({ id: 2, name: "Enf", email: "enf@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+      const wrapper = await mountLoaded();
+
+      await wrapper.find("[data-test='crumb-schedules']").trigger("click");
+
+      expect(push).toHaveBeenCalledWith({ name: "staff-schedule-list" });
     });
   });
 
@@ -504,27 +512,19 @@ describe("StaffWeeklyScheduleView", () => {
       expect(wrapper.find("[data-test='copy-schedule']").attributes("disabled")).toBeDefined();
     });
 
-    it("replica a escala para o profissional escolhido", async () => {
-      listEmployeesFn.mockResolvedValue(
-        employeesPage([
-          joana,
-          colleague(30, "Ana Lima"),
-          colleague(null, "Sem Acesso"),
-          colleague(32, "Inativa", { status: "inactive" }),
-        ]),
-      );
+    it("replica a escala para o profissional escolhido, sem listar a própria pessoa", async () => {
       vi.mocked(api.copySchedule).mockResolvedValue({ blocks: [], cycle: cycle() });
-      const wrapper = await mountLoaded();
+      const wrapper = await mountLoaded({
+        members: [joana, colleague(30, "Ana Lima"), colleague(31, "Davi Admin", { roles: ["admin"], employee: null })],
+      });
 
       await wrapper.find("[data-test='copy-schedule']").trigger("click");
-      await flushPromises();
 
-      // Só funcionários ativos com usuário, e nunca a própria Joana.
       const options = wrapper.findAll("[data-test='copy-target'] option").map((o) => o.text());
       expect(options.some((text) => text.includes("Ana Lima — Enfermeira"))).toBe(true);
+      // Sem cargo de RH, mostra o papel de acesso.
+      expect(options.some((text) => text.includes("Davi Admin — Administrador"))).toBe(true);
       expect(options.some((text) => text.includes("Joana"))).toBe(false);
-      expect(options.some((text) => text.includes("Sem Acesso"))).toBe(false);
-      expect(options.some((text) => text.includes("Inativa"))).toBe(false);
 
       await wrapper.find("[data-test='copy-target']").setValue("30");
       await wrapper.find("[data-test='copy-schedule-confirm']").trigger("click");
@@ -535,60 +535,31 @@ describe("StaffWeeklyScheduleView", () => {
       expect(wrapper.find("[data-test='copy-schedule-modal']").exists()).toBe(false);
     });
 
-    it("o enfermeiro também escolhe o destinatário (a lista de usuários é só do admin)", async () => {
+    it("avisa quando não há ninguém para receber a escala", async () => {
+      const wrapper = await mountLoaded();
+
+      await wrapper.find("[data-test='copy-schedule']").trigger("click");
+
+      expect(wrapper.find("[data-test='no-targets']").exists()).toBe(true);
+    });
+
+    it("o enfermeiro também escolhe o destinatário", async () => {
       setUser({ id: 2, name: "Enf", email: "enf@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
-      listEmployeesFn.mockResolvedValue(employeesPage([colleague(30, "Ana Lima")]));
-      const wrapper = await mountLoaded();
+      const wrapper = await mountLoaded({ members: [joana, colleague(30, "Ana Lima")] });
 
       await wrapper.find("[data-test='copy-schedule']").trigger("click");
-      await flushPromises();
 
-      expect(listEmployeesFn).toHaveBeenCalledWith(1);
-      expect(wrapper.findAll("[data-test='copy-target'] option").some((o) => o.text().includes("Ana Lima"))).toBe(true);
-    });
-
-    it("junta as páginas da lista de funcionários", async () => {
-      listEmployeesFn.mockImplementation(async (page: number) =>
-        page === 1
-          ? employeesPage([colleague(30, "Ana Lima")], 1, 2)
-          : employeesPage([colleague(31, "Bia Costa")], 2, 2),
-      );
-      const wrapper = await mountLoaded();
-
-      await wrapper.find("[data-test='copy-schedule']").trigger("click");
-      await flushPromises();
-
-      const options = wrapper.findAll("[data-test='copy-target'] option").map((o) => o.text());
-      expect(listEmployeesFn).toHaveBeenCalledTimes(2);
-      expect(options.some((text) => text.includes("Ana Lima"))).toBe(true);
-      expect(options.some((text) => text.includes("Bia Costa"))).toBe(true);
-    });
-
-    it("mostra o erro traduzido quando a lista de profissionais não carrega e tenta de novo ao reabrir", async () => {
-      listEmployeesFn.mockRejectedValueOnce({ response: { data: { message: "Server error." } } });
-      const wrapper = await mountLoaded();
-
-      await wrapper.find("[data-test='copy-schedule']").trigger("click");
-      await flushPromises();
-
-      expect(wrapper.find("[data-test='copy-error']").text()).toBe(t("errors.api.serverError"));
-
-      await wrapper.find("[data-test='copy-schedule-cancel']").trigger("click");
-      listEmployeesFn.mockResolvedValue(employeesPage([colleague(30, "Ana Lima")]));
-      await wrapper.find("[data-test='copy-schedule']").trigger("click");
-      await flushPromises();
-
-      expect(wrapper.find("[data-test='copy-error']").exists()).toBe(false);
       expect(wrapper.findAll("[data-test='copy-target'] option").some((o) => o.text().includes("Ana Lima"))).toBe(true);
     });
 
     it("oferece a alternância invertida só no ciclo de 2 semanas", async () => {
-      listEmployeesFn.mockResolvedValue(employeesPage([colleague(30, "Ana Lima")]));
       vi.mocked(api.copySchedule).mockResolvedValue({ blocks: [], cycle: cycle() });
-      const wrapper = await mountLoaded({ cycle: cycle({ cycle_weeks: 2, anchor_date: "2026-11-15" }) });
+      const wrapper = await mountLoaded({
+        members: [joana, colleague(30, "Ana Lima")],
+        cycle: cycle({ cycle_weeks: 2, anchor_date: "2026-11-15" }),
+      });
 
       await wrapper.find("[data-test='copy-schedule']").trigger("click");
-      await flushPromises();
       await wrapper.find("[data-test='copy-target']").setValue("30");
       await wrapper.find("[data-test='alternation-opposite']").setValue(true);
       await wrapper.find("[data-test='copy-schedule-confirm']").trigger("click");
@@ -601,18 +572,24 @@ describe("StaffWeeklyScheduleView", () => {
       });
     });
 
+    it("no ciclo de 1 semana não mostra a alternância", async () => {
+      const wrapper = await mountLoaded({ members: [joana, colleague(30, "Ana Lima")] });
+
+      await wrapper.find("[data-test='copy-schedule']").trigger("click");
+
+      expect(wrapper.find("[data-test='copy-alternation']").exists()).toBe(false);
+    });
+
     it("mostra o erro traduzido quando a replicação falha", async () => {
-      listEmployeesFn.mockResolvedValue(employeesPage([colleague(30, "Ana Lima")]));
       vi.mocked(api.copySchedule).mockRejectedValue({
         response: {
           status: 422,
           data: { errors: { day_of_week: ["The copied blocks would overlap existing blocks of the target employee."] } },
         },
       });
-      const wrapper = await mountLoaded();
+      const wrapper = await mountLoaded({ members: [joana, colleague(30, "Ana Lima")] });
 
       await wrapper.find("[data-test='copy-schedule']").trigger("click");
-      await flushPromises();
       await wrapper.find("[data-test='copy-target']").setValue("30");
       await wrapper.find("[data-test='copy-schedule-confirm']").trigger("click");
       await flushPromises();

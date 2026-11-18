@@ -74,6 +74,7 @@ Route::middleware('auth:sanctum')->group(function () {
         ->name('users.weekly-schedule');
     Route::get('/users/{user}/schedule-cycle', [StaffShiftController::class, 'cycle'])
         ->name('users.schedule-cycle');
+    Route::get('/staff/members', [StaffShiftController::class, 'members'])->name('staff.members');
     Route::get('/staff/coverage', [StaffShiftController::class, 'coverage'])->name('staff.coverage');
     Route::post('/staff/copy-schedule', [StaffShiftController::class, 'copySchedule'])->name('staff.copy-schedule');
 
