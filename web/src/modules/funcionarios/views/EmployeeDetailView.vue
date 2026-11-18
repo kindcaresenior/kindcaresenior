@@ -23,7 +23,7 @@ const router = useRouter();
 const store = useEmployeeStore();
 const { t, te, d, locale } = useLocale();
 const { push } = useToast();
-const { isAdmin } = usePermission();
+const { isAdmin, hasRole } = usePermission();
 
 const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
@@ -99,6 +99,13 @@ const toggleStatus = async () => {
 
 const goToEdit = () => {
   router.push({ name: "funcionarios-edit", params: { id: employeeId.value } });
+};
+
+// Escala semanal (TASK-703): mesmos papéis da rota `staff-schedule`.
+const canManageSchedule = computed(() => hasRole(["admin", "nurse"]));
+
+const goToSchedule = () => {
+  router.push({ name: "staff-schedule", params: { id: employeeId.value } });
 };
 
 const goBack = () => {
@@ -189,10 +196,21 @@ const goBack = () => {
             </div>
           </div>
         </div>
-        <button v-if="isAdmin" class="btn-primary inline-flex items-center gap-2" data-test="edit-employee" @click="goToEdit">
-          <span class="material-symbols-outlined">edit</span>
-          {{ t("employees.detail.edit") }}
-        </button>
+        <div class="flex flex-wrap items-center gap-3">
+          <button
+            v-if="canManageSchedule"
+            class="btn-secondary inline-flex items-center gap-2"
+            data-test="open-schedule"
+            @click="goToSchedule"
+          >
+            <span class="material-symbols-outlined">calendar_month</span>
+            {{ t("staff.schedule.entry") }}
+          </button>
+          <button v-if="isAdmin" class="btn-primary inline-flex items-center gap-2" data-test="edit-employee" @click="goToEdit">
+            <span class="material-symbols-outlined">edit</span>
+            {{ t("employees.detail.edit") }}
+          </button>
+        </div>
       </header>
 
       <!-- Informações Principais -->

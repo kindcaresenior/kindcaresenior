@@ -54,7 +54,7 @@ async function submitWith(wrapper: ReturnType<typeof mountForm>, phone: string) 
   await wrapper.find("#password").setValue("senha1234");
   await wrapper.find("#password-confirmation").setValue("senha1234");
   await wrapper.find("#phone").setValue(phone);
-  await wrapper.find('[data-test="role-option"][value="caregiver"]').setValue(true);
+  await wrapper.find("[data-test=\"role-option\"][value=\"caregiver\"]").setValue(true);
   await wrapper.find("form").trigger("submit");
   await flushPromises();
 }

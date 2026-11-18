@@ -35,14 +35,14 @@ TASK-505
 
 ### Módulo de Escala de Funcionários (Staff Schedule)
 
-> **Status:** Backend implementado (701, 702, 704); frontend planejado (703). A série **7xx** evita colisão com os números 401–413 de outros módulos.
+> **Status:** Backend (701, 702, 704) e frontend (703) implementados. A série **7xx** evita colisão com os números 401–413 de outros módulos.
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
 | [TASK-701](TASK-701-staff-shift-api.md) | Model, migration e API de blocos de escala (`StaffShift`) | Implementada | `feature/TASK-701-staff-shift-api` |
 | [TASK-702](TASK-702-staff-coverage-api.md) | Serviço de cobertura diária e cópia de escalas | Implementada | `feature/TASK-702-staff-coverage-api` |
 | [TASK-704](TASK-704-staff-schedule-cycle.md) | Ciclo de 1 ou 2 semanas: incorpora a escala **12x36** | Implementada | `feature/TASK-704-staff-schedule-cycle` |
-| [TASK-703](TASK-703-frontend-staff-weekly-schedule.md) | Frontend: grade horária semanal (Semana A/B) | Planejada | `feature/TASK-703-frontend-staff-weekly-schedule` |
+| [TASK-703](TASK-703-frontend-staff-weekly-schedule.md) | Frontend: grade horária semanal (Semana A/B) | Implementada | `feature/TASK-703-frontend-staff-weekly-schedule` |
 
 > **Por que a TASK-704 existe:** as tarefas 701 e 702 modelaram uma grade semanal fixa, que atende 5x2 e 6x1 mas não a 12x36 (dia sim, dia não: os dias de trabalho se invertem a cada semana e o padrão só se repete a cada 14 dias). A 704 adiciona o ciclo por funcionário e a semana do ciclo em cada bloco. Deve ser concluída antes da 703.
 

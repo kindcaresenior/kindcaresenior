@@ -240,6 +240,14 @@ const routes = [
     component: () => import("@/modules/funcionarios/views/EmployeeFormView.vue"),
     meta: { requiresAuth: true, roles: ["admin"] },
   },
+  // Escala semanal (TASK-703). `:id` é o id do FUNCIONÁRIO (como em
+  // `/funcionarios/:id`); a tela resolve o usuário escalado a partir dele.
+  {
+    path: "/funcionarios/:id/escala",
+    name: "staff-schedule",
+    component: () => import("@/modules/staff-schedule/views/StaffWeeklyScheduleView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
 ];
 
 const router = createRouter({

@@ -22,6 +22,8 @@ const ALLOWLIST_PATTERNS = [
   /:(?:class|style|href|src|alt|title|aria-[a-z-]+|v-[a-z-]+|@[a-z-]+)/,
   // class attribute
   /class=("|')[^"']*?\1/,
+  // autocomplete attribute: tokens do HTML (ex.: "tel-area-code tel-local"), não texto da UI
+  /autocomplete=("|')[^"']*?\1/,
   // :class binding with string literal or array
   /:class=("|')/,
   // style attribute

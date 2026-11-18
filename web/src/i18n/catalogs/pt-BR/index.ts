@@ -17,6 +17,7 @@ import { ptBR as nutrition } from "@/modules/nutrition/messages";
 import { ptBR as prescriptions } from "@/modules/prescriptions/messages";
 import { ptBR as reports } from "@/modules/reports/messages";
 import { ptBR as residents } from "@/modules/residentes/messages";
+import { ptBR as staffSchedule } from "@/modules/staff-schedule/messages";
 import { ptBR as users } from "@/modules/users/messages";
 import common from "./common";
 import errors from "./errors";
@@ -40,5 +41,6 @@ export const messages = {
   ...prescriptions,
   ...reports,
   ...residents,
+  ...staffSchedule,
   ...users,
 };
