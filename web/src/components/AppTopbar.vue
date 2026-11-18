@@ -104,6 +104,26 @@ const breadcrumbMap: Record<
     crumbKey: "common.nav.medications",
     subKey: "common.nav.editSchedule",
   },
+  "emergency-sos": { icon: "emergency", crumbKey: "common.nav.emergency" },
+  "emergency-contacts": {
+    icon: "contact_phone",
+    crumbKey: "common.nav.emergencyContacts",
+  },
+  "emergency-contact-new": {
+    icon: "contact_phone",
+    crumbKey: "common.nav.emergencyContacts",
+    subKey: "common.nav.new",
+  },
+  "emergency-contact-edit": {
+    icon: "contact_phone",
+    crumbKey: "common.nav.emergencyContacts",
+    subKey: "common.actions.edit",
+  },
+  "on-call-list": {
+    icon: "contact_phone",
+    crumbKey: "common.nav.emergencyContacts",
+    subKey: "common.nav.onCallList",
+  },
 };
 
 const breadcrumb = computed(() => {

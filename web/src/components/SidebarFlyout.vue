@@ -26,7 +26,7 @@ const panelEl = ref<HTMLElement | null>(null);
 const { style, update } = useAnchoredFloating(() => props.anchor, panelEl);
 
 function isActive(child: NavSubItem): boolean {
-  return route.name === child.to.name;
+  return route.name === child.to.name || !!child.activeNames?.includes(route.name as string);
 }
 
 // Ao abrir, leva o foco para o primeiro item — assim o flyout é alcançável

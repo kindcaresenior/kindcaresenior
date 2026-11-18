@@ -62,6 +62,12 @@ describe("UserListView", () => {
     return wrapper;
   }
 
+  it("shows the head nurse with the nurse badge", async () => {
+    const wrapper = await mountPage([{ ...makeUsers(1)[0], status: "inactive", roles: ["head_nurse", "nurse"] }]);
+
+    expect(wrapper.findAll(".badge-success").map((badge) => badge.text())).toContain("Enfermeira chefe");
+  });
+
   it("loads and lists users from the real API", async () => {
     const wrapper = await mountPage();
     expect(fetchUsers).toHaveBeenCalledTimes(1);

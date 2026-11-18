@@ -2,6 +2,7 @@
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
+import { usePermission } from "@/shared/composables/usePermission";
 import { useResidentsStore } from "@/modules/residentes";
 import { useDashboardStore } from "@/modules/home";
 import { useTranslator, useLocale } from "@/i18n";
@@ -27,6 +28,12 @@ const router = useRouter();
 const authStore = useAuthStore();
 const residentsStore = useResidentsStore();
 const dashboardStore = useDashboardStore();
+const { hasRole } = usePermission();
+
+// O papel `doctor` só lê contatos e plantões: a API recusa os dados operacionais.
+const emergencyOnly = computed(
+  () => hasRole("doctor") && !hasRole(["admin", "head_nurse", "nurse", "caregiver"]),
+);
 
 const firstName = computed(() => authStore.user?.name?.trim().split(/\s+/)[0] ?? t("common.sidebar.fallbackUser"));
 
@@ -35,6 +42,7 @@ const todayLabel = computed(() => {
 });
 
 onMounted(() => {
+  if (emergencyOnly.value) return;
   residentsStore.fetchActiveCount();
   dashboardStore.loadAttention();
   dashboardStore.loadAlerts();
@@ -85,6 +93,7 @@ function retryResidents() {
           </p>
         </div>
         <button
+          v-if="!emergencyOnly"
           class="btn-primary self-start md:self-auto"
           data-test="new-record-btn"
           @click="goToNewResident"
@@ -94,8 +103,23 @@ function retryResidents() {
         </button>
       </header>
 
+      <section
+        v-if="emergencyOnly"
+        class="bg-surface-container-lowest rounded-md shadow-sm p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+        data-test="emergency-only-card"
+      >
+        <div>
+          <h2 class="headline-md text-on-surface">{{ t("common.nav.emergencyContacts") }}</h2>
+          <p class="body-md text-on-surface-variant mt-1">{{ t("home.dashboard.emergencyOnlyHint") }}</p>
+        </div>
+        <RouterLink :to="{ name: 'emergency-contacts' }" class="btn-primary" data-test="emergency-only-link">
+          <span class="material-symbols-outlined" aria-hidden="true">contact_phone</span>
+          {{ t("home.dashboard.emergencyOnlyAction") }}
+        </RouterLink>
+      </section>
+
       <!-- Cards de resumo -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div v-if="!emergencyOnly" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <!-- Card 1: Residentes Ativos (dado real) -->
         <div
           class="bg-surface-container-lowest rounded-md shadow-sm border-t-8 border-primary relative overflow-hidden group"
@@ -232,6 +256,7 @@ function retryResidents() {
 
       <!-- Atividade Recente (dado real) -->
       <section
+        v-if="!emergencyOnly"
         class="bg-surface-container-lowest rounded-md shadow-sm p-6 md:p-8"
         data-test="activity-card"
       >

@@ -8,6 +8,8 @@ const ptBR = {
   home: {
     dashboard: {
       greeting: "Olá, {name}",
+      emergencyOnlyHint: "Consulte o médico de plantão e os contatos da instituição.",
+      emergencyOnlyAction: "Abrir contatos",
       newRecord: "Novo Registro",
       activeResidents: "Residentes Ativos",
       attentionToday: "Atenção Hoje",
@@ -100,6 +102,8 @@ const en: HomeMessages = {
   home: {
     dashboard: {
       greeting: "Hello, {name}",
+      emergencyOnlyHint: "Check the on-call doctor and the facility's contacts.",
+      emergencyOnlyAction: "Open contacts",
       newRecord: "New Record",
       activeResidents: "Active Residents",
       attentionToday: "Attention Today",

@@ -5,6 +5,7 @@ import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
 import { createPinia, setActivePinia } from "pinia";
 import AppTopbar from "../AppTopbar.vue";
+import { setUser } from "@/shared/stores/auth";
 import AppSidebar from "../AppSidebar.vue";
 import { setTestLocale } from "@/test/i18n";
 
@@ -27,6 +28,7 @@ function buildRouter() {
       { path: "/instituicoes", name: "facilities", component: stub },
       { path: "/funcionarios", name: "funcionarios-list", component: stub },
       { path: "/usuarios", name: "users", component: stub },
+      { path: "/sos", name: "emergency-sos", component: stub },
     ],
   });
 }
@@ -108,6 +110,8 @@ describe("seletor de idioma (AppTopbar)", () => {
 
     const pinia = createPinia();
     setActivePinia(pinia);
+    // O botão de emergência só aparece para quem pode ver esses dados.
+    setUser({ id: 1, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: ["caregiver"] });
     const wrapper = mount(AppSidebar, {
       global: { plugins: [router, pinia] },
     });

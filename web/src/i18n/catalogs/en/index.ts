@@ -2,6 +2,7 @@
 // Ver `src/i18n/__tests__/locales.test.ts` (teste de paridade).
 import { en as allergies } from "@/modules/allergies/messages";
 import { en as auth } from "@/modules/auth/messages";
+import { en as emergency } from "@/modules/emergency/messages";
 import { en as employees } from "@/modules/funcionarios/messages";
 import { en as facilities } from "@/modules/facilities/messages";
 import { en as healthRecords } from "@/modules/health-records/messages";
@@ -26,6 +27,7 @@ export const messages = {
   ...errors,
   ...allergies,
   ...auth,
+  ...emergency,
   ...employees,
   ...facilities,
   ...healthRecords,

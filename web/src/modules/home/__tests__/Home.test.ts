@@ -89,6 +89,19 @@ describe("Dashboard (HomeView)", () => {
     });
   });
 
+  it("mostra ao médico só o acesso aos contatos, sem pedir dados que a API recusa", () => {
+    setUser({ ...authedUser, roles: ["doctor"] });
+    const wrapper = mount(HomeView, {
+      global: { plugins: [pinia], stubs: { RouterLink: true } },
+    });
+
+    expect(wrapper.find("[data-test='emergency-only-card']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='active-card']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='activity-card']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='new-record-btn']").exists()).toBe(false);
+    expect(dashboardStore.loadActivity).not.toHaveBeenCalled();
+  });
+
   it("exibe saudação com o primeiro nome do usuário autenticado", () => {
     const wrapper = mount(HomeView, {
       global: { plugins: [pinia] },

@@ -9,7 +9,7 @@ import { i18n } from "@/i18n";
 // Papéis atribuíveis nos formulários do módulo `users`. NÃO use esta lista
 // para rotular papéis — use `roleLabelKey()`. `nutritionist` fica fora daqui
 // até uma task torná-lo atribuível no formulário (o backend já o suporta).
-export const AVAILABLE_ROLES = ["admin", "nurse", "caregiver", "familiar"];
+export const AVAILABLE_ROLES = ["admin", "head_nurse", "nurse", "caregiver", "doctor", "familiar"];
 
 // Chave de catálogo do rótulo de um role. A chave é o valor do enum
 // UserRole (inglês, vindo da API) — ver AGENTS.md. Decide pela existência

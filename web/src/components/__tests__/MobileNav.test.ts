@@ -34,6 +34,7 @@ function buildRouter() {
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
+      { path: "/sos", name: "emergency-sos", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
   });
@@ -191,6 +192,26 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(sos.text()).toContain("SOS");
   });
 
+  it("abre a página de emergência pelo botão SOS", async () => {
+    const { wrapper, router } = await mountNav();
+    await openDrawer(wrapper);
+
+    await wrapper.find("[data-test='sos-button']").trigger("click");
+    await flushPromises();
+    await flushTransition();
+
+    expect(router.currentRoute.value.name).toBe("emergency-sos");
+    expect(drawer(wrapper).exists()).toBe(false);
+  });
+
+  it.each(["nutritionist", "kitchen", "familiar"])("oculta o botão SOS para %s", async (role) => {
+    setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });
+    const { wrapper } = await mountNav();
+    await openDrawer(wrapper);
+
+    expect(wrapper.find("[data-test='sos-row']").exists()).toBe(false);
+  });
+
   it("exibe todos os itens administrativos para admin", async () => {
     const { wrapper } = await mountNav();
     await openDrawer(wrapper);
@@ -201,6 +222,25 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(wrapper.find("[data-test='more-item-reports']").exists()).toBe(true);
     expect(wrapper.find("[data-test='more-item-settings']").exists()).toBe(true);
     expect(wrapper.find("[data-test='more-item-logout']").exists()).toBe(true);
+  });
+
+  it.each(["admin", "head_nurse", "nurse", "caregiver", "doctor"])(
+    "mostra Contatos de emergência para %s",
+    async (role) => {
+      setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });
+      const { wrapper } = await mountNav();
+      await openDrawer(wrapper);
+
+      expect(wrapper.find("[data-test='more-item-emergency-contacts']").exists()).toBe(true);
+    },
+  );
+
+  it.each(["nutritionist", "kitchen", "familiar"])("oculta Contatos de emergência para %s", async (role) => {
+    setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });
+    const { wrapper } = await mountNav();
+    await openDrawer(wrapper);
+
+    expect(wrapper.find("[data-test='more-item-emergency-contacts']").exists()).toBe(false);
   });
 
   it("respeita permissões: enfermeiro não vê Usuários/Instituição, mas vê Funcionários", async () => {

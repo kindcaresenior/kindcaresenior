@@ -5,6 +5,7 @@ import { useAuthStore } from "@/shared/stores/auth";
 import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 import { useLocale } from "@/i18n";
+import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
 
 const route = useRoute();
 const router = useRouter();
@@ -31,6 +32,12 @@ const userRoleLabel = computed(() => {
   const roles = user.value?.roles ?? [];
   return roles.length ? t(roleLabelKey(roles[0])) : "";
 });
+
+const emergencyActive = computed(() =>
+  ["emergency-contacts", "emergency-contact-new", "emergency-contact-edit", "on-call-list"].includes(
+    String(route.name ?? ""),
+  ),
+);
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
@@ -115,6 +122,7 @@ async function handleLogout() {
         <!-- Drawer Navigation Items -->
         <div class="p-3 overflow-y-auto space-y-1">
           <!-- Emergency / SOS (compact) -->
+          <template v-if="hasRole(EMERGENCY_VIEWER_ROLES)">
           <div
             class="px-4 py-3 flex items-center gap-3"
             data-test="sos-row"
@@ -125,6 +133,7 @@ async function handleLogout() {
               :title="t('common.mobile.emergencyButton')"
               class="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 active:scale-95 flex flex-col items-center justify-center transition-all shadow-xs group flex-shrink-0"
               data-test="sos-button"
+              @click="router.push({ name: 'emergency-sos' }); close()"
             >
               <span class="material-symbols-outlined text-xl text-rose-600 animate-pulse">
                 emergency
@@ -142,6 +151,7 @@ async function handleLogout() {
           </div>
 
           <div class="my-2 border-t border-outline-variant/30" />
+          </template>
 
           <!-- Funcionários (Admin / Nurse) -->
           <button
@@ -167,6 +177,19 @@ async function handleLogout() {
           >
             <span class="material-symbols-outlined text-primary">manage_accounts</span>
             <span>{{ t("common.nav.users") }}</span>
+          </button>
+
+          <!-- Contatos de emergência: junto dos cadastros, mesmos papéis da rota -->
+          <button
+            v-if="hasRole(EMERGENCY_VIEWER_ROLES)"
+            type="button"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
+            :class="{ 'bg-primary/10 text-primary font-bold': emergencyActive }"
+            data-test="more-item-emergency-contacts"
+            @click="router.push({ name: 'emergency-contacts' }); close()"
+          >
+            <span class="material-symbols-outlined text-primary">contact_phone</span>
+            <span>{{ t("common.nav.emergencyContacts") }}</span>
           </button>
 
           <!-- Instituição (Admin only) -->

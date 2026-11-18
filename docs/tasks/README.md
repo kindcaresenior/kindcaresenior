@@ -51,6 +51,7 @@ TASK-505
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
 | [TASK-705](TASK-705-emergency-backend.md) | Backend: contatos de emergência e lista de plantão médico | Em revisão | `feature/TASK-705-emergency-backend` |
+| [TASK-706](TASK-706-emergency-frontend.md) | Frontend: contatos, lista de plantão e novos papéis ([prompts do Stitch](TASK-706-stitch-prompts.md)) | Em revisão | `feature/TASK-706-emergency-frontend` |
 
 ### Módulo de Residentes (Residentes)
 

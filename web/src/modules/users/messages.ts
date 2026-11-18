@@ -100,6 +100,8 @@ const ptBR = {
         nurse: "Gestão clínica, triagem, prescrições e sinais vitais.",
         caregiver: "Registro de rotina, administração de doses e alertas SOS.",
         familiar: "Visualização restrita ao diário e evolução do seu residente.",
+        head_nurse: "Acesso de enfermagem e gestão dos contatos de emergência e da lista de plantão.",
+        doctor: "Consulta dos contatos de emergência e da lista de plantão.",
       },
       password: {
         show: "Mostrar senha",
@@ -252,6 +254,8 @@ const en: UsersMessages = {
         nurse: "Clinical management, triage, prescriptions and vital signs.",
         caregiver: "Routine records, dose administration and SOS alerts.",
         familiar: "Restricted view of the diary and progress of their resident.",
+        head_nurse: "Nursing access plus management of emergency contacts and the on-call list.",
+        doctor: "View emergency contacts and the on-call list.",
       },
       password: {
         show: "Show password",

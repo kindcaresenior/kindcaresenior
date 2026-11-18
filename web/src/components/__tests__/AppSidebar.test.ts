@@ -23,6 +23,9 @@ function buildRouter() {
       { path: "/reports", name: "reports", component: { template: "<div />" } },
       { path: "/escalas", name: "staff-schedule-list", component: { template: "<div />" } },
       { path: "/escalas/:userId", name: "staff-schedule", component: { template: "<div />" } },
+      { path: "/sos", name: "emergency-sos", component: { template: "<div />" } },
+      { path: "/sos/contatos", name: "emergency-contacts", component: { template: "<div />" } },
+      { path: "/sos/plantoes", name: "on-call-list", component: { template: "<div />" } },
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
@@ -583,7 +586,7 @@ describe("AppSidebar", () => {
     it("exibe rodapé colapsado com emergência, avatar e logout acessíveis", async () => {
       const { wrapper } = await mountSidebar("/dashboard");
 
-      const emergency = wrapper.find("button[aria-label='Emergência médica']");
+      const emergency = wrapper.find("a[aria-label='Emergência médica']");
       expect(emergency.exists()).toBe(true);
       expect(emergency.find(".emergency-pulse").exists() || emergency.classes().includes("emergency-pulse")).toBe(true);
 
@@ -593,6 +596,95 @@ describe("AppSidebar", () => {
       const avatar = wrapper.find("[role='img'][aria-label='Ana Souza']");
       expect(avatar.exists()).toBe(true);
       expect(avatar.text()).toBe("AS");
+    });
+  });
+
+  describe("botão de emergência", () => {
+    const asRole = (role: string) =>
+      setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });
+
+    describe.each(["true", "false"])("com sidebar-collapsed=%s", (collapsed) => {
+      beforeEach(() => localStorage.setItem("sidebar-collapsed", collapsed));
+
+      it.each(["admin", "head_nurse", "nurse", "caregiver", "doctor"])("abre /sos para %s", async (role) => {
+        asRole(role);
+        const { wrapper } = await mountSidebar();
+
+        expect(wrapper.find("[data-test='sidebar-sos']").attributes("href")).toBe("/sos");
+      });
+
+      it.each(["nutritionist", "kitchen", "familiar"])("fica oculto para %s", async (role) => {
+        asRole(role);
+        const { wrapper } = await mountSidebar();
+
+        expect(wrapper.find("[data-test='sidebar-sos']").exists()).toBe(false);
+      });
+    });
+  });
+
+  describe("subitem Contatos de emergência em Cadastros", () => {
+    const link = (wrapper: ReturnType<typeof mount>) => wrapper.find("a[href='/sos/contatos']");
+    const asRole = (role: string) =>
+      setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });
+
+    async function openRecords(routePath = "/dashboard") {
+      const { wrapper } = await mountSidebar(routePath);
+      await cadastrosParent(wrapper).trigger("click");
+      await flushPromises();
+      return wrapper;
+    }
+
+    it("fica dentro do grupo, e não no primeiro nível do menu", async () => {
+      const { wrapper } = await mountSidebar();
+
+      expect(link(wrapper).exists()).toBe(false);
+
+      await cadastrosParent(wrapper).trigger("click");
+      await flushPromises();
+
+      expect(wrapper.find("#sidebar-submenu-records a[href='/sos/contatos']").exists()).toBe(true);
+    });
+
+    it.each(["admin", "head_nurse", "nurse", "caregiver", "doctor"])("aparece para %s", async (role) => {
+      asRole(role);
+
+      expect(link(await openRecords()).text()).toContain("Contatos de emergência");
+    });
+
+    it.each(["head_nurse", "nurse", "caregiver", "doctor"])("%s não vê Funcionários nem Usuários", async (role) => {
+      asRole(role);
+      const wrapper = await openRecords();
+
+      expect(wrapper.find("a[href='/funcionarios']").exists()).toBe(false);
+      expect(wrapper.find("a[href='/usuarios']").exists()).toBe(false);
+    });
+
+    it.each(["nutritionist", "kitchen", "familiar"])("oculta o grupo Cadastros vazio para %s", async (role) => {
+      asRole(role);
+      const { wrapper } = await mountSidebar();
+
+      expect(wrapper.text()).not.toContain("Cadastros");
+    });
+
+    it("continua destacado na lista de plantão", async () => {
+      const wrapper = await openRecords("/sos/plantoes");
+
+      expect(cadastrosParent(wrapper).classes()).toContain("text-primary");
+      expect(link(wrapper).classes()).toContain("bg-primary/5");
+    });
+
+    it("aparece destacado no flyout do menu recolhido", async () => {
+      localStorage.setItem("sidebar-collapsed", "true");
+      const { wrapper } = await mountSidebar("/sos/plantoes");
+      const parent = wrapper.find("[data-test='nav-parent'][aria-label='Cadastros']");
+
+      expect(parent.classes()).toContain("ring-1");
+
+      await parent.trigger("click");
+      await flushPromises();
+
+      const flyoutLink = document.querySelector("[data-test='nav-flyout'] a[href='/sos/contatos']");
+      expect(flyoutLink?.classList.contains("bg-primary/5")).toBe(true);
     });
   });
 

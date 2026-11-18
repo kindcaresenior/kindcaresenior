@@ -120,6 +120,7 @@ function roleBadgeClass(role: string): string {
   switch (role) {
     case "admin":
       return "badge badge-danger";
+    case "head_nurse":
     case "nurse":
       return "badge badge-success";
     case "caregiver":

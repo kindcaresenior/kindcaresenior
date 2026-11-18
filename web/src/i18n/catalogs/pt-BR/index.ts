@@ -6,6 +6,7 @@
 // visível em `.vue`/`.ts` fora dos catálogos (ver TASK-600).
 import { ptBR as allergies } from "@/modules/allergies/messages";
 import { ptBR as auth } from "@/modules/auth/messages";
+import { ptBR as emergency } from "@/modules/emergency/messages";
 import { ptBR as employees } from "@/modules/funcionarios/messages";
 import { ptBR as facilities } from "@/modules/facilities/messages";
 import { ptBR as healthRecords } from "@/modules/health-records/messages";
@@ -30,6 +31,7 @@ export const messages = {
   ...errors,
   ...allergies,
   ...auth,
+  ...emergency,
   ...employees,
   ...facilities,
   ...healthRecords,

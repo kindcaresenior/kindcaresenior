@@ -256,6 +256,38 @@ const routes = [
     component: () => import("@/modules/staff-schedule/views/StaffWeeklyScheduleView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
+  // Contatos de emergência e lista de plantão (TASK-706). Os papéis espelham a
+  // `EmergencyAccessPolicy`.
+  {
+    path: "/sos",
+    name: "emergency-sos",
+    component: () => import("@/modules/emergency/views/EmergencySosView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
+  },
+  {
+    path: "/sos/contatos",
+    name: "emergency-contacts",
+    component: () => import("@/modules/emergency/views/EmergencyContactsView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
+  },
+  {
+    path: "/sos/contatos/novo",
+    name: "emergency-contact-new",
+    component: () => import("@/modules/emergency/views/EmergencyContactFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse"] },
+  },
+  {
+    path: "/sos/contatos/:id/editar",
+    name: "emergency-contact-edit",
+    component: () => import("@/modules/emergency/views/EmergencyContactFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse"] },
+  },
+  {
+    path: "/sos/plantoes",
+    name: "on-call-list",
+    component: () => import("@/modules/emergency/views/OnCallListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
+  },
 ];
 
 const router = createRouter({

@@ -13,6 +13,10 @@ export interface NavSubItem {
   labelKey: string;
   icon: string;
   to: { name: string };
+  /** Papéis que podem ver o subitem. Ausente = todos que veem o item pai. */
+  roles?: string[];
+  /** Outras rotas que também pertencem a este subitem. */
+  activeNames?: string[];
 }
 
 export interface NavItem {
@@ -87,13 +91,13 @@ const isItemActive = computed(() => {
   if (props.item.to && route.name === props.item.to.name) return true;
   if (props.item.activeNames?.includes(route.name as string)) return true;
   if (props.item.children) {
-    return props.item.children.some((child) => route.name === child.to.name);
+    return props.item.children.some(isSubItemActive);
   }
   return false;
 });
 
 function isSubItemActive(child: NavSubItem): boolean {
-  return route.name === child.to.name;
+  return route.name === child.to.name || !!child.activeNames?.includes(route.name as string);
 }
 
 const isCollapsed = computed(() => props.collapsed === true);

@@ -4,6 +4,7 @@ import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useLocale } from "@/i18n";
+import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
 import SidebarNavItem, { type NavItem } from "./SidebarNavItem.vue";
 
 const router = useRouter();
@@ -14,6 +15,7 @@ const { t } = useLocale();
 const collapsed = ref(localStorage.getItem("sidebar-collapsed") !== "false");
 
 const user = computed(() => authStore.user);
+const canViewEmergency = computed(() => hasRole(EMERGENCY_VIEWER_ROLES));
 
 const userInitials = computed(() => {
   const name = user.value?.name?.trim() ?? "";
@@ -91,12 +93,20 @@ const nav: NavItem[] = [
   },
 ];
 
-// Filtra itens por papel (NavItem.roles). Ausente = visível para todos, então
+// Filtra itens e subitens por papel (`roles`). Ausente = visível para todos, então
 // os itens existentes continuam exatamente como estavam.
-const visibleNav = computed(() => nav.filter((item) => hasRoleForNav(item)));
-const visibleAdminNav = computed(() => adminNav.filter((item) => hasRoleForNav(item)));
+const visibleNav = computed(() => visibleItems(nav));
+const visibleAdminNav = computed(() => visibleItems(adminNav));
 
-function hasRoleForNav(item: NavItem): boolean {
+function visibleItems(items: NavItem[]): NavItem[] {
+  return items
+    .filter(hasRoleForNav)
+    .map((item) => (item.children ? { ...item, children: item.children.filter(hasRoleForNav) } : item))
+    // Um grupo sem nenhum subitem visível não leva a lugar nenhum.
+    .filter((item) => !item.children || item.children.length > 0);
+}
+
+function hasRoleForNav(item: Pick<NavItem, "roles">): boolean {
   return !item.roles || item.roles.length === 0 || hasRole(item.roles);
 }
 
@@ -108,8 +118,16 @@ const adminNav: NavItem[] = [
     to: null,
     children: [
       // TODO: rota 'rooms' será criada pela tarefa de quartos.
-      { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" } },
-      { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" } },
+      { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" }, roles: ["admin"] },
+      { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" }, roles: ["admin"] },
+      // Contatos de emergência e lista de plantão (TASK-706). Mesmos papéis da rota.
+      {
+        labelKey: "common.nav.emergencyContacts",
+        icon: "contact_phone",
+        to: { name: "emergency-contacts" },
+        activeNames: ["emergency-contact-new", "emergency-contact-edit", "on-call-list"],
+        roles: EMERGENCY_VIEWER_ROLES,
+      },
     ],
   },
   { labelKey: "common.nav.settings", icon: "settings", to: null },
@@ -232,13 +250,15 @@ async function handleLogout() {
       </div>
 
       <!-- Emergency Button -->
-      <div class="mt-8 px-2">
-        <button
+      <div v-if="canViewEmergency" class="mt-8 px-2">
+        <RouterLink
+          :to="{ name: 'emergency-sos' }"
           class="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-lg border border-secondary text-secondary font-label label-md hover:bg-secondary/10 transition-colors"
+          data-test="sidebar-sos"
         >
-          <span class="material-symbols-outlined">emergency</span>
+          <span class="material-symbols-outlined" aria-hidden="true">emergency</span>
           {{ t("common.sidebar.emergency") }}
-        </button>
+        </RouterLink>
       </div>
     </div>
 
@@ -247,8 +267,10 @@ async function handleLogout() {
       v-if="collapsed"
       class="flex flex-col items-center gap-3 w-full px-2 pt-3 border-t border-outline-variant/30"
     >
-      <button
-        type="button"
+      <RouterLink
+        v-if="canViewEmergency"
+        :to="{ name: 'emergency-sos' }"
+        data-test="sidebar-sos"
         class="relative emergency-pulse w-12 h-12 rounded-xl bg-error-container/60 border border-error/40 text-error hover:bg-error-container fill-icon flex items-center justify-center transition-all active:scale-95 group focus-ring shadow-sm"
         :aria-label="t('common.sidebar.emergencyMedical')"
         :title="t('common.sidebar.emergencyMedical')"
@@ -261,7 +283,7 @@ async function handleLogout() {
           aria-hidden="true"
           >{{ t("common.sidebar.quickEmergency") }}</span
         >
-      </button>
+      </RouterLink>
       <div class="w-8 h-px bg-outline-variant/60"></div>
       <div class="flex flex-col items-center gap-2">
         <div class="relative group">
