@@ -448,3 +448,14 @@ export function toContactPayload(form: EmergencyContactForm): EmergencyContactPa
     operational_notes: orNull(form.operational_notes),
   };
 }
+
+/** General ambulance with the highest priority; ties preserve API order. */
+export function primaryAmbulance(contacts: EmergencyContact[]): EmergencyContact | null {
+  return contacts.filter((c) => c.type === "ambulance" && c.resident_id === null)
+    .reduce<EmergencyContact | null>((best, c) => !best || c.sos_priority < best.sos_priority ? c : best, null);
+}
+
+export function otherSosContacts(contacts: EmergencyContact[], ambulanceId: number | null, doctorId: number | null): EmergencyContact[] {
+  return contacts.filter((c) => c.resident_id === null && c.id !== ambulanceId && c.id !== doctorId)
+    .sort((a, b) => a.sos_priority - b.sos_priority);
+}

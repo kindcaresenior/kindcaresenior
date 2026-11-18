@@ -31,3 +31,9 @@ export const UPCOMING_SHIFTS_LIMIT = 3;
 /** Tamanho de cada página lida até encontrar os próximos plantões. */
 export const UPCOMING_SHIFTS_PAGE_SIZE = 10;
 export const SHIFTS_PER_PAGE = 20;
+
+export const PUBLIC_EMERGENCY_NUMBERS = [
+  { key: "samu", number: "192", icon: "ambulance" },
+  { key: "firefighters", number: "193", icon: "local_fire_department" },
+  { key: "civilDefense", number: "199", icon: "shield" },
+] as const;

@@ -1,6 +1,15 @@
 export type EmergencyContactType = "on_call_doctor" | "ambulance" | "hospital" | "family";
 export type SosPriority = 1 | 2 | 3;
 
+export interface ResidentEmergencyContact {
+  id: number;
+  name: string;
+  room: string | null;
+  age: number | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+}
+
 export interface EmergencyContact {
   id: number;
   facility_id: number;

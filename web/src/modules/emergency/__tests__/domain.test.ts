@@ -389,3 +389,18 @@ describe("formulário de contato", () => {
     expect(contactToForm(contact()).phone).toBe("0800 123 4567");
   });
 });
+
+describe("seleção de contatos SOS", () => {
+  it("seleciona ambulância geral pela prioridade e preserva a ordem nos empates", async () => {
+    const { primaryAmbulance, otherSosContacts } = await import("../domain");
+    const base = { type: "ambulance", resident_id: null, sos_priority: 2 } as import("../types").EmergencyContact;
+    const contacts = [
+      { ...base, id: 1 },
+      { ...base, id: 2, sos_priority: 1 as const, resident_id: 9 },
+      { ...base, id: 3, sos_priority: 1 as const },
+      { ...base, id: 4, sos_priority: 1 as const },
+    ];
+    expect(primaryAmbulance(contacts)?.id).toBe(3);
+    expect(otherSosContacts(contacts, 3, 4).map((c) => c.id)).toEqual([1]);
+  });
+});

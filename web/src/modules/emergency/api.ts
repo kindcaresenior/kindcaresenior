@@ -7,7 +7,13 @@ import type {
   OnCallShiftInput,
   OnCallShiftPage,
   OnCallShiftQuery,
+  ResidentEmergencyContact,
 } from "./types";
+
+export async function fetchResidentEmergencyContacts(): Promise<ResidentEmergencyContact[]> {
+  const { data } = await api.get<{ data: ResidentEmergencyContact[] }>("/emergency-contacts/resident-contacts");
+  return data.data;
+}
 
 export async function fetchEmergencyContacts(
   params: { type?: EmergencyContactType } = {},

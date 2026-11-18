@@ -62,6 +62,77 @@ it('blocks emergency contact endpoints for guests', function () {
     $this->postJson('/api/emergency-contacts', [])->assertStatus(401);
 });
 
+it('returns only resident contact details from the SOS viewer facility', function () {
+    $doctor = emergencyUser('doctor');
+    $resident = Resident::factory()->create([
+        'facility_id' => $doctor->facility_id,
+        'room' => '12',
+        'birth_date' => now()->subYears(82)->subDay(),
+        'emergency_contact_name' => 'Marina',
+        'emergency_contact_phone' => '11987654321',
+    ]);
+    Resident::factory()->create([
+        'facility_id' => Facility::factory()->create()->id,
+        'emergency_contact_name' => 'Other facility contact',
+        'emergency_contact_phone' => '11912345678',
+    ]);
+
+    $this->actingAs($doctor)->getJson('/api/emergency-contacts/resident-contacts')
+        ->assertOk()
+        ->assertExactJson(['data' => [[
+            'id' => $resident->id,
+            'name' => $resident->name,
+            'room' => '12',
+            'age' => 82,
+            'emergency_contact_name' => 'Marina',
+            'emergency_contact_phone' => '11987654321',
+        ]]]);
+
+    $this->actingAs(emergencyUser('kitchen', $doctor->facility_id))
+        ->getJson('/api/emergency-contacts/resident-contacts')->assertForbidden();
+});
+
+it('lists only active residents in the SOS resident contacts', function (string $status) {
+    $nurse = emergencyUser('nurse');
+    $active = Resident::factory()->create([
+        'facility_id' => $nurse->facility_id,
+        'emergency_contact_name' => 'Marina',
+        'emergency_contact_phone' => '11987654321',
+    ]);
+    Resident::factory()->create([
+        'facility_id' => $nurse->facility_id,
+        'status' => $status,
+        'emergency_contact_name' => 'Joana',
+        'emergency_contact_phone' => '11912345678',
+    ]);
+
+    $this->actingAs($nurse)->getJson('/api/emergency-contacts/resident-contacts')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $active->id);
+})->with(['leave', 'hospitalized', 'pre_admission', 'discharged', 'transferred', 'deceased']);
+
+it('finds a resident whose only contact is a linked provider', function () {
+    $nurse = emergencyUser('nurse');
+    $withoutRecordContact = [
+        'facility_id' => $nurse->facility_id,
+        'emergency_contact_name' => null,
+        'emergency_contact_phone' => null,
+    ];
+    $linked = Resident::factory()->create($withoutRecordContact);
+    Resident::factory()->create($withoutRecordContact);
+    EmergencyContact::factory()->create([
+        'facility_id' => $nurse->facility_id,
+        'type' => EmergencyContactType::Hospital->value,
+        'resident_id' => $linked->id,
+    ]);
+
+    $this->actingAs($nurse)->getJson('/api/emergency-contacts/resident-contacts')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $linked->id);
+});
+
 it('applies the read access of each role', function (string $role, int $status) {
     $user = emergencyUser($role);
     $contact = EmergencyContact::factory()->create(['facility_id' => $user->facility_id]);

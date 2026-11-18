@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useLocale } from "@/i18n";
+import { employeeInitials } from "@/modules/funcionarios/domain";
 import type { OnCallShift } from "../types";
 import { useEmergencyFormat } from "../useEmergencyFormat";
 import ContactActions from "./ContactActions.vue";
@@ -9,6 +10,7 @@ defineProps<{
   upcoming: OnCallShift[];
   loading: boolean;
   error: string | null;
+  hideEmpty?: boolean;
 }>();
 
 const emit = defineEmits<{ retry: [] }>();
@@ -41,12 +43,16 @@ const { period } = useEmergencyFormat();
     <div v-else class="grid grid-cols-1 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-4">
       <article
         v-if="current"
-        class="rounded-xl border border-primary/30 bg-surface-container-lowest shadow-soft p-4 sm:p-6 space-y-4 min-w-0"
+        class="rounded-2xl border shadow-soft p-4 sm:p-6 space-y-4 min-w-0"
+        :class="hideEmpty ? 'border-primary/30 bg-primary-fixed text-on-primary-fixed' : 'border-primary/30 bg-surface-container-lowest'"
         data-test="current-shift"
       >
         <div class="min-w-0">
-          <p class="label-md text-primary">{{ t("emergency.onCallNow.title") }}</p>
-          <h2 class="headline-md text-on-surface mt-1 break-words" data-test="current-name">
+          <p class="label-md text-primary flex items-center gap-2"><span class="material-symbols-outlined" aria-hidden="true">medical_services</span>{{ t("emergency.onCallNow.title") }}</p>
+          <div class="flex items-center gap-4 mt-3 min-w-0">
+            <div class="w-20 h-20 rounded-full bg-primary-container text-on-primary-container border-2 border-primary/20 flex items-center justify-center text-xl font-bold shrink-0" aria-hidden="true" data-test="doctor-avatar">{{ employeeInitials(current.contact_name ?? undefined) }}</div>
+            <div class="min-w-0">
+          <h2 class="headline-md text-on-surface break-words" data-test="current-name">
             {{ current.contact_name }}
           </h2>
           <p class="body-md text-on-surface-variant break-words">
@@ -55,8 +61,10 @@ const { period } = useEmergencyFormat();
             {{ current.specialty }}
           </p>
           <p class="body-sm text-on-surface-variant mt-2 tabular-nums" data-test="current-period">
-            {{ period(current) }}
+            <span class="material-symbols-outlined align-middle text-primary" aria-hidden="true">schedule</span> {{ period(current) }}
           </p>
+            </div>
+          </div>
         </div>
         <ContactActions
           v-if="current.phone"
@@ -67,7 +75,7 @@ const { period } = useEmergencyFormat();
       </article>
 
       <article
-        v-else
+        v-else-if="!hideEmpty"
         class="rounded-xl bg-error-container text-on-error-container p-4 sm:p-6 flex gap-3"
         role="status"
         data-test="no-current-shift"
@@ -87,6 +95,7 @@ const { period } = useEmergencyFormat();
       </article>
 
       <aside
+        v-if="!hideEmpty || upcoming.length > 0"
         class="rounded-xl border border-outline-variant/40 bg-surface-container-low p-4 sm:p-6 min-w-0"
         data-test="upcoming-shifts"
       >

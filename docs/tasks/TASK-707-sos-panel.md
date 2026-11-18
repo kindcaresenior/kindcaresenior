@@ -6,7 +6,7 @@ Você está trabalhando no repositório **KindCareSenior**, um software open-sou
 * **Estilo**: Tailwind CSS v4, com tokens no `@theme` de `web/src/style.css`
 * **Internacionalização**: vue-i18n, catálogos `pt-BR` e `en`
 * **Testes**: Vitest (`npm run test`)
-* **Backend**: Laravel 13, em `api/`, já pronto para esta tarefa
+* **Backend**: Laravel 13, em `api/`; esta tarefa adiciona apenas o endpoint de contatos por residente
 
 Pressupostos já resolvidos (não refaça, não questione): a API da **TASK-705** e as telas da **TASK-706**, incluindo a rota `/sos`, os botões SOS do menu lateral e do menu móvel e as regras de papel. Respeite estritamente o `AGENTS.md`, principalmente as seções de rotas, i18n e código compartilhado.
 
@@ -25,7 +25,7 @@ Pressupostos já resolvidos (não refaça, não questione): a API da **TASK-705*
 
 ### Objetivo
 
-Transformar `/sos` em um painel de resposta rápida: em uma emergência, a pessoa encontra primeiro quem acionar, liga com um toque e aciona a ambulância principal.
+Transformar `/sos` em um painel de resposta rápida: em uma emergência, a pessoa encontra primeiro quem acionar, liga com um toque, aciona a ambulância principal e localiza os contatos da família de um residente específico.
 
 O painel é **somente leitura**. Ele não grava nada e não registra que alguém ligou.
 
@@ -41,6 +41,7 @@ Mantenha a rota `/sos` (`emergency-sos`) e os botões SOS como estão. Os papéi
 | 2 | Ambulância principal | `GET /emergency-contacts` |
 | 3 | Números públicos | Constantes no frontend |
 | 4 | Outros contatos | `GET /emergency-contacts` |
+| 5 | Contatos por residente | `GET /emergency-contacts/resident-contacts` e `GET /emergency-contacts` |
 
 No celular, a ordem é a mesma, em uma coluna. No desktop, os blocos de plantão e ambulância podem ficar em duas colunas, mantendo o médico em primeiro lugar.
 
@@ -65,11 +66,19 @@ No celular, a ordem é a mesma, em uma coluna. No desktop, os blocos de plantão
 
 **4. Outros contatos**
 
-* Liste os contatos em ordem de `sos_priority`, mantendo a ordem da API dentro de cada prioridade.
+* Liste os contatos em ordem de `sos_priority`, mantendo a ordem da API dentro de cada prioridade. Só entram contatos sem vínculo (`resident_id === null`), que valem para todos; os vinculados ficam no bloco 5.
 * Exclua a ambulância principal e o contato do plantão vigente (`currentShift.emergency_contact_id`), para não repetir quem já está em destaque.
 * Use filtros por tipo com contagem, calculada sobre esta lista.
 * Crie um componente compacto, `SosContactRow`: ícone do tipo, nome, tipo, ordem de acionamento, selo de vínculo com residente, telefone formatado, **Ligar** e **WhatsApp** quando houver número.
 * Inclua **Ver todos os contatos**, que abre `emergency-contacts`.
+
+**5. Contatos por residente**
+
+* Crie `GET /api/emergency-contacts/resident-contacts`, com a mesma autorização de leitura dos contatos de emergência. Ele retorna `id`, `name`, `room`, `age`, `emergency_contact_name` e `emergency_contact_phone`, ordenados por nome.
+* Liste somente residentes da unidade do usuário, com `status` `active`, que tenham nome e telefone de emergência na ficha ou algum contato vinculado.
+* Use `AutocompleteInput` com busca a partir de 3 caracteres, sem diferenciar acentos ou maiúsculas. Cada opção mostra nome, quarto e idade, para distinguir residentes com o mesmo nome. Nenhum contato aparece antes da seleção.
+* Ao selecionar o residente, mostre primeiro o contato principal da ficha e depois todos os contatos vinculados a ele, de qualquer tipo (família, ambulância, hospital ou médico particular), sem repetir a mesma pessoa com o mesmo telefone.
+* Contato vinculado aparece somente para o residente dele. Médico vinculado é exibido como **Médico particular**.
 
 ### Estados e falhas
 
@@ -97,6 +106,9 @@ Use os templates para hierarquia e espaçamento. Recrie tudo como componentes Vu
   * falha isolada de contatos e plantão;
   * ausência de ambulância e ocultação do card do médico quando não houver plantão vigente, mantendo próximos plantões quando existirem;
   * nenhuma ação de gestão de contato para todos os papéis;
+  * busca por residente exibindo apenas os contatos do residente selecionado, de qualquer tipo;
+  * contato vinculado fora de **Outros contatos**;
+* `EmergencyContactTest.php`: contatos por residente limitados à unidade do usuário, aos papéis de leitura e a residentes ativos, incluindo residente que só tem contato vinculado;
 * `i18nKeys.test.ts`: novas chaves em `pt-BR` e `en`.
 
 ### Critérios de aceite
@@ -108,11 +120,12 @@ Use os templates para hierarquia e espaçamento. Recrie tudo como componentes Vu
 * [ ] `admin`, `head_nurse`, `nurse`, `caregiver` e `doctor` usam o painel sem nenhuma chamada recusada.
 * [ ] Nenhuma chamada `POST`, `PUT`, `PATCH` ou `DELETE` sai desta tela.
 * [ ] O mesmo contato não aparece nos destaques e em **Outros contatos**.
+* [ ] A busca encontra um residente ativo e mostra somente os contatos dele.
 * [ ] Nenhum texto fica fora dos catálogos.
 
 ### O que NÃO fazer nesta tarefa
 
-* Não altere `api/`. Se faltar algo na API, aponte na entrega.
+* Não altere `api/` além do endpoint de contatos por residente. Se faltar algo na API, aponte na entrega.
 * Não registre acionamentos nem afirme que ligações são gravadas ou auditadas.
 * Não implemente residentes em alerta, checklist de remoção ou registro de intercorrência (TASK-708).
 * Não exiba o endereço da unidade: é uma pendência do módulo.

@@ -9,6 +9,7 @@ vi.mock("../api", () => ({
   fetchCurrentOnCallShift: vi.fn(),
   fetchEmergencyContacts: vi.fn(),
   fetchOnCallShifts: vi.fn(),
+  fetchResidentEmergencyContacts: vi.fn(),
 }));
 
 import * as api from "../api";
@@ -62,6 +63,7 @@ describe("EmergencySosView", () => {
     vi.clearAllMocks();
     setUser({ id: 1, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: ["admin"] });
     vi.mocked(api.fetchCurrentOnCallShift).mockResolvedValue(current);
+    vi.mocked(api.fetchResidentEmergencyContacts).mockResolvedValue([]);
     vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([contact(1, 2), contact(2, 1)]);
     vi.mocked(api.fetchOnCallShifts).mockResolvedValue({
       data: [],
@@ -69,40 +71,99 @@ describe("EmergencySosView", () => {
     });
   });
 
-  it("mostra o plantão e os contatos na ordem de acionamento", async () => {
+  it("destaca o plantão e a ambulância sem repetir contatos", async () => {
     const wrapper = await mountView();
-
     expect(wrapper.find("[data-test='current-name']").text()).toBe("Dra. Lívia");
-    expect(wrapper.findAll("[data-test='contact-name']").map((name) => name.text())).toEqual([
-      "Contato 2",
-      "Contato 1",
-    ]);
-    expect(wrapper.find("[data-test='sos-priority-3']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='primary-ambulance']").text()).toContain("Contato 2");
+    expect(wrapper.findAll("[data-test='sos-contact']")).toHaveLength(0);
+    expect(wrapper.find("[data-test='public-192']").attributes("href")).toBe("tel:192");
   });
-
-  it("não oferece gestão nem para quem pode gerenciar", async () => {
-    const wrapper = await mountView();
-
-    expect(wrapper.find("[data-test='contact-manage']").exists()).toBe(false);
-    expect(wrapper.find("[data-test='new-contact']").exists()).toBe(false);
-    expect(wrapper.find("form").exists()).toBe(false);
-    expect(wrapper.find("[data-test='call']").exists()).toBe(true);
-  });
-
-  it("mostra o estado vazio", async () => {
-    vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([]);
-
-    expect((await mountView()).find("[data-test='sos-empty']").text()).toContain(t("emergency.contacts.empty"));
-  });
-
-  it("permite tentar de novo quando a carga falha", async () => {
-    vi.mocked(api.fetchEmergencyContacts).mockRejectedValueOnce(new Error("offline"));
-    const wrapper = await mountView();
-    expect(wrapper.find("[data-test='sos-error']").text()).toContain(t("emergency.contacts.loadError"));
-
-    await wrapper.find("[data-test='sos-retry']").trigger("click");
+  it("mantém números públicos durante a carga e com falhas", async () => {
+    vi.mocked(api.fetchEmergencyContacts).mockRejectedValue(new Error("offline"));
+    vi.mocked(api.fetchCurrentOnCallShift).mockRejectedValue(new Error("offline"));
+    const wrapper = mount(EmergencySosView, { global: { stubs: { RouterLink: RouterLinkStub } } });
+    expect(wrapper.find("[data-test='public-192']").exists()).toBe(true);
     await flushPromises();
+    expect(wrapper.find("[data-test='public-193']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='public-199']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='on-call-error']").exists()).toBe(true);
+    expect(wrapper.text()).toContain(t("emergency.contacts.loadError"));
+  });
+  it("oculta o médico ausente e oferece o SAMU sem ambulância", async () => {
+    vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([]);
+    vi.mocked(api.fetchCurrentOnCallShift).mockResolvedValue(null);
+    const wrapper = await mountView();
+    expect(wrapper.find("[data-test='no-current-shift']").exists()).toBe(false);
+    expect(wrapper.text()).toContain(t("emergency.sos.noAmbulance"));
+  });
 
-    expect(wrapper.findAll("[data-test='contact-card']")).toHaveLength(2);
+  it("exibe apenas os contatos do residente selecionado", async () => {
+    vi.mocked(api.fetchResidentEmergencyContacts).mockResolvedValue([
+      { id: 8, name: "João Lima", room: "12", age: 82, emergency_contact_name: "Marina Lima", emergency_contact_phone: "(11) 98765-4321" },
+      { id: 9, name: "Rita Souza", room: null, age: null, emergency_contact_name: "Joana Souza", emergency_contact_phone: "11911112222" },
+    ]);
+    vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([
+      { ...contact(2, 2), name: "Paulo Lima", type: "family", resident_id: 8 },
+      { ...contact(3, 3), name: "Marina Lima", type: "family", resident_id: 8, phone: "11987654321", whatsapp: "11987654321" },
+    ]);
+
+    const wrapper = await mountView();
+    const cards = () => wrapper.findAll("[data-test='sos-contact']");
+    expect(cards()).toHaveLength(0);
+    const search = wrapper.get("[role='combobox']");
+    await search.setValue("jo");
+    expect(search.attributes("aria-expanded")).toBe("false");
+    await search.setValue("joa");
+    await vi.waitFor(() => expect(wrapper.get("[role='option']").text()).toContain("João Lima"));
+    expect(wrapper.get("[data-test='resident-option-details']").text()).toBe("Quarto 12 · 82 anos");
+    expect(cards()).toHaveLength(0);
+    await wrapper.get("[role='option']").trigger("mousedown");
+    expect(cards()).toHaveLength(2);
+    expect(cards()[0].text()).toContain("Contato principal da ficha");
+    expect(cards()[0].find("a[href='https://wa.me/5511987654321']").exists()).toBe(true);
+    expect(cards()[1].text()).toContain("Paulo Lima");
+
+    await search.setValue("rita");
+    expect(cards()).toHaveLength(0);
+  });
+  it("mostra contatos vinculados só no residente correspondente", async () => {
+    vi.mocked(api.fetchCurrentOnCallShift).mockResolvedValue(null);
+    vi.mocked(api.fetchResidentEmergencyContacts).mockResolvedValue([
+      { id: 8, name: "João Lima", room: null, age: null, emergency_contact_name: null, emergency_contact_phone: null },
+    ]);
+    vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([
+      { ...contact(1, 1), name: "Ambulância geral" },
+      { ...contact(2, 2), name: "Hospital geral", type: "hospital" },
+      { ...contact(3, 1), name: "Hospital do João", type: "hospital", resident_id: 8 },
+      { ...contact(4, 1), name: "Dr. Particular", type: "on_call_doctor", resident_id: 8 },
+      { ...contact(5, 1), name: "Hospital da Rita", type: "hospital", resident_id: 9 },
+    ]);
+
+    const wrapper = await mountView();
+    const cards = () => wrapper.findAll("[data-test='sos-contact']").map((card) => card.text());
+    expect(cards()).toHaveLength(1);
+    expect(cards()[0]).toContain("Hospital geral");
+
+    await wrapper.get("[role='combobox']").setValue("joa");
+    await vi.waitFor(() => expect(wrapper.find("[role='option']").exists()).toBe(true));
+    await wrapper.get("[role='option']").trigger("mousedown");
+
+    expect(cards()).toHaveLength(3);
+    expect(cards().join()).toContain("Hospital do João");
+    expect(cards().join()).toContain("Médico particular");
+    expect(cards().join()).not.toContain("Hospital da Rita");
+  });
+
+  it("diferencia lista vazia de filtro sem resultado", async () => {
+    vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([contact(2, 1)]);
+    const wrapper = await mountView();
+    expect(wrapper.get("[data-test='other-contacts-empty']").text()).toBe(t("emergency.sos.noOtherContacts"));
+  });
+
+  it.each(["admin", "head_nurse", "nurse", "caregiver", "doctor"])("não oferece ações de gestão para %s", async (role) => {
+    setUser({ id: 1, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: [role] });
+    const wrapper = await mountView();
+    expect(wrapper.find("[data-test='contact-manage']").exists()).toBe(false);
+    expect(wrapper.find("form").exists()).toBe(false);
   });
 });

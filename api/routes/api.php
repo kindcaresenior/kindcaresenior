@@ -82,6 +82,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // SOS: emergency contacts and on-call list. The fixed on-call paths must
     // come before the resource, or `current` would match `{on_call_shift}`.
+    Route::get('emergency-contacts/resident-contacts', [EmergencyContactController::class, 'residentContacts']);
     Route::apiResource('emergency-contacts', EmergencyContactController::class);
     Route::get('/on-call-shifts/current', [OnCallShiftController::class, 'current'])
         ->name('on-call-shifts.current');
