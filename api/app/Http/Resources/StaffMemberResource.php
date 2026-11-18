@@ -18,7 +18,7 @@ class StaffMemberResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'photo_url' => app(AvatarService::class)->url($this->photo_url ?? $employee?->photo_url),
-            'roles' => $this->roles->pluck('name')->values(),
+            'roles' => $this->orderedRoleNames(),
             'employee' => $employee ? [
                 'id' => $employee->id,
                 'position' => $employee->position?->name,

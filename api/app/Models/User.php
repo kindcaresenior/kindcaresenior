@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Status;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -53,6 +55,20 @@ class User extends Authenticatable
     public function scheduleCycle(): HasOne
     {
         return $this->hasOne(StaffScheduleCycle::class);
+    }
+
+    /**
+     * Role names with `head_nurse` first: it also holds `nurse`, and clients
+     * read the first role as the user's main one.
+     *
+     * @return Collection<int, string>
+     */
+    public function orderedRoleNames(): Collection
+    {
+        return $this->roles
+            ->pluck('name')
+            ->sortBy(fn (string $role) => $role === UserRole::HeadNurse->value ? 0 : 1)
+            ->values();
     }
 
     protected function casts(): array

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -20,7 +21,7 @@ class UserService
                 'photo_url' => $data['photo_url'] ?? null,
             ]);
 
-            $user->assignRole($data['role']);
+            $user->assignRole(UserRole::rolesToAssign($data['role']));
 
             return $user;
         });
@@ -36,7 +37,7 @@ class UserService
             $target->update($data);
 
             if (isset($data['role'])) {
-                $target->syncRoles([$data['role']]);
+                $target->syncRoles(UserRole::rolesToAssign($data['role']));
             }
 
             return $target->refresh();

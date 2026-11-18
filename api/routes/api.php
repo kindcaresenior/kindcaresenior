@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AllergyController;
 use App\Http\Controllers\Api\AuditLogController;
+use App\Http\Controllers\Api\EmergencyContactController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\EmployeePhotoController;
 use App\Http\Controllers\Api\EmployeePositionController;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Api\MedicationScheduleController;
 use App\Http\Controllers\Api\MedicationStockAlertController;
 use App\Http\Controllers\Api\NursingNoteController;
 use App\Http\Controllers\Api\NutritionalPrescriptionController;
+use App\Http\Controllers\Api\OnCallShiftController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\Reports\MedicationAdherenceReportController;
 use App\Http\Controllers\Api\Reports\NutritionReportController;
@@ -77,6 +79,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/staff/members', [StaffShiftController::class, 'members'])->name('staff.members');
     Route::get('/staff/coverage', [StaffShiftController::class, 'coverage'])->name('staff.coverage');
     Route::post('/staff/copy-schedule', [StaffShiftController::class, 'copySchedule'])->name('staff.copy-schedule');
+
+    // SOS: emergency contacts and on-call list. The fixed on-call paths must
+    // come before the resource, or `current` would match `{on_call_shift}`.
+    Route::apiResource('emergency-contacts', EmergencyContactController::class);
+    Route::get('/on-call-shifts/current', [OnCallShiftController::class, 'current'])
+        ->name('on-call-shifts.current');
+    Route::post('/on-call-shifts/bulk', [OnCallShiftController::class, 'bulkStore'])
+        ->name('on-call-shifts.bulk');
+    Route::apiResource('on-call-shifts', OnCallShiftController::class);
 
     // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);

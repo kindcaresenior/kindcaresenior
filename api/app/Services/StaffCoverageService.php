@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\ShiftBlockType;
 use App\Enums\Status;
+use App\Enums\UserRole;
 use App\Models\StaffShift;
 use App\Models\User;
 use App\Support\StaffCycle;
@@ -48,7 +49,8 @@ class StaffCoverageService
      * Only active blocks of active (non-deleted) employees count. Each
      * employee is counted once per role and block type, however many blocks
      * they have that day. An employee holding several roles counts for each
-     * of them; the overall `employees` total counts them once.
+     * of them; the overall `employees` total counts them once. A head nurse
+     * also holds `nurse` and is counted only under that role.
      *
      * @return array{
      *     date: string,
@@ -70,6 +72,7 @@ class StaffCoverageService
                     ->where("{$tables['model_has_roles']}.model_type", (new User)->getMorphClass());
             })
             ->join($tables['roles'], "{$tables['roles']}.id", '=', "{$tables['model_has_roles']}.role_id")
+            ->where("{$tables['roles']}.name", '!=', UserRole::HeadNurse->value)
             ->where('staff_shifts.facility_id', $facilityId)
             ->where('staff_shifts.day_of_week', $dayOfWeek)
             ->where('staff_shifts.is_active', true)

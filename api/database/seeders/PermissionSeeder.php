@@ -11,7 +11,8 @@ class PermissionSeeder extends Seeder
     public function run(): void
     {
         foreach (UserRole::cases() as $role) {
-            Role::create(['name' => $role->value]);
+            // Some roles are also created by migrations.
+            Role::findOrCreate($role->value);
         }
 
         /*

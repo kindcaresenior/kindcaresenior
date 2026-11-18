@@ -67,6 +67,9 @@ return [
 
     'timezone' => 'UTC',
 
+    // Local time of the facility, used to find the current on-call shift.
+    'on_call_timezone' => env('ON_CALL_TIMEZONE', 'America/Sao_Paulo'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

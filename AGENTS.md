@@ -93,7 +93,8 @@ The router has two route classes — **do not blur this boundary**:
 
 **Role names in `meta.roles` must match the backend enum exactly** —
 the API returns English values: `admin`, `nurse`, `caregiver`, `familiar`,
-`nutritionist`, `kitchen` (from `UserRole` enum). Route `roles` should
+`nutritionist`, `kitchen`, `head_nurse`, `doctor` (from `UserRole` enum). A
+`head_nurse` also holds `nurse`, with `head_nurse` first in `roles`. Route `roles` should
 mirror the backend Policy of the screen's endpoints (e.g. `kitchen` reaches
 `/nutrition/kitchen` but not `/nutrition/dashboard`). Do **not** use
 Portuguese labels (`enfermeiro`, `cuidador`) in route meta — they will

@@ -46,6 +46,12 @@ TASK-505
 
 > **Por que a TASK-704 existe:** as tarefas 701 e 702 modelaram uma grade semanal fixa, que atende 5x2 e 6x1 mas não a 12x36 (dia sim, dia não: os dias de trabalho se invertem a cada semana e o padrão só se repete a cada 14 dias). A 704 adiciona o ciclo por funcionário e a semana do ciclo em cada bloco. Deve ser concluída antes da 703.
 
+### Módulo de Botão SOS e Emergências
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-705](TASK-705-emergency-backend.md) | Backend: contatos de emergência e lista de plantão médico | Em revisão | `feature/TASK-705-emergency-backend` |
+
 ### Módulo de Residentes (Residentes)
 
 | Tarefa | Título | Status |

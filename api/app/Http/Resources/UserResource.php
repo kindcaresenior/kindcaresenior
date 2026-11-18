@@ -18,7 +18,7 @@ class UserResource extends JsonResource
             'facility_id' => $this->facility_id,
             'status' => $this->status?->value,
             'photo_url' => app(AvatarService::class)->url($this->photo_url),
-            'roles' => $this->roles->pluck('name'),
+            'roles' => $this->orderedRoleNames(),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
