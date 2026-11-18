@@ -52,6 +52,10 @@ TASK-505
 |--------|--------|--------|--------|
 | [TASK-705](TASK-705-emergency-backend.md) | Backend: contatos de emergência e lista de plantão médico | Em revisão | `feature/TASK-705-emergency-backend` |
 | [TASK-706](TASK-706-emergency-frontend.md) | Frontend: contatos, lista de plantão e novos papéis ([prompts do Stitch](TASK-706-stitch-prompts.md)) | Em revisão | `feature/TASK-706-emergency-frontend` |
+| [TASK-707](TASK-707-sos-panel.md) | Frontend: painel de resposta rápida em `/sos` | Pendente | `feature/TASK-707-sos-panel` |
+| [TASK-709](TASK-709-facility-assignment.md) | Admin escolhe a unidade de usuários e funcionários | Pendente | `feature/TASK-709-facility-assignment` |
+
+> **Pendências do módulo:** exibir no SOS o endereço da unidade, com CEP; vincular as alas às unidades em tarefa própria.
 
 ### Módulo de Residentes (Residentes)
 
