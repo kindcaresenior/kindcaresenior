@@ -5,6 +5,7 @@ type MaskedInput = HTMLInputElement & { _imask?: InputMask<FactoryOpts> };
 
 export const maskCpf: FactoryOpts = { mask: "000.000.000-00" };
 export const maskCnpj: FactoryOpts = { mask: "00.000.000/0000-00" };
+export const maskZip: FactoryOpts = { mask: "00000-000" };
 export const maskPhoneBR: FactoryOpts = {
   mask: [
     {

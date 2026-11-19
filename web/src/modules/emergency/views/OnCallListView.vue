@@ -8,6 +8,7 @@ import EmergencyTabs from "../components/EmergencyTabs.vue";
 import OnCallShiftEditModal from "../components/OnCallShiftEditModal.vue";
 import ShiftDraftRow from "../components/ShiftDraftRow.vue";
 import { EMERGENCY_MANAGER_ROLES } from "../constants";
+import { schedulableDoctors } from "../domain";
 import { useEmergencyStore } from "../store";
 import type { OnCallShift } from "../types";
 import { useEmergencyFormat } from "../useEmergencyFormat";
@@ -19,6 +20,7 @@ const toast = useToast();
 const { dateTime, dayLabel, period, duration } = useEmergencyFormat();
 
 const canManage = computed(() => hasRole(EMERGENCY_MANAGER_ROLES));
+const doctors = computed(() => schedulableDoctors(store.doctors));
 const rangeError = ref(false);
 const editing = ref<OnCallShift | null>(null);
 const pendingDelete = ref<OnCallShift | null>(null);
@@ -97,7 +99,7 @@ async function confirmDelete() {
       </div>
 
       <div
-        v-else-if="store.doctors.length === 0"
+        v-else-if="doctors.length === 0"
         class="rounded-xl bg-surface-container-low p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         data-test="no-doctors"
       >
@@ -115,7 +117,7 @@ async function confirmDelete() {
             :key="draft.key"
             :draft="draft"
             :number="index + 1"
-            :doctors="store.doctors"
+            :doctors="doctors"
             :errors="store.draftErrors[draft.key] ?? {}"
             :server-errors="store.serverDraftErrors[draft.key] ?? {}"
             @update="(field, value) => store.updateDraft(draft.key, field, value)"
@@ -280,7 +282,7 @@ async function confirmDelete() {
     <OnCallShiftEditModal
       v-if="canManage"
       :shift="editing"
-      :doctors="store.doctors"
+      :doctors="doctors"
       :shifts="store.shifts"
       @close="editing = null"
     />

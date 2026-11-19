@@ -38,7 +38,7 @@ Os controles abaixo aparecem somente para `admin`:
 
 ### Fora desta tarefa
 
-* Vínculo das alas com unidades.
+* Alas: a TASK-711 trata a ala do funcionário ao trocar de unidade.
 * Exibição do endereço da unidade no SOS e CEP.
 
 ### Entrega

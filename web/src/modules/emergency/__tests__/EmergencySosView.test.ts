@@ -12,6 +12,10 @@ vi.mock("../api", () => ({
   fetchResidentEmergencyContacts: vi.fn(),
 }));
 
+vi.mock("@/modules/facilities/api", () => ({ fetchFacility: vi.fn() }));
+
+import { fetchFacility, type Facility } from "@/modules/facilities/api";
+import { useToast } from "@/shared/composables/useToast";
 import * as api from "../api";
 import EmergencySosView from "../views/EmergencySosView.vue";
 
@@ -34,6 +38,19 @@ const contact = (id: number, sos_priority: EmergencyContact["sos_priority"]): Em
   contract_notes: null,
   operational_notes: null,
 });
+
+const facility: Facility = {
+  id: 1,
+  name: "Casa",
+  cnpj: null,
+  address: "Rua das Flores, 123",
+  city: "São Paulo",
+  state: "SP",
+  zip: "01310100",
+  phone: null,
+  email: null,
+  status: "active",
+};
 
 const current: OnCallShift = {
   id: 5,
@@ -62,6 +79,7 @@ describe("EmergencySosView", () => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
     setUser({ id: 1, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: ["admin"] });
+    vi.mocked(fetchFacility).mockResolvedValue(facility);
     vi.mocked(api.fetchCurrentOnCallShift).mockResolvedValue(current);
     vi.mocked(api.fetchResidentEmergencyContacts).mockResolvedValue([]);
     vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([contact(1, 2), contact(2, 1)]);
@@ -125,7 +143,62 @@ describe("EmergencySosView", () => {
 
     await search.setValue("rita");
     expect(cards()).toHaveLength(0);
+    wrapper.unmount();
   });
+  it("mostra e copia o endereço da unidade", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const wrapper = await mountView();
+    expect(fetchFacility).toHaveBeenCalledWith(1);
+    expect(wrapper.get("[data-test='facility-address']").text()).toContain("CEP 01310-100");
+
+    await wrapper.get("[data-test='copy-address']").trigger("click");
+    await flushPromises();
+    expect(writeText).toHaveBeenCalledWith("Rua das Flores, 123, São Paulo - SP, CEP 01310-100");
+    expect(useToast().toasts.value.at(-1)?.message).toBe(t("emergency.sos.addressCopied"));
+  });
+
+  it("oculta o endereço quando a unidade não tem endereço ou o usuário não tem unidade", async () => {
+    vi.mocked(fetchFacility).mockResolvedValue({ ...facility, address: null });
+    expect((await mountView()).find("[data-test='facility-address']").exists()).toBe(false);
+
+    vi.mocked(fetchFacility).mockClear();
+    setUser({ id: 1, name: "Ana", email: "a@test.com", facility_id: null, status: "active", roles: ["admin"] });
+    expect((await mountView()).find("[data-test='facility-address']").exists()).toBe(false);
+    expect(fetchFacility).not.toHaveBeenCalled();
+  });
+
+  it("isola a falha do endereço e permite tentar novamente", async () => {
+    vi.mocked(fetchFacility).mockRejectedValueOnce(new Error("offline"));
+    const wrapper = await mountView();
+    expect(wrapper.get("[data-test='facility-address']").text()).toContain(t("emergency.sos.facilityAddressError"));
+    expect(wrapper.find("[data-test='primary-ambulance']").text()).toContain("Contato 2");
+
+    await wrapper.get("[data-test='facility-address-retry']").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-test='copy-address']").exists()).toBe(true);
+  });
+
+  it("busca residentes só durante a digitação e permite repetir após falha", async () => {
+    vi.mocked(api.fetchResidentEmergencyContacts).mockRejectedValueOnce(new Error("offline"));
+    const wrapper = await mountView();
+    expect(api.fetchResidentEmergencyContacts).not.toHaveBeenCalled();
+
+    await wrapper.get("[role='combobox']").setValue("joa");
+    await vi.waitFor(() => expect(wrapper.find("[data-test='resident-search-error']").exists()).toBe(true));
+    expect(api.fetchResidentEmergencyContacts).toHaveBeenCalledWith("joa");
+
+    await wrapper.get("[data-test='resident-search-error'] button").trigger("click");
+    await flushPromises();
+    expect(api.fetchResidentEmergencyContacts).toHaveBeenCalledTimes(2);
+    expect(wrapper.find("[data-test='resident-search-error']").exists()).toBe(false);
+  });
+
+  it("não conta o título nas iniciais do médico", async () => {
+    const wrapper = await mountView();
+    expect(wrapper.get("[data-test='doctor-avatar']").text()).toBe("L");
+  });
+
   it("mostra contatos vinculados só no residente correspondente", async () => {
     vi.mocked(api.fetchCurrentOnCallShift).mockResolvedValue(null);
     vi.mocked(api.fetchResidentEmergencyContacts).mockResolvedValue([

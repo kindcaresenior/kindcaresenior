@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import { doctorInitials } from "../domain";
 import { useLocale } from "@/i18n";
-import { employeeInitials } from "@/modules/funcionarios/domain";
 import type { OnCallShift } from "../types";
 import { useEmergencyFormat } from "../useEmergencyFormat";
 import ContactActions from "./ContactActions.vue";
@@ -50,7 +50,7 @@ const { period } = useEmergencyFormat();
         <div class="min-w-0">
           <p class="label-md text-primary flex items-center gap-2"><span class="material-symbols-outlined" aria-hidden="true">medical_services</span>{{ t("emergency.onCallNow.title") }}</p>
           <div class="flex items-center gap-4 mt-3 min-w-0">
-            <div class="w-20 h-20 rounded-full bg-primary-container text-on-primary-container border-2 border-primary/20 flex items-center justify-center text-xl font-bold shrink-0" aria-hidden="true" data-test="doctor-avatar">{{ employeeInitials(current.contact_name ?? undefined) }}</div>
+            <div class="w-20 h-20 rounded-full bg-primary-container text-on-primary-container border-2 border-primary/20 flex items-center justify-center text-xl font-bold shrink-0" aria-hidden="true" data-test="doctor-avatar">{{ doctorInitials(current.contact_name) }}</div>
             <div class="min-w-0">
           <h2 class="headline-md text-on-surface break-words" data-test="current-name">
             {{ current.contact_name }}

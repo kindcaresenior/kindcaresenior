@@ -27,6 +27,33 @@ it('blocks facilities endpoints for guests', function () {
     $this->postJson('/api/facilities', facilityPayload())->assertStatus(401);
 });
 
+it('stores, returns and updates the facility zip code', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $id = $this->actingAs($admin)
+        ->postJson('/api/facilities', [...facilityPayload(), 'zip' => '01310-100'])
+        ->assertCreated()
+        ->assertJsonPath('data.zip', '01310-100')
+        ->json('data.id');
+
+    $this->actingAs($admin)->putJson("/api/facilities/{$id}", ['zip' => '04538-133'])
+        ->assertOk()
+        ->assertJsonPath('data.zip', '04538-133');
+
+    $this->actingAs($admin)->getJson("/api/facilities/{$id}")
+        ->assertOk()
+        ->assertJsonPath('data.zip', '04538-133');
+});
+
+it('rejects a zip code longer than nine characters', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)
+        ->postJson('/api/facilities', [...facilityPayload(), 'zip' => '01310-1000'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('zip');
+});
+
 it('lists all facilities for admin', function () {
     Facility::factory()->count(3)->create();
     $admin = User::factory()->withRole('admin')->create();

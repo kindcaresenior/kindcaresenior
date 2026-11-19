@@ -41,6 +41,13 @@ describe("máscaras do formulário de instituição (v-mask)", () => {
     expect(inputValue(wrapper, "#phone")).toBe("(11) 98765-4321");
   });
 
+  it("formata o CEP", async () => {
+    const wrapper = mountForm();
+    await wrapper.find("#zip").setValue("01310100");
+
+    expect(inputValue(wrapper, "#zip")).toBe("01310-100");
+  });
+
   it("formata um telefone fixo de 10 dígitos", async () => {
     const wrapper = mountForm();
     await wrapper.find("#phone").setValue("1133334444");

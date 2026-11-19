@@ -391,6 +391,25 @@ describe("formulário de contato", () => {
 });
 
 describe("seleção de contatos SOS", () => {
+  it("ignora o título nas iniciais do médico", async () => {
+    const { doctorInitials } = await import("../domain");
+    expect(doctorInitials("Dra. Lívia")).toBe("L");
+    expect(doctorInitials("Dr Paulo Lima")).toBe("PL");
+    expect(doctorInitials("Drauzio Lima")).toBe("DL");
+  });
+
+  it("oferece na escala só médicos sem vínculo", async () => {
+    const { schedulableDoctors } = await import("../domain");
+    const base = { type: "on_call_doctor", resident_id: null } as import("../types").EmergencyContact;
+    expect(schedulableDoctors([{ ...base, id: 1 }, { ...base, id: 2, resident_id: 8 }]).map((d) => d.id)).toEqual([1]);
+  });
+
+  it("formata o CEP", async () => {
+    const { formatZip } = await import("../domain");
+    expect(formatZip("01310100")).toBe("01310-100");
+    expect(formatZip("01310-100")).toBe("01310-100");
+  });
+
   it("seleciona ambulância geral pela prioridade e preserva a ordem nos empates", async () => {
     const { primaryAmbulance, otherSosContacts } = await import("../domain");
     const base = { type: "ambulance", resident_id: null, sos_priority: 2 } as import("../types").EmergencyContact;

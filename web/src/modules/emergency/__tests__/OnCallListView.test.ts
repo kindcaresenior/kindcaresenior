@@ -87,6 +87,21 @@ async function fillRow(wrapper: Wrapper, index: number, doctorId: number, start:
 }
 
 describe("OnCallListView", () => {
+  it("oferece só médicos sem vínculo e mantém o atual na edição", async () => {
+    vi.mocked(api.fetchEmergencyContacts).mockResolvedValue([
+      doctor(1, "Dra. Lívia"),
+      { ...doctor(3, "Dr. Particular"), resident_id: 8 },
+    ]);
+    vi.mocked(api.fetchOnCallShifts).mockResolvedValue(
+      page([shift(5, "2026-11-21 07:00", "2026-11-21 13:00", { emergency_contact_id: 3, contact_name: "Dr. Particular" })]),
+    );
+    const wrapper = await mountView();
+    expect(wrapper.find("[data-test='draft-doctor']").text()).not.toContain("Dr. Particular");
+
+    await wrapper.find("[data-test='edit-shift']").trigger("click");
+    expect(wrapper.find("[data-test='edit-doctor']").text()).toContain("Dr. Particular");
+  });
+
   beforeEach(() => {
     pinia = createPinia();
     setActivePinia(pinia);

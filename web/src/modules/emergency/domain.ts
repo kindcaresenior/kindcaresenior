@@ -1,5 +1,6 @@
 // Regras puras do módulo. As datas de plantão são o horário local da ILPI:
 // nada aqui passa por UTC do navegador, `toISOString()` ou `new Date(string)`.
+import { employeeInitials } from "@/modules/funcionarios/domain";
 import type { FactoryOpts } from "imask";
 import {
   DEFAULT_ON_CALL_TIMEZONE,
@@ -458,4 +459,19 @@ export function primaryAmbulance(contacts: EmergencyContact[]): EmergencyContact
 export function otherSosContacts(contacts: EmergencyContact[], ambulanceId: number | null, doctorId: number | null): EmergencyContact[] {
   return contacts.filter((c) => c.resident_id === null && c.id !== ambulanceId && c.id !== doctorId)
     .sort((a, b) => a.sos_priority - b.sos_priority);
+}
+
+/** Iniciais do médico, sem contar o título ("Dra. Lívia" vira "L"). */
+export function doctorInitials(name: string | null | undefined): string {
+  return employeeInitials((name ?? "").trim().replace(/^dra?\.?\s+/i, ""));
+}
+
+/** Médicos que atendem a casa toda: os vinculados são particulares de um residente. */
+export function schedulableDoctors(doctors: EmergencyContact[]): EmergencyContact[] {
+  return doctors.filter((doctor) => doctor.resident_id === null);
+}
+
+export function formatZip(zip: string): string {
+  const digits = digitsOnly(zip);
+  return digits.length === 8 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : zip;
 }

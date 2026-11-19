@@ -7,6 +7,7 @@ import { fetchResidentEmergencyContacts } from "../api";
 import ContactActions from "../components/ContactActions.vue";
 import OnCallNowCard from "../components/OnCallNowCard.vue";
 import SosContactRow from "../components/SosContactRow.vue";
+import SosFacilityAddress from "../components/SosFacilityAddress.vue";
 import { CONTACT_TYPES, EMERGENCY_MANAGER_ROLES, PUBLIC_EMERGENCY_NUMBERS } from "../constants";
 import { countContactsByType, digitsOnly, otherSosContacts, primaryAmbulance, telHref } from "../domain";
 import { emergencyErrorMessage } from "../errors";
@@ -21,9 +22,9 @@ const search = ref("");
 const selectedResident = ref<ResidentEmergencyContact | null>(null);
 const generalTypes = CONTACT_TYPES.filter((type) => type !== "family");
 const filters: ContactTypeFilter[] = ["all", ...generalTypes];
-const residents = ref<ResidentEmergencyContact[]>([]);
-const residentsLoading = ref(true);
+const residentSearch = ref<InstanceType<typeof AutocompleteInput> | null>(null);
 const residentsError = ref<string | null>(null);
+let residentSearchRequest = 0;
 const translator = useTranslator();
 const [samu, ...publicSupportNumbers] = PUBLIC_EMERGENCY_NUMBERS;
 const ambulance = computed(() => primaryAmbulance(store.contacts));
@@ -36,8 +37,16 @@ const visible = computed(() => others.value.filter((contact) =>
 
 const normalize = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 async function searchResidents(query: string) {
-  const term = normalize(query);
-  return residents.value.filter((resident) => normalize(resident.name).includes(term));
+  const request = ++residentSearchRequest;
+  residentsError.value = null;
+  try {
+    return await fetchResidentEmergencyContacts(query);
+  } catch (error) {
+    if (request === residentSearchRequest) {
+      residentsError.value = emergencyErrorMessage(translator, error, "emergency.sos.residentContactsError");
+    }
+    return [];
+  }
 }
 
 const selectedContacts = computed(() => {
@@ -74,28 +83,17 @@ function residentDetails(resident: ResidentEmergencyContact) {
 function updateResidentSearch(value: string) {
   search.value = value;
   selectedResident.value = null;
+  residentSearchRequest++;
+  residentsError.value = null;
 }
 
 function selectResident(option: unknown) {
-  selectedResident.value = residents.value.find((resident) => resident === option) ?? null;
-}
-
-async function loadResidentContacts() {
-  residentsLoading.value = true;
-  residentsError.value = null;
-  try {
-    residents.value = await fetchResidentEmergencyContacts();
-  } catch (error) {
-    residentsError.value = emergencyErrorMessage(translator, error, "emergency.sos.residentContactsError");
-  } finally {
-    residentsLoading.value = false;
-  }
+  selectedResident.value = option as ResidentEmergencyContact;
 }
 
 onMounted(() => {
   store.loadContacts();
   store.loadOnCallSummary();
-  loadResidentContacts();
 });
 </script>
 <template>
@@ -150,6 +148,7 @@ onMounted(() => {
         </a>
       </div>
     </section>
+    <SosFacilityAddress />
     <section class="space-y-3"><div class="flex flex-wrap justify-between gap-3"><h2 class="title-sm">{{ t("emergency.sos.otherContacts") }}</h2><RouterLink :to="{ name: 'emergency-contacts' }" class="min-h-11 inline-flex items-center text-primary underline">{{ t("emergency.sos.viewAll") }}</RouterLink></div>
       <div v-if="store.contactsLoading" aria-busy="true" class="h-20 rounded-xl bg-surface-container-high animate-pulse" />
       <div v-else-if="store.contactsError" role="alert"><p>{{ store.contactsError }}</p><button class="btn-secondary min-h-11" @click="store.loadContacts">{{ t("common.actions.retry") }}</button></div>
@@ -171,16 +170,12 @@ onMounted(() => {
     </section>
     <section class="rounded-xl bg-surface-container-lowest p-4 shadow-soft space-y-3" data-test="resident-contact-search">
       <h2 class="title-sm">{{ t("emergency.sos.familyContacts") }}</h2>
-      <div v-if="residentsLoading" aria-busy="true" class="h-12 rounded-xl bg-surface-container-high animate-pulse" />
-      <div v-else-if="residentsError" role="alert">
-        <p>{{ residentsError }}</p>
-        <button type="button" class="btn-secondary min-h-11" @click="loadResidentContacts">{{ t("common.actions.retry") }}</button>
-      </div>
       <AutocompleteInput
-        v-else
+        ref="residentSearch"
         :model-value="search"
         :search="searchResidents"
         :min-chars="3"
+        :max-results="20"
         :label="t('emergency.sos.familySearch')"
         option-label="name"
         option-key="id"
@@ -192,6 +187,10 @@ onMounted(() => {
           <span v-if="residentDetails(item as ResidentEmergencyContact)" class="block body-sm text-on-surface-variant" data-test="resident-option-details">{{ residentDetails(item as ResidentEmergencyContact) }}</span>
         </template>
       </AutocompleteInput>
+      <div v-if="residentsError" role="alert" data-test="resident-search-error">
+        <p>{{ residentsError }}</p>
+        <button type="button" class="btn-secondary min-h-11" @click="residentSearch?.refresh()">{{ t("common.actions.retry") }}</button>
+      </div>
       <template v-if="selectedContacts">
         <SosContactRow v-if="selectedContacts.primary" :contact="selectedContacts.primary" primary />
         <SosContactRow v-for="contact in selectedContacts.additional" :key="contact.id" :contact="contact" />

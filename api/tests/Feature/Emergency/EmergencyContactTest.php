@@ -112,6 +112,50 @@ it('lists only active residents in the SOS resident contacts', function (string 
         ->assertJsonPath('data.0.id', $active->id);
 })->with(['leave', 'hospitalized', 'pre_admission', 'discharged', 'transferred', 'deceased']);
 
+it('returns no resident contacts to a user without a facility', function () {
+    $admin = emergencyUser('admin');
+    Resident::factory()->create(['facility_id' => $admin->facility_id]);
+    $admin->update(['facility_id' => null]);
+
+    $this->actingAs($admin)->getJson('/api/emergency-contacts/resident-contacts')
+        ->assertOk()
+        ->assertExactJson(['data' => []]);
+});
+
+it('searches resident contacts by name within the viewer facility', function () {
+    $nurse = emergencyUser('nurse');
+    $contact = ['emergency_contact_name' => 'Marina', 'emergency_contact_phone' => '11987654321'];
+    $match = Resident::factory()->create([...$contact, 'facility_id' => $nurse->facility_id, 'name' => 'Maria Silva']);
+    Resident::factory()->create([...$contact, 'facility_id' => $nurse->facility_id, 'name' => 'Rita Souza']);
+    Resident::factory()->create([...$contact, 'facility_id' => Facility::factory()->create()->id, 'name' => 'Maria Lima']);
+
+    $this->actingAs($nurse)->getJson('/api/emergency-contacts/resident-contacts?search=mari')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.id', $match->id);
+});
+
+it('returns at most twenty resident contacts', function () {
+    $nurse = emergencyUser('nurse');
+    Resident::factory()->count(21)->create([
+        'facility_id' => $nurse->facility_id,
+        'name' => 'Maria Silva',
+        'emergency_contact_name' => 'Marina',
+        'emergency_contact_phone' => '11987654321',
+    ]);
+
+    $this->actingAs($nurse)->getJson('/api/emergency-contacts/resident-contacts?search=maria')
+        ->assertOk()
+        ->assertJsonCount(20, 'data');
+});
+
+it('requires three characters to search resident contacts', function () {
+    $this->actingAs(emergencyUser('nurse'))
+        ->getJson('/api/emergency-contacts/resident-contacts?search=ma')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('search');
+});
+
 it('finds a resident whose only contact is a linked provider', function () {
     $nurse = emergencyUser('nurse');
     $withoutRecordContact = [

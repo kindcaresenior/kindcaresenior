@@ -54,8 +54,10 @@ TASK-505
 | [TASK-706](TASK-706-emergency-frontend.md) | Frontend: contatos, lista de plantão e novos papéis ([prompts do Stitch](TASK-706-stitch-prompts.md)) | Em revisão | `feature/TASK-706-emergency-frontend` |
 | [TASK-707](TASK-707-sos-panel.md) | Painel de resposta rápida em `/sos`, com busca de contatos por residente | Em revisão | `feature/TASK-707-sos-panel` |
 | [TASK-709](TASK-709-facility-assignment.md) | Admin escolhe a unidade de usuários e funcionários | Pendente | `feature/TASK-709-facility-assignment` |
+| [TASK-710](TASK-710-sos-pending-items.md) | Pendências do SOS: endereço da unidade, usuário sem unidade, médicos particulares na escala e ajustes da revisão | Pendente | `feature/TASK-710-sos-pending-items` |
+| [TASK-711](TASK-711-wings-management.md) | Gestão de alas: tela por unidade, ala do funcionário na própria unidade e ala opcional do residente | Pendente | `feature/TASK-711-wings-management` |
 
-> **Pendências do módulo:** exibir no SOS o endereço da unidade, com CEP; vincular as alas às unidades em tarefa própria; tratar no SOS o usuário sem unidade, que hoje recebe erro na busca por residente.
+> **Ordem:** a TASK-711 depende da TASK-709.
 
 ### Módulo de Residentes (Residentes)
 

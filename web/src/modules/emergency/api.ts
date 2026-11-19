@@ -10,8 +10,10 @@ import type {
   ResidentEmergencyContact,
 } from "./types";
 
-export async function fetchResidentEmergencyContacts(): Promise<ResidentEmergencyContact[]> {
-  const { data } = await api.get<{ data: ResidentEmergencyContact[] }>("/emergency-contacts/resident-contacts");
+export async function fetchResidentEmergencyContacts(search: string): Promise<ResidentEmergencyContact[]> {
+  const { data } = await api.get<{ data: ResidentEmergencyContact[] }>("/emergency-contacts/resident-contacts", {
+    params: { search },
+  });
   return data.data;
 }
 

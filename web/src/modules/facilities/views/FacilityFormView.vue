@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { vMask, maskCnpj, maskPhoneBR } from "@/shared/directives/mask";
+import { vMask, maskCnpj, maskPhoneBR, maskZip } from "@/shared/directives/mask";
 import { useTranslator } from "@/i18n";
 import { createFacility, fetchFacility, updateFacility, type FacilityPayload } from "../api";
 
@@ -28,6 +28,7 @@ const form = reactive<Partial<FacilityPayload>>({
   address: "",
   city: "",
   state: "",
+  zip: "",
   phone: "",
   email: "",
   status: "active",
@@ -109,6 +110,19 @@ const submit = async () => {
             class="field"
             maxlength="2"
             :placeholder="t('facilities.form.fields.statePlaceholder')"
+          />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="zip">{{ t("facilities.form.fields.zip") }}</label>
+          <input
+            id="zip"
+            v-model="form.zip"
+            v-mask="maskZip"
+            name="zip"
+            class="field"
+            :placeholder="t('facilities.form.fields.zipPlaceholder')"
+            inputmode="numeric"
+            maxlength="9"
           />
         </div>
         <div class="form-group">

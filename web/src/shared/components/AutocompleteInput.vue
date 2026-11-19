@@ -211,18 +211,31 @@ async function runAsyncSearch(): Promise<void> {
   }
 }
 
+// Drops the current options and any pending or in-flight query, so options
+// from an earlier text can never be selected after the text changes.
+function cancelPendingSearch(): void {
+  clearTimeout(debounceTimer as ReturnType<typeof setTimeout>);
+  requestToken++;
+  results.value = [];
+  loading.value = false;
+}
+
+async function refresh(): Promise<void> {
+  openIfPossible();
+  await runAsyncSearch();
+}
+
+defineExpose({ refresh });
+
 function onInput(): void {
   emit("update:modelValue", query.value);
   activeIndex.value = -1;
   openIfPossible();
 
   if (props.search) {
-    clearTimeout(debounceTimer as ReturnType<typeof setTimeout>);
-    if (query.value.trim().length < props.minChars) {
-      results.value = [];
-      loading.value = false;
-      return;
-    }
+    cancelPendingSearch();
+    if (query.value.trim().length < props.minChars) return;
+    loading.value = true;
     debounceTimer = setTimeout(runAsyncSearch, props.debounceMs);
   }
 }
@@ -276,7 +289,7 @@ function select(item: unknown): void {
 
 function clear(): void {
   query.value = "";
-  results.value = [];
+  cancelPendingSearch();
   emit("update:modelValue", "");
   isOpen.value = false;
   activeIndex.value = -1;

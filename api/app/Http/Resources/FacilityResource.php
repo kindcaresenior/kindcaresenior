@@ -16,6 +16,7 @@ class FacilityResource extends JsonResource
             'address' => $this->address,
             'city' => $this->city,
             'state' => $this->state,
+            'zip' => $this->zip,
             'phone' => $this->phone,
             'email' => $this->email,
             'status' => $this->status?->value,

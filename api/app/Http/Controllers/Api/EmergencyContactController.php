@@ -2,17 +2,16 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ResidentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexEmergencyContactRequest;
+use App\Http\Requests\IndexResidentEmergencyContactRequest;
 use App\Http\Requests\StoreEmergencyContactRequest;
 use App\Http\Requests\UpdateEmergencyContactRequest;
 use App\Http\Resources\EmergencyContactResource;
+use App\Http\Resources\ResidentEmergencyContactResource;
 use App\Models\EmergencyContact;
-use App\Models\Resident;
 use App\Services\EmergencyContactService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class EmergencyContactController extends Controller
@@ -35,36 +34,11 @@ class EmergencyContactController extends Controller
         return EmergencyContactResource::collection($contacts);
     }
 
-    public function residentContacts(Request $request): JsonResponse
+    public function residentContacts(IndexResidentEmergencyContactRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAny', EmergencyContact::class);
-        $facilityId = $request->user()->facility_id;
-        abort_if($facilityId === null, 403);
-
-        $linked = EmergencyContact::query()
-            ->where('facility_id', $facilityId)
-            ->whereNotNull('resident_id')
-            ->select('resident_id');
-
-        $residents = Resident::query()
-            ->where('facility_id', $facilityId)
-            ->where('status', ResidentStatus::Active->value)
-            ->where(fn ($query) => $query
-                ->where(fn ($primary) => $primary
-                    ->where('emergency_contact_name', '<>', '')
-                    ->where('emergency_contact_phone', '<>', ''))
-                ->orWhereIn('id', $linked))
-            ->orderBy('name')
-            ->get(['id', 'name', 'room', 'birth_date', 'emergency_contact_name', 'emergency_contact_phone']);
-
-        return response()->json(['data' => $residents->map(fn (Resident $resident) => [
-            'id' => $resident->id,
-            'name' => $resident->name,
-            'room' => $resident->room,
-            'age' => $resident->birth_date?->age,
-            'emergency_contact_name' => $resident->emergency_contact_name,
-            'emergency_contact_phone' => $resident->emergency_contact_phone,
-        ])]);
+        return ResidentEmergencyContactResource::collection(
+            $this->service->residentContacts($request->user(), $request->validated('search')),
+        );
     }
 
     public function store(StoreEmergencyContactRequest $request): JsonResponse
