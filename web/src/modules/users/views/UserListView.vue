@@ -5,6 +5,8 @@ import { AVAILABLE_ROLES, roleLabelKey, usePermission } from "@/shared/composabl
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
 import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
+import { useAuthStore } from "@/shared/stores/auth";
+import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 import { useTranslator } from "@/i18n";
 
 const store = useUsersStore();
@@ -24,10 +26,19 @@ const PAGE_SIZE = 8;
 // Status da API — os valores seguem em inglês; só o rótulo vem do catálogo.
 const USER_STATUSES = ["active", "inactive"] as const;
 
+const authStore = useAuthStore();
+const facilityId = ref<number | null>(authStore.user?.facility_id ?? null);
+const loadUsers = () => store.loadAll(facilityId.value);
+
 onMounted(() => {
   if (isAdmin.value) {
-    store.loadAll();
+    loadUsers();
   }
+});
+
+watch(facilityId, () => {
+  page.value = 1;
+  loadUsers();
 });
 
 /* ---------- Search (client-side, debounced) ---------- */
@@ -225,6 +236,8 @@ async function confirmStatusChange() {
       </button>
     </header>
 
+    <FacilitySelect id="facility-filter" v-model="facilityId" class="mt-6 sm:max-w-xs" />
+
     <!-- Toolbar -->
     <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">
       <div class="relative flex-1">
@@ -288,7 +301,7 @@ async function confirmStatusChange() {
       <p class="mt-2 body-md text-on-surface-variant">
         {{ t("users.list.error") }}
       </p>
-      <button class="btn-primary mx-auto mt-4" data-test="retry" @click="store.loadAll()">
+      <button class="btn-primary mx-auto mt-4" data-test="retry" @click="loadUsers()">
         {{ t("users.list.retry") }}
       </button>
     </div>

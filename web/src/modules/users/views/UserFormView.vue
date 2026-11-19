@@ -9,6 +9,8 @@ import { updateUserPhoto, deleteUserPhoto } from "../api";
 import type { User, UserPayload, UserRole } from "../api";
 import { useLocale, useTranslator } from "@/i18n";
 import { translateValidationMessage } from "@/shared/errors";
+import { useAuthStore } from "@/shared/stores/auth";
+import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 
 const route = useRoute();
 const router = useRouter();
@@ -17,6 +19,8 @@ const { t, te } = useLocale();
 const translator = useTranslator();
 const { push } = useToast();
 const { isAdmin } = usePermission();
+const authStore = useAuthStore();
+const facilityId = ref<number | null>(null);
 
 const isEditing = computed(() => route.params.id !== undefined);
 const loading = ref(false);
@@ -82,6 +86,7 @@ const emptyForm = (): UserPayload => ({
 const resetForm = () => {
   clearPendingPhoto();
   Object.assign(form, emptyForm());
+  facilityId.value = authStore.user?.facility_id ?? null;
   fieldErrors.name = "";
   fieldErrors.email = "";
   fieldErrors.phone = "";
@@ -117,6 +122,7 @@ const loadUser = async (id: number) => {
       form.password_confirmation = "";
       form.status = user.status;
       form.role = (user.roles.length > 0 ? user.roles[0] : "") as UserRole;
+      facilityId.value = user.facility_id;
     }
   } catch {
     loadError.value = t("users.messages.loadFailed");
@@ -250,6 +256,7 @@ const onSubmit = async () => {
     status: form.status,
   };
   if (form.phone) payload.phone = form.phone;
+  if (facilityId.value !== null) payload.facility_id = facilityId.value;
   if (form.password) {
     payload.password = form.password;
     payload.password_confirmation = form.password_confirmation;
@@ -581,6 +588,9 @@ const goBack = () => {
           </div>
         </div>
       </section>
+
+      <FacilitySelect v-if="isAdmin" id="facility" v-model="facilityId" class="form-group" />
+      <p v-if="fieldErrors.facility_id" class="body-sm text-error">{{ fieldErrors.facility_id }}</p>
 
       <!-- Status -->
       <div class="form-group">

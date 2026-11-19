@@ -28,6 +28,13 @@ vi.mock("@/shared/http", () => ({
   },
 }));
 
+vi.mock("@/modules/facilities/api", () => ({
+  fetchFacilities: () => Promise.resolve([
+    { id: 1, name: "Unidade Centro" },
+    { id: 2, name: "Unidade Norte" },
+  ]),
+}));
+
 import EmployeeListView from "../views/EmployeeListView.vue";
 import { setUser } from "@/shared/stores/auth";
 
@@ -59,7 +66,7 @@ describe("EmployeeListView", () => {
     deleteEmployeeFn.mockReset();
   });
 
-  async function mountPage(employees: unknown[] = makeEmployees(10)) {
+  async function mountPage(employees: unknown[] = makeEmployees(10), facilityId: number | null = 1) {
     const pinia = createPinia();
     setActivePinia(pinia);
     listEmployees.mockResolvedValue({
@@ -73,7 +80,7 @@ describe("EmployeeListView", () => {
       id: 1,
       name: "Admin",
       email: "admin@test.com",
-      facility_id: 1,
+      facility_id: facilityId,
       status: "active",
       roles: ["admin"],
     });
@@ -98,6 +105,29 @@ describe("EmployeeListView", () => {
     expect(wrapper.find("[data-test='employee-table']").exists()).toBe(true);
     expect(wrapper.findAll("[data-test='employee-row']").length).toBe(8);
     expect(wrapper.find("[data-test='pagination-info']").text()).toContain("de 10 funcionários");
+  });
+
+  it("lists employees of the facility the admin picks, starting with their own", async () => {
+    const wrapper = await mountPage();
+    expect(listEmployees).toHaveBeenCalledWith(1, 1);
+
+    const select = wrapper.get("[data-test='facility-select']");
+    expect((select.element as HTMLSelectElement).value).toBe("1");
+    await select.setValue("2");
+    await flushPromises();
+
+    expect(listEmployees).toHaveBeenLastCalledWith(1, 2);
+  });
+
+  it("reloads on the first choice of an admin without a facility", async () => {
+    const wrapper = await mountPage(makeEmployees(2), null);
+    expect(listEmployees).toHaveBeenCalledTimes(1);
+
+    await wrapper.get("[data-test='facility-select']").setValue("2");
+    await flushPromises();
+
+    expect(listEmployees).toHaveBeenCalledTimes(2);
+    expect(listEmployees).toHaveBeenLastCalledWith(1, 2);
   });
 
   it("renders the page header and new-employee button", async () => {

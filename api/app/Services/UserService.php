@@ -4,10 +4,21 @@ namespace App\Services;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 class UserService
 {
+    /**
+     * @return Collection<int, User>
+     */
+    public function list(User $actor, mixed $facilityId = null): Collection
+    {
+        return User::query()
+            ->where('facility_id', $actor->facilityIdFor($facilityId))
+            ->get();
+    }
+
     public function create(User $actor, array $data): User
     {
         return DB::transaction(function () use ($actor, $data) {
@@ -16,7 +27,7 @@ class UserService
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
                 'password' => $data['password'],
-                'facility_id' => $actor->facility_id,
+                'facility_id' => $actor->facilityIdFor($data['facility_id'] ?? null),
                 'status' => $data['status'] ?? 'active',
                 'photo_url' => $data['photo_url'] ?? null,
             ]);
@@ -27,14 +38,23 @@ class UserService
         });
     }
 
-    public function update(User $target, array $data): User
+    public function update(User $actor, User $target, array $data): User
     {
-        return DB::transaction(function () use ($target, $data) {
+        return DB::transaction(function () use ($actor, $target, $data) {
             if (array_key_exists('password', $data) && $data['password'] === null) {
                 unset($data['password']);
             }
 
+            if (array_key_exists('facility_id', $data)) {
+                $data['facility_id'] = $actor->facilityIdFor($data['facility_id']);
+            }
+
             $target->update($data);
+
+            // The linked employee always follows the user's facility.
+            if ($target->wasChanged('facility_id')) {
+                $target->employee?->update(['facility_id' => $target->facility_id]);
+            }
 
             if (isset($data['role'])) {
                 $target->syncRoles(UserRole::rolesToAssign($data['role']));

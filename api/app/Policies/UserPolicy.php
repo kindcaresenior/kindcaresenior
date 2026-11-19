@@ -13,30 +13,21 @@ class UserPolicy
 
     public function view(User $actor, User $target): bool
     {
-        if ($actor->hasRole('admin')) {
-            return $this->sameFacility($actor, $target);
-        }
-
-        return $actor->is($target);
+        return $actor->hasRole('admin') || $actor->is($target);
     }
 
     public function create(User $actor): bool
     {
-        return $actor->hasRole('admin') && $actor->facility_id !== null;
+        return $actor->hasRole('admin');
     }
 
     public function update(User $actor, User $target): bool
     {
-        return $actor->hasRole('admin') && $this->sameFacility($actor, $target);
+        return $actor->hasRole('admin');
     }
 
     public function delete(User $actor, User $target): bool
     {
-        return $actor->hasRole('admin') && $this->sameFacility($actor, $target);
-    }
-
-    private function sameFacility(User $actor, User $target): bool
-    {
-        return $actor->facility_id !== null && $actor->facility_id === $target->facility_id;
+        return $actor->hasRole('admin');
     }
 }

@@ -3,30 +3,24 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexEmployeeRequest;
 use App\Http\Requests\StoreEmployeeRequest;
 use App\Http\Requests\UpdateEmployeeRequest;
 use App\Http\Resources\EmployeeResource;
 use App\Models\Employee;
 use App\Services\EmployeeService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class EmployeeController extends Controller
 {
     public function __construct(private readonly EmployeeService $service) {}
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(IndexEmployeeRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAny', Employee::class);
-
-        $employees = Employee::query()
-            ->where('facility_id', $request->user()->facility_id)
-            ->with(['position', 'wing', 'user'])
-            ->latest('name')
-            ->paginate(20);
-
-        return EmployeeResource::collection($employees);
+        return EmployeeResource::collection(
+            $this->service->list($request->user(), $request->validated('facility_id'))
+        );
     }
 
     public function store(StoreEmployeeRequest $request): JsonResponse

@@ -61,12 +61,40 @@ describe("useEmployeeStore", () => {
     const store = useEmployeeStore();
     await store.loadAll(1);
 
-    expect(listEmployees).toHaveBeenCalledWith(1);
+    expect(listEmployees).toHaveBeenCalledWith(1, null);
     expect(store.employees).toHaveLength(1);
     expect(store.employees[0].name).toBe("João Silva");
     expect(store.pagination.total).toBe(1);
     expect(store.loading).toBe(false);
     expect(store.error).toBeNull();
+  });
+
+  it("loadAll sends the facility chosen by the admin", async () => {
+    listEmployees.mockResolvedValue({ data: [], total: 0, per_page: 20, last_page: 1, current_page: 1 });
+
+    const store = useEmployeeStore();
+    store.facilityId = 7;
+    await store.loadAll();
+
+    expect(listEmployees).toHaveBeenCalledWith(1, 7);
+  });
+
+  it("loadAll keeps only the latest response when an older one arrives last", async () => {
+    let resolveFirst!: (value: unknown) => void;
+    listEmployees
+      .mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockResolvedValueOnce({ data: [{ ...sampleEmployee, id: 2, name: "Unidade B" }], total: 1, per_page: 20, last_page: 1, current_page: 1 });
+
+    const store = useEmployeeStore();
+    store.facilityId = 1;
+    const first = store.loadAll();
+    store.facilityId = 2;
+    await store.loadAll();
+    resolveFirst({ data: [sampleEmployee], total: 1, per_page: 20, last_page: 1, current_page: 1 });
+    await first;
+
+    expect(store.employees.map((employee) => employee.name)).toEqual(["Unidade B"]);
+    expect(store.loading).toBe(false);
   });
 
   it("loadAll keeps all employees regardless of position", async () => {

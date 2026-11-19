@@ -24,12 +24,20 @@ export const useEmployeeStore = defineStore("employees", () => {
   });
   const loading = ref(false);
   const error = ref<string | null>(null);
+  // Facility chosen by an admin in the list; null lists the user's own.
+  const facilityId = ref<number | null>(null);
+
+  // Only the latest list request may update the state: an older response
+  // must never replace the list of the facility selected now.
+  let loadRequest = 0;
 
   const loadAll = async (page: number = 1) => {
+    const request = ++loadRequest;
     loading.value = true;
     error.value = null;
     try {
-      const result = await listEmployees(page);
+      const result = await listEmployees(page, facilityId.value);
+      if (request !== loadRequest) return;
       employees.value = result.data;
       pagination.value = {
         page: result.current_page ?? page,
@@ -38,9 +46,10 @@ export const useEmployeeStore = defineStore("employees", () => {
         last_page: result.last_page || 1,
       };
     } catch (e) {
+      if (request !== loadRequest) return;
       error.value = extractApiErrorLocalized(translator, e, "employees.messages.loadError");
     } finally {
-      loading.value = false;
+      if (request === loadRequest) loading.value = false;
     }
   };
 
@@ -119,6 +128,7 @@ export const useEmployeeStore = defineStore("employees", () => {
     employees,
     currentEmployee,
     pagination,
+    facilityId,
     loading,
     error,
     loadAll,

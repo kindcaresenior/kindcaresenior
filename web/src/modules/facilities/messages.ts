@@ -61,6 +61,11 @@ const ptBR = {
       saveFailed: "Não foi possível salvar a instituição.",
       loadFailed: "Não foi possível carregar os dados da instituição.",
     },
+
+    select: {
+      label: "Unidade",
+      loadError: "Não foi possível carregar as unidades.",
+    },
   },
 };
 
@@ -122,6 +127,11 @@ const en: FacilitiesMessages = {
     messages: {
       saveFailed: "Could not save the facility.",
       loadFailed: "Could not load the facility details.",
+    },
+
+    select: {
+      label: "Facility",
+      loadError: "Could not load the facilities.",
     },
   },
 };

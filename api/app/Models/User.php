@@ -71,6 +71,19 @@ class User extends Authenticatable
             ->values();
     }
 
+    /**
+     * Facility to use for people this user lists or saves: an admin may pick
+     * any facility; everyone else always uses their own.
+     */
+    public function facilityIdFor(mixed $requested): ?int
+    {
+        if ($requested !== null && $this->hasRole(UserRole::Admin->value)) {
+            return (int) $requested;
+        }
+
+        return $this->facility_id;
+    }
+
     protected function casts(): array
     {
         return [

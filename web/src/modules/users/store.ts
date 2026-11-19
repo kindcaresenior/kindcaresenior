@@ -20,16 +20,23 @@ export const useUsersStore = defineStore("users", () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
-  const loadAll = async () => {
+  // Only the latest list request may update the state: an older response
+  // must never replace the list of the facility selected now.
+  let loadRequest = 0;
+
+  const loadAll = async (facilityId?: number | null) => {
+    const request = ++loadRequest;
     loading.value = true;
     error.value = null;
     try {
-      items.value = await fetchUsers();
+      const users = await fetchUsers(facilityId);
+      if (request === loadRequest) items.value = users;
     } catch (e) {
+      if (request !== loadRequest) return;
       error.value = extractApiErrorLocalized(translator, e, "users.messages.loadError");
       items.value = [];
     } finally {
-      loading.value = false;
+      if (request === loadRequest) loading.value = false;
     }
   };
 

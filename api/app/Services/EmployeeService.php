@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Status;
 use App\Models\Employee;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -24,12 +25,21 @@ class EmployeeService
         'photo_url',
     ];
 
+    public function list(User $actor, mixed $facilityId = null): LengthAwarePaginator
+    {
+        return Employee::query()
+            ->where('facility_id', $actor->facilityIdFor($facilityId))
+            ->with(['position', 'wing', 'user'])
+            ->latest('name')
+            ->paginate(20);
+    }
+
     public function create(User $actor, array $data): Employee
     {
         return DB::transaction(function () use ($actor, $data) {
             $employee = Employee::create([
                 ...Arr::only($data, self::EMPLOYEE_FIELDS),
-                'facility_id' => $actor->facility_id,
+                'facility_id' => $actor->facilityIdFor($data['facility_id'] ?? null),
             ]);
 
             if (($data['access_enabled'] ?? false) === true) {
@@ -42,8 +52,15 @@ class EmployeeService
 
     public function update(User $actor, Employee $employee, array $data): Employee
     {
-        return DB::transaction(function () use ($employee, $data) {
-            $employee->update(Arr::only($data, self::EMPLOYEE_FIELDS));
+        return DB::transaction(function () use ($actor, $employee, $data) {
+            $fields = Arr::only($data, self::EMPLOYEE_FIELDS);
+
+            if (array_key_exists('facility_id', $data)) {
+                $fields['facility_id'] = $actor->facilityIdFor($data['facility_id']);
+            }
+
+            $employee->update($fields);
+            $facilityChanged = $employee->wasChanged('facility_id');
 
             if (array_key_exists('access_enabled', $data)) {
                 if ($data['access_enabled'] === true) {
@@ -62,6 +79,11 @@ class EmployeeService
 
                 if (array_key_exists('email', $data)) {
                     $payload['email'] = $data['email'];
+                }
+
+                // The linked user always follows the employee's facility.
+                if ($facilityChanged) {
+                    $payload['facility_id'] = $employee->facility_id;
                 }
 
                 if ($payload !== []) {

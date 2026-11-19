@@ -29,6 +29,13 @@ vi.mock("@/modules/funcionarios/api", () => ({
   createWing: (...args: unknown[]) => createWingFn(...args),
 }));
 
+vi.mock("@/modules/facilities/api", () => ({
+  fetchFacilities: () => Promise.resolve([
+    { id: 1, name: "Unidade Centro" },
+    { id: 2, name: "Unidade Norte" },
+  ]),
+}));
+
 vi.mock("@/shared/http", () => ({
   default: {
     get: vi.fn().mockResolvedValue({ data: {} }),
@@ -286,6 +293,60 @@ describe("EmployeeFormView", () => {
   });
 
   /* ---------- Edit mode ---------- */
+
+  it("lets the admin pick the facility, starting with their own", async () => {
+    createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    const select = wrapper.get("[data-test='facility-select']");
+    expect((select.element as HTMLSelectElement).value).toBe("1");
+    await select.setValue("2");
+
+    await wrapper.find("[data-test='input-name']").setValue("Maria Silva");
+    await wrapper.find("[data-test='input-email']").setValue("maria@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createEmployeeFn.mock.calls[0][0]).toHaveProperty("facility_id", 2);
+  });
+
+  it("loads the employee facility when editing", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue({ ...employeeWithData, facility_id: 2 });
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect((wrapper.get("[data-test='facility-select']").element as HTMLSelectElement).value).toBe("2");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(updateEmployeeFn.mock.calls[0][1]).toHaveProperty("facility_id", 2);
+  });
+
+  it("hides the facility field from a nurse and does not send it", async () => {
+    setUser({ ...adminUser, roles: ["nurse"] });
+    createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='facility-select']").exists()).toBe(false);
+    await wrapper.find("[data-test='input-name']").setValue("Maria Silva");
+    await wrapper.find("[data-test='input-email']").setValue("maria@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(createEmployeeFn.mock.calls[0][0]).not.toHaveProperty("facility_id");
+  });
 
   it("loads employee data into the form when editing", async () => {
     routeParams.id = "5";

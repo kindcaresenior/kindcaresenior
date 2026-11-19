@@ -111,6 +111,7 @@ function toEmployee(raw: EmployeeApiDto): Employee {
 
 export async function listEmployees(
   page: number = 1,
+  facilityId: number | null = null,
 ): Promise<{
   data: Employee[];
   total: number;
@@ -119,6 +120,7 @@ export async function listEmployees(
   current_page: number;
 }> {
   const params = new URLSearchParams({ page: String(page) });
+  if (facilityId) params.set("facility_id", String(facilityId));
 
   const { data } = await api.get<EmployeeListResponse>(
     `/employees?${params.toString()}`,

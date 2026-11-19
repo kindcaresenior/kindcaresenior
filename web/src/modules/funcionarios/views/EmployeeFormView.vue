@@ -9,7 +9,9 @@ import {
 } from "@headlessui/vue";
 import AppModal from "@/shared/components/AppModal.vue";
 import AppTextField from "@/shared/components/AppTextField.vue";
-import { roleLabelKey } from "@/shared/composables/usePermission";
+import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { useAuthStore } from "@/shared/stores/auth";
+import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 import { useToast } from "@/shared/composables/useToast";
 import { useEmployeeStore } from "@/modules/funcionarios";
 import {
@@ -38,6 +40,10 @@ const store = useEmployeeStore();
 const { t, te } = useLocale();
 const translator = useTranslator();
 const { push } = useToast();
+const { isAdmin } = usePermission();
+const authStore = useAuthStore();
+// Only admins pick the facility (TASK-709); others always use their own.
+const facilityId = ref<number | null>(null);
 
 const isEditing = computed(() => route.params.id !== undefined);
 const loading = ref(false);
@@ -180,6 +186,7 @@ const clearPendingPhoto = () => {
 const resetForm = () => {
   clearPendingPhoto();
   Object.assign(formData, emptyForm());
+  facilityId.value = authStore.user?.facility_id ?? null;
   for (const key of Object.keys(fieldErrors)) {
     fieldErrors[key] = "";
   }
@@ -207,6 +214,7 @@ const loadEmployee = async (id: number) => {
       formData.position_id = employee.position?.id != null ? String(employee.position.id) : "";
       formData.registry = employee.registry ?? "";
       formData.wing_id = employee.wing?.id != null ? String(employee.wing.id) : "";
+      facilityId.value = employee.facility_id;
       formData.photo_url = employee.photo_url ?? "";
       formData.access_role =
         employee.access?.role === "nurse" || employee.access?.role === "caregiver"
@@ -458,6 +466,7 @@ const onSubmit = async () => {
   if (formData.birth_date) payload.birth_date = formData.birth_date;
   if (formData.registry.trim()) payload.registry = formData.registry.trim();
   if (formData.wing_id) payload.wing_id = Number(formData.wing_id);
+  if (isAdmin.value && facilityId.value !== null) payload.facility_id = facilityId.value;
 
   if (formData.access_enabled) {
     payload.access_enabled = true;
@@ -796,6 +805,10 @@ const goBack = () => {
         </div>
 
         <div class="space-y-6">
+          <div v-if="isAdmin">
+            <FacilitySelect id="facility" v-model="facilityId" class="sm:max-w-sm" />
+            <p v-if="fieldErrors.facility_id" class="mt-1 body-sm text-error">{{ fieldErrors.facility_id }}</p>
+          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
             <!-- Cargo / Função -->
             <div class="space-y-1.5">

@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useTranslator } from "@/i18n";
 import { useEmployeeStore } from "@/modules/funcionarios";
+import { useAuthStore } from "@/shared/stores/auth";
+import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 import {
   employeeInitials,
   employeePositionBadgeClass,
@@ -27,11 +29,17 @@ function statusLabel(status: string): string {
   return te(key) ? t(key) : status;
 }
 
+const authStore = useAuthStore();
+
+// The starting facility is set before the watcher exists, so only a choice
+// made by the admin triggers a reload, even when it starts from null.
+if (isAdmin.value) store.facilityId ??= authStore.user?.facility_id ?? null;
+
 onMounted(() => {
-  if (isAdmin.value) {
-    store.loadAll();
-  }
+  if (isAdmin.value) store.loadAll();
 });
+
+watch(() => store.facilityId, () => store.loadAll());
 
 /* ---------- Search (client-side, debounced) ---------- */
 const searchInput = ref("");
@@ -143,6 +151,8 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
         {{ t("employees.list.new") }}
       </RouterLink>
     </header>
+
+    <FacilitySelect id="facility-filter" v-model="store.facilityId" class="mt-6 sm:max-w-xs" />
 
     <!-- Toolbar -->
     <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-3">

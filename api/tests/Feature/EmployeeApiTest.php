@@ -246,17 +246,42 @@ it('rejects employee creation with duplicate cpf', function () {
     $this->actingAs($admin)->postJson('/api/employees', employeePayload())->assertStatus(422);
 });
 
-it('ignores facility_id changes sent by the client on create', function () {
+it('lets admin create an employee in another facility', function () {
     $admin = User::factory()->withRole('admin')->create();
     $otherFacility = Facility::factory()->create();
 
     $response = $this->actingAs($admin)->postJson('/api/employees', [
         ...employeePayload(),
         'facility_id' => $otherFacility->id,
+        'access_enabled' => true,
+        'role' => 'caregiver',
+        'password' => 'senha-segura-123',
     ]);
 
     $response->assertStatus(201);
-    expect($response->json('data.facility_id'))->toBe($admin->facility_id);
+    expect($response->json('data.facility_id'))->toBe($otherFacility->id)
+        ->and(User::find($response->json('data.user_id'))->facility_id)->toBe($otherFacility->id);
+});
+
+it('ignores facility_id sent by a nurse on create', function () {
+    $nurse = User::factory()->withRole('nurse')->create();
+    $otherFacility = Facility::factory()->create();
+
+    $response = $this->actingAs($nurse)->postJson('/api/employees', [
+        ...employeePayload(),
+        'facility_id' => $otherFacility->id,
+    ]);
+
+    $response->assertStatus(201);
+    expect($response->json('data.facility_id'))->toBe($nurse->facility_id);
+});
+
+it('rejects an unknown facility_id', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->postJson('/api/employees', [...employeePayload(), 'facility_id' => 999999])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('facility_id');
 });
 
 it('returns only employees from the same facility in the index', function () {
@@ -272,6 +297,30 @@ it('returns only employees from the same facility in the index', function () {
 
     $response->assertStatus(200);
     expect($response->json('data'))->toHaveLength(2);
+});
+
+it('lets admin list employees of another facility', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    Employee::factory()->create(['facility_id' => $admin->facility_id]);
+    $otherFacility = Facility::factory()->create();
+    $other = Employee::factory()->create(['facility_id' => $otherFacility->id]);
+
+    $response = $this->actingAs($admin)->getJson("/api/employees?facility_id={$otherFacility->id}");
+
+    $response->assertStatus(200);
+    expect(collect($response->json('data'))->pluck('id')->all())->toBe([$other->id]);
+});
+
+it('ignores facility_id sent by a nurse on the index', function () {
+    $nurse = User::factory()->withRole('nurse')->create();
+    $own = Employee::factory()->create(['facility_id' => $nurse->facility_id]);
+    $otherFacility = Facility::factory()->create();
+    Employee::factory()->create(['facility_id' => $otherFacility->id]);
+
+    $response = $this->actingAs($nurse)->getJson("/api/employees?facility_id={$otherFacility->id}");
+
+    $response->assertStatus(200);
+    expect(collect($response->json('data'))->pluck('id')->all())->toBe([$own->id]);
 });
 
 it('allows admin to view and update an employee within own facility', function () {
@@ -434,10 +483,10 @@ it('links an existing user through the employee update without a password', func
         ->and(User::where('email', 'beto.lima@kindcaresenior.com')->first()->hasRole('nurse'))->toBeTrue();
 });
 
-it('ignores facility_id changes sent by the client on update', function () {
+it('lets admin move an employee and the linked user to another facility', function () {
     $admin = User::factory()->withRole('admin')->create();
-    $employee = Employee::factory()->create(['facility_id' => $admin->facility_id]);
-
+    $user = User::factory()->withRole('caregiver')->create(['facility_id' => $admin->facility_id]);
+    $employee = Employee::factory()->create(['facility_id' => $admin->facility_id, 'user_id' => $user->id]);
     $otherFacility = Facility::factory()->create();
 
     $response = $this->actingAs($admin)->putJson("/api/employees/{$employee->id}", [
@@ -445,25 +494,48 @@ it('ignores facility_id changes sent by the client on update', function () {
     ]);
 
     $response->assertStatus(200);
-    expect($response->json('data.facility_id'))->toBe($admin->facility_id);
+    expect($response->json('data.facility_id'))->toBe($otherFacility->id)
+        ->and($user->refresh()->facility_id)->toBe($otherFacility->id);
 });
 
-it('prevents admin of facility A from viewing or editing an employee of facility B', function () {
+it('ignores facility_id sent by a nurse on update', function () {
+    $nurse = User::factory()->withRole('nurse')->create();
+    $employee = Employee::factory()->create(['facility_id' => $nurse->facility_id]);
+    $otherFacility = Facility::factory()->create();
+
+    $response = $this->actingAs($nurse)->putJson("/api/employees/{$employee->id}", [
+        'facility_id' => $otherFacility->id,
+    ]);
+
+    $response->assertStatus(200);
+    expect($employee->refresh()->facility_id)->toBe($nurse->facility_id);
+});
+
+it('lets admin view, edit and delete an employee of another facility', function () {
     $facilityA = Facility::factory()->create();
     $facilityB = Facility::factory()->create();
     $adminA = User::factory()->withRole('admin')->create(['facility_id' => $facilityA->id]);
     $employeeB = Employee::factory()->create(['facility_id' => $facilityB->id]);
 
-    $show = $this->actingAs($adminA)->getJson("/api/employees/{$employeeB->id}");
-    $show->assertStatus(403);
+    $this->actingAs($adminA)->getJson("/api/employees/{$employeeB->id}")->assertStatus(200);
 
-    $update = $this->actingAs($adminA)->putJson("/api/employees/{$employeeB->id}", ['name' => 'Hacked']);
-    $update->assertStatus(403);
+    $this->actingAs($adminA)->putJson("/api/employees/{$employeeB->id}", ['name' => 'Renamed'])->assertStatus(200);
+    expect($employeeB->refresh()->name)->toBe('Renamed');
+
+    $this->actingAs($adminA)->deleteJson("/api/employees/{$employeeB->id}")->assertStatus(200);
+    expect(Employee::count())->toBe(0);
+});
+
+it('prevents a nurse of facility A from viewing or editing an employee of facility B', function () {
+    $facilityA = Facility::factory()->create();
+    $facilityB = Facility::factory()->create();
+    $nurseA = User::factory()->withRole('nurse')->create(['facility_id' => $facilityA->id]);
+    $employeeB = Employee::factory()->create(['facility_id' => $facilityB->id]);
+
+    $this->actingAs($nurseA)->getJson("/api/employees/{$employeeB->id}")->assertStatus(403);
+
+    $this->actingAs($nurseA)->putJson("/api/employees/{$employeeB->id}", ['name' => 'Hacked'])->assertStatus(403);
     expect($employeeB->refresh()->name)->not->toBe('Hacked');
-
-    $delete = $this->actingAs($adminA)->deleteJson("/api/employees/{$employeeB->id}");
-    $delete->assertStatus(403);
-    expect(Employee::count())->toBe(1);
 });
 
 it('does not expose the password in the employee resource', function () {

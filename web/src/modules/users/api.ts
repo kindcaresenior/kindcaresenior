@@ -23,10 +23,12 @@ export type UserPayload = {
   password_confirmation?: string;
   role: UserRole;
   status?: UserStatus;
+  facility_id?: number;
 };
 
-export async function fetchUsers(): Promise<User[]> {
-  const { data } = await api.get<{ data: User[] }>("/users");
+export async function fetchUsers(facilityId?: number | null): Promise<User[]> {
+  const params = facilityId ? { facility_id: facilityId } : undefined;
+  const { data } = await api.get<{ data: User[] }>("/users", { params });
   return data.data;
 }
 

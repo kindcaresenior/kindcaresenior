@@ -30,6 +30,7 @@ class UpdateEmployeeRequest extends FormRequest
             'registry' => ['sometimes', 'nullable', 'string', 'max:255'],
             'wing_id' => ['sometimes', 'nullable', 'integer', Rule::exists('wings', 'id')],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
             'access_enabled' => ['sometimes', 'boolean'],
             'role' => ['required_if:access_enabled,true', Rule::in(['nurse', 'caregiver'])],
             'password' => ['nullable', 'string', 'min:8'],

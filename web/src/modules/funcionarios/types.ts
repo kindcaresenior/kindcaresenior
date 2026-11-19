@@ -58,6 +58,7 @@ export interface EmployeePayload {
   position_id?: number;
   registry?: string | null;
   wing_id?: number | null;
+  facility_id?: number;
   access_enabled?: boolean;
   role?: EmployeeRole;
   password?: string;

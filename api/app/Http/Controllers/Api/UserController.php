@@ -3,28 +3,24 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexUserRequest;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use App\Services\UserService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class UserController extends Controller
 {
     public function __construct(private readonly UserService $service) {}
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(IndexUserRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAny', User::class);
-
-        $users = User::query()
-            ->where('facility_id', $request->user()->facility_id)
-            ->get();
-
-        return UserResource::collection($users);
+        return UserResource::collection(
+            $this->service->list($request->user(), $request->validated('facility_id'))
+        );
     }
 
     public function store(StoreUserRequest $request): JsonResponse
@@ -48,7 +44,7 @@ class UserController extends Controller
         $this->authorize('update', $user);
 
         return UserResource::make(
-            $this->service->update($user, $request->validated())->load('roles')
+            $this->service->update($request->user(), $user, $request->validated())->load('roles')
         );
     }
 

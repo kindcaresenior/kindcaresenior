@@ -14,6 +14,13 @@ vi.mock("../api", () => ({
   fetchUser: (...args: unknown[]) => fetchUser(...args),
 }));
 
+vi.mock("@/modules/facilities/api", () => ({
+  fetchFacilities: () => Promise.resolve([
+    { id: 1, name: "Unidade Centro" },
+    { id: 2, name: "Unidade Norte" },
+  ]),
+}));
+
 import UserListView from "../views/UserListView.vue";
 import { setUser } from "@/shared/stores/auth";
 
@@ -66,6 +73,18 @@ describe("UserListView", () => {
     const wrapper = await mountPage([{ ...makeUsers(1)[0], status: "inactive", roles: ["head_nurse", "nurse"] }]);
 
     expect(wrapper.findAll(".badge-success").map((badge) => badge.text())).toContain("Enfermeira chefe");
+  });
+
+  it("lists users of the facility the admin picks, starting with their own", async () => {
+    const wrapper = await mountPage();
+    expect(fetchUsers).toHaveBeenCalledWith(1);
+
+    const select = wrapper.get("[data-test='facility-select']");
+    expect((select.element as HTMLSelectElement).value).toBe("1");
+    await select.setValue("2");
+    await flushPromises();
+
+    expect(fetchUsers).toHaveBeenLastCalledWith(2);
   });
 
   it("loads and lists users from the real API", async () => {
