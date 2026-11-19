@@ -44,6 +44,8 @@ const facility: Facility = {
   name: "Casa",
   cnpj: null,
   address: "Rua das Flores, 123",
+  address_complement: "Bloco B",
+  neighborhood: "Centro",
   city: "São Paulo",
   state: "SP",
   zip: "01310100",
@@ -150,11 +152,14 @@ describe("EmergencySosView", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     const wrapper = await mountView();
     expect(fetchFacility).toHaveBeenCalledWith(1);
-    expect(wrapper.get("[data-test='facility-address']").text()).toContain("CEP 01310-100");
+    const address = wrapper.get("[data-test='facility-address']");
+    expect(address.text()).toContain("CEP 01310-100");
+    expect(address.text()).toContain("Bloco B");
+    expect(address.text()).toContain("Centro");
 
     await wrapper.get("[data-test='copy-address']").trigger("click");
     await flushPromises();
-    expect(writeText).toHaveBeenCalledWith("Rua das Flores, 123, São Paulo - SP, CEP 01310-100");
+    expect(writeText).toHaveBeenCalledWith("Rua das Flores, 123, Bloco B, Centro, São Paulo - SP, CEP 01310-100");
     expect(useToast().toasts.value.at(-1)?.message).toBe(t("emergency.sos.addressCopied"));
   });
 

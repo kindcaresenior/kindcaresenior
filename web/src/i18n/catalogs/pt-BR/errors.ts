@@ -72,6 +72,7 @@ export default {
       size: "O campo {field} deve ter {size} caracteres.",
       string: "O campo {field} deve ser um texto.",
       unique: "Já existe outro cadastro com este {field}.",
+      validCnpj: "O campo {field} deve conter um CNPJ válido.",
     },
   },
 };

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FacilityWingOptionsRequest;
 use App\Http\Requests\StoreFacilityRequest;
 use App\Http\Requests\UpdateFacilityRequest;
 use App\Http\Resources\FacilityResource;
+use App\Http\Resources\FacilityWingOptionResource;
 use App\Models\Facility;
 use App\Services\FacilityService;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +37,13 @@ class FacilityController extends Controller
         $facility = $this->service->create($request->validated());
 
         return FacilityResource::make($facility)->response()->setStatusCode(201);
+    }
+
+    public function wingOptions(FacilityWingOptionsRequest $request): AnonymousResourceCollection
+    {
+        return FacilityWingOptionResource::collection(
+            $this->service->wingOptions($request->validated('facility_id')),
+        );
     }
 
     public function show(Facility $facility): FacilityResource

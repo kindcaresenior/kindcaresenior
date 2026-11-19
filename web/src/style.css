@@ -9,6 +9,8 @@
    Design tokens — fonte de verdade: docs/system_design.md
    ============================================================ */
 @theme {
+  --spacing-mobile-action-offset: calc(4rem + env(safe-area-inset-bottom, 0px));
+
   /* Cores semânticas */
   --color-primary: #00685f;
   --color-on-primary: #ffffff;

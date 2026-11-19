@@ -6,8 +6,11 @@ use App\Models\Facility;
 use App\Models\Resident;
 use App\Models\User;
 use App\Models\Wing;
+use App\Services\EmployeeService;
+use App\Services\ResidentService;
 use Database\Seeders\EmployeePositionSeeder;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -209,4 +212,18 @@ it('lets an admin change the wing status through update', function () {
         ->putJson("/api/wings/{$this->wingA->id}", ['status' => 'inactive'])
         ->assertStatus(200)
         ->assertJsonPath('data.status', 'inactive');
+});
+
+it('rejects an assignment if the wing was detached after request validation', function () {
+    $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
+    $employee = Employee::factory()->create(['facility_id' => $this->facilityA->id]);
+    $data = ['wing_id' => $this->wingA->id];
+    $this->wingA->update(['facility_id' => null]);
+
+    expect(fn () => app(ResidentService::class)->update($resident, $data))
+        ->toThrow(ValidationException::class);
+    expect(fn () => app(EmployeeService::class)->update($this->admin, $employee, $data))
+        ->toThrow(ValidationException::class);
+    expect($resident->refresh()->wing_id)->toBeNull()
+        ->and($employee->refresh()->wing_id)->toBeNull();
 });

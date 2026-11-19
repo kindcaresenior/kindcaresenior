@@ -54,6 +54,7 @@ export default {
       size: "The {field} field must be {size} characters.",
       string: "The {field} field must be a text value.",
       unique: "There is already another record with this {field}.",
+      validCnpj: "The {field} field must be a valid CNPJ.",
     },
   },
 };

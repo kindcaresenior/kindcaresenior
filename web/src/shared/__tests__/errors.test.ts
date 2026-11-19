@@ -75,6 +75,15 @@ describe("translateValidationMessage", () => {
     );
   });
 
+  it("traduz a mensagem da regra de CNPJ", () => {
+    expect(translateValidationMessage(pt, "cnpj", "The cnpj must be a valid CNPJ.")).toBe(
+      "O campo CNPJ deve conter um CNPJ válido.",
+    );
+    expect(translateValidationMessage(en, "cnpj", "The cnpj must be a valid CNPJ.")).toBe(
+      "The CNPJ field must be a valid CNPJ.",
+    );
+  });
+
   it("cai no rótulo que o Laravel interpolou quando o campo não está no catálogo", () => {
     expect(translateValidationMessage(pt, "campo_inexistente", "The campo inexistente field is required.")).toBe(
       "O campo campo inexistente é obrigatório.",

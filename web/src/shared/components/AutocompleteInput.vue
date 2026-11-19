@@ -24,7 +24,7 @@
         :aria-expanded="isOpen"
         :aria-controls="listboxId"
         :aria-activedescendant="activeId"
-        class="flex-1 border-none outline-none bg-transparent py-2.5 text-sm text-on-surface min-w-0 placeholder:text-on-surface-variant/60"
+        class="min-h-11 flex-1 border-none outline-none bg-transparent py-2.5 text-sm text-on-surface min-w-0 placeholder:text-on-surface-variant/60"
         @input="onInput"
         @keydown="onKeydown"
         @focus="onFocus"

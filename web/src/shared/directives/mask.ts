@@ -4,7 +4,11 @@ import IMask, { type FactoryOpts, type InputMask } from "imask";
 type MaskedInput = HTMLInputElement & { _imask?: InputMask<FactoryOpts> };
 
 export const maskCpf: FactoryOpts = { mask: "000.000.000-00" };
-export const maskCnpj: FactoryOpts = { mask: "00.000.000/0000-00" };
+export const maskCnpj: FactoryOpts = {
+  mask: "AA.AAA.AAA/AAAA-00",
+  definitions: { A: /[0-9A-Z]/ },
+  prepareChar: (char) => char.toUpperCase(),
+};
 export const maskZip: FactoryOpts = { mask: "00000-000" };
 export const maskPhoneBR: FactoryOpts = {
   mask: [

@@ -22,7 +22,7 @@ class UserSeeder extends Seeder
             'state' => 'SP',
             'zip' => '01516-001',
             'phone' => '(11) 99999-9999',
-            'cnpj' => '000.000.000/0001-90',
+            'cnpj' => '00000000000191',
             'email' => $admin_email,
         ]);
 

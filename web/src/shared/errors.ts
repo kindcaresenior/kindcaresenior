@@ -213,6 +213,10 @@ const VALIDATION_PATTERNS: ValidationPattern[] = [
     pattern: /^The (.+) format is invalid\.$/,
   },
   {
+    key: "errors.validation.validCnpj",
+    pattern: /^The (.+) must be a valid CNPJ\.$/,
+  },
+  {
     key: "errors.validation.string",
     pattern: /^The (.+) must be a string\.$/,
   },

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FacilityUnitType;
 use App\Enums\Status;
 use Database\Factories\FacilityFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,6 +24,15 @@ class Facility extends Model
         'zip',
         'phone',
         'email',
+        'unit_type',
+        'legal_name',
+        'health_license',
+        'tax_registration',
+        'address_complement',
+        'neighborhood',
+        'whatsapp',
+        'technical_manager',
+        'bed_capacity',
         'status',
     ];
 
@@ -35,6 +45,8 @@ class Facility extends Model
     {
         return [
             'status' => Status::class,
+            'unit_type' => FacilityUnitType::class,
+            'bed_capacity' => 'integer',
         ];
     }
 }

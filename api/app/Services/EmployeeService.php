@@ -37,9 +37,13 @@ class EmployeeService
     public function create(User $actor, array $data): Employee
     {
         return DB::transaction(function () use ($actor, $data) {
+            $facilityId = $actor->facilityIdFor($data['facility_id'] ?? null);
+            if (isset($data['wing_id'])) {
+                WingAssignment::validate(WingAssignment::lock((int) $data['wing_id']), $facilityId, requiresActive: true);
+            }
             $employee = Employee::create([
                 ...Arr::only($data, self::EMPLOYEE_FIELDS),
-                'facility_id' => $actor->facilityIdFor($data['facility_id'] ?? null),
+                'facility_id' => $facilityId,
             ]);
 
             if (($data['access_enabled'] ?? false) === true) {
@@ -53,6 +57,9 @@ class EmployeeService
     public function update(User $actor, Employee $employee, array $data): Employee
     {
         return DB::transaction(function () use ($actor, $employee, $data) {
+            $wing = isset($data['wing_id']) ? WingAssignment::lock((int) $data['wing_id']) : null;
+            $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
+            abort_if($actor->cannot('update', $employee), 403);
             $fields = Arr::only($data, self::EMPLOYEE_FIELDS);
 
             if (array_key_exists('facility_id', $data)) {
@@ -65,6 +72,9 @@ class EmployeeService
                 }
             }
 
+            if (isset($fields['wing_id'])) {
+                WingAssignment::validate($wing, $fields['facility_id'] ?? $employee->facility_id);
+            }
             $employee->update($fields);
             $facilityChanged = $employee->wasChanged('facility_id');
 

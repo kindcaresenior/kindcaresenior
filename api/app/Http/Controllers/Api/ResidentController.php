@@ -9,6 +9,7 @@ use App\Http\Requests\StoreResidentRequest;
 use App\Http\Requests\UpdateResidentRequest;
 use App\Http\Resources\ResidentResource;
 use App\Models\Resident;
+use App\Services\ResidentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -16,6 +17,8 @@ use Illuminate\Validation\Rule;
 
 class ResidentController extends Controller
 {
+    public function __construct(private readonly ResidentService $service) {}
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $user = $request->user();
@@ -74,7 +77,7 @@ class ResidentController extends Controller
         $validated['facility_id'] = $request->user()->facility_id;
         $validated['admission_date'] = $validated['admission_date'] ?? now()->toDateString();
 
-        $resident = Resident::create($validated);
+        $resident = $this->service->create($validated);
 
         return (new ResidentResource($resident->load('wing')))->response()->setStatusCode(201);
     }
@@ -92,7 +95,7 @@ class ResidentController extends Controller
 
         $validated = $request->validated();
 
-        $resident->update($validated);
+        $resident = $this->service->update($resident, $validated);
 
         return new ResidentResource($resident->load('wing'));
     }

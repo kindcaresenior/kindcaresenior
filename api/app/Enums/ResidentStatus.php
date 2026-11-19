@@ -16,4 +16,10 @@ enum ResidentStatus: string
     {
         return array_column(self::cases(), 'value');
     }
+
+    /** Residents with these statuses keep their wing assignment. */
+    public static function keepsWing(): array
+    {
+        return [self::Active->value, self::Leave->value, self::Hospitalized->value, self::PreAdmission->value];
+    }
 }

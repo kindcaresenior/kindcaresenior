@@ -20,9 +20,11 @@ const error = ref<string | null>(null);
 const lines = computed(() => {
   const street = facility.value?.address?.trim();
   if (!street) return [];
-  const { city, state, zip } = facility.value as Facility;
+  const { address_complement, neighborhood, city, state, zip } = facility.value as Facility;
   return [
     street,
+    address_complement?.trim(),
+    neighborhood?.trim(),
     [city, state].filter(Boolean).join(" - "),
     zip ? t("emergency.sos.zip", { zip: formatZip(zip) }) : "",
   ].filter(Boolean);

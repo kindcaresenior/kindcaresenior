@@ -49,6 +49,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     // Core resources
+    Route::get('facilities/wing-options', [FacilityController::class, 'wingOptions']);
     Route::apiResource('facilities', FacilityController::class);
     Route::apiResource('users', UserController::class);
     Route::prefix('users/{user}')->group(function () {

@@ -56,7 +56,7 @@ TASK-505
 | [TASK-709](TASK-709-facility-assignment.md) | Admin escolhe a unidade de usuários e funcionários | Pendente | `feature/TASK-709-facility-assignment` |
 | [TASK-710](TASK-710-sos-pending-items.md) | Pendências do SOS: endereço da unidade, usuário sem unidade, médicos particulares na escala e ajustes da revisão | Pendente | `feature/TASK-710-sos-pending-items` |
 | [TASK-711](TASK-711-wings-management.md) | Gestão de alas: tela por unidade, ala do funcionário na própria unidade e ala opcional do residente | Pendente | `feature/TASK-711-wings-management` |
-| [TASK-712](TASK-712-facility-form.md) | Novo cadastro de unidades a partir do template, com dados jurídicos, endereço, contato e capacidade | Pendente | `feature/TASK-712-facility-form` |
+| [TASK-712](TASK-712-facility-form.md) | Novo cadastro de unidades a partir do template, com dados jurídicos, endereço, contato, capacidade e vínculo de alas | Pendente | `feature/TASK-712-facility-form` |
 
 > **Ordem:** a TASK-711 depende da TASK-709; a TASK-712 depende das TASK-709, TASK-710 e TASK-711.
 
