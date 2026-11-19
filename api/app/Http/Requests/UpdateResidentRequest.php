@@ -26,10 +26,24 @@ class UpdateResidentRequest extends FormRequest
             'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'room' => ['sometimes', 'nullable', 'string', 'max:255'],
-            // Optional wing of the user's facility; a new link needs an active wing.
-            'wing_id' => ['sometimes', 'nullable', 'integer', Rule::exists('wings', 'id')->where('facility_id', $this->user()->facility_id)],
+            // Optional wing of the user's facility. Keeping the current wing is
+            // allowed even when detached; the service decides and clears it.
+            'wing_id' => ['sometimes', 'nullable', 'integer', ...$this->wingRule()],
             'emergency_contact_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ];
+    }
+
+    /** @return array<int, mixed> */
+    private function wingRule(): array
+    {
+        $resident = $this->route('resident');
+        $sent = $this->input('wing_id');
+
+        if ($resident !== null && $sent !== null && (int) $sent === (int) $resident->wing_id) {
+            return [];
+        }
+
+        return [Rule::exists('wings', 'id')->where('facility_id', $this->user()->facility_id)];
     }
 }

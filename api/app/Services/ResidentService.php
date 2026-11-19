@@ -15,18 +15,17 @@ class ResidentService
             }
 
             return Resident::create($data);
-        });
+        }, attempts: 3);
     }
 
     public function update(Resident $resident, array $data): Resident
     {
         return DB::transaction(function () use ($resident, $data) {
-            if (isset($data['wing_id'])) {
-                WingAssignment::validate(WingAssignment::lock((int) $data['wing_id']), $resident->facility_id);
-            }
+            // The final facility is the reloaded record's (residents never move).
+            [$resident, $data] = WingAssignment::lockForUpdate($resident, $data);
             $resident->update($data);
 
             return $resident;
-        });
+        }, attempts: 3);
     }
 }

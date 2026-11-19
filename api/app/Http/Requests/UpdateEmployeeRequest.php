@@ -28,7 +28,7 @@ class UpdateEmployeeRequest extends FormRequest
             'position_id' => ['sometimes', 'integer', Rule::exists('employee_positions', 'id')],
             'status' => ['sometimes', 'in:'.implode(',', Status::values())],
             'registry' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'wing_id' => ['sometimes', 'nullable', 'integer', Rule::exists('wings', 'id')->where('facility_id', $this->finalFacilityId())],
+            'wing_id' => ['sometimes', 'nullable', 'integer', ...$this->wingRule()],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
             'access_enabled' => ['sometimes', 'boolean'],
@@ -36,6 +36,19 @@ class UpdateEmployeeRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8'],
             'send_instructions' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /** @return array<int, mixed> */
+    private function wingRule(): array
+    {
+        $employee = $this->route('employee');
+        $sent = $this->input('wing_id');
+
+        if ($employee !== null && $sent !== null && (int) $sent === (int) $employee->wing_id) {
+            return [];
+        }
+
+        return [Rule::exists('wings', 'id')->where('facility_id', $this->finalFacilityId())];
     }
 
     /**

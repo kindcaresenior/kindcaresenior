@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\UserRole;
+use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,17 @@ class UserService
             // The linked employee always follows the user's facility and drops
             // the wing of the old one.
             if ($target->wasChanged('facility_id')) {
-                $target->employee?->update(['facility_id' => $target->facility_id, 'wing_id' => null]);
+                $employee = $target->employee;
+
+                if ($employee !== null) {
+                    // Wing first, then the record: same lock order as
+                    // updateWings and the resident/employee updates.
+                    if ($employee->wing_id !== null) {
+                        WingAssignment::lock((int) $employee->wing_id);
+                    }
+                    $employee = Employee::query()->lockForUpdate()->find($employee->id);
+                    $employee?->update(['facility_id' => $target->facility_id, 'wing_id' => null]);
+                }
             }
 
             if (isset($data['role'])) {
@@ -62,7 +73,7 @@ class UserService
             }
 
             return $target->refresh();
-        });
+        }, attempts: 3);
     }
 
     public function delete(User $user): void

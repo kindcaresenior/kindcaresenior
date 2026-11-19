@@ -51,30 +51,30 @@ class EmployeeService
             }
 
             return $employee->load(['position', 'wing', 'user']);
-        });
+        }, attempts: 3);
     }
 
     public function update(User $actor, Employee $employee, array $data): Employee
     {
         return DB::transaction(function () use ($actor, $employee, $data) {
-            $wing = isset($data['wing_id']) ? WingAssignment::lock((int) $data['wing_id']) : null;
-            $employee = Employee::query()->lockForUpdate()->findOrFail($employee->id);
-            abort_if($actor->cannot('update', $employee), 403);
-            $fields = Arr::only($data, self::EMPLOYEE_FIELDS);
+            // Only the payload can change the facility; without it the wing
+            // rules judge the facility the reloaded record is in.
+            $requestedFacilityId = array_key_exists('facility_id', $data)
+                ? $actor->facilityIdFor($data['facility_id'])
+                : null;
 
+            [$employee, $data] = WingAssignment::lockForUpdate(
+                $employee,
+                $data,
+                $requestedFacilityId,
+                fn (Employee $reloaded) => abort_if($actor->cannot('update', $reloaded), 403),
+            );
+
+            $fields = Arr::only($data, self::EMPLOYEE_FIELDS);
             if (array_key_exists('facility_id', $data)) {
                 $fields['facility_id'] = $actor->facilityIdFor($data['facility_id']);
-
-                // A wing belongs to one facility: moving the employee drops it
-                // unless the request picks a wing of the new facility.
-                if ($fields['facility_id'] !== $employee->facility_id && ! array_key_exists('wing_id', $data)) {
-                    $fields['wing_id'] = null;
-                }
             }
 
-            if (isset($fields['wing_id'])) {
-                WingAssignment::validate($wing, $fields['facility_id'] ?? $employee->facility_id);
-            }
             $employee->update($fields);
             $facilityChanged = $employee->wasChanged('facility_id');
 
@@ -108,7 +108,7 @@ class EmployeeService
             }
 
             return $employee->refresh()->load(['position', 'wing', 'user']);
-        });
+        }, attempts: 3);
     }
 
     public function delete(Employee $employee): void

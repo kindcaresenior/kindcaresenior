@@ -227,3 +227,232 @@ it('rejects an assignment if the wing was detached after request validation', fu
     expect($resident->refresh()->wing_id)->toBeNull()
         ->and($employee->refresh()->wing_id)->toBeNull();
 });
+
+/* ---------- TASK-713: inactive wing on update ---------- */
+
+it('rejects an inactive wing for a new employee', function () {
+    $inactive = Wing::factory()->inactive()->create(['facility_id' => $this->facilityA->id]);
+
+    $this->actingAs($this->nurse)->postJson('/api/employees', wingEmployeePayload(['wing_id' => $inactive->id]))
+        ->assertStatus(422)->assertJsonValidationErrors('wing_id');
+});
+
+it('rejects switching a resident to an inactive wing', function () {
+    $inactive = Wing::factory()->inactive()->create(['facility_id' => $this->facilityA->id]);
+    $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id, 'wing_id' => $this->wingA->id]);
+
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['wing_id' => $inactive->id])
+        ->assertStatus(422)->assertJsonValidationErrors('wing_id');
+
+    expect($resident->refresh()->wing_id)->toBe($this->wingA->id);
+});
+
+it('lets a resident keep or clear the current inactive wing', function () {
+    $this->wingA->update(['status' => 'inactive']);
+    $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id, 'wing_id' => $this->wingA->id]);
+
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['name' => 'Outro Nome'])
+        ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['wing_id' => $this->wingA->id])
+        ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+    expect($resident->refresh()->wing_id)->toBe($this->wingA->id);
+
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['wing_id' => null])
+        ->assertStatus(200)->assertJsonPath('data.wing', null);
+    expect($resident->refresh()->wing_id)->toBeNull();
+});
+
+it('rejects switching an employee to an inactive wing', function () {
+    $inactive = Wing::factory()->inactive()->create(['facility_id' => $this->facilityA->id]);
+    $employee = Employee::factory()->create(['facility_id' => $this->facilityA->id, 'wing_id' => $this->wingA->id]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", ['wing_id' => $inactive->id])
+        ->assertStatus(422)->assertJsonValidationErrors('wing_id');
+
+    expect($employee->refresh()->wing_id)->toBe($this->wingA->id);
+});
+
+it('lets an employee keep or clear the current inactive wing', function () {
+    $this->wingA->update(['status' => 'inactive']);
+    $employee = Employee::factory()->create(['facility_id' => $this->facilityA->id, 'wing_id' => $this->wingA->id]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", ['name' => 'Outro Nome'])
+        ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", ['wing_id' => $this->wingA->id])
+        ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+    expect($employee->refresh()->wing_id)->toBe($this->wingA->id);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", ['wing_id' => null])
+        ->assertStatus(200)->assertJsonPath('data.wing', null);
+    expect($employee->refresh()->wing_id)->toBeNull();
+});
+
+it('rejects an inactive wing when an admin moves the employee to another facility', function () {
+    $inactive = Wing::factory()->inactive()->create(['facility_id' => $this->facilityB->id]);
+    $employee = Employee::factory()->create(['facility_id' => $this->facilityA->id]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", [
+        'facility_id' => $this->facilityB->id,
+        'wing_id' => $inactive->id,
+    ])->assertStatus(422)->assertJsonValidationErrors('wing_id');
+
+    expect($employee->refresh()->facility_id)->toBe($this->facilityA->id);
+});
+
+/* ---------- TASK-713: status change on a detached wing ---------- */
+
+it('clears the wing of a discharged resident whose wing was detached when the status changes', function () {
+    $resident = Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+        'status' => 'discharged',
+    ]);
+    $this->wingA->update(['facility_id' => null]); // Skip the TASK-712 cleanup on purpose.
+
+    $this->actingAs($this->admin)->putJson("/api/residents/{$resident->id}", ['status' => 'active'])
+        ->assertStatus(200)->assertJsonPath('data.wing', null);
+
+    expect($resident->refresh()->wing_id)->toBeNull();
+});
+
+it('clears the wing of an inactive employee whose wing was detached when the status changes', function () {
+    $employee = Employee::factory()->inactive()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+    ]);
+    $this->wingA->update(['facility_id' => null]); // Skip the TASK-712 cleanup on purpose.
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", ['status' => 'active'])
+        ->assertStatus(200)->assertJsonPath('data.wing', null);
+
+    expect($employee->refresh()->wing_id)->toBeNull();
+});
+
+/* ---------- TASK-713 review: full update table ---------- */
+
+it('keeps the wing when a resident changes status and the wing is still attached', function () {
+    $resident = Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", [
+        'status' => 'hospitalized',
+    ])->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+
+    expect($resident->refresh()->wing_id)->toBe($this->wingA->id);
+});
+
+it('clears a detached resident wing sent as the current wing_id on a status change', function () {
+    $resident = Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+        'status' => 'discharged',
+    ]);
+    $this->wingA->update(['facility_id' => null]);
+
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", [
+        'status' => 'active',
+        'wing_id' => $this->wingA->id,
+    ])->assertStatus(200)->assertJsonPath('data.wing', null);
+
+    expect($resident->refresh()->wing_id)->toBeNull();
+});
+
+it('keeps the resident wing when changing to a status that does not keep it', function () {
+    $resident = Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['status' => 'discharged'])
+        ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+
+    expect($resident->refresh()->wing_id)->toBe($this->wingA->id);
+});
+
+it('clears a detached employee wing sent as the current wing_id on a status change', function () {
+    $employee = Employee::factory()->inactive()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+    ]);
+    $this->wingA->update(['facility_id' => null]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", [
+        'status' => 'active',
+        'wing_id' => $this->wingA->id,
+    ])->assertStatus(200)->assertJsonPath('data.wing', null);
+
+    expect($employee->refresh()->wing_id)->toBeNull();
+});
+
+it('keeps the employee wing when changing to a status that does not keep it', function () {
+    $employee = Employee::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", ['status' => 'inactive'])
+        ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+
+    expect($employee->refresh()->wing_id)->toBe($this->wingA->id);
+});
+
+it('keeps the wing when an inactive employee becomes active and the wing is still attached', function () {
+    $employee = Employee::factory()->inactive()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+    ]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", ['status' => 'active'])
+        ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
+
+    expect($employee->refresh()->wing_id)->toBe($this->wingA->id);
+});
+
+it('clears the wing when an admin moves the employee to another facility with a status change', function () {
+    $employee = Employee::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+    ]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", [
+        'facility_id' => $this->facilityB->id,
+        'status' => 'inactive',
+    ])->assertStatus(200)->assertJsonPath('data.wing', null);
+
+    expect($employee->refresh()->wing_id)->toBeNull();
+});
+
+it('clears the old wing when an admin moves the employee and sends the current wing_id', function () {
+    $employee = Employee::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+    ]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", [
+        'facility_id' => $this->facilityB->id,
+        'wing_id' => $this->wingA->id,
+    ])->assertStatus(200)->assertJsonPath('data.wing', null);
+
+    expect($employee->refresh()->facility_id)->toBe($this->facilityB->id)
+        ->and($employee->wing_id)->toBeNull();
+});
+
+it('keeps an active wing of the new facility when an admin moves the employee', function () {
+    $employee = Employee::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'wing_id' => $this->wingA->id,
+    ]);
+
+    $this->actingAs($this->admin)->putJson("/api/employees/{$employee->id}", [
+        'facility_id' => $this->facilityB->id,
+        'wing_id' => $this->wingB->id,
+    ])->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingB->id);
+
+    expect($employee->refresh()->facility_id)->toBe($this->facilityB->id)
+        ->and($employee->wing_id)->toBe($this->wingB->id);
+});
