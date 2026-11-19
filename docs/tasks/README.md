@@ -50,14 +50,14 @@ TASK-505
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-705](TASK-705-emergency-backend.md) | Backend: contatos de emergência e lista de plantão médico | Em revisão | `feature/TASK-705-emergency-backend` |
-| [TASK-706](TASK-706-emergency-frontend.md) | Frontend: contatos, lista de plantão e novos papéis ([prompts do Stitch](TASK-706-stitch-prompts.md)) | Em revisão | `feature/TASK-706-emergency-frontend` |
-| [TASK-707](TASK-707-sos-panel.md) | Painel de resposta rápida em `/sos`, com busca de contatos por residente | Em revisão | `feature/TASK-707-sos-panel` |
-| [TASK-709](TASK-709-facility-assignment.md) | Admin escolhe a unidade de usuários e funcionários | Pendente | `feature/TASK-709-facility-assignment` |
-| [TASK-710](TASK-710-sos-pending-items.md) | Pendências do SOS: endereço da unidade, usuário sem unidade, médicos particulares na escala e ajustes da revisão | Pendente | `feature/TASK-710-sos-pending-items` |
-| [TASK-711](TASK-711-wings-management.md) | Gestão de alas: tela por unidade, ala do funcionário na própria unidade e ala opcional do residente | Pendente | `feature/TASK-711-wings-management` |
-| [TASK-712](TASK-712-facility-form.md) | Novo cadastro de unidades a partir do template, com dados jurídicos, endereço, contato, capacidade e vínculo de alas | Pendente | `feature/TASK-712-facility-form` |
-| [TASK-713](TASK-713-wing-assignment-guards.md) | Proteções na atribuição de alas: ala inativa na edição e mudança de status concorrente ao desvínculo | Pendente | `feature/TASK-713-wing-assignment-guards` |
+| [TASK-705](completed/TASK-705-emergency-backend.md) | Backend: contatos de emergência e lista de plantão médico | Concluída | `feature/TASK-705-emergency-backend` |
+| [TASK-706](completed/TASK-706-emergency-frontend.md) | Frontend: contatos, lista de plantão e novos papéis ([prompts do Stitch](completed/TASK-706-stitch-prompts.md)) | Concluída | `feature/TASK-706-emergency-frontend` |
+| [TASK-707](completed/TASK-707-sos-panel.md) | Painel de resposta rápida em `/sos`, com busca de contatos por residente | Concluída | `feature/TASK-707-sos-panel` |
+| [TASK-709](completed/TASK-709-facility-assignment.md) | Admin escolhe a unidade de usuários e funcionários | Concluída | `feature/TASK-709-facility-assignment` |
+| [TASK-710](completed/TASK-710-sos-pending-items.md) | Pendências do SOS: endereço da unidade, usuário sem unidade, médicos particulares na escala e ajustes da revisão | Concluída | `feature/TASK-710-sos-pending-items` |
+| [TASK-711](completed/TASK-711-wings-management.md) | Gestão de alas: tela por unidade, ala do funcionário na própria unidade e ala opcional do residente | Concluída | `feature/TASK-711-wings-management` |
+| [TASK-712](completed/TASK-712-facility-form.md) | Novo cadastro de unidades a partir do template, com dados jurídicos, endereço, contato, capacidade e vínculo de alas | Concluída | `feature/TASK-712-facility-form` |
+| [TASK-713](completed/TASK-713-wing-assignment-guards.md) | Proteções na atribuição de alas: ala inativa na edição e mudança de status concorrente ao desvínculo | Concluída | `feature/TASK-713-wing-assignment-guards` |
 
 > **Ordem:** a TASK-711 depende da TASK-709; a TASK-712 depende das TASK-709, TASK-710 e TASK-711; a TASK-713 depende da TASK-712.
 
