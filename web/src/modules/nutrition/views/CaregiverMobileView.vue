@@ -14,7 +14,8 @@ import { useToast } from "@/shared/composables/useToast";
 
 // Registro do Cuidador & Enfermagem (TASK-309) — visão mobile/tablet à beira
 // do leito: lista de residentes com busca, filtro por pavimento (derivado do
-// quarto; `residents` não tem vínculo com `wings`) e duas ações de 1 toque.
+// quarto; a ala do residente é opcional e não entra neste filtro) e duas
+// ações de 1 toque.
 // O POST e o toast são daqui (o modal só emite o payload), como no wizard da
 // Visão Clínica.
 const { t } = useLocale();

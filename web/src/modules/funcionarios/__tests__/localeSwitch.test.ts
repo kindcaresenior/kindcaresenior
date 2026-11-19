@@ -8,6 +8,11 @@ import { DEFAULT_LOCALE } from "@/i18n";
 
 const listEmployees = vi.fn();
 
+vi.mock("@/modules/wings/api", () => ({
+  listWings: vi.fn().mockResolvedValue([]),
+  createWing: vi.fn(),
+}));
+
 vi.mock("@/modules/funcionarios/api", () => ({
   listEmployees: (...args: unknown[]) => listEmployees(...args),
   fetchEmployee: vi.fn(),
@@ -15,8 +20,6 @@ vi.mock("@/modules/funcionarios/api", () => ({
   updateEmployee: vi.fn(),
   deleteEmployee: vi.fn(),
   listEmployeePositions: vi.fn().mockResolvedValue([]),
-  listWings: vi.fn().mockResolvedValue([]),
-  createWing: vi.fn(),
 }));
 
 import EmployeeListView from "../views/EmployeeListView.vue";

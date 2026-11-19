@@ -51,9 +51,10 @@ class UserService
 
             $target->update($data);
 
-            // The linked employee always follows the user's facility.
+            // The linked employee always follows the user's facility and drops
+            // the wing of the old one.
             if ($target->wasChanged('facility_id')) {
-                $target->employee?->update(['facility_id' => $target->facility_id]);
+                $target->employee?->update(['facility_id' => $target->facility_id, 'wing_id' => null]);
             }
 
             if (isset($data['role'])) {

@@ -23,6 +23,7 @@ class Resident extends Model
         'admission_date',
         'discharge_date',
         'room',
+        'wing_id',
         'status',
         'care_status',
         'photo_url',
@@ -44,6 +45,11 @@ class Resident extends Model
     public function facility(): BelongsTo
     {
         return $this->belongsTo(Facility::class);
+    }
+
+    public function wing(): BelongsTo
+    {
+        return $this->belongsTo(Wing::class);
     }
 
     public function allergies(): BelongsToMany

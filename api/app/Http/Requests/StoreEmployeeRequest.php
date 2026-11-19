@@ -26,7 +26,9 @@ class StoreEmployeeRequest extends FormRequest
             'position_id' => ['required', 'integer', Rule::exists('employee_positions', 'id')->where('status', Status::Active->value)],
             'status' => ['required', 'in:'.implode(',', Status::values())],
             'registry' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'wing_id' => ['nullable', 'integer', Rule::exists('wings', 'id')->where('status', Status::Active->value)],
+            'wing_id' => ['nullable', 'integer', Rule::exists('wings', 'id')
+                ->where('facility_id', $this->user()->facilityIdFor($this->requestedFacilityId()))
+                ->where('status', Status::Active->value)],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
             'access_enabled' => ['sometimes', 'boolean'],
@@ -34,5 +36,13 @@ class StoreEmployeeRequest extends FormRequest
             'password' => ['required_if:access_enabled,true', 'string', 'min:8'],
             'send_instructions' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /** Facility sent in the payload, when it is a valid id. */
+    private function requestedFacilityId(): ?int
+    {
+        $value = $this->input('facility_id');
+
+        return is_numeric($value) ? (int) $value : null;
     }
 }

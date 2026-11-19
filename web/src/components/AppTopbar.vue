@@ -57,6 +57,17 @@ const breadcrumbMap: Record<
     subKey: "common.actions.edit",
   },
   users: { icon: "manage_accounts", crumbKey: "common.nav.users" },
+  wings: { icon: "meeting_room", crumbKey: "common.nav.wings" },
+  "wings-new": {
+    icon: "meeting_room",
+    crumbKey: "common.nav.wings",
+    subKey: "common.nav.newFeminine",
+  },
+  "wings-edit": {
+    icon: "meeting_room",
+    crumbKey: "common.nav.wings",
+    subKey: "common.actions.edit",
+  },
   "funcionarios-list": { icon: "person", crumbKey: "common.nav.employees" },
   "funcionarios-new": {
     icon: "person",

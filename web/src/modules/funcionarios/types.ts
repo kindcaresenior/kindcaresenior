@@ -1,17 +1,10 @@
+import type { Wing } from "@/modules/wings/types";
+
 export interface EmployeePosition {
   id: number;
   name: string;
   description?: string | null;
   status?: EmployeeStatus;
-}
-
-export interface Wing {
-  id: number;
-  name: string;
-  description?: string | null;
-  floor?: string | null;
-  type: WingType;
-  status: EmployeeStatus;
 }
 
 export interface EmployeeAccess {
@@ -45,8 +38,6 @@ export type EmployeeRole = "nurse" | "caregiver";
 
 export type EmployeeStatus = "active" | "inactive";
 
-export type WingType = "wing" | "care_station";
-
 export interface EmployeePayload {
   name?: string;
   email?: string;
@@ -62,13 +53,6 @@ export interface EmployeePayload {
   access_enabled?: boolean;
   role?: EmployeeRole;
   password?: string;
-}
-
-export interface WingPayload {
-  name: string;
-  description?: string | null;
-  floor?: string | null;
-  type?: WingType;
 }
 
 export interface EmployeePositionPayload {

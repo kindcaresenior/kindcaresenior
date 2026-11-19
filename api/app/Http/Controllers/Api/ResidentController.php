@@ -34,6 +34,7 @@ class ResidentController extends Controller
         ]);
 
         $query = Resident::query()
+            ->with('wing')
             ->where('facility_id', $user->facility_id)
             ->when($request->boolean('withTrashed'), function ($q) {
                 $q->withTrashed();
@@ -75,14 +76,14 @@ class ResidentController extends Controller
 
         $resident = Resident::create($validated);
 
-        return (new ResidentResource($resident))->response()->setStatusCode(201);
+        return (new ResidentResource($resident->load('wing')))->response()->setStatusCode(201);
     }
 
     public function show(Resident $resident): ResidentResource
     {
         $this->authorize('view', $resident);
 
-        return new ResidentResource($resident);
+        return new ResidentResource($resident->load('wing'));
     }
 
     public function update(UpdateResidentRequest $request, Resident $resident): ResidentResource
@@ -93,7 +94,7 @@ class ResidentController extends Controller
 
         $resident->update($validated);
 
-        return new ResidentResource($resident);
+        return new ResidentResource($resident->load('wing'));
     }
 
     public function destroy(Resident $resident): JsonResponse

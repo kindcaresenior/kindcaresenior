@@ -57,6 +57,12 @@ class EmployeeService
 
             if (array_key_exists('facility_id', $data)) {
                 $fields['facility_id'] = $actor->facilityIdFor($data['facility_id']);
+
+                // A wing belongs to one facility: moving the employee drops it
+                // unless the request picks a wing of the new facility.
+                if ($fields['facility_id'] !== $employee->facility_id && ! array_key_exists('wing_id', $data)) {
+                    $fields['wing_id'] = null;
+                }
             }
 
             $employee->update($fields);

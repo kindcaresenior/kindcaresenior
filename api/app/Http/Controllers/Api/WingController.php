@@ -3,22 +3,22 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexWingRequest;
 use App\Http\Requests\StoreWingRequest;
 use App\Http\Requests\UpdateWingRequest;
 use App\Http\Resources\WingResource;
 use App\Models\Wing;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class WingController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(IndexWingRequest $request): AnonymousResourceCollection
     {
-        $this->authorize('viewAny', Wing::class);
-
+        // Admins may list the wings of another facility (TASK-711), e.g. when
+        // moving an employee; for other roles `facility_id` is ignored.
         $wings = Wing::query()
-            ->where('facility_id', $request->user()->facility_id)
+            ->where('facility_id', $request->user()->facilityIdFor($request->validated('facility_id')))
             ->orderBy('name')
             ->get();
 

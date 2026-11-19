@@ -34,6 +34,7 @@ function buildRouter() {
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
+      { path: "/alas", name: "wings", component: { template: "<div />" } },
       { path: "/sos", name: "emergency-sos", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
@@ -234,6 +235,20 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
       expect(wrapper.find("[data-test='more-item-emergency-contacts']").exists()).toBe(true);
     },
   );
+
+  it.each([
+    [["admin"], true],
+    [["head_nurse", "nurse"], true],
+    [["nurse"], true],
+    [["caregiver"], false],
+    [["doctor"], false],
+  ])("Alas no menu móvel para %j: %s", async (roles, visible) => {
+    setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles });
+    const { wrapper } = await mountNav();
+    await openDrawer(wrapper);
+
+    expect(wrapper.find("[data-test='more-item-wings']").exists()).toBe(visible);
+  });
 
   it.each(["nutritionist", "kitchen", "familiar"])("oculta Contatos de emergência para %s", async (role) => {
     setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });

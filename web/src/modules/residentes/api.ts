@@ -11,6 +11,14 @@ export type ResidentStatus =
 
 export type ResidentCareStatus = "stable" | "under_observation" | "special_care";
 
+/** Optional wing of the resident (TASK-711). */
+export interface ResidentWing {
+  id: number;
+  name: string;
+  type: "wing" | "care_station";
+  floor: string | null;
+}
+
 export interface Resident {
   id: number;
   name: string;
@@ -24,10 +32,12 @@ export interface Resident {
   photo_url: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
+  wing?: ResidentWing | null;
 }
 
-export type ResidentPayload = Omit<Resident, "id" | "photo_url" | "care_status"> & {
+export type ResidentPayload = Omit<Resident, "id" | "photo_url" | "care_status" | "wing"> & {
   care_status?: ResidentCareStatus;
+  wing_id?: number | null;
   photo_url?: string | null;
 };
 

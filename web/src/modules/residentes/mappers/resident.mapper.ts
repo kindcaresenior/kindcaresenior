@@ -58,6 +58,7 @@ export function fromApiResident(apiResident: ApiResident): ResidentModel {
     photo_url: apiResident.photo_url,
     emergency_contact_name: apiResident.emergency_contact_name,
     emergency_contact_phone: apiResident.emergency_contact_phone,
+    wing: apiResident.wing ?? null,
 
     // Métodos de domínio implementados no modelo
     getDaysSinceAdmission(): number {
@@ -106,5 +107,6 @@ export function toApiPayload(residentModel: ResidentModel): ResidentPayload {
     emergency_contact_name: residentModel.emergency_contact_name,
     emergency_contact_phone: residentModel.emergency_contact_phone,
     discharge_date: residentModel.discharge_date,
+    wing_id: residentModel.wing?.id ?? null,
   };
 }

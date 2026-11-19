@@ -18,8 +18,6 @@ vi.mock("@/modules/funcionarios/api", () => ({
   listEmployees: (...args: unknown[]) => listEmployeesFn(...args),
   deleteEmployee: (...args: unknown[]) => deleteEmployeeFn(...args),
   listEmployeePositions: vi.fn().mockResolvedValue([]),
-  listWings: vi.fn().mockResolvedValue([]),
-  createWing: vi.fn(),
 }));
 
 vi.mock("@/shared/http", () => ({

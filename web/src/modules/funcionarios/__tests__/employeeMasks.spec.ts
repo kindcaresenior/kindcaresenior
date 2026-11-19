@@ -9,6 +9,11 @@ const fetchEmployeeFn = vi.fn();
 const listEmployeePositionsFn = vi.fn();
 const listWingsFn = vi.fn();
 
+vi.mock("@/modules/wings/api", () => ({
+  listWings: (...args: unknown[]) => listWingsFn(...args),
+  createWing: vi.fn(),
+}));
+
 vi.mock("@/modules/funcionarios/api", () => ({
   createEmployee: (...args: unknown[]) => createEmployeeFn(...args),
   updateEmployee: (...args: unknown[]) => updateEmployeeFn(...args),
@@ -18,8 +23,6 @@ vi.mock("@/modules/funcionarios/api", () => ({
   updateEmployeePhoto: vi.fn(),
   deleteEmployeePhoto: vi.fn(),
   listEmployeePositions: (...args: unknown[]) => listEmployeePositionsFn(...args),
-  listWings: (...args: unknown[]) => listWingsFn(...args),
-  createWing: vi.fn(),
 }));
 
 vi.mock("vue-router", () => ({

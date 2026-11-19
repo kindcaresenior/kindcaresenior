@@ -5,8 +5,6 @@ import type {
   EmployeePosition,
   EmployeePositionPayload,
   EmployeeStatus,
-  Wing,
-  WingPayload,
 } from "./types";
 
 interface EmployeeListResponse {
@@ -50,15 +48,6 @@ interface PositionDto {
   status: string;
 }
 
-interface WingDto {
-  id: number;
-  facility_id: number | null;
-  name: string;
-  description: string | null;
-  floor: string | null;
-  type: string;
-  status: string;
-}
 
 const EMPLOYEE_STATUSES: EmployeeStatus[] = ["active", "inactive"];
 
@@ -197,30 +186,4 @@ export async function createEmployeePosition(
     payload,
   );
   return { id: data.data.id, name: data.data.name };
-}
-
-/* ---------- Wings ---------- */
-
-export async function listWings(): Promise<Wing[]> {
-  const { data } = await api.get<{ data: WingDto[] }>("/wings");
-  return (data.data ?? []).map((w) => ({
-    id: w.id,
-    name: w.name,
-    description: w.description ?? null,
-    floor: w.floor ?? null,
-    type: w.type === "care_station" ? "care_station" : "wing",
-    status: toStatus(w.status),
-  }));
-}
-
-export async function createWing(payload: WingPayload): Promise<Wing> {
-  const { data } = await api.post<{ data: WingDto }>("/wings", payload);
-  return {
-    id: data.data.id,
-    name: data.data.name,
-    description: data.data.description ?? null,
-    floor: data.data.floor ?? null,
-    type: data.data.type === "care_station" ? "care_station" : "wing",
-    status: toStatus(data.data.status),
-  };
 }

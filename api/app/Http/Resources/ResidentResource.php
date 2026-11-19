@@ -19,6 +19,12 @@ class ResidentResource extends JsonResource
             'discharge_date' => $this->discharge_date?->toISO8601String(),
             'cpf' => $this->cpf,
             'room' => $this->room,
+            'wing' => $this->wing ? [
+                'id' => $this->wing->id,
+                'name' => $this->wing->name,
+                'type' => $this->wing->type?->value,
+                'floor' => $this->wing->floor,
+            ] : null,
             'status' => $this->status?->value,
             'care_status' => $this->care_status?->value,
             'photo_url' => app(AvatarService::class)->url($this->photo_url),

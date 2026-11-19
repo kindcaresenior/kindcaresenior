@@ -11,8 +11,9 @@ use Illuminate\Support\Collection;
 /**
  * Occupancy & resident profile report (TASK-312).
  *
- * Note: the model has no bed capacity, so no occupancy rate is invented, and
- * there is no resident→wing relation, so no grouping by wing is produced.
+ * Note: the model has no bed capacity, so no occupancy rate is invented.
+ * Residents may have an optional wing (TASK-711), but this report does not
+ * group by wing.
  */
 class OccupancyReportService
 {

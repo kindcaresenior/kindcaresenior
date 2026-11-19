@@ -30,7 +30,7 @@ function isNavActive(routeName: string): boolean {
 
 // Check if any "Mais"/secondary menu item route is currently active
 const isMoreActive = computed(() => {
-  const moreRouteNames = ["funcionarios-list", "users", "facilities", "emergency-sos", "emergency-contact", "on-call-list"];
+  const moreRouteNames = ["funcionarios-list", "users", "facilities", "emergency-sos", "emergency-contact", "on-call-list", "wings"];
   return moreRouteNames.some((r) => String(route.name ?? "").startsWith(r));
 });
 

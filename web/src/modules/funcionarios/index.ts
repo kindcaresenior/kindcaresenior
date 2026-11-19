@@ -3,8 +3,6 @@ export {
   listEmployees,
   listEmployeePositions,
   createEmployeePosition,
-  listWings,
-  createWing,
   updateEmployeePhoto,
   deleteEmployeePhoto,
 } from "./api";
@@ -15,7 +13,4 @@ export type {
   EmployeeStatus,
   EmployeePosition,
   EmployeePositionPayload,
-  Wing,
-  WingPayload,
-  WingType,
 } from "./types";

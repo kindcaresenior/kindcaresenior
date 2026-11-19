@@ -135,6 +135,7 @@ export default {
       facilities: "Facilities",
       records: "Records",
       employees: "Staff",
+      wings: "Wings",
       users: "Users",
       settings: "Settings",
       activeSuffix: "(Active)",

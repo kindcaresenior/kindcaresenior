@@ -21,7 +21,11 @@ class StoreWingRequest extends FormRequest
             'description' => ['sometimes', 'nullable', 'string'],
             'floor' => ['sometimes', 'nullable', 'string', 'max:255'],
             'type' => ['sometimes', Rule::in(WingType::values())],
-            'status' => ['sometimes', 'in:'.implode(',', Status::values())],
+            // Only an admin deactivates wings (TASK-711), so only an admin may
+            // set the status; DELETE stays the regular way to deactivate.
+            'status' => $this->user()->hasRole('admin')
+                ? ['sometimes', 'in:'.implode(',', Status::values())]
+                : ['prohibited'],
         ];
     }
 }

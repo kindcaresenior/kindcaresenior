@@ -179,6 +179,19 @@ async function handleLogout() {
             <span>{{ t("common.nav.users") }}</span>
           </button>
 
+          <!-- Alas (Admin / Nurse), mesmos papéis da rota -->
+          <button
+            v-if="hasRole(['admin', 'nurse'])"
+            type="button"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
+            :class="{ 'bg-primary/10 text-primary font-bold': String(route.name ?? '').startsWith('wings') }"
+            data-test="more-item-wings"
+            @click="router.push({ name: 'wings' }); close()"
+          >
+            <span class="material-symbols-outlined text-primary">meeting_room</span>
+            <span>{{ t("common.nav.wings") }}</span>
+          </button>
+
           <!-- Contatos de emergência: junto dos cadastros, mesmos papéis da rota -->
           <button
             v-if="hasRole(EMERGENCY_VIEWER_ROLES)"

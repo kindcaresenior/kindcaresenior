@@ -16,6 +16,11 @@ const createWingFn = vi.fn();
 const push = vi.fn();
 const toastPush = vi.fn();
 
+vi.mock("@/modules/wings/api", () => ({
+  listWings: (...args: unknown[]) => listWingsFn(...args),
+  createWing: (...args: unknown[]) => createWingFn(...args),
+}));
+
 vi.mock("@/modules/funcionarios/api", () => ({
   createEmployee: (...args: unknown[]) => createEmployeeFn(...args),
   updateEmployee: (...args: unknown[]) => updateEmployeeFn(...args),
@@ -25,8 +30,6 @@ vi.mock("@/modules/funcionarios/api", () => ({
   updateEmployeePhoto: (...args: unknown[]) => updateEmployeePhotoFn(...args),
   deleteEmployeePhoto: (...args: unknown[]) => deleteEmployeePhotoFn(...args),
   listEmployeePositions: (...args: unknown[]) => listEmployeePositionsFn(...args),
-  listWings: (...args: unknown[]) => listWingsFn(...args),
-  createWing: (...args: unknown[]) => createWingFn(...args),
 }));
 
 vi.mock("@/modules/facilities/api", () => ({
@@ -327,6 +330,35 @@ describe("EmployeeFormView", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
     expect(updateEmployeeFn.mock.calls[0][1]).toHaveProperty("facility_id", 2);
+  });
+
+  it("reloads the wings of the chosen facility and clears the wing", async () => {
+    const northWings = [{ id: 9, name: "Ala Norte", description: null, floor: null, type: "wing", status: "active" }];
+    listWingsFn.mockImplementation((facilityId?: number | null) => Promise.resolve(facilityId === 2 ? northWings : wings));
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='input-wing']").setValue("1");
+    await wrapper.get("[data-test='facility-select']").setValue("2");
+    await flushPromises();
+
+    expect(listWingsFn).toHaveBeenLastCalledWith(2);
+    expect((wrapper.find("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("");
+    expect(wrapper.findAll("[data-test='input-wing'] option").map((o) => o.text())).toContain("Ala Norte");
+    expect(wrapper.find("[data-test='btn-new-wing']").exists()).toBe(false);
+  });
+
+  it("loads the wings of the employee facility when editing", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue({ ...employeeWithData, facility_id: 2, wing: { id: 9, name: "Ala Norte", type: "wing", floor: null, status: "active" } });
+    listWingsFn.mockImplementation((facilityId?: number | null) =>
+      Promise.resolve(facilityId === 2 ? [{ id: 9, name: "Ala Norte", description: null, floor: null, type: "wing", status: "active" }] : wings),
+    );
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(listWingsFn).toHaveBeenLastCalledWith(2);
+    expect((wrapper.find("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("9");
   });
 
   it("hides the facility field from a nurse and does not send it", async () => {

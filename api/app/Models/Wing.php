@@ -34,6 +34,11 @@ class Wing extends Model
         return $this->hasMany(Employee::class);
     }
 
+    public function residents(): HasMany
+    {
+        return $this->hasMany(Resident::class);
+    }
+
     protected function casts(): array
     {
         return [

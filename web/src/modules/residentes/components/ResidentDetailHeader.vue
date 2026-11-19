@@ -14,6 +14,8 @@ export interface ResidentHeader {
   gender?: string;
   photoUrl?: string;
   room: string;
+  /** Wing name, when the resident has one (TASK-711). */
+  wing?: string | null;
   admissionDate?: string;
   status: ResidentStatus;
   // Rótulos já traduzidos pela view (`t(resident.getFullStatusKey())`): o header
@@ -167,6 +169,14 @@ const initials = computed(() => {
               :title="t('residents.detail.header.room', { room: resident.room })"
             >
               {{ t("residents.detail.header.room", { room: resident.room }) }}
+            </span>
+            <span
+              v-if="resident.wing"
+              class="block truncate text-on-surface-variant"
+              :title="t('residents.detail.header.wing', { name: resident.wing })"
+              data-test="resident-wing"
+            >
+              {{ t("residents.detail.header.wing", { name: resident.wing }) }}
             </span>
           </div>
         </div>

@@ -26,6 +26,9 @@ function buildRouter() {
       { path: "/sos", name: "emergency-sos", component: { template: "<div />" } },
       { path: "/sos/contatos", name: "emergency-contacts", component: { template: "<div />" } },
       { path: "/sos/plantoes", name: "on-call-list", component: { template: "<div />" } },
+      { path: "/alas", name: "wings", component: { template: "<div />" } },
+      { path: "/alas/nova", name: "wings-new", component: { template: "<div />" } },
+      { path: "/alas/:id/editar", name: "wings-edit", component: { template: "<div />" } },
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
@@ -235,6 +238,7 @@ describe("AppSidebar", () => {
 
     expect(funcionariosLink?.attributes("href")).toBe("/funcionarios");
     expect(usuariosLink?.attributes("href")).toBe("/usuarios");
+    expect(links.find((l) => l.text().includes("Alas"))?.attributes("href")).toBe("/alas");
   });
 
   describe("modo colapsado", () => {
@@ -657,6 +661,19 @@ describe("AppSidebar", () => {
 
       expect(wrapper.find("a[href='/funcionarios']").exists()).toBe(false);
       expect(wrapper.find("a[href='/usuarios']").exists()).toBe(false);
+    });
+
+    it.each([
+      [["admin"], true],
+      [["head_nurse", "nurse"], true],
+      [["nurse"], true],
+      [["caregiver"], false],
+      [["doctor"], false],
+    ])("Alas em Cadastros para %j: %s", async (roles, visible) => {
+      setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles });
+      const wrapper = await openRecords();
+
+      expect(wrapper.find("a[href='/alas']").exists()).toBe(visible);
     });
 
     it.each(["nutritionist", "kitchen", "familiar"])("oculta o grupo Cadastros vazio para %s", async (role) => {

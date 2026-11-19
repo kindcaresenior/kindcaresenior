@@ -1,3 +1,5 @@
+import type { ResidentWing } from "../api";
+
 // Rótulos são CHAVES DE CATÁLOGO, nunca texto: o `.ts` puro não tem `t()`.
 // A chave é `residents.status.<valor da API>` e quem exibe traduz no call
 // site (`t(resident.status.labelKey)`), o que mantém o badge igual em qualquer
@@ -35,6 +37,7 @@ export interface ResidentModel {
   photo_url: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
+  wing: ResidentWing | null;
 
   // Métodos de domínio. NÃO há método de data formatada aqui: formatar data é
   // responsabilidade do componente (`d()` do `useLocale()`), porque o mapper

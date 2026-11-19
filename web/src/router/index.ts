@@ -240,6 +240,25 @@ const routes = [
     component: () => import("@/modules/funcionarios/views/EmployeeFormView.vue"),
     meta: { requiresAuth: true, roles: ["admin"] },
   },
+  // Alas da unidade (TASK-711): mesmos papéis de `WingPolicy` (admin e nurse).
+  {
+    path: "/alas",
+    name: "wings",
+    component: () => import("@/modules/wings/views/WingListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/alas/nova",
+    name: "wings-new",
+    component: () => import("@/modules/wings/views/WingFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/alas/:id/editar",
+    name: "wings-edit",
+    component: () => import("@/modules/wings/views/WingFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
   // Lista de profissionais para abrir a escala (item "Escalas" do menu).
   {
     path: "/escalas",

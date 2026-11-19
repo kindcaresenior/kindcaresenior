@@ -40,6 +40,14 @@ describe("ResidentDetailHeader", () => {
     expect(wrapper.text()).toContain("Alergias: Penicilina, Dipirona");
   });
 
+  it("shows the wing only when the resident has one", () => {
+    const withWing = mount(ResidentDetailHeader, { props: { resident: { ...defaultResident, wing: "Ala A" } } });
+    const withoutWing = mount(ResidentDetailHeader, { props: { resident: defaultResident } });
+
+    expect(withWing.get("[data-test='resident-wing']").text()).toBe("Ala Ala A");
+    expect(withoutWing.find("[data-test='resident-wing']").exists()).toBe(false);
+  });
+
   it("emits edit event when clicking the edit button", async () => {
     const wrapper = mount(ResidentDetailHeader, {
       props: {

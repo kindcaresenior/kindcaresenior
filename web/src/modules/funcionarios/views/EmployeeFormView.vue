@@ -15,10 +15,8 @@ import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 import { useToast } from "@/shared/composables/useToast";
 import { useEmployeeStore } from "@/modules/funcionarios";
 import {
-  createWing,
   deleteEmployeePhoto,
   listEmployeePositions,
-  listWings,
   updateEmployeePhoto,
 } from "@/modules/funcionarios/api";
 import type {
@@ -26,10 +24,8 @@ import type {
   EmployeePosition,
   EmployeeRole,
   EmployeeStatus,
-  Wing,
-  WingPayload,
-  WingType,
 } from "@/modules/funcionarios/types";
+import { createWing, listWings, type Wing, type WingPayload, type WingType } from "@/modules/wings";
 import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
 import { maskCpf, maskPhoneBR } from "@/shared/directives/mask";
 import { useLocale, useTranslator } from "@/i18n";
@@ -215,6 +211,7 @@ const loadEmployee = async (id: number) => {
       formData.registry = employee.registry ?? "";
       formData.wing_id = employee.wing?.id != null ? String(employee.wing.id) : "";
       facilityId.value = employee.facility_id;
+      if (isAdmin.value && wingsFacilityId.value !== employee.facility_id) await loadWings();
       formData.photo_url = employee.photo_url ?? "";
       formData.access_role =
         employee.access?.role === "nurse" || employee.access?.role === "caregiver"
@@ -240,21 +237,48 @@ const loadEmployee = async (id: number) => {
   }
 };
 
+// Wings always come from the employee's final facility (TASK-711). Only the
+// latest request may fill the list, so a slow answer for an earlier facility
+// never offers wings of the wrong one.
+let wingsRequest = 0;
+const wingsFacilityId = ref<number | null>(null);
+
+const loadWings = async () => {
+  const request = ++wingsRequest;
+  const facility = isAdmin.value ? facilityId.value : null;
+  try {
+    const list = await listWings(facility);
+    if (request !== wingsRequest) return;
+    wings.value = list;
+    wingsFacilityId.value = facility ?? authStore.user?.facility_id ?? null;
+  } catch {
+    if (request === wingsRequest) push(t("employees.messages.catalogsFailed"), "error");
+  }
+};
+
 const loadCatalogs = async () => {
   loadingCatalogs.value = true;
   try {
-    const [positionList, wingList] = await Promise.all([
-      listEmployeePositions(true),
-      listWings(),
-    ]);
+    const [positionList] = await Promise.all([listEmployeePositions(true), loadWings()]);
     positions.value = positionList;
-    wings.value = wingList;
   } catch {
     push(t("employees.messages.catalogsFailed"), "error");
   } finally {
     loadingCatalogs.value = false;
   }
 };
+
+// An admin changing the facility drops the wing: it belongs to the old one.
+const onFacilityChange = (value: number | null) => {
+  facilityId.value = value;
+  formData.wing_id = "";
+  wings.value = [];
+  loadWings();
+};
+
+// New wings are created in the user's own facility, so the shortcut only
+// makes sense while the form uses it.
+const canCreateWing = computed(() => !isAdmin.value || facilityId.value === (authStore.user?.facility_id ?? null));
 
 onMounted(async () => {
   await loadCatalogs();
@@ -806,7 +830,7 @@ const goBack = () => {
 
         <div class="space-y-6">
           <div v-if="isAdmin">
-            <FacilitySelect id="facility" v-model="facilityId" class="sm:max-w-sm" />
+            <FacilitySelect id="facility" :model-value="facilityId" class="sm:max-w-sm" @update:model-value="onFacilityChange" />
             <p v-if="fieldErrors.facility_id" class="mt-1 body-sm text-error">{{ fieldErrors.facility_id }}</p>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -1047,6 +1071,7 @@ const goBack = () => {
                   </select>
                 </div>
                 <button
+                  v-if="canCreateWing"
                   type="button"
                   class="px-3 py-2.5 rounded-field border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-primary hover:bg-primary/5 transition-colors inline-flex items-center gap-1.5 shrink-0"
                   data-test="btn-new-wing"

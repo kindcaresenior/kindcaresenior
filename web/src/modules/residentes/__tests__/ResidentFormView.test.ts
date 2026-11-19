@@ -21,6 +21,11 @@ vi.mock("../api", () => ({
   deleteResidentPhoto: (...args: unknown[]) => deleteResidentPhoto(...args),
 }));
 
+const listWings = vi.fn();
+vi.mock("@/modules/wings/api", () => ({
+  listWings: (...args: unknown[]) => listWings(...args),
+}));
+
 vi.mock("vue-router", () => ({
   useRouter: () => ({ push }),
   useRoute: () => ({ params: routeParams }),
@@ -38,6 +43,82 @@ describe("ResidentFormView", () => {
     setActivePinia(pinia);
     vi.clearAllMocks();
     routeParams.id = undefined;
+    listWings.mockResolvedValue([]);
+  });
+
+  describe("wing field", () => {
+    const wings = [
+      { id: 1, name: "Ala A", floor: "Térreo", type: "wing", status: "active" },
+      { id: 2, name: "Ala Velha", floor: null, type: "wing", status: "inactive" },
+      { id: 3, name: "Posto Central", floor: null, type: "care_station", status: "active" },
+    ];
+    const apiResident = {
+      id: 1,
+      name: "Laís",
+      birth_date: "1940-01-01",
+      cpf: null,
+      admission_date: "2020-01-01",
+      discharge_date: null,
+      room: "12",
+      status: "active",
+      care_status: "stable",
+      photo_url: null,
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+    };
+
+    beforeEach(() => {
+      setUser({ id: 1, name: "Enf", email: "e@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+      listWings.mockResolvedValue(wings);
+    });
+
+    const options = (wrapper: ReturnType<typeof mount>) =>
+      wrapper.findAll("[data-test='input-wing'] option").map((option) => option.text());
+
+    it("offers the active wings and no wing, and sends the chosen one", async () => {
+      createResident.mockResolvedValue({ id: 5, name: "Laís" });
+      const wrapper = mount(ResidentFormView, { global: { plugins: [pinia] } });
+      await flushPromises();
+
+      expect(options(wrapper)).toEqual(["Sem ala", "Ala A", "Posto Central"]);
+      await wrapper.find("#nome").setValue("Laís");
+      await wrapper.find("#data-nascimento").setValue("1940-01-01");
+      await wrapper.find("#data-admissao").setValue("2020-01-01");
+      await wrapper.get("[data-test='input-wing']").setValue("3");
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+
+      expect(createResident).toHaveBeenCalledWith(expect.objectContaining({ wing_id: 3 }));
+    });
+
+    it("keeps an inactive current wing visible and can remove the wing", async () => {
+      routeParams.id = "1";
+      getResident.mockResolvedValue({ ...apiResident, wing: { id: 2, name: "Ala Velha", type: "wing", floor: null } });
+      updateResident.mockResolvedValue({ id: 1 });
+      const wrapper = mount(ResidentFormView, { global: { plugins: [pinia] } });
+      await flushPromises();
+
+      expect(options(wrapper)).toEqual(["Sem ala", "Ala Velha (inativa)", "Ala A", "Posto Central"]);
+      expect((wrapper.get("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("2");
+
+      await wrapper.get("[data-test='input-wing']").setValue("");
+      await wrapper.find("form").trigger("submit");
+      await flushPromises();
+
+      expect(updateResident).toHaveBeenCalledWith(1, expect.objectContaining({ wing_id: null }));
+    });
+
+    it("shows a retry when the wings fail to load", async () => {
+      listWings.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce(wings);
+      const wrapper = mount(ResidentFormView, { global: { plugins: [pinia] } });
+      await flushPromises();
+
+      await wrapper.get("[data-test='wing-load-error'] button").trigger("click");
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='wing-load-error']").exists()).toBe(false);
+      expect(options(wrapper)).toContain("Ala A");
+    });
   });
 
   it("calls create with the expected payload and redirects on success", async () => {

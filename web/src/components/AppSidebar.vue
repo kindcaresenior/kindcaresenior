@@ -120,6 +120,13 @@ const adminNav: NavItem[] = [
       // TODO: rota 'rooms' será criada pela tarefa de quartos.
       { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" }, roles: ["admin"] },
       { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" }, roles: ["admin"] },
+      {
+        labelKey: "common.nav.wings",
+        icon: "meeting_room",
+        to: { name: "wings" },
+        activeNames: ["wings-new", "wings-edit"],
+        roles: ["admin", "nurse"],
+      },
       // Contatos de emergência e lista de plantão (TASK-706). Mesmos papéis da rota.
       {
         labelKey: "common.nav.emergencyContacts",

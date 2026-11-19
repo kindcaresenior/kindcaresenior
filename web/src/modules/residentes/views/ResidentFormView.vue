@@ -193,6 +193,18 @@
             </div>
 
             <div class="form-group">
+              <label class="field-label" for="wing">{{ t("residents.form.fields.wing") }}</label>
+              <select id="wing" v-model="formData.wing_id" class="field" data-test="input-wing">
+                <option value="">{{ t("residents.form.fields.wingNone") }}</option>
+                <option v-for="option in wingOptions" :key="option.id" :value="String(option.id)">{{ option.label }}</option>
+              </select>
+              <p v-if="wingsError" class="mt-1 body-sm text-error" role="alert" data-test="wing-load-error">
+                {{ t("residents.form.fields.wingLoadError") }}
+                <button type="button" class="underline min-h-11" @click="loadWings">{{ t("common.actions.retry") }}</button>
+              </p>
+            </div>
+
+            <div class="form-group">
               <label class="field-label" for="status">
                 {{ t("residents.form.fields.status") }}<span class="text-error">*</span>
               </label>
@@ -316,6 +328,7 @@ import { useToast } from "../../../shared/composables/useToast";
 import { vMask, maskCpf, maskPhoneBR } from "../../../shared/directives/mask";
 import { useTranslator } from "@/i18n";
 import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
+import { listWings, type Wing } from "@/modules/wings";
 
 const route = useRoute();
 const router = useRouter();
@@ -358,6 +371,7 @@ const emptyForm = () => ({
   cpf: "",
   admission_date: "",
   room: "",
+  wing_id: "",
   status: "active" as ResidentStatus,
   care_status: "stable" as ResidentCareStatus,
   emergency_contact_name: "",
@@ -369,6 +383,30 @@ const formData = reactive(emptyForm());
 
 // Current resident when editing
 const currentResident = computed(() => store.currentResident);
+
+// Wings of the user's facility (TASK-711). Only active wings are offered, but a
+// resident already in an inactive wing keeps it visible in the field.
+const wings = ref<Wing[]>([]);
+const wingsError = ref(false);
+const wingOptions = computed(() => {
+  const options = wings.value
+    .filter((wing) => wing.status === "active")
+    .map((wing) => ({ id: wing.id, label: wing.name }));
+  const current = currentResident.value?.wing;
+  if (current && formData.wing_id === String(current.id) && !options.some((option) => option.id === current.id)) {
+    options.unshift({ id: current.id, label: t("residents.form.fields.wingInactive", { name: current.name }) });
+  }
+  return options;
+});
+
+const loadWings = async () => {
+  wingsError.value = false;
+  try {
+    wings.value = await listWings();
+  } catch {
+    wingsError.value = true;
+  }
+};
 
 // Converte data ISO ("2026-09-04T00:00:00.000000Z") para o formato YYYY-MM-DD,
 // exigido pelo <input type="date"> do HTML.
@@ -405,6 +443,7 @@ try {
         formData.cpf = resident.cpf ?? "";
         formData.admission_date = toDateInputValue(resident.admission_date);
         formData.room = resident.room ?? "";
+        formData.wing_id = resident.wing ? String(resident.wing.id) : "";
         formData.status = resident.status.value;
         formData.care_status = resident.care_status.value;
         formData.emergency_contact_name = resident.emergency_contact_name ?? "";
@@ -417,6 +456,7 @@ try {
 };
 
 onMounted(() => {
+  loadWings();
   if (isEditing.value) {
     loadResident(Number(route.params.id));
   } else {
@@ -526,6 +566,7 @@ const onSubmit = async (e: Event) => {
     cpf: formData.cpf ? formData.cpf.replace(/\D/g, "") : null,
     admission_date: formData.admission_date,
     room: formData.room || null,
+    wing_id: formData.wing_id ? Number(formData.wing_id) : null,
     status: formData.status,
     care_status: formData.care_status,
     emergency_contact_name: formData.emergency_contact_name || null,

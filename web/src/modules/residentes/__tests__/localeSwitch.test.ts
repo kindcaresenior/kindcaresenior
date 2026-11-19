@@ -35,6 +35,7 @@ const resident = {
   getDaysSinceAdmission: () => 100,
   getFullStatusKey: () => "residents.status.active",
   getCareStatusKey: () => "residents.careStatus.stable",
+  wing: null,
   getInitials: () => "DS",
   isActive: () => true,
 };

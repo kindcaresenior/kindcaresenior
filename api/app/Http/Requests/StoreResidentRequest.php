@@ -4,7 +4,9 @@ namespace App\Http\Requests;
 
 use App\Enums\ResidentCareStatus;
 use App\Enums\ResidentStatus;
+use App\Enums\Status;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreResidentRequest extends FormRequest
 {
@@ -25,6 +27,8 @@ class StoreResidentRequest extends FormRequest
             'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'room' => ['sometimes', 'nullable', 'string', 'max:255'],
+            // Optional wing of the user's facility; a new link needs an active wing.
+            'wing_id' => ['sometimes', 'nullable', 'integer', Rule::exists('wings', 'id')->where('facility_id', $this->user()->facility_id)->where('status', Status::Active->value)],
             'emergency_contact_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ];

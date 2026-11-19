@@ -225,6 +225,7 @@ describe("toApiPayload", () => {
       emergency_contact_name: "Maria Silva",
       emergency_contact_phone: "(11) 98765-4321",
       discharge_date: null,
+      wing_id: null,
     });
   });
 

@@ -143,6 +143,7 @@ export default {
       facilities: "Instituições",
       records: "Cadastros",
       employees: "Funcionários",
+      wings: "Alas",
       users: "Usuários",
       settings: "Configurações",
       // Sufixo exibido no item de menu da rota ativa.

@@ -125,6 +125,22 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("login");
   });
 
+  it.each([
+    ["admin", "/alas", "wings"],
+    ["nurse", "/alas/nova", "wings-new"],
+    ["nurse", "/alas/3/editar", "wings-edit"],
+  ])("permite %s em %s", async (role, path, name) => {
+    loginAs([role]);
+    await router.push(path);
+    expect(router.currentRoute.value.name).toBe(name);
+  });
+
+  it.each(["caregiver", "doctor"])("redireciona %s de /alas para /dashboard", async (role) => {
+    loginAs([role]);
+    await router.push("/alas");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("permite navegação de caregiver para /medicamentos", async () => {
     loginAs(["caregiver"]);
     await router.push("/medicamentos");

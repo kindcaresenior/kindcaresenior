@@ -113,8 +113,8 @@ export const useCaregiverNutritionStore = defineStore(
     const error = ref<string | null>(null);
 
     // Filtros rápidos da visão mobile. A "ala" do prompt virou PAVIMENTO,
-    // derivado do prefixo numérico do quarto — a tabela `residents` não tem
-    // vínculo com `wings` (só funcionários têm).
+    // derivado do prefixo numérico do quarto. A ala do residente (TASK-711) é
+    // opcional e não é usada neste filtro.
     const search = ref("");
     const floorFilter = ref("");
 

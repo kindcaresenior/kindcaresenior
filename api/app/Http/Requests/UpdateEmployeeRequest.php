@@ -28,7 +28,7 @@ class UpdateEmployeeRequest extends FormRequest
             'position_id' => ['sometimes', 'integer', Rule::exists('employee_positions', 'id')],
             'status' => ['sometimes', 'in:'.implode(',', Status::values())],
             'registry' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'wing_id' => ['sometimes', 'nullable', 'integer', Rule::exists('wings', 'id')],
+            'wing_id' => ['sometimes', 'nullable', 'integer', Rule::exists('wings', 'id')->where('facility_id', $this->finalFacilityId())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
             'access_enabled' => ['sometimes', 'boolean'],
@@ -36,5 +36,20 @@ class UpdateEmployeeRequest extends FormRequest
             'password' => ['nullable', 'string', 'min:8'],
             'send_instructions' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /**
+     * Facility the employee will belong to after this request: the one an
+     * admin sends or, without it, the employee's current facility.
+     */
+    private function finalFacilityId(): ?int
+    {
+        $value = $this->input('facility_id');
+
+        if ($this->user()->hasRole('admin') && is_numeric($value)) {
+            return (int) $value;
+        }
+
+        return $this->route('employee')?->facility_id;
     }
 }

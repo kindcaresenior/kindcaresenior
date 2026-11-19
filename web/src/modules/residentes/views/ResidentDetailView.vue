@@ -49,6 +49,7 @@ const headerResident = computed<ResidentHeader | null>(() => {
     age: r.age,
     photoUrl: r.photo_url || undefined,
     room: r.room || "—",
+    wing: r.wing?.name ?? null,
     admissionDate: formatAdmissionDate(r.admission_date),
     status: r.status,
     // O domínio devolve a CHAVE do rótulo; a view traduz porque só aqui existe

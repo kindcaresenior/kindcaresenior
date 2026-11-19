@@ -203,30 +203,4 @@ describe("employee API", () => {
       expect(created).toMatchObject({ id: 5, name: "Fisioterapeuta" });
     });
   });
-
-  describe("wings", () => {
-    it("listWings maps to Wing shape", async () => {
-      httpGet.mockResolvedValue({
-        data: {
-          data: [
-            { id: 1, facility_id: 1, name: "Ala A", description: null, floor: "Térreo", type: "wing", status: "active" },
-            { id: 2, facility_id: 1, name: "Posto Central", description: null, floor: null, type: "care_station", status: "active" },
-          ],
-        },
-      });
-      const wings = await EmployeeApi.listWings();
-      expect(httpGet).toHaveBeenCalledWith("/wings");
-      expect(wings[0]).toMatchObject({ id: 1, name: "Ala A", floor: "Térreo", type: "wing", status: "active" });
-      expect(wings[1]).toMatchObject({ id: 2, type: "care_station" });
-    });
-
-    it("createWing posts the payload and maps the result", async () => {
-      httpPost.mockResolvedValue({
-        data: { data: { id: 4, facility_id: 1, name: "Ala D", description: null, floor: "1º Andar", type: "wing", status: "active" } },
-      });
-      const created = await EmployeeApi.createWing({ name: "Ala D", floor: "1º Andar" });
-      expect(httpPost).toHaveBeenCalledWith("/wings", { name: "Ala D", floor: "1º Andar" });
-      expect(created).toMatchObject({ id: 4, name: "Ala D", floor: "1º Andar", status: "active" });
-    });
-  });
 });
