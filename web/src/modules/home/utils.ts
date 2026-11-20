@@ -93,13 +93,40 @@ export function historyFilterParams(key: string): HistoryFilters | undefined {
 }
 
 /**
- * Formata a data/hora da atividade usando o locale ativo.
+ * Formata a hora da atividade usando o locale ativo. Uso no Histórico, onde
+ * os itens já são agrupados sob um cabeçalho de dia — a hora pura basta.
  * Extraído de utils para evitar duplicação entre Home.vue e HistoryView.vue.
  */
 export function formatTime(d: DateFormatter, value: string | null | undefined): string {
   if (!value) return "—";
   const date = parseDate(value);
   if (!date) return "—";
+  return d(date, { hour: "2-digit", minute: "2-digit" });
+}
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Data/hora da atividade no feed do dashboard (lista plana, sem agrupar por
+ * dia): até 24 h mostra só a hora; passou de 24 h mostra data + hora, para o
+ * registro não parecer que é de hoje. Tudo via `d()` do locale ativo — a data
+ * é formato, não texto de catálogo.
+ */
+export function formatFeedTime(d: DateFormatter, value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = parseDate(value);
+  if (!date) return "—";
+
+  if (Date.now() - date.getTime() >= MS_PER_DAY) {
+    return d(date, {
+      day: "2-digit",
+      month: "short",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
   return d(date, { hour: "2-digit", minute: "2-digit" });
 }
 

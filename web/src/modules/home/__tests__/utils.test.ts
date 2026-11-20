@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { activityTitle, activityCategoryKey } from "@/modules/home/utils";
+import { describe, expect, it, vi } from "vitest";
+import { activityTitle, activityCategoryKey, formatFeedTime, formatTime } from "@/modules/home/utils";
 import type { DashboardActivity } from "@/modules/home/api";
 import type { Translator } from "@/shared/errors";
 import { messages } from "@/i18n/catalogs/pt-BR";
@@ -101,5 +101,71 @@ describe("activityTitle", () => {
         activityCategoryKey({ model_type: model } as DashboardActivity),
       ).toBe("clinical");
     }
+  });
+});
+
+/**
+ * `d()` do locale ativo, gravando as opções recebidas: o ponto da regra é
+ * quais partes de data/hora são pedidas, não o texto final (que varia por
+ * idioma).
+ */
+function recordingDateFormatter() {
+  const calls: Array<Record<string, unknown> | undefined> = [];
+  const d = (_date: Date | number | string, opts?: Record<string, unknown>): string => {
+    calls.push(opts);
+    return "formatted";
+  };
+  return { d, calls };
+}
+
+describe("formatFeedTime", () => {
+  it("mostra só a hora quando o registro tem até 24 h", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
+
+    const { d, calls } = recordingDateFormatter();
+    const out = formatFeedTime(d, "2026-06-15T11:30:00.000000Z");
+
+    expect(out).toBe("formatted");
+    expect(calls).toEqual([{ hour: "2-digit", minute: "2-digit" }]);
+    vi.useRealTimers();
+  });
+
+  it("mostra data + hora quando o registro passou de 24 h", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-06-15T12:00:00Z"));
+
+    const { d, calls } = recordingDateFormatter();
+    // 01/jan/26 21:15 — bem além de 24 h: a data não pode faltar.
+    const out = formatFeedTime(d, "2026-01-01T21:15:00.000000Z");
+
+    expect(out).toBe("formatted");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      day: "2-digit",
+      month: "short",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    vi.useRealTimers();
+  });
+
+  it("devolve travessão para valor ausente ou inválido", () => {
+    const { d } = recordingDateFormatter();
+
+    expect(formatFeedTime(d, null)).toBe("—");
+    expect(formatFeedTime(d, "")).toBe("—");
+    expect(formatFeedTime(d, "not-a-date")).toBe("—");
+  });
+});
+
+describe("formatTime", () => {
+  it("mantém só a hora (o Histórico já agrupa os itens por dia)", () => {
+    const { d, calls } = recordingDateFormatter();
+    const out = formatTime(d, "2026-01-01T21:15:00.000000Z");
+
+    expect(out).toBe("formatted");
+    expect(calls).toEqual([{ hour: "2-digit", minute: "2-digit" }]);
   });
 });

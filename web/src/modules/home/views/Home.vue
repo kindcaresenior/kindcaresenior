@@ -9,7 +9,7 @@ import { useTranslator, useLocale } from "@/i18n";
 import {
   activityTitle,
   activityCategory,
-  formatTime,
+  formatFeedTime,
   formatAuthorIcon,
   userRoleLabelKey,
 } from "@/modules/home/utils";
@@ -303,7 +303,7 @@ function retryResidents() {
                 </span>
                 <div class="flex items-center gap-1 text-xs text-outline font-medium">
                   <span class="material-symbols-outlined text-[15px]">schedule</span>
-                  <span>{{ formatTime(d, activity.created_at) }}</span>
+                  <span>{{ formatFeedTime(d, activity.created_at) }}</span>
                 </div>
               </div>
               <p class="text-[15px] font-semibold text-on-surface mt-1.5 leading-snug">

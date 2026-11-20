@@ -8,6 +8,7 @@ export {
   activityCategory,
   activityTitle,
   formatTime,
+  formatFeedTime,
   formatAuthorIcon,
   HISTORY_FILTER_OPTIONS,
   historyFilterParams,
