@@ -18,6 +18,7 @@ use App\Models\Prescription;
 use App\Models\Resident;
 use App\Models\User;
 use App\Policies\PrescriptionPolicy;
+use App\Services\MedicationScheduleGenerator;
 use App\Services\PrescriptionFrequencyCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,8 @@ use Illuminate\Http\Request;
 class PrescriptionController extends Controller
 {
     public function __construct(
-        private readonly PrescriptionFrequencyCalculator $frequencyCalculator
+        private readonly PrescriptionFrequencyCalculator $frequencyCalculator,
+        private readonly MedicationScheduleGenerator $scheduleGenerator,
     ) {}
 
     public function index(Request $request, Resident $resident): JsonResponse
@@ -73,6 +75,8 @@ class PrescriptionController extends Controller
 
         $prescription->save();
 
+        $this->scheduleGenerator->syncForPrescription($prescription);
+
         RecordModified::dispatch(
             Prescription::class,
             $prescription->id,
@@ -114,6 +118,8 @@ class PrescriptionController extends Controller
         $this->applyFrequencyTimes($prescription, $request->validated());
 
         $prescription->save();
+
+        $this->scheduleGenerator->syncForPrescription($prescription);
 
         RecordModified::dispatch(
             Prescription::class,
@@ -170,6 +176,8 @@ class PrescriptionController extends Controller
         $this->assertOwned($resident, $prescription);
 
         $prescription->delete();
+
+        $this->scheduleGenerator->syncForPrescription($prescription);
 
         RecordModified::dispatch(
             Prescription::class,

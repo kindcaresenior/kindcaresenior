@@ -840,3 +840,170 @@ it('dispara RecordModified create de MedicationSchedule na administração PRN',
             && $event->modelClass === MedicationSchedule::class;
     });
 });
+
+// --- Same-day schedule synchronisation ---
+
+it('cria hoje apenas as doses futuras ao criar uma prescrição fixa', function () {
+    $this->travelTo(now()->setTime(10, 0));
+
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id))
+        ->assertStatus(201);
+
+    // 08:00 and 00:00 already passed today; only 16:00 is still ahead.
+    $times = MedicationSchedule::orderBy('scheduled_at')->get()
+        ->map(fn ($s) => $s->scheduled_at->format('H:i'))->all();
+
+    expect($times)->toBe(['16:00']);
+    expect(MedicationSchedule::where('status', MedicationScheduleStatus::Pending->value)->count())->toBe(1);
+});
+
+it('não cria doses ao criar prescrição SOS', function () {
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/prescriptions", [
+            'medication_id' => $this->medicationA->id,
+            'dosage' => '500mg',
+            'route' => PrescriptionRoute::Oral->value,
+            'frequency_type' => PrescriptionFrequencyType::Sos->value,
+            'start_date' => now()->format('Y-m-d'),
+        ])
+        ->assertStatus(201);
+
+    expect(MedicationSchedule::count())->toBe(0);
+});
+
+it('update reconcilia doses pendentes futuras e preserva o histórico', function () {
+    $this->travelTo(now()->setTime(10, 0));
+
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'frequency_type' => PrescriptionFrequencyType::Fixed->value,
+        'interval_hours' => 12,
+        'first_dose_time' => '08:00',
+        'frequency_times' => ['08:00', '20:00'],
+        'start_date' => now()->toDateString(),
+        'end_date' => null,
+        'status' => PrescriptionStatus::Active->value,
+    ]);
+
+    $administered = MedicationSchedule::create([
+        'prescription_id' => $prescription->id,
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'scheduled_at' => now()->setTime(8, 0),
+        'status' => MedicationScheduleStatus::Administered->value,
+        'administered_at' => now()->setTime(8, 5),
+        'administered_by' => $this->nurseA->id,
+    ]);
+    $future = MedicationSchedule::create([
+        'prescription_id' => $prescription->id,
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'scheduled_at' => now()->setTime(20, 0),
+        'status' => MedicationScheduleStatus::Pending->value,
+    ]);
+
+    // New plan: once a day at 21:00.
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", [
+            'interval_hours' => 24,
+            'first_dose_time' => '21:00',
+        ])
+        ->assertStatus(200);
+
+    expect(MedicationSchedule::find($administered->id))->not->toBeNull();
+    expect(MedicationSchedule::find($future->id))->toBeNull();
+
+    $pending = MedicationSchedule::where('status', MedicationScheduleStatus::Pending->value)->get();
+    expect($pending)->toHaveCount(1)
+        ->and($pending->first()->scheduled_at->format('H:i'))->toBe('21:00');
+});
+
+it('update mantém o id das doses pendentes cujo horário não mudou', function () {
+    $this->travelTo(now()->setTime(10, 0));
+
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'frequency_type' => PrescriptionFrequencyType::Fixed->value,
+        'interval_hours' => 24,
+        'first_dose_time' => '20:00',
+        'frequency_times' => ['20:00'],
+        'start_date' => now()->toDateString(),
+        'status' => PrescriptionStatus::Active->value,
+    ]);
+    $schedule = MedicationSchedule::create([
+        'prescription_id' => $prescription->id,
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'scheduled_at' => now()->setTime(20, 0),
+        'status' => MedicationScheduleStatus::Pending->value,
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", [
+            'instructions' => 'Take with food',
+        ])
+        ->assertStatus(200);
+
+    expect(MedicationSchedule::pluck('id')->all())->toBe([$schedule->id]);
+});
+
+it('suspender a prescrição remove as doses pendentes futuras de hoje', function () {
+    $this->travelTo(now()->setTime(10, 0));
+
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'frequency_type' => PrescriptionFrequencyType::Fixed->value,
+        'interval_hours' => 24,
+        'first_dose_time' => '20:00',
+        'frequency_times' => ['20:00'],
+        'start_date' => now()->toDateString(),
+        'status' => PrescriptionStatus::Active->value,
+    ]);
+    MedicationSchedule::create([
+        'prescription_id' => $prescription->id,
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'scheduled_at' => now()->setTime(20, 0),
+        'status' => MedicationScheduleStatus::Pending->value,
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->patchJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", [
+            'status' => PrescriptionStatus::Suspended->value,
+        ])
+        ->assertStatus(200);
+
+    expect(MedicationSchedule::count())->toBe(0);
+});
+
+it('excluir a prescrição remove as doses pendentes futuras de hoje', function () {
+    $this->travelTo(now()->setTime(10, 0));
+
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'frequency_type' => PrescriptionFrequencyType::Fixed->value,
+        'interval_hours' => 24,
+        'first_dose_time' => '20:00',
+        'frequency_times' => ['20:00'],
+        'start_date' => now()->toDateString(),
+        'status' => PrescriptionStatus::Active->value,
+    ]);
+    MedicationSchedule::create([
+        'prescription_id' => $prescription->id,
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+        'scheduled_at' => now()->setTime(20, 0),
+        'status' => MedicationScheduleStatus::Pending->value,
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->deleteJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}")
+        ->assertStatus(200);
+
+    expect(MedicationSchedule::count())->toBe(0);
+});
