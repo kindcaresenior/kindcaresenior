@@ -85,7 +85,7 @@ describe("usePrescriptionsStore", () => {
         stock_quantity: 100,
         stock_unit: "unidade",
         minimum_stock_threshold: 10,
-        status: "ativo",
+        status: "active",
         created_at: "",
         updated_at: "",
         deleted_at: null,

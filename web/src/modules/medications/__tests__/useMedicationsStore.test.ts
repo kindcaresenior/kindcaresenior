@@ -50,7 +50,7 @@ const schedule = (
     expiration_date: null,
     prescription_type: null,
     instructions: null,
-    status: "ativo",
+    status: "active",
     storage_location_id: null,
     created_at: "",
     updated_at: "",

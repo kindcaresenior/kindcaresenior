@@ -272,7 +272,7 @@ describe("ResidentDetailView", () => {
     const { wrapper } = mountWithRouter(["admin"]);
 
     mockMedications.value = [
-      { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "ativo", created_at: "", updated_at: "", deleted_at: null },
+      { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "active", created_at: "", updated_at: "", deleted_at: null },
     ];
     mockPrescriptions.value = [
       { id: 1, resident_id: 1, medication_id: 1, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: "Após refeição", status: "active", created_at: "", updated_at: "", deleted_at: null },
@@ -291,7 +291,7 @@ describe("ResidentDetailView", () => {
     const { wrapper } = mountWithRouter(["caregiver"]);
 
     mockMedications.value = [
-      { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "ativo", created_at: "", updated_at: "", deleted_at: null },
+      { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "active", created_at: "", updated_at: "", deleted_at: null },
     ];
     mockPrescriptions.value = [
       { id: 1, resident_id: 1, medication_id: 1, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: null, status: "active", created_at: "", updated_at: "", deleted_at: null },

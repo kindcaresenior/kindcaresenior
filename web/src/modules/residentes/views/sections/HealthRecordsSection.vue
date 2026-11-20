@@ -114,12 +114,9 @@ const getConditionIcon = (condition: string): string => {
 
 const getStatusLabel = (status: string | null): string => {
   switch (status) {
-    // `ativo`/`curado` são valores legados que o backend já gravou.
     case "active":
-    case "ativo":
       return t("residents.healthRecords.status.active");
     case "resolved":
-    case "curado":
       return t("residents.healthRecords.status.resolved");
     case "in_monitoring":
       return t("residents.healthRecords.status.in_monitoring");
