@@ -58,7 +58,7 @@ Crie `IndexFacilityRequest`, que autoriza com `viewAny`. Filtros, todos opcionai
 
 | Parâmetro | Regra |
 |---|---|
-| `search` | string até 100. Busca parcial em `name`, `legal_name`, `city` e no CNPJ. Para o CNPJ, compare sem pontuação: remova o que não for `A-Z0-9` do termo e compare com a coluna, que já é gravada normalizada desde a TASK-712. |
+| `search` | string até 100. Busca parcial em `name`, `legal_name`, `city` e no CNPJ. Para o CNPJ, compare sem pontuação: remova o que não for `A-Z0-9` do termo e compare com a coluna também sem pontuação, porque registros antigos ainda podem ter o CNPJ com máscara. Não há tamanho mínimo: qualquer trecho do termo normalizado pode casar com o CNPJ. |
 | `state` | uma das 27 UFs (reuse a constante de UFs, ou crie a lista no backend) |
 | `status` | `active` ou `inactive` |
 | `page` | inteiro ≥ 1 |
