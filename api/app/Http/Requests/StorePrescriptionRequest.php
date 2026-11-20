@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\MedicationStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionRoute;
 use App\Enums\PrescriptionStatus;
@@ -26,7 +27,7 @@ class StorePrescriptionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'medication_id' => ['required', 'integer', Rule::exists('medications', 'id')],
+            'medication_id' => ['required', 'integer', Rule::exists('medications', 'id')->whereNull('deleted_at')],
             'author_id' => ['prohibited'],
             'prescribing_doctor' => ['nullable', 'string', 'max:255'],
             'dosage' => ['required', 'string', 'max:100'],
@@ -69,6 +70,8 @@ class StorePrescriptionRequest extends FormRequest
                         'medication_id',
                         'The medication must belong to the same facility as the resident.'
                     );
+                } elseif ($medication && $medication->status !== MedicationStatus::Active) {
+                    $validator->errors()->add('medication_id', 'The medication must be active.');
                 }
             }
         });

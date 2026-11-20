@@ -179,3 +179,35 @@ it('does not duplicate alternate-day schedules when generation runs twice', func
     expect($secondRun)->toBe(0);
     expect(MedicationSchedule::whereDate('scheduled_at', $date->toDateString())->count())->toBe(1);
 });
+
+it('does not generate records for a discontinued medication', function () {
+    $discontinued = Medication::factory()->discontinued()->create(['facility_id' => $this->facility->id]);
+
+    Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $discontinued->id,
+        'frequency_times' => ['08:00'],
+        'start_date' => now()->subDays(5)->toDateString(),
+        'end_date' => null,
+        'status' => 'active',
+    ]);
+
+    expect($this->generator->generateForDate(Carbon::today()))->toBe(0);
+    expect(MedicationSchedule::count())->toBe(0);
+});
+
+it('does not generate records for a soft-deleted medication', function () {
+    $medication = Medication::factory()->create(['facility_id' => $this->facility->id]);
+
+    Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $medication->id,
+        'frequency_times' => ['08:00'],
+        'start_date' => now()->subDays(5)->toDateString(),
+        'end_date' => null,
+        'status' => 'active',
+    ]);
+    $medication->delete();
+
+    expect($this->generator->generateForDate(Carbon::today()))->toBe(0);
+});

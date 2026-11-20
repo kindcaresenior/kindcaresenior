@@ -12,12 +12,17 @@ use App\Http\Requests\UpdateMedicationRequest;
 use App\Http\Resources\MedicationResource;
 use App\Models\Medication;
 use App\Models\MedicationStockAlert;
+use App\Services\MedicationScheduleGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MedicationController extends Controller
 {
+    public function __construct(
+        private readonly MedicationScheduleGenerator $scheduleGenerator
+    ) {}
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $user = $request->user();
@@ -111,6 +116,11 @@ class MedicationController extends Controller
 
         $medication->update($validated);
         $medication->load('storageLocation');
+
+        // Discontinuing (or reactivating) changes which doses still apply today.
+        if ($medication->wasChanged('status')) {
+            $this->scheduleGenerator->syncForMedication($medication);
+        }
 
         RecordModified::dispatch(
             Medication::class,

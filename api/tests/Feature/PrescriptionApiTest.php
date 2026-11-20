@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\MedicationScheduleStatus;
+use App\Enums\MedicationStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionRoute;
 use App\Enums\PrescriptionStatus;
@@ -1006,4 +1007,59 @@ it('excluir a prescrição remove as doses pendentes futuras de hoje', function 
         ->assertStatus(200);
 
     expect(MedicationSchedule::count())->toBe(0);
+});
+
+// --- Medication eligibility ---
+
+it('rejeita prescrição com medicamento descontinuado (422)', function () {
+    $medication = Medication::factory()->discontinued()->create(['facility_id' => $this->facilityA->id]);
+
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($medication->id))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['medication_id']);
+
+    expect(Prescription::count())->toBe(0);
+});
+
+it('rejeita prescrição com medicamento excluído (422)', function () {
+    $medication = Medication::factory()->create(['facility_id' => $this->facilityA->id]);
+    $medication->delete();
+
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($medication->id))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['medication_id']);
+});
+
+it('update rejeita trocar para um medicamento descontinuado (422)', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+    $discontinued = Medication::factory()->discontinued()->create(['facility_id' => $this->facilityA->id]);
+
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", [
+            'medication_id' => $discontinued->id,
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['medication_id']);
+
+    expect($prescription->refresh()->medication_id)->toBe($this->medicationA->id);
+});
+
+it('update aceita reenviar o medicamento atual mesmo depois de descontinuado', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+    $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
+
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", [
+            'medication_id' => $this->medicationA->id,
+            'instructions' => 'Reviewed',
+        ])
+        ->assertStatus(200);
 });

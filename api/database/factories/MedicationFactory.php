@@ -31,7 +31,12 @@ class MedicationFactory extends Factory
             ]),
             'minimum_stock_threshold' => fake()->randomFloat(2, 0, 100),
             'storage_location_id' => null,
-            'status' => fake()->randomElement(MedicationStatus::values()),
+            'status' => MedicationStatus::Active->value,
         ];
+    }
+
+    public function discontinued(): static
+    {
+        return $this->state(fn () => ['status' => MedicationStatus::Discontinued->value]);
     }
 }

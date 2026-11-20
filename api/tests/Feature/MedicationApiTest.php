@@ -549,3 +549,62 @@ it('admin de facility A PODE usar storage_location da própria facility ao criar
     $response->assertStatus(201)
         ->assertJsonPath('data.storage_location_id', $storageLocationA->id);
 });
+
+it('descontinuar o medicamento remove as doses pendentes futuras de hoje e reativar as recria', function () {
+    $this->travelTo(now()->setTime(10, 0));
+
+    $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
+    Prescription::factory()->create([
+        'resident_id' => $resident->id,
+        'medication_id' => $this->medicationA->id,
+        'frequency_type' => 'fixed',
+        'interval_hours' => 24,
+        'first_dose_time' => '20:00',
+        'frequency_times' => ['20:00'],
+        'start_date' => now()->toDateString(),
+        'end_date' => null,
+        'status' => 'active',
+    ]);
+
+    $this->actingAs($this->nurseA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'status' => MedicationStatus::Discontinued->value,
+    ])->assertStatus(200);
+
+    expect(MedicationSchedule::count())->toBe(0);
+
+    $this->actingAs($this->nurseA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'status' => MedicationStatus::Active->value,
+    ])->assertStatus(200);
+
+    expect(MedicationSchedule::count())->toBe(1);
+});
+
+it('atualizar o medicamento sem mudar o status não mexe nas doses', function () {
+    $this->travelTo(now()->setTime(10, 0));
+
+    $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $resident->id,
+        'medication_id' => $this->medicationA->id,
+        'frequency_type' => 'fixed',
+        'interval_hours' => 24,
+        'first_dose_time' => '20:00',
+        'frequency_times' => ['20:00'],
+        'start_date' => now()->toDateString(),
+        'end_date' => null,
+        'status' => 'active',
+    ]);
+    $schedule = MedicationSchedule::factory()->create([
+        'prescription_id' => $prescription->id,
+        'resident_id' => $resident->id,
+        'medication_id' => $this->medicationA->id,
+        'scheduled_at' => now()->setTime(20, 0),
+        'status' => 'pending',
+    ]);
+
+    $this->actingAs($this->nurseA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'dosage' => '10mg',
+    ])->assertStatus(200);
+
+    expect(MedicationSchedule::pluck('id')->all())->toBe([$schedule->id]);
+});

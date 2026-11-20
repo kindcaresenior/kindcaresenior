@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\MedicationStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionRoute;
 use App\Enums\PrescriptionStatus;
@@ -28,7 +29,7 @@ class UpdatePrescriptionRequest extends FormRequest
     {
         return [
             'resident_id' => ['prohibited'],
-            'medication_id' => ['sometimes', 'integer', Rule::exists('medications', 'id')],
+            'medication_id' => ['sometimes', 'integer', Rule::exists('medications', 'id')->whereNull('deleted_at')],
             'author_id' => ['prohibited'],
             'prescribing_doctor' => ['nullable', 'string', 'max:255'],
             'dosage' => ['sometimes', 'string', 'max:100'],
@@ -62,13 +63,18 @@ class UpdatePrescriptionRequest extends FormRequest
             $prescription = $this->route('prescription');
             $medicationId = $this->input('medication_id');
 
-            if ($medicationId && $prescription instanceof Prescription) {
+            // Re-sending the current medication must not fail when it was
+            // discontinued after the prescription was written.
+            if ($medicationId && $prescription instanceof Prescription
+                && (int) $medicationId !== $prescription->medication_id) {
                 $medication = Medication::find($medicationId);
                 if ($medication && $prescription->resident->facility_id !== $medication->facility_id) {
                     $validator->errors()->add(
                         'medication_id',
                         'The medication must belong to the same facility as the resident.'
                     );
+                } elseif ($medication && $medication->status !== MedicationStatus::Active) {
+                    $validator->errors()->add('medication_id', 'The medication must be active.');
                 }
             }
         });

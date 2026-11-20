@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Enums\MedicationScheduleStatus;
+use App\Enums\MedicationStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionStatus;
+use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use Carbon\Carbon;
@@ -18,7 +20,9 @@ class MedicationScheduleGenerator
     {
         $dateString = $date->toDateString();
 
+        // Prescriptions of discontinued or deleted medications generate no doses.
         $prescriptions = Prescription::where('status', PrescriptionStatus::Active->value)
+            ->whereHas('medication', fn ($query) => $query->where('status', MedicationStatus::Active->value))
             ->where('frequency_type', '!=', PrescriptionFrequencyType::Sos->value)
             ->whereDate('start_date', '<=', $dateString)
             ->where(function ($query) use ($dateString) {
@@ -77,6 +81,18 @@ class MedicationScheduleGenerator
 
             return ['created' => $created, 'removed' => $removed];
         });
+    }
+
+    /**
+     * Reconcile today's schedules of every prescription of a medication, e.g.
+     * after it was discontinued or reactivated.
+     */
+    public function syncForMedication(Medication $medication, ?Carbon $now = null): void
+    {
+        Prescription::where('medication_id', $medication->id)
+            ->with('medication')
+            ->get()
+            ->each(fn (Prescription $prescription) => $this->syncForPrescription($prescription, $now));
     }
 
     /**
@@ -146,6 +162,11 @@ class MedicationScheduleGenerator
     private function appliesOn(Prescription $prescription, Carbon $date): bool
     {
         if ($prescription->trashed() || $prescription->status !== PrescriptionStatus::Active) {
+            return false;
+        }
+
+        // A deleted medication resolves to null (soft-delete scope).
+        if ($prescription->medication?->status !== MedicationStatus::Active) {
             return false;
         }
 
