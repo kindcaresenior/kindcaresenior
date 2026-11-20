@@ -62,6 +62,22 @@ TASK-505
 
 > **Ordem:** a TASK-711 depende da TASK-709; a TASK-712 depende das TASK-709, TASK-710 e TASK-711; a TASK-713 depende da TASK-712; a TASK-714 depende da TASK-712.
 
+### Módulo de Medicações: baixa de estoque e integridade dos agendamentos
+
+> **Convenção:** tarefas de **API** e de **Web** ficam em arquivos separados, e a **API sempre vem primeiro**. A tarefa de frontend depende da de API mergeada e parte de uma base que já a contém.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-715](TASK-715-medication-stock-and-schedule-integrity.md) | **API:** `dose_quantity`, baixa automática de estoque na administração, transições estritas, proteção contra corrida (job de atraso e sync) e auditoria | Planejada | `feature/TASK-715-medication-stock-and-schedule-integrity` |
+| [TASK-716](TASK-716-frontend-dose-quantity-and-administration.md) | **Web:** campo "quantidade por dose" no formulário de prescrição e tratamento dos novos erros 422/409 | Planejada (depende da TASK-715) | `feature/TASK-716-frontend-dose-quantity-and-administration` |
+| [TASK-717](TASK-717-stock-entry-atomic-delta.md) | **API:** entrada de estoque por delta atômico (`POST /medications/{id}/stock-entries`) e trava otimista (`expected_stock_quantity`) no ajuste absoluto | Planejada (depende da TASK-715) | `feature/TASK-717-stock-entry-atomic-delta` |
+| [TASK-718](TASK-718-frontend-stock-entry-and-medication-edit.md) | **Web:** telas de entrada de estoque e de edição no novo contrato, e correção do interruptor que impedia descontinuar medicamento (`inactive` → `discontinued`) | Planejada (depende das TASK-716 e 717) | `feature/TASK-718-frontend-stock-entry-and-medication-edit` |
+
+> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (a 718 também parte de uma base com a 716, porque as duas alteram `MedicationEditView.vue`).
+> **Publicação:** seguir o plano coordenado da TASK-715. Preparar os pares 715/716 e 717/718 antes de publicar, interromper escritas durante a troca e atualizar clientes abertos. A proteção do saldo contra sobrescrita só fica completa com 717/718; não liberar o estado intermediário com baixas e edição absoluta concorrentes.
+
+---
+
 ### Módulo de Residentes (Residentes)
 
 | Tarefa | Título | Status |
