@@ -76,7 +76,7 @@ class PrescriptionController extends Controller
 
         $prescription->save();
 
-        $this->scheduleGenerator->syncForPrescription($prescription);
+        $this->scheduleGenerator->syncForPrescription($prescription, null, $request->user()->id);
 
         RecordModified::dispatch(
             Prescription::class,
@@ -120,7 +120,7 @@ class PrescriptionController extends Controller
 
         $prescription->save();
 
-        $this->scheduleGenerator->syncForPrescription($prescription);
+        $this->scheduleGenerator->syncForPrescription($prescription, null, $request->user()->id);
 
         RecordModified::dispatch(
             Prescription::class,
@@ -163,7 +163,7 @@ class PrescriptionController extends Controller
 
         $prescription->delete();
 
-        $this->scheduleGenerator->syncForPrescription($prescription);
+        $this->scheduleGenerator->syncForPrescription($prescription, null, $request->user()->id);
 
         RecordModified::dispatch(
             Prescription::class,

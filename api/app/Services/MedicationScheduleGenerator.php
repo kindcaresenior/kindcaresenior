@@ -6,10 +6,13 @@ use App\Enums\MedicationScheduleStatus;
 use App\Enums\MedicationStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionStatus;
+use App\Events\RecordModified;
 use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
+use App\Support\DecimalQuantity;
 use Carbon\Carbon;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 class MedicationScheduleGenerator
@@ -46,40 +49,53 @@ class MedicationScheduleGenerator
      *
      * Only `pending` schedules still in the future are touched: doses already
      * due, administered, late or cancelled are clinical history and stay as
-     * they are. Missing future doses are created; pending future doses that
-     * no longer match the prescription are removed.
+     * they are. Missing future doses are created, pending future doses that no
+     * longer match the prescription are removed, and the ones that stay get the
+     * prescription's current medication and dose quantity.
      *
-     * @return array{created: int, removed: int}
+     * $now is the instant used to SELECT the candidates. Every write
+     * re-evaluates the clock and is conditional on `status = pending` and
+     * `scheduled_at > now()`, so a dose that was administered or became due in
+     * the meantime is never changed or removed.
+     *
+     * Audit events (RecordModified delete/update, attributed to $userId) are
+     * dispatched only after the outermost transaction commits.
+     *
+     * @return array{created: int, removed: int, updated: int}
      */
-    public function syncForPrescription(Prescription $prescription, ?Carbon $now = null): array
+    public function syncForPrescription(Prescription $prescription, ?Carbon $now = null, ?int $userId = null): array
     {
         $now ??= now();
         $date = $now->copy()->startOfDay();
 
-        return DB::transaction(function () use ($prescription, $now, $date) {
+        return DB::transaction(function () use ($prescription, $now, $date, $userId) {
             $applies = $this->appliesOn($prescription, $date);
             $desired = $applies ? $this->scheduledTimesFor($prescription, $date) : [];
 
             $desiredKeys = array_map(fn (Carbon $t) => $t->format('Y-m-d H:i'), $desired);
 
             $removed = 0;
+            $updated = 0;
 
-            $stale = MedicationSchedule::where('prescription_id', $prescription->id)
+            $candidates = MedicationSchedule::where('prescription_id', $prescription->id)
                 ->where('status', MedicationScheduleStatus::Pending->value)
                 ->whereDate('scheduled_at', $date->toDateString())
                 ->where('scheduled_at', '>', $now)
                 ->get();
 
-            foreach ($stale as $schedule) {
+            foreach ($candidates as $schedule) {
                 if (! in_array($schedule->scheduled_at->format('Y-m-d H:i'), $desiredKeys, true)) {
-                    $schedule->delete();
-                    $removed++;
+                    $removed += $this->deleteIfStillPending($schedule, $userId) ? 1 : 0;
+
+                    continue;
                 }
+
+                $updated += $this->refreshSnapshotIfStillPending($schedule, $prescription, $userId) ? 1 : 0;
             }
 
             $created = $applies ? $this->createMissingSchedules($prescription, $date, $now) : 0;
 
-            return ['created' => $created, 'removed' => $removed];
+            return ['created' => $created, 'removed' => $removed, 'updated' => $updated];
         });
     }
 
@@ -87,12 +103,97 @@ class MedicationScheduleGenerator
      * Reconcile today's schedules of every prescription of a medication, e.g.
      * after it was discontinued or reactivated.
      */
-    public function syncForMedication(Medication $medication, ?Carbon $now = null): void
+    public function syncForMedication(Medication $medication, ?Carbon $now = null, ?int $userId = null): void
     {
         Prescription::where('medication_id', $medication->id)
             ->with('medication')
             ->get()
-            ->each(fn (Prescription $prescription) => $this->syncForPrescription($prescription, $now));
+            ->each(fn (Prescription $prescription) => $this->syncForPrescription($prescription, $now, $userId));
+    }
+
+    /**
+     * Delete a dose only if it is still pending and still in the future at the
+     * moment of the write (one conditional DELETE, clock re-evaluated here).
+     * The model may be stale: it can have been administered since it was read.
+     *
+     * @return bool Whether the dose was actually removed (and audited).
+     */
+    public function deleteIfStillPending(MedicationSchedule $schedule, ?int $userId = null): bool
+    {
+        $affected = MedicationSchedule::query()
+            ->whereKey($schedule->id)
+            ->where('status', MedicationScheduleStatus::Pending->value)
+            ->where('scheduled_at', '>', now())
+            ->delete();
+
+        if ($affected !== 1) {
+            return false;
+        }
+
+        $this->auditAfterCommit($schedule, $userId, 'delete');
+
+        return true;
+    }
+
+    /**
+     * Copy the prescription's current medication and dose quantity onto a future
+     * pending dose, only if it is still pending and still in the future at the
+     * moment of the write. Does nothing (and audits nothing) when the values
+     * already match.
+     *
+     * @return bool Whether the dose was actually changed (and audited).
+     */
+    public function refreshSnapshotIfStillPending(MedicationSchedule $schedule, Prescription $prescription, ?int $userId = null): bool
+    {
+        $sameMedication = $schedule->medication_id === $prescription->medication_id;
+        $sameQuantity = DecimalQuantity::toHundredths($schedule->dose_quantity) === DecimalQuantity::toHundredths($prescription->dose_quantity)
+            && ($schedule->dose_quantity === null) === ($prescription->dose_quantity === null);
+
+        if ($sameMedication && $sameQuantity) {
+            return false;
+        }
+
+        $affected = MedicationSchedule::query()
+            ->whereKey($schedule->id)
+            ->where('status', MedicationScheduleStatus::Pending->value)
+            ->where('scheduled_at', '>', now())
+            ->update([
+                'medication_id' => $prescription->medication_id,
+                'dose_quantity' => $prescription->dose_quantity,
+            ]);
+
+        if ($affected !== 1) {
+            return false;
+        }
+
+        $this->auditAfterCommit($schedule, $userId, 'update');
+
+        return true;
+    }
+
+    /**
+     * Create one dose unless it already exists. Tolerates a concurrent insert of
+     * the same (prescription_id, scheduled_at): the unique index rejects the
+     * duplicate and this returns false instead of throwing.
+     *
+     * @return bool Whether this call created the dose.
+     */
+    public function createScheduleIfAbsent(Prescription $prescription, Carbon $scheduledAt): bool
+    {
+        try {
+            MedicationSchedule::create([
+                'prescription_id' => $prescription->id,
+                'resident_id' => $prescription->resident_id,
+                'medication_id' => $prescription->medication_id,
+                'dose_quantity' => $prescription->dose_quantity,
+                'scheduled_at' => $scheduledAt,
+                'status' => MedicationScheduleStatus::Pending,
+            ]);
+
+            return true;
+        } catch (UniqueConstraintViolationException) {
+            return false;
+        }
     }
 
     /**
@@ -108,27 +209,26 @@ class MedicationScheduleGenerator
                 continue;
             }
 
-            $exists = MedicationSchedule::where('prescription_id', $prescription->id)
-                ->where('scheduled_at', $scheduledAt)
-                ->exists();
-
-            if ($exists) {
-                continue;
+            if ($this->createScheduleIfAbsent($prescription, $scheduledAt)) {
+                $created++;
             }
-
-            MedicationSchedule::create([
-                'prescription_id' => $prescription->id,
-                'resident_id' => $prescription->resident_id,
-                'medication_id' => $prescription->medication_id,
-                'dose_quantity' => $prescription->dose_quantity,
-                'scheduled_at' => $scheduledAt,
-                'status' => MedicationScheduleStatus::Pending,
-            ]);
-
-            $created++;
         }
 
         return $created;
+    }
+
+    private function auditAfterCommit(MedicationSchedule $schedule, ?int $userId, string $action): void
+    {
+        $scheduleId = $schedule->id;
+        $residentId = $schedule->resident_id;
+
+        DB::afterCommit(fn () => RecordModified::dispatch(
+            MedicationSchedule::class,
+            $scheduleId,
+            $residentId,
+            $userId,
+            $action
+        ));
     }
 
     /**

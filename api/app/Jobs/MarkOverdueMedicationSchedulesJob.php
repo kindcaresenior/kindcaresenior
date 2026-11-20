@@ -11,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class MarkOverdueMedicationSchedulesJob implements ShouldQueue
@@ -39,22 +40,49 @@ class MarkOverdueMedicationSchedulesJob implements ShouldQueue
                         continue;
                     }
 
-                    $schedule->update(['status' => MedicationScheduleStatus::Late]);
-
-                    RecordModified::dispatch(
-                        modelClass: MedicationSchedule::class,
-                        modelId: $schedule->id,
-                        residentId: $schedule->resident_id,
-                        userId: null,
-                        action: 'update',
-                    );
-
-                    MedicationScheduleOverdue::dispatch(
-                        medicationScheduleId: $schedule->id,
-                        residentId: $schedule->resident_id,
-                        facilityId: $schedule->resident->facility_id,
-                    );
+                    $this->markLate($schedule);
                 }
             });
+    }
+
+    /**
+     * Move a dose from pending to late with ONE conditional UPDATE. The model
+     * may be stale: if the dose was administered (or cancelled) after it was
+     * read, the status guard makes this a no-op and nothing is dispatched.
+     *
+     * @return bool Whether the dose was actually marked late.
+     */
+    public function markLate(MedicationSchedule $schedule): bool
+    {
+        $affected = MedicationSchedule::query()
+            ->whereKey($schedule->id)
+            ->where('status', MedicationScheduleStatus::Pending->value)
+            ->update(['status' => MedicationScheduleStatus::Late->value]);
+
+        if ($affected !== 1) {
+            return false;
+        }
+
+        $scheduleId = $schedule->id;
+        $residentId = $schedule->resident_id;
+        $facilityId = $schedule->resident->facility_id;
+
+        DB::afterCommit(function () use ($scheduleId, $residentId, $facilityId): void {
+            RecordModified::dispatch(
+                modelClass: MedicationSchedule::class,
+                modelId: $scheduleId,
+                residentId: $residentId,
+                userId: null,
+                action: 'update',
+            );
+
+            MedicationScheduleOverdue::dispatch(
+                medicationScheduleId: $scheduleId,
+                residentId: $residentId,
+                facilityId: $facilityId,
+            );
+        });
+
+        return true;
     }
 }

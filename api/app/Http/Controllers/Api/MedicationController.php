@@ -119,7 +119,7 @@ class MedicationController extends Controller
 
         // Discontinuing (or reactivating) changes which doses still apply today.
         if ($medication->wasChanged('status')) {
-            $this->scheduleGenerator->syncForMedication($medication);
+            $this->scheduleGenerator->syncForMedication($medication, null, $request->user()->id);
         }
 
         RecordModified::dispatch(
