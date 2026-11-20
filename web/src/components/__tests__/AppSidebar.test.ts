@@ -663,6 +663,21 @@ describe("AppSidebar", () => {
       expect(wrapper.find("a[href='/usuarios']").exists()).toBe(false);
     });
 
+    // A rota /instituicoes é só de admin: o item não pode levar outro papel
+    // a um redirecionamento silencioso.
+    it.each(["head_nurse", "nurse", "caregiver", "doctor"])("%s não vê Instituição", async (role) => {
+      asRole(role);
+      const { wrapper } = await mountSidebar();
+
+      expect(wrapper.find("a[href='/instituicoes']").exists()).toBe(false);
+    });
+
+    it("admin vê Instituição", async () => {
+      const { wrapper } = await mountSidebar();
+
+      expect(wrapper.find("a[href='/instituicoes']").exists()).toBe(true);
+    });
+
     it.each([
       [["admin"], true],
       [["head_nurse", "nurse"], true],

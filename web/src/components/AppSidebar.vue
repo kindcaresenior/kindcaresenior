@@ -111,7 +111,7 @@ function hasRoleForNav(item: Pick<NavItem, "roles">): boolean {
 }
 
 const adminNav: NavItem[] = [
-  { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" } },
+  { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" }, roles: ["admin"] },
   {
     labelKey: "common.nav.records",
     icon: "folder",

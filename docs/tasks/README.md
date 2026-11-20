@@ -58,8 +58,9 @@ TASK-505
 | [TASK-711](completed/TASK-711-wings-management.md) | Gestão de alas: tela por unidade, ala do funcionário na própria unidade e ala opcional do residente | Concluída | `feature/TASK-711-wings-management` |
 | [TASK-712](completed/TASK-712-facility-form.md) | Novo cadastro de unidades a partir do template, com dados jurídicos, endereço, contato, capacidade e vínculo de alas | Concluída | `feature/TASK-712-facility-form` |
 | [TASK-713](completed/TASK-713-wing-assignment-guards.md) | Proteções na atribuição de alas: ala inativa na edição e mudança de status concorrente ao desvínculo | Concluída | `feature/TASK-713-wing-assignment-guards` |
+| [TASK-714](TASK-714-facility-list.md) | Nova listagem de unidades: resumo da rede, filtros, ocupação de leitos, paginação e confirmação ao excluir | Pendente | `feature/TASK-714-facility-list` |
 
-> **Ordem:** a TASK-711 depende da TASK-709; a TASK-712 depende das TASK-709, TASK-710 e TASK-711; a TASK-713 depende da TASK-712.
+> **Ordem:** a TASK-711 depende da TASK-709; a TASK-712 depende das TASK-709, TASK-710 e TASK-711; a TASK-713 depende da TASK-712; a TASK-714 depende da TASK-712.
 
 ### Módulo de Residentes (Residentes)
 

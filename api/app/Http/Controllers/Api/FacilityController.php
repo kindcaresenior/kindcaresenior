@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\FacilitySummaryRequest;
 use App\Http\Requests\FacilityWingOptionsRequest;
+use App\Http\Requests\IndexFacilityRequest;
 use App\Http\Requests\StoreFacilityRequest;
 use App\Http\Requests\UpdateFacilityRequest;
 use App\Http\Resources\FacilityResource;
@@ -17,7 +19,7 @@ class FacilityController extends Controller
 {
     public function __construct(private readonly FacilityService $service) {}
 
-    public function index(): AnonymousResourceCollection
+    public function index(IndexFacilityRequest $request): AnonymousResourceCollection
     {
         $user = auth()->user();
 
@@ -27,7 +29,12 @@ class FacilityController extends Controller
             );
         }
 
-        return FacilityResource::collection($this->service->list());
+        return FacilityResource::collection($this->service->list($request->validated()));
+    }
+
+    public function summary(FacilitySummaryRequest $request): JsonResponse
+    {
+        return response()->json(['data' => $this->service->summary()]);
     }
 
     public function store(StoreFacilityRequest $request): JsonResponse

@@ -29,6 +29,8 @@ class FacilityResource extends JsonResource
             'technical_manager' => $this->technical_manager,
             'bed_capacity' => $this->bed_capacity,
             'status' => $this->status?->value,
+            'occupied_beds' => $this->whenCounted('occupied_beds'),
+            'active_employees' => $this->whenCounted('active_employees'),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

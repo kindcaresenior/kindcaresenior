@@ -29,3 +29,14 @@ export function isValidCnpj(value: string | null | undefined): boolean {
   return Number(cnpj[12]) === first
     && Number(cnpj[13]) === checkDigit(base + first, SECOND_WEIGHTS);
 }
+
+/**
+ * Formata para exibição (12345678000195 → 12.345.678/0001-95). A coluna é
+ * gravada sem pontuação desde a TASK-712; o que não tem 14 caracteres volta
+ * normalizado para não exibir lixo.
+ */
+export function formatCnpj(value: string | null | undefined): string | null {
+  const cnpj = normalizeCnpj(value);
+  if (!cnpj) return null;
+  return cnpj.replace(/^(\w{2})(\w{3})(\w{3})(\w{4})(\w{2})$/, "$1.$2.$3/$4-$5");
+}

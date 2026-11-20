@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidCnpj } from "../cnpj";
+import { formatCnpj, isValidCnpj } from "../cnpj";
 
 describe("isValidCnpj", () => {
   it.each([
@@ -17,5 +17,18 @@ describe("isValidCnpj", () => {
     [null, true],
   ])("valida %s", (value, expected) => {
     expect(isValidCnpj(value)).toBe(expected);
+  });
+});
+
+describe("formatCnpj", () => {
+  it.each([
+    ["12345678000195", "12.345.678/0001-95"],
+    ["12.345.678/0001-95", "12.345.678/0001-95"],
+    ["13ABC34501DE06", "13.ABC.345/01DE-06"],
+    ["1234567800019", "1234567800019"],
+    ["", null],
+    [null, null],
+  ])("formata %s", (value, expected) => {
+    expect(formatCnpj(value)).toBe(expected);
   });
 });

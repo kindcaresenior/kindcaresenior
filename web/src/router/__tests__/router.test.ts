@@ -84,16 +84,25 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("login");
   });
 
-  it("permite navegação de caregiver (não-admin) para /instituicoes", async () => {
-    loginAs(["caregiver"]);
-    await router.push("/instituicoes");
-    expect(router.currentRoute.value.name).toBe("facilities");
+  it.each([
+    ["nurse", "/instituicoes", "facilities"],
+    ["caregiver", "/instituicoes", "facilities"],
+    ["nurse", "/instituicoes/nova", "facilities-new"],
+    ["caregiver", "/instituicoes/3/editar", "facilities-edit"],
+  ])("redireciona %s de %s para /dashboard (rota restrita a admin)", async (role, path) => {
+    loginAs([role]);
+    await router.push(path);
+    expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
-  it("permite navegação de admin para /instituicoes", async () => {
-    loginAs(["admin"]);
-    await router.push("/instituicoes");
-    expect(router.currentRoute.value.name).toBe("facilities");
+  it.each([
+    ["admin", "/instituicoes", "facilities"],
+    ["admin", "/instituicoes/nova", "facilities-new"],
+    ["admin", "/instituicoes/3/editar", "facilities-edit"],
+  ])("permite %s em %s", async (role, path, name) => {
+    loginAs([role]);
+    await router.push(path);
+    expect(router.currentRoute.value.name).toBe(name);
   });
 
   it("renderiza LandingView em / para usuário não autenticado, sem redirecionamento", async () => {

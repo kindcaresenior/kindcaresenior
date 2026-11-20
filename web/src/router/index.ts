@@ -30,23 +30,25 @@ const routes = [
     component: LoginView,
     meta: { requiresAuth: false },
   },
+  // Instituições (TASK-714): rotas de admin, como exigido no AGENTS.md —
+  // os papéis espelham a `FacilityPolicy` do backend.
   {
     path: "/instituicoes",
     name: "facilities",
     component: () => import("@/modules/facilities/views/FacilityListView.vue"),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/instituicoes/nova",
     name: "facilities-new",
     component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/instituicoes/:id/editar",
     name: "facilities-edit",
     component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/usuarios",

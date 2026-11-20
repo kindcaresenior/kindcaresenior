@@ -7,9 +7,13 @@ import { setTestLocale } from "@/test/i18n";
 import { DEFAULT_LOCALE } from "@/i18n";
 
 const fetchFacilities = vi.fn();
+const fetchFacilityPage = vi.fn();
+const fetchFacilitySummary = vi.fn();
 
 vi.mock("../api", () => ({
   fetchFacilities: (...args: unknown[]) => fetchFacilities(...args),
+  fetchFacilityPage: (...args: unknown[]) => fetchFacilityPage(...args),
+  fetchFacilitySummary: (...args: unknown[]) => fetchFacilitySummary(...args),
   fetchFacility: vi.fn(),
   createFacility: vi.fn(),
   updateFacility: vi.fn(),
@@ -57,6 +61,22 @@ describe("troca de idioma sem remount (módulo facilities)", () => {
     setTestLocale(DEFAULT_LOCALE);
     fetchFacilities.mockReset();
     fetchFacilities.mockResolvedValue(facilities);
+    fetchFacilityPage.mockReset();
+    fetchFacilityPage.mockResolvedValue({
+      items: facilities,
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: facilities.length },
+    });
+    fetchFacilitySummary.mockReset();
+    fetchFacilitySummary.mockResolvedValue({
+      total: 2,
+      active: 1,
+      headquarters: 1,
+      branches: 1,
+      bed_capacity: 40,
+      occupied_beds: 30,
+      occupancy_rate: 0.75,
+      active_employees: 8,
+    });
     setUser({
       id: 1,
       name: "Admin",
@@ -91,9 +111,10 @@ describe("troca de idioma sem remount (módulo facilities)", () => {
   });
 
   it("traduz o rótulo de status a partir do enum vindo da API", async () => {
-    fetchFacilities.mockResolvedValue([
-      { ...facilities[0], status: "suspended" as unknown as "active" },
-    ]);
+    fetchFacilityPage.mockResolvedValue({
+      items: [{ ...facilities[0], status: "suspended" as unknown as "active" }],
+      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
+    });
 
     const wrapper = mount(FacilityListView, { global: { plugins: [pinia] } });
     await flushPromises();

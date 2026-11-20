@@ -41,6 +41,16 @@ class Facility extends Model
         return $this->hasMany(User::class);
     }
 
+    public function residents(): HasMany
+    {
+        return $this->hasMany(Resident::class);
+    }
+
+    public function employees(): HasMany
+    {
+        return $this->hasMany(Employee::class);
+    }
+
     protected function casts(): array
     {
         return [

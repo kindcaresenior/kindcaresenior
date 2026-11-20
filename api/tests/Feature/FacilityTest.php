@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Wing;
 use App\Services\FacilityService;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
@@ -472,4 +473,236 @@ it('clears stale references from another facility when linking an unassigned win
         ->and($excluded->refresh()->wing_id)->toBeNull()
         ->and(Resident::withTrashed()->find($deleted->id)->wing_id)->toBeNull()
         ->and($inactive->refresh()->wing_id)->toBeNull();
+});
+
+it('filters facilities by search, state and status', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    // The factory facility gets random state/city: pin it so the filters only
+    // match the fixtures below.
+    $admin->facility->update(['name' => 'Unidade Base', 'city' => 'Brasília', 'state' => 'SP']);
+    $sp = Facility::factory()->create(['name' => 'Casa Aurora', 'city' => 'Sorocaba', 'state' => 'SP']);
+    Facility::factory()->create(['name' => 'Casa Bela Vista', 'city' => 'Niterói', 'state' => 'RJ']);
+    Facility::factory()->inactive()->create(['name' => 'Casa Serena', 'city' => 'Santos', 'state' => 'SP']);
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=Aurora')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $sp->id);
+
+    $this->actingAs($admin)->getJson('/api/facilities?state=RJ')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Casa Bela Vista');
+
+    $this->actingAs($admin)->getJson('/api/facilities?status=inactive')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Casa Serena');
+});
+
+it('searches facilities by legal name, city and by the cnpj with and without mask', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    // The factory facility gets a random city: pin it out of the way.
+    $admin->facility->update(['name' => 'Unidade Base', 'city' => 'Brasília']);
+    $byLegal = Facility::factory()->create(['name' => 'Casa Um', 'city' => 'Sorocaba', 'legal_name' => 'Instituto São Judas Tadeu']);
+    $byCity = Facility::factory()->create(['name' => 'Casa Dois', 'city' => 'Campinas']);
+    $byCnpj = Facility::factory()->create(['name' => 'Casa Três', 'city' => 'Santos', 'cnpj' => '12345678000195']);
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=Judas')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $byLegal->id);
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=Campinas')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $byCity->id);
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=12345678000195')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $byCnpj->id);
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=12.345.678/0001-95')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $byCnpj->id);
+});
+
+it('orders facilities with the same name by id so pages do not repeat or drop rows', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    // Three facilities with the same name: only `name` would make the page
+    // order unstable (rows repeating or vanishing between pages).
+    $admin->facility->update(['name' => 'Casa Igual', 'city' => 'Brasília', 'state' => 'DF']);
+    $first = Facility::factory()->create(['name' => 'Casa Igual', 'city' => 'Sorocaba', 'state' => 'SP']);
+    $second = Facility::factory()->create(['name' => 'Casa Igual', 'city' => 'Campinas', 'state' => 'MG']);
+
+    $page1 = $this->actingAs($admin)->getJson('/api/facilities?per_page=1&page=1');
+    $page2 = $this->actingAs($admin)->getJson('/api/facilities?per_page=1&page=2');
+
+    $page1->assertOk()->assertJsonCount(1, 'data');
+    $page2->assertOk()->assertJsonCount(1, 'data');
+
+    $firstId = $page1->json('data.0.id');
+    $secondId = $page2->json('data.0.id');
+
+    expect($firstId)->not->toBe($secondId)
+        ->and($firstId)->toBeLessThan($secondId)
+        ->and([$admin->facility->id, $first->id, $second->id])->toContain($firstId)
+        ->and([$admin->facility->id, $first->id, $second->id])->toContain($secondId);
+});
+
+it('matches short numeric and alphanumeric cnpj fragments', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    // Pin the factory facility out of the way (random name/city/cnpj).
+    $admin->facility->update([
+        'name' => 'Unidade Base',
+        'city' => 'Brasília',
+        'state' => 'DF',
+        'cnpj' => '11111111111111',
+    ]);
+    // Legacy alphanumeric cnpj containing the letters "LAR".
+    $alphanumeric = Facility::factory()->create([
+        'name' => 'Casa Verde',
+        'city' => 'Sorocaba',
+        'state' => 'SP',
+        'cnpj' => '99LAR000011199',
+    ]);
+    $byCnpj = Facility::factory()->create([
+        'name' => 'Casa Azul',
+        'city' => 'Campinas',
+        'state' => 'MG',
+        'cnpj' => '12345678000195',
+    ]);
+
+    // The normalized CNPJ may contain letters, and partial search has no minimum length.
+    $this->actingAs($admin)->getJson('/api/facilities?search=Lar')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $alphanumeric->id);
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=12')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $byCnpj->id);
+
+    // Longer fragments still match, with and without mask.
+    $this->actingAs($admin)->getJson('/api/facilities?search=345678')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $byCnpj->id);
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=12.345.678')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $byCnpj->id);
+});
+
+it('finds a legacy cnpj saved with punctuation', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $legacy = Facility::factory()->create(['name' => 'Casa Legada', 'cnpj' => null]);
+    // Older forms saved the mask; bypass the request normalization.
+    DB::table('facilities')->where('id', $legacy->id)->update(['cnpj' => '98.765.432/0001-10']);
+
+    foreach (['98765432000110', '98.765.432/0001-10', '765.432'] as $term) {
+        $ids = collect($this->actingAs($admin)->getJson('/api/facilities?search='.urlencode($term))
+            ->assertOk()->json('data'))->pluck('id');
+
+        expect($ids)->toContain($legacy->id);
+    }
+});
+
+it('ignores empty facility list filters', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->getJson('/api/facilities?search=&state=&status=')
+        ->assertOk()->assertJsonCount(1, 'data');
+});
+
+it('rejects invalid facility list filters', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->getJson('/api/facilities?state=XX')->assertStatus(422);
+    $this->actingAs($admin)->getJson('/api/facilities?status=archived')->assertStatus(422);
+    $this->actingAs($admin)->getJson('/api/facilities?page=0')->assertStatus(422);
+    $this->actingAs($admin)->getJson('/api/facilities?per_page=1000')->assertStatus(422);
+});
+
+it('paginates the facility list', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    Facility::factory()->count(3)->create();
+
+    $response = $this->actingAs($admin)->getJson('/api/facilities?per_page=2&page=2');
+
+    $response->assertOk()->assertJsonCount(2, 'data');
+    expect($response->json('meta.total'))->toBe(4)
+        ->and($response->json('meta.last_page'))->toBe(2);
+});
+
+it('counts occupied beds by resident status and ignores soft deletes', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create(['bed_capacity' => 5]);
+    foreach (['active', 'leave', 'hospitalized'] as $status) {
+        Resident::factory()->create(['facility_id' => $facility->id, 'status' => $status]);
+    }
+    foreach (['pre_admission', 'discharged', 'transferred', 'deceased'] as $status) {
+        Resident::factory()->create(['facility_id' => $facility->id, 'status' => $status]);
+    }
+    $deleted = Resident::factory()->create(['facility_id' => $facility->id, 'status' => 'active']);
+    $deleted->delete();
+    Employee::factory()->create(['facility_id' => $facility->id, 'status' => Status::Active]);
+    Employee::factory()->inactive()->create(['facility_id' => $facility->id]);
+
+    $response = $this->actingAs($admin)->getJson('/api/facilities?per_page=100')->assertOk();
+
+    $row = collect($response->json('data'))->firstWhere('id', $facility->id);
+    expect($row['occupied_beds'])->toBe(3)
+        ->and($row['active_employees'])->toBe(1);
+});
+
+it('summarizes the facility network for admin', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $hq = Facility::factory()->create(['unit_type' => 'headquarters', 'bed_capacity' => 10]);
+    $branch = Facility::factory()->create(['unit_type' => 'branch', 'bed_capacity' => 8, 'status' => Status::Inactive]);
+    Resident::factory()->create(['facility_id' => $hq->id, 'status' => 'active']);
+    Resident::factory()->create(['facility_id' => $hq->id, 'status' => 'active']);
+    Resident::factory()->create(['facility_id' => $hq->id, 'status' => 'discharged']);
+    Employee::factory()->create(['facility_id' => $hq->id, 'status' => Status::Active]);
+    Employee::factory()->create(['facility_id' => $hq->id, 'status' => Status::Inactive]);
+
+    $response = $this->actingAs($admin)->getJson('/api/facilities/summary')->assertOk();
+
+    $response->assertJsonPath('data.total', 3)
+        ->assertJsonPath('data.active', 2)
+        ->assertJsonPath('data.headquarters', 1)
+        ->assertJsonPath('data.branches', 1)
+        ->assertJsonPath('data.bed_capacity', 18)
+        ->assertJsonPath('data.occupied_beds', 2)
+        ->assertJsonPath('data.active_employees', 1)
+        ->assertJsonPath('data.occupancy_rate', 0.111);
+});
+
+it('summarizes only facilities with a declared capacity', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create(['bed_capacity' => 4]);
+    Resident::factory()->create(['facility_id' => $facility->id, 'status' => 'active']);
+    Resident::factory()->create(['facility_id' => $facility->id, 'status' => 'active']);
+
+    $response = $this->actingAs($admin)->getJson('/api/facilities/summary')->assertOk();
+
+    // The base facility has no capacity: it counts in the totals but not in
+    // the occupancy rate.
+    expect($response->json('data.bed_capacity'))->toBe(4)
+        ->and($response->json('data.occupied_beds'))->toBe(2)
+        ->and($response->json('data.occupancy_rate'))->toBe(0.5);
+});
+
+it('returns a null occupancy rate when no facility declares a capacity', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    Resident::factory()->create(['status' => 'active']);
+
+    $response = $this->actingAs($admin)->getJson('/api/facilities/summary')->assertOk();
+
+    expect($response->json('data.bed_capacity'))->toBe(0)
+        ->and($response->json('data.occupancy_rate'))->toBeNull();
+});
+
+it('excludes soft deleted facilities from the summary', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $deleted = Facility::factory()->create(['unit_type' => 'branch', 'bed_capacity' => 30]);
+    $deleted->delete();
+
+    $response = $this->actingAs($admin)->getJson('/api/facilities/summary')->assertOk();
+
+    expect($response->json('data.total'))->toBe(1)
+        ->and($response->json('data.branches'))->toBe(0)
+        ->and($response->json('data.bed_capacity'))->toBe(0);
+});
+
+it('forbids non-admin roles from the facility summary', function (string $role) {
+    $user = User::factory()->withRole($role)->create();
+
+    $this->actingAs($user)->getJson('/api/facilities/summary')->assertStatus(403);
+})->with(['nurse', 'caregiver', 'familiar']);
+
+it('blocks the facility summary for guests', function () {
+    $this->getJson('/api/facilities/summary')->assertStatus(401);
 });

@@ -22,4 +22,10 @@ enum ResidentStatus: string
     {
         return [self::Active->value, self::Leave->value, self::Hospitalized->value, self::PreAdmission->value];
     }
+
+    /** Residents with these statuses occupy a bed. */
+    public static function occupiesBed(): array
+    {
+        return [self::Active->value, self::Leave->value, self::Hospitalized->value];
+    }
 }

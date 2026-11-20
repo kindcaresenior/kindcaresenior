@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\FacilityUnitType;
 use App\Enums\ResidentStatus;
 use App\Enums\Status;
 use App\Http\Requests\FacilityRequest;
 use App\Models\Facility;
 use App\Models\Wing;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
@@ -16,9 +18,75 @@ use Illuminate\Validation\ValidationException;
 
 class FacilityService
 {
-    public function list(): LengthAwarePaginator
+    public function list(array $filters = []): LengthAwarePaginator
     {
-        return Facility::query()->paginate();
+        return Facility::query()
+            ->when(
+                ($filters['search'] ?? '') !== '',
+                fn (Builder $query) => $this->applySearch($query, (string) $filters['search']),
+            )
+            ->when($filters['state'] ?? null, fn (Builder $query, string $state) => $query->where('state', $state))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->withCount([
+                'residents as occupied_beds_count' => fn (Builder $query) => $query->whereIn('status', ResidentStatus::occupiesBed()),
+                'employees as active_employees_count' => fn (Builder $query) => $query->where('status', Status::Active->value),
+            ])
+            // Stable ordering: `name` is not unique, so without `id` the same
+            // facility could repeat or vanish between pages.
+            ->orderBy('name')
+            ->orderBy('id')
+            ->paginate($filters['per_page'] ?? 15)
+            ->withQueryString();
+    }
+
+    /** Network-wide totals for the summary cards. */
+    public function summary(): array
+    {
+        $facilities = Facility::query()
+            ->withCount([
+                'residents as occupied_beds_count' => fn (Builder $query) => $query->whereIn('status', ResidentStatus::occupiesBed()),
+                'employees as active_employees_count' => fn (Builder $query) => $query->where('status', Status::Active->value),
+            ])
+            ->get();
+
+        // The network rate only counts facilities that declare a capacity.
+        $withCapacity = $facilities->filter(fn (Facility $facility) => $facility->bed_capacity !== null);
+        $capacity = (int) $withCapacity->sum('bed_capacity');
+
+        return [
+            'total' => $facilities->count(),
+            'active' => $facilities->filter(fn (Facility $facility) => $facility->status === Status::Active)->count(),
+            'headquarters' => $facilities->filter(fn (Facility $facility) => $facility->unit_type === FacilityUnitType::Headquarters)->count(),
+            'branches' => $facilities->filter(fn (Facility $facility) => $facility->unit_type === FacilityUnitType::Branch)->count(),
+            'bed_capacity' => $capacity,
+            'occupied_beds' => (int) $facilities->sum('occupied_beds_count'),
+            'occupancy_rate' => $capacity > 0
+                ? round((int) $withCapacity->sum('occupied_beds_count') / $capacity, 3)
+                : null,
+            'active_employees' => (int) $facilities->sum('active_employees_count'),
+        ];
+    }
+
+    /** Partial match on name, legal name, city or the unformatted CNPJ. */
+    private function applySearch(Builder $query, string $search): void
+    {
+        $escaped = addcslashes($search, '%_\\');
+        $cnpj = preg_replace('/[^A-Z0-9]/', '', strtoupper($search));
+
+        $query->where(function (Builder $query) use ($escaped, $cnpj) {
+            $query->where('name', 'like', "%{$escaped}%")
+                ->orWhere('legal_name', 'like', "%{$escaped}%")
+                ->orWhere('city', 'like', "%{$escaped}%");
+
+            if ($cnpj !== '') {
+                // Older records may still hold a formatted CNPJ, so compare
+                // against the column without punctuation. `$cnpj` is A-Z0-9 only.
+                $query->orWhereRaw(
+                    "REPLACE(REPLACE(REPLACE(REPLACE(UPPER(cnpj), '.', ''), '/', ''), '-', ''), ' ', '') LIKE ?",
+                    ["%{$cnpj}%"],
+                );
+            }
+        });
     }
 
     public function create(array $data): Facility
