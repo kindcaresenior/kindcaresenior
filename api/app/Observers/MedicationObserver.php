@@ -12,7 +12,7 @@ class MedicationObserver
     {
         if ($medication->wasChanged('stock_quantity')) {
             if ($medication->stock_quantity <= $medication->minimum_stock_threshold) {
-                CheckMedicationStockJob::dispatch($medication->id);
+                CheckMedicationStockJob::dispatch($medication->id)->afterCommit();
             } else {
                 MedicationStockAlert::where('medication_id', $medication->id)
                     ->where('status', 'active')

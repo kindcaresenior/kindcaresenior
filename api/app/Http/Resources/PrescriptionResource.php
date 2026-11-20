@@ -16,6 +16,7 @@ class PrescriptionResource extends JsonResource
             'author_id' => $this->author_id,
             'prescribing_doctor' => $this->prescribing_doctor,
             'dosage' => $this->dosage,
+            'dose_quantity' => $this->dose_quantity,
             'route' => $this->route?->value,
             'frequency_type' => $this->frequency_type?->value,
             'interval_hours' => $this->interval_hours,

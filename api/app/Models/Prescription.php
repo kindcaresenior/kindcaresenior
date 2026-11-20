@@ -20,6 +20,7 @@ class Prescription extends Model
         'author_id',
         'prescribing_doctor',
         'dosage',
+        'dose_quantity',
         'route',
         'frequency_type',
         'interval_hours',
@@ -35,6 +36,7 @@ class Prescription extends Model
         return [
             'frequency_times' => 'array',
             'frequency_type' => PrescriptionFrequencyType::class,
+            'dose_quantity' => 'decimal:2',
             'interval_hours' => 'integer',
             'start_date' => 'date',
             'end_date' => 'date',
