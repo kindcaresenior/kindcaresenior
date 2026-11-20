@@ -19,6 +19,8 @@ class MedicationScheduleGenerator
 {
     private const ALTERNATE_DAY_INTERVAL_HOURS = 48;
 
+    public function __construct(private readonly MedicationLockCoordinator $locks) {}
+
     public function generateForDate(Carbon $date): int
     {
         $dateString = $date->toDateString();
@@ -36,8 +38,21 @@ class MedicationScheduleGenerator
 
         $created = 0;
 
-        foreach ($prescriptions as $prescription) {
-            $created += $this->createMissingSchedules($prescription, $date);
+        foreach ($prescriptions as $candidate) {
+            // The query above only picks candidates. Each one is reloaded under
+            // lock (medication first, then the prescription) and re-checked, so a
+            // concurrent edit never leaks a stale medication or dose quantity.
+            $created += $this->locks->withPrescription(
+                $candidate->id,
+                [],
+                function (Prescription $prescription) use ($date) {
+                    $prescription->load('medication');
+
+                    return $this->appliesOn($prescription, $date)
+                        ? $this->createMissingSchedules($prescription, $date)
+                        : 0;
+                }
+            );
         }
 
         return $created;

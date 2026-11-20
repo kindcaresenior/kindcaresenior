@@ -249,7 +249,7 @@ it('audits every dose removed or changed by prescription edits with the authenti
     Event::fake([RecordModified::class]);
     $dose = ($this->dose)('pending', '20:00', '15.00');
 
-    $this->actingAs($this->nurse)->patchJson($this->prescriptionUrl, ['dose_quantity' => '25'])->assertStatus(200);
+    $this->actingAs($this->nurse)->patchJson($this->prescriptionUrl, ['dose_quantity' => '25', 'expected_stock_unit' => $this->medication->stock_unit])->assertStatus(200);
 
     expect($dose->fresh()->dose_quantity)->toBe('25.00');
     Event::assertDispatched(RecordModified::class, fn (RecordModified $e) => $e->modelClass === MedicationSchedule::class

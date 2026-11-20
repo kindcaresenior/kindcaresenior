@@ -1,5 +1,14 @@
 <?php
 
+use App\Exceptions\DoseQuantityReviewRequired;
+use App\Exceptions\DuplicatePrnDose;
+use App\Exceptions\MedicationDataChanged;
+use App\Exceptions\MedicationNotEligible;
+use App\Exceptions\PrnNotAllowed;
+use App\Exceptions\ScheduleNotesRequired;
+use App\Exceptions\ScheduleTransitionNotAllowed;
+use App\Exceptions\StockUnitChangeBlocked;
+use App\Exceptions\StockUnitChanged;
 use App\Jobs\MarkOverdueMedicationSchedulesJob;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
@@ -26,6 +35,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Expected client errors (422/409) raised by the medication services:
+        // they render themselves and must not flood the error log.
+        $exceptions->dontReport([
+            DoseQuantityReviewRequired::class,
+            DuplicatePrnDose::class,
+            MedicationDataChanged::class,
+            MedicationNotEligible::class,
+            PrnNotAllowed::class,
+            ScheduleNotesRequired::class,
+            ScheduleTransitionNotAllowed::class,
+            StockUnitChangeBlocked::class,
+            StockUnitChanged::class,
+        ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
         $schedule->command('medications:generate-schedule')->dailyAt('00:00');

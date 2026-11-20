@@ -3,14 +3,18 @@
 namespace App\Services;
 
 use App\Enums\MedicationScheduleStatus;
+use App\Enums\PrescriptionFrequencyType;
+use App\Enums\PrescriptionStatus;
 use App\Events\RecordModified;
 use App\Exceptions\DuplicatePrnDose;
 use App\Exceptions\MedicationDataChanged;
+use App\Exceptions\PrnNotAllowed;
 use App\Exceptions\ScheduleNotesRequired;
 use App\Exceptions\ScheduleTransitionNotAllowed;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +27,10 @@ use Illuminate\Support\Facades\DB;
  */
 class MedicationAdministrationService
 {
-    public function __construct(private readonly MedicationStockService $stock) {}
+    public function __construct(
+        private readonly MedicationStockService $stock,
+        private readonly MedicationLockCoordinator $locks,
+    ) {}
 
     /**
      * Move an open dose (pending or late) to administered or cancelled.
@@ -93,9 +100,14 @@ class MedicationAdministrationService
     /**
      * Register an as-needed (SOS) administration right now.
      *
+     * The prescription is reloaded under lock (medication first, then the
+     * prescription) before its medication and dose quantity are copied, so an
+     * edit made after the route loaded it cannot leak a stale value.
+     *
      * @throws DuplicatePrnDose
+     * @throws PrnNotAllowed
      */
-    public function administerPrn(Prescription $prescription, User $user, ?string $notes): MedicationSchedule
+    public function administerPrn(Prescription $routePrescription, User $user, ?string $notes): MedicationSchedule
     {
         $now = now();
 
@@ -103,27 +115,35 @@ class MedicationAdministrationService
         // unique (prescription_id, scheduled_at) index. The transaction rolls
         // back (no stock deducted) and the API answers 409.
         try {
-            return DB::transaction(function () use ($prescription, $user, $notes, $now) {
-                $medication = $this->stock->lockMedication($prescription->medication_id);
+            return $this->locks->withPrescription(
+                $routePrescription->id,
+                [],
+                function (Prescription $prescription, Collection $medications) use ($user, $notes, $now) {
+                    if ($prescription->trashed()
+                        || $prescription->frequency_type !== PrescriptionFrequencyType::Sos
+                        || $prescription->status !== PrescriptionStatus::Active) {
+                        throw new PrnNotAllowed;
+                    }
 
-                $schedule = MedicationSchedule::create([
-                    'prescription_id' => $prescription->id,
-                    'resident_id' => $prescription->resident_id,
-                    'medication_id' => $prescription->medication_id,
-                    'dose_quantity' => $prescription->dose_quantity,
-                    'scheduled_at' => $now,
-                    'status' => MedicationScheduleStatus::Administered->value,
-                    'administered_at' => $now,
-                    'administered_by' => $user->id,
-                    'notes' => $notes,
-                ]);
+                    $schedule = MedicationSchedule::create([
+                        'prescription_id' => $prescription->id,
+                        'resident_id' => $prescription->resident_id,
+                        'medication_id' => $prescription->medication_id,
+                        'dose_quantity' => $prescription->dose_quantity,
+                        'scheduled_at' => $now,
+                        'status' => MedicationScheduleStatus::Administered->value,
+                        'administered_at' => $now,
+                        'administered_by' => $user->id,
+                        'notes' => $notes,
+                    ]);
 
-                $this->stock->deduct($medication, $schedule->dose_quantity, $user->id);
+                    $this->stock->deduct($medications->get($prescription->medication_id), $schedule->dose_quantity, $user->id);
 
-                $this->auditAfterCommit($schedule, $user, 'create');
+                    $this->auditAfterCommit($schedule, $user, 'create');
 
-                return $schedule;
-            });
+                    return $schedule;
+                }
+            );
         } catch (UniqueConstraintViolationException) {
             throw new DuplicatePrnDose;
         }

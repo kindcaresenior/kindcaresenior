@@ -506,6 +506,7 @@ function prescriptionPayload(object $test, array $overrides = []): array
 {
     return array_merge([
         'medication_id' => $test->medication->id,
+        'expected_stock_unit' => $test->medication->stock_unit,
         'dosage' => '15ml',
         'route' => 'oral',
         'frequency_type' => 'fixed',
@@ -549,6 +550,7 @@ it('accepts dose_quantity on SOS prescriptions', function () {
             'medication_id' => $this->medication->id,
             'dosage' => '10ml',
             'dose_quantity' => '10',
+            'expected_stock_unit' => $this->medication->stock_unit,
             'route' => 'oral',
             'frequency_type' => 'sos',
             'start_date' => now()->toDateString(),
@@ -560,7 +562,7 @@ it('accepts dose_quantity on SOS prescriptions', function () {
 it('updates and clears dose_quantity on a prescription', function () {
     $url = "/api/residents/{$this->resident->id}/prescriptions/{$this->prescription->id}";
 
-    $this->actingAs($this->nurseA)->patchJson($url, ['dose_quantity' => '20'])
+    $this->actingAs($this->nurseA)->patchJson($url, ['dose_quantity' => '20', 'expected_stock_unit' => $this->medication->stock_unit])
         ->assertStatus(200)
         ->assertJsonPath('data.dose_quantity', '20.00');
 

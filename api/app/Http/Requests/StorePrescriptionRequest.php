@@ -32,6 +32,7 @@ class StorePrescriptionRequest extends FormRequest
             'prescribing_doctor' => ['nullable', 'string', 'max:255'],
             'dosage' => ['required', 'string', 'max:100'],
             'dose_quantity' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
+            'expected_stock_unit' => [Rule::requiredIf(fn () => $this->input('dose_quantity') !== null), 'nullable', 'string', 'max:50'],
             'route' => ['required', 'in:'.implode(',', PrescriptionRoute::values())],
             'frequency_times' => ['prohibited'],
             'frequency_type' => ['required', 'in:'.implode(',', PrescriptionFrequencyType::values())],
