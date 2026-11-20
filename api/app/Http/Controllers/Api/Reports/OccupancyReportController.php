@@ -38,8 +38,10 @@ class OccupancyReportController extends Controller
         $to = $request->toDate();
 
         RecordAccessed::dispatch(
-            modelClass: 'report',
-            modelId: 'occupancy',
+            // The report slug goes in model_type: audit_logs.model_id is an integer
+            // column and a report has no row id.
+            modelClass: 'report.occupancy',
+            modelId: null,
             residentId: null,
             userId: (string) $request->user()->id,
             action: 'export',

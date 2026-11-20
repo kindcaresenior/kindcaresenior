@@ -31,12 +31,34 @@ it('registra um RecordAccessed de exportação por relatório antes do stream', 
         $this->actingAs($this->admin)->get($path)->assertStatus(200);
 
         Event::assertDispatched(RecordAccessed::class, function (RecordAccessed $event) use ($slug) {
-            return $event->modelClass === 'report'
-                && $event->modelId === $slug
+            return $event->modelClass === "report.{$slug}"
+                && $event->modelId === null
                 && $event->residentId === null
                 && $event->userId === (string) $this->admin->id
                 && $event->action === 'export';
         });
+    }
+});
+
+it('persiste a auditoria de exportação em audit_logs sem model_id', function () {
+    // No Event::fake(): the listener really inserts into audit_logs, which is
+    // what failed with "Incorrect integer value: 'stock' for column 'model_id'".
+    $matrix = [
+        '/api/reports/occupancy/export' => 'occupancy',
+        '/api/reports/medication-adherence/export' => 'medication-adherence',
+        '/api/reports/stock/export' => 'stock',
+        '/api/reports/nutrition/export' => 'nutrition',
+    ];
+
+    foreach ($matrix as $path => $slug) {
+        $this->actingAs($this->admin)->get($path)->assertStatus(200);
+
+        $this->assertDatabaseHas('audit_logs', [
+            'user_id' => $this->admin->id,
+            'model_type' => "report.{$slug}",
+            'model_id' => null,
+            'action' => 'export',
+        ]);
     }
 });
 

@@ -39,8 +39,10 @@ class NutritionReportController extends Controller
         $facilityId = (int) $request->user()->facility_id;
 
         RecordAccessed::dispatch(
-            modelClass: 'report',
-            modelId: 'nutrition',
+            // The report slug goes in model_type: audit_logs.model_id is an integer
+            // column and a report has no row id.
+            modelClass: 'report.nutrition',
+            modelId: null,
             residentId: null,
             userId: (string) $request->user()->id,
             action: 'export',
