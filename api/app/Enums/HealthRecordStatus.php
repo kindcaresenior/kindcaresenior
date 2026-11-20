@@ -4,9 +4,9 @@ namespace App\Enums;
 
 enum HealthRecordStatus: string
 {
-    case Ativo = 'active';
-    case Resolvido = 'resolved';
-    case EmAcompanhamento = 'in_monitoring';
+    case Active = 'active';
+    case Resolved = 'resolved';
+    case InMonitoring = 'in_monitoring';
 
     public static function values(): array
     {

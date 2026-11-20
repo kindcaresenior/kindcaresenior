@@ -36,7 +36,7 @@ class HealthRecordSeeder extends Seeder
                     'condition' => $conditions[array_rand($conditions)],
                     'description' => fake()->sentence(),
                     'diagnosed_at' => fake()->dateTimeBetween('-3 years', 'now')->format('Y-m-d'),
-                    'status' => HealthRecordStatus::Ativo->value,
+                    'status' => HealthRecordStatus::Active->value,
                 ]);
             }
         }

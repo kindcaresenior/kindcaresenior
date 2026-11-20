@@ -46,7 +46,7 @@ class HealthRecordController extends Controller
             'condition' => $validated['condition'],
             'description' => $validated['description'] ?? null,
             'diagnosed_at' => $validated['diagnosed_at'] ?? null,
-            'status' => $validated['status'] ?? HealthRecordStatus::Ativo->value,
+            'status' => $validated['status'] ?? HealthRecordStatus::Active->value,
         ]);
 
         RecordModified::dispatch(
