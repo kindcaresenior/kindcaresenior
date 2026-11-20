@@ -38,7 +38,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-12-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar via oral pela manhã, verificar PA.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Enalapril 20mg',
@@ -53,7 +53,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-08-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar 1 comprimido 1x ao dia.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Besilato de Anlodipino 5mg',
@@ -68,7 +68,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-10-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar pela manhã com água.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Atenolol 50mg',
@@ -83,7 +83,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2026-11-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Monitorar frequência cardíaca antes da administração.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Carvedilol 12.5mg',
@@ -98,7 +98,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-05-20',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar junto às refeições.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Hidroclorotiazida 25mg',
@@ -113,7 +113,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-01-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar preferencialmente pela manhã.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Furosemida 40mg',
@@ -128,7 +128,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-09-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar pela manhã. Cuidar hidratação e diurese.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Espironolactona 25mg',
@@ -143,7 +143,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-04-10',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar 1x ao dia com alimentos.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Sinvastatina 20mg',
@@ -158,7 +158,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-11-25',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar à noite, após jantar.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Atorvastatina Cálcica 20mg',
@@ -173,7 +173,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-02-28',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar à noite, dose única diária.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Clopidogrel 75mg',
@@ -188,7 +188,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-07-20',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Antiagregante plaquetário. Tomar com ou sem alimentos.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Ácido Acetilsalicílico (AAS Infantil) 100mg',
@@ -203,7 +203,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-03-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar após almoço para evitar desconforto gástrico.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Varfarina Sódica 5mg',
@@ -218,7 +218,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-03-15',
                 'prescription_type' => 'Receita de Controle Especial',
                 'instructions' => 'Anticoagulante. Monitorar INR periodicamente. Sempre no mesmo horário.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
 
             // Diabetes & Tireoide
@@ -235,7 +235,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-12-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar durante ou logo após as principais refeições.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Gliclazida MR 30mg',
@@ -250,7 +250,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-06-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar 1 comprimido no café da manhã.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Glibenclamida 5mg',
@@ -265,7 +265,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2026-10-20',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar 30 min antes da refeição. Atenção a sinais de hipoglicemia.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Insulina NPH 100 UI/ml',
@@ -280,7 +280,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2026-12-31',
                 'prescription_type' => 'Receita de Controle Especial',
                 'instructions' => 'Injeção subcutânea conforme mapa de aplicação de glicemia.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Insulina Regular 100 UI/ml',
@@ -295,7 +295,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2026-11-30',
                 'prescription_type' => 'Receita de Controle Especial',
                 'instructions' => 'Injeção subcutânea para correção de glicemia pré-refeição.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Levotiroxina Sódica 50mcg',
@@ -310,7 +310,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-09-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar rigorosamente em jejum, 30 a 60 min antes do café da manhã.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Alopurinol 100mg',
@@ -325,7 +325,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-08-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar após a refeição com bastante líquido.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
 
             // Gastrointestinais
@@ -342,7 +342,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-04-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar pela manhã em jejum, 30 min antes do café.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Pantoprazol 40mg',
@@ -357,7 +357,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-10-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar 1 comprimido pela manhã em jejum.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Domperidona 10mg',
@@ -372,7 +372,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-01-20',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar 15 a 30 minutos antes das refeições.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Bromoprida 10mg',
@@ -387,7 +387,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-06-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar antes das refeições em caso de náuseas ou plenitude.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Lactulose Xarope 667mg/ml',
@@ -402,7 +402,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-08-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Diluir em água ou suco. Administrar preferencialmente pela manhã.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Óleo Mineral 100% Puro',
@@ -417,7 +417,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-05-10',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar à noite ao deitar com o paciente sentado.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Simeticona Gotas 75mg/ml',
@@ -432,7 +432,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-11-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar após as refeições ou em caso de cólica por gases.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
 
             // Neurológicos & Psiquiátricos (Cognição / Humor / Sono)
@@ -449,7 +449,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-12-01',
                 'prescription_type' => 'Receita de Controle Especial',
                 'instructions' => 'Tratamento de Alzheimer. Tomar 1 comprimido à noite antes de dormir.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Cloridrato de Memantina 10mg',
@@ -464,7 +464,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-02-15',
                 'prescription_type' => 'Receita de Controle Especial',
                 'instructions' => 'Tratamento de Alzheimer. Tomar 1 comprimido pela manhã.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Quetiapina 25mg',
@@ -479,7 +479,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-09-20',
                 'prescription_type' => 'Receita de Controle Especial (C1)',
                 'instructions' => 'Tomar à noite ao deitar para controle de agitação e sono.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Quetiapina 100mg',
@@ -494,7 +494,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-07-10',
                 'prescription_type' => 'Receita de Controle Especial (C1)',
                 'instructions' => 'Tomar 1 comprimido à noite.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Risperidona 1mg',
@@ -509,7 +509,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-04-30',
                 'prescription_type' => 'Receita de Controle Especial (C1)',
                 'instructions' => 'Antipsicótico. Tomar 1 comprimido no horário prescrito.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Sertralina 50mg',
@@ -524,7 +524,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-11-15',
                 'prescription_type' => 'Receita de Controle Especial (C1)',
                 'instructions' => 'Antidepressivo. Administrar 1x ao dia pela manhã.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Escitalopram 10mg',
@@ -539,7 +539,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-01-20',
                 'prescription_type' => 'Receita de Controle Especial (C1)',
                 'instructions' => 'Administrar pela manhã, dose única diária.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Fluoxetina 20mg',
@@ -554,7 +554,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-03-25',
                 'prescription_type' => 'Receita de Controle Especial (C1)',
                 'instructions' => 'Tomar pela manhã com água.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Clonazepam 2mg',
@@ -569,7 +569,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2026-12-10',
                 'prescription_type' => 'Receita Notificação B (Azul)',
                 'instructions' => 'Ansiolítico. Administrar estritamente conforme prescrição médica à noite.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Clonazepam Gotas 2.5mg/ml',
@@ -584,7 +584,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-02-28',
                 'prescription_type' => 'Receita Notificação B (Azul)',
                 'instructions' => 'Pingar quantidade prescrita em colher com água à noite.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Hemitartarato de Zolpidem 10mg',
@@ -599,7 +599,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-05-30',
                 'prescription_type' => 'Receita Notificação B (Azul)',
                 'instructions' => 'Indutor do sono. Tomar imediatamente antes de deitar.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Prolopa 200mg/50mg (Levodopa + Benserazida)',
@@ -614,7 +614,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-08-20',
                 'prescription_type' => 'Receita de Controle Especial',
                 'instructions' => 'Tratamento de Parkinson. Administrar rigorosamente nos horários prescritos.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
 
             // Analgésicos, Anti-inflamatórios e Relaxantes
@@ -631,7 +631,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-06-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Analgésico e antitérmico. Uso se dor ou febre (Tax > 37.8°C).',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Dipirona Gotas 500mg/ml',
@@ -646,7 +646,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-10-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar com água conforme prescrição se dor ou febre.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Paracetamol 750mg',
@@ -661,7 +661,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-12-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Uso sob demanda se dor ou febre. Não exceder 3g ao dia.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Cloridrato de Tramadol 50mg',
@@ -676,7 +676,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-03-20',
                 'prescription_type' => 'Receita de Controle Especial (A2)',
                 'instructions' => 'Opioide para dor moderada a intensa. Avaliar sonolência e constipação.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Cloridrato de Ciclobenzaprina 5mg',
@@ -691,7 +691,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-06-10',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Relaxante muscular. Administrar à noite devido à sonolência.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
 
             // Vitaminas, Minerais e Osteoporose
@@ -708,7 +708,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-03-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar junto ao almoço para melhor absorção.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Colecalciferol (Vitamina D3) 7.000 UI',
@@ -723,7 +723,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-11-20',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar 1 cápsula por semana após a refeição principal.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Alendronato de Sódio 70mg',
@@ -738,7 +738,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-09-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar 1x por semana em jejum com copo cheio de água. Permanecer sentado por 30 min.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Sulfato Ferroso 40mg',
@@ -753,7 +753,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-07-20',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Administrar 1 hora antes do almoço com suco cítrico.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Complexo B Concentrado',
@@ -768,7 +768,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-01-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Tomar 1 drágea ao dia no café da manhã.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
 
             // Respiratórios, Tópicos e Cuidados de Enfermagem
@@ -785,7 +785,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-05-15',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Uso inalatório com espaçador em caso de crise respiratória/chiado.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Carmelose Sódica 0,5% Colírio Lubrificante',
@@ -800,7 +800,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-04-30',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Instilar 1 gota em ambos os olhos 3x ao dia para olho seco.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Óleo Cicatrizante AGE com Ácidos Graxos Essenciais',
@@ -815,7 +815,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2028-02-28',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Aplicar na pele limpa após banho para hidratação e prevenção de LPP.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Sulfadiazina de Prata 1% Creme',
@@ -830,7 +830,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-08-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Uso curativo em feridas e queimaduras após higienização com SF 0.9%.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Pomada Óxido de Zinco + Nistatina',
@@ -845,7 +845,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2027-10-31',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Aplicar na região perineal após troca e higiene para proteção de barreira.',
-                'status' => MedicationStatus::Ativo->value,
+                'status' => MedicationStatus::Active->value,
             ],
             [
                 'name' => 'Ranitidina 150mg (Descontinuado)',
@@ -860,7 +860,7 @@ class MedicationSeeder extends Seeder
                 'expiration_date' => '2024-01-01',
                 'prescription_type' => 'Receita Simples',
                 'instructions' => 'Medicamento descontinuado para fins de teste de filtros.',
-                'status' => MedicationStatus::Descontinuado->value,
+                'status' => MedicationStatus::Discontinued->value,
             ],
         ];
 

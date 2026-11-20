@@ -53,14 +53,14 @@ it('familiar de facility A NÃO lista medicamentos (403)', function () {
 it('index filtra por status', function () {
     Medication::factory()->create([
         'facility_id' => $this->facilityA->id,
-        'status' => MedicationStatus::Descontinuado,
+        'status' => MedicationStatus::Discontinued,
     ]);
 
-    $response = $this->actingAs($this->adminA)->getJson('/api/medications?status='.MedicationStatus::Descontinuado->value);
+    $response = $this->actingAs($this->adminA)->getJson('/api/medications?status='.MedicationStatus::Discontinued->value);
 
     $response->assertStatus(200);
     $body = $response->json('data');
-    expect(collect($body)->every(fn ($m) => $m['status'] === MedicationStatus::Descontinuado->value))->toBeTrue();
+    expect(collect($body)->every(fn ($m) => $m['status'] === MedicationStatus::Discontinued->value))->toBeTrue();
 });
 
 it('index filtra por search no nome, princípio ativo ou dosagem', function () {
@@ -334,13 +334,13 @@ it('admin de facility A atualiza medicamento da facility A', function () {
     $payload = [
         'name' => 'Losartana 50mg Atualizado',
         'stock_quantity' => 200,
-        'status' => MedicationStatus::Descontinuado->value,
+        'status' => MedicationStatus::Discontinued->value,
     ];
 
     $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, $payload);
 
     $response->assertStatus(200)
-        ->assertJsonFragment(['name' => 'Losartana 50mg Atualizado', 'status' => MedicationStatus::Descontinuado->value]);
+        ->assertJsonFragment(['name' => 'Losartana 50mg Atualizado', 'status' => MedicationStatus::Discontinued->value]);
 });
 
 it('enfermeiro de facility A atualiza medicamento da facility A', function () {

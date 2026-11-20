@@ -4,8 +4,8 @@ namespace App\Enums;
 
 enum MedicationStatus: string
 {
-    case Ativo = 'active';
-    case Descontinuado = 'discontinued';
+    case Active = 'active';
+    case Discontinued = 'discontinued';
 
     public static function values(): array
     {

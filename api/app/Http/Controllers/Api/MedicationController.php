@@ -69,7 +69,7 @@ class MedicationController extends Controller
         $validated['stock_unit'] = $validated['stock_unit'] ?? 'unidade';
         $validated['minimum_stock_threshold'] = $validated['minimum_stock_threshold'] ?? 0;
         $validated['form'] = $validated['form'] ?? MedicationForm::Oral->value;
-        $validated['status'] = $validated['status'] ?? MedicationStatus::Ativo->value;
+        $validated['status'] = $validated['status'] ?? MedicationStatus::Active->value;
 
         $medication = Medication::create($validated);
         $medication->load('storageLocation');
