@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MedicationStatus;
 use App\Models\AuditLog;
 use App\Models\Facility;
 use App\Models\Medication;
@@ -80,6 +81,9 @@ it('PUT medications gera linha de auditoria (update)', function () {
 });
 
 it('DELETE medications gera linha de auditoria (delete)', function () {
+    $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
+    $this->assertDatabaseCount('audit_logs', 0);
+
     $response = $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(200);

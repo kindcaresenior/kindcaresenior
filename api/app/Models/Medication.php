@@ -57,4 +57,19 @@ class Medication extends Model
     {
         return $this->hasMany(Prescription::class);
     }
+
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(MedicationSchedule::class);
+    }
+
+    /**
+     * Whether any prescription (including soft-deleted ones) or medication
+     * schedule still references this medication.
+     */
+    public function hasAssociations(): bool
+    {
+        return $this->prescriptions()->withTrashed()->exists()
+            || $this->schedules()->exists();
+    }
 }

@@ -11,6 +11,7 @@ use App\Http\Requests\StoreMedicationRequest;
 use App\Http\Requests\UpdateMedicationRequest;
 use App\Http\Resources\MedicationResource;
 use App\Models\Medication;
+use App\Models\MedicationStockAlert;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -126,7 +127,26 @@ class MedicationController extends Controller
     {
         $this->authorize('delete', $medication);
 
+        if ($medication->status !== MedicationStatus::Discontinued) {
+            return response()->json([
+                'message' => 'The given data was invalid.',
+                'errors' => ['status' => ['Only discontinued medications can be deleted.']],
+            ], 422);
+        }
+
+        if ($medication->hasAssociations()) {
+            return response()->json([
+                'message' => 'The given data was invalid.',
+                'errors' => ['medication' => ['A medication with prescriptions or schedules cannot be deleted.']],
+            ], 422);
+        }
+
         $medication->delete();
+
+        // A deleted medication must not keep an open stock alert.
+        MedicationStockAlert::where('medication_id', $medication->id)
+            ->where('status', 'active')
+            ->update(['status' => 'resolved', 'resolved_at' => now()]);
 
         RecordModified::dispatch(
             Medication::class,

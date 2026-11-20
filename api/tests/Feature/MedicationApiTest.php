@@ -6,6 +6,10 @@ use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Models\Facility;
 use App\Models\Medication;
+use App\Models\MedicationSchedule;
+use App\Models\MedicationStockAlert;
+use App\Models\Prescription;
+use App\Models\Resident;
 use App\Models\StorageLocation;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
@@ -384,6 +388,8 @@ it('admin de facility A NÃO atualiza medicamento da facility B (403)', function
 });
 
 it('admin de facility A soft delete de medicamento da facility A', function () {
+    $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
+
     $response = $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(200);
@@ -391,6 +397,74 @@ it('admin de facility A soft delete de medicamento da facility A', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications');
 
     $response->assertDontSee($this->medicationA->name);
+});
+
+it('NÃO exclui medicamento ativo (422)', function () {
+    $this->medicationA->update(['status' => MedicationStatus::Active->value]);
+
+    $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id)
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['status']);
+
+    expect(Medication::find($this->medicationA->id))->not->toBeNull();
+});
+
+it('NÃO exclui medicamento descontinuado com prescrição associada (422)', function () {
+    $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
+    Prescription::factory()->create([
+        'resident_id' => Resident::factory()->create(['facility_id' => $this->facilityA->id])->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+
+    $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id)
+        ->assertStatus(422)
+        ->assertJsonValidationErrors(['medication']);
+
+    expect(Medication::find($this->medicationA->id))->not->toBeNull();
+});
+
+it('NÃO exclui medicamento descontinuado cuja prescrição já foi excluída (422)', function () {
+    $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
+    Prescription::factory()->create([
+        'resident_id' => Resident::factory()->create(['facility_id' => $this->facilityA->id])->id,
+        'medication_id' => $this->medicationA->id,
+    ])->delete();
+
+    $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id)
+        ->assertStatus(422);
+});
+
+it('NÃO exclui medicamento descontinuado com agendamento associado (422)', function () {
+    $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
+    $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $resident->id,
+        'medication_id' => Medication::factory()->create(['facility_id' => $this->facilityA->id])->id,
+    ]);
+    MedicationSchedule::factory()->create([
+        'prescription_id' => $prescription->id,
+        'resident_id' => $resident->id,
+        'medication_id' => $this->medicationA->id,
+    ]);
+
+    $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id)
+        ->assertStatus(422);
+});
+
+it('exclusão resolve alertas de estoque ativos do medicamento', function () {
+    $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
+    $alert = MedicationStockAlert::create([
+        'medication_id' => $this->medicationA->id,
+        'facility_id' => $this->facilityA->id,
+        'triggered_at' => now(),
+        'status' => 'active',
+        'stock_at_trigger' => 0,
+    ]);
+
+    $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id)
+        ->assertStatus(200);
+
+    expect($alert->refresh()->status)->toBe('resolved');
 });
 
 it('enfermeiro NÃO pode soft delete (403)', function () {
