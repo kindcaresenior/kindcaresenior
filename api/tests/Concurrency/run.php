@@ -126,7 +126,8 @@ function withHeldLock(Medication $medication, string $scenario, array $args, Clo
 
 function fixtures(): array
 {
-    $facility = Facility::factory()->create();
+    // Explicit zip: FacilityFactory's fake()->postcode() can exceed the 9-char column on MySQL.
+    $facility = Facility::factory()->create(['zip' => '12345-678']);
     $user = User::factory()->withRole('nurse')->create(['facility_id' => $facility->id]);
     $resident = Resident::factory()->create(['facility_id' => $facility->id]);
     $ml = Medication::factory()->create(['facility_id' => $facility->id, 'stock_unit' => 'ml']);
