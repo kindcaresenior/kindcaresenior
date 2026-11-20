@@ -33,6 +33,7 @@ class UpdatePrescriptionRequest extends FormRequest
             'author_id' => ['prohibited'],
             'prescribing_doctor' => ['nullable', 'string', 'max:255'],
             'dosage' => ['sometimes', 'string', 'max:100'],
+            'dose_quantity' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
             'route' => ['sometimes', 'in:'.implode(',', PrescriptionRoute::values())],
             'frequency_times' => ['prohibited'],
             'frequency_type' => ['sometimes', 'in:'.implode(',', PrescriptionFrequencyType::values())],

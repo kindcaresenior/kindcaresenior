@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\MedicationScheduleStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionStatus;
 use App\Events\RecordAccessed;
@@ -13,11 +12,11 @@ use App\Http\Requests\StorePrescriptionRequest;
 use App\Http\Requests\UpdatePrescriptionRequest;
 use App\Http\Resources\MedicationScheduleResource;
 use App\Http\Resources\PrescriptionResource;
-use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use App\Models\Resident;
 use App\Models\User;
 use App\Policies\PrescriptionPolicy;
+use App\Services\MedicationAdministrationService;
 use App\Services\MedicationScheduleGenerator;
 use App\Services\PrescriptionFrequencyCalculator;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +27,7 @@ class PrescriptionController extends Controller
     public function __construct(
         private readonly PrescriptionFrequencyCalculator $frequencyCalculator,
         private readonly MedicationScheduleGenerator $scheduleGenerator,
+        private readonly MedicationAdministrationService $administration,
     ) {}
 
     public function index(Request $request, Resident $resident): JsonResponse
@@ -61,6 +61,7 @@ class PrescriptionController extends Controller
             'author_id' => $request->user()->id,
             'prescribing_doctor' => $validated['prescribing_doctor'] ?? null,
             'dosage' => $validated['dosage'],
+            'dose_quantity' => $validated['dose_quantity'] ?? null,
             'route' => $validated['route'],
             'frequency_type' => $validated['frequency_type'],
             'interval_hours' => $validated['interval_hours'] ?? null,
@@ -144,25 +145,10 @@ class PrescriptionController extends Controller
             ], 422);
         }
 
-        $now = now();
-
-        $schedule = MedicationSchedule::create([
-            'prescription_id' => $prescription->id,
-            'resident_id' => $prescription->resident_id,
-            'medication_id' => $prescription->medication_id,
-            'scheduled_at' => $now,
-            'status' => MedicationScheduleStatus::Administered->value,
-            'administered_at' => $now,
-            'administered_by' => $request->user()->id,
-            'notes' => $request->validated()['notes'] ?? null,
-        ]);
-
-        RecordModified::dispatch(
-            MedicationSchedule::class,
-            $schedule->id,
-            $prescription->resident_id,
-            $request->user()->id,
-            'create'
+        $schedule = $this->administration->administerPrn(
+            $prescription,
+            $request->user(),
+            $request->validated()['notes'] ?? null,
         );
 
         return (new MedicationScheduleResource($schedule->load(['resident', 'medication', 'prescription'])))

@@ -15,6 +15,7 @@ class MedicationSchedule extends Model
         'prescription_id',
         'resident_id',
         'medication_id',
+        'dose_quantity',
         'scheduled_at',
         'status',
         'administered_at',
@@ -25,6 +26,7 @@ class MedicationSchedule extends Model
     protected function casts(): array
     {
         return [
+            'dose_quantity' => 'decimal:2',
             'scheduled_at' => 'datetime',
             'administered_at' => 'datetime',
             'status' => MedicationScheduleStatus::class,

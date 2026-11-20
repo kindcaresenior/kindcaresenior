@@ -120,6 +120,7 @@ class MedicationScheduleGenerator
                 'prescription_id' => $prescription->id,
                 'resident_id' => $prescription->resident_id,
                 'medication_id' => $prescription->medication_id,
+                'dose_quantity' => $prescription->dose_quantity,
                 'scheduled_at' => $scheduledAt,
                 'status' => MedicationScheduleStatus::Pending,
             ]);

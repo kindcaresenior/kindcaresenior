@@ -31,6 +31,7 @@ class StorePrescriptionRequest extends FormRequest
             'author_id' => ['prohibited'],
             'prescribing_doctor' => ['nullable', 'string', 'max:255'],
             'dosage' => ['required', 'string', 'max:100'],
+            'dose_quantity' => ['nullable', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
             'route' => ['required', 'in:'.implode(',', PrescriptionRoute::values())],
             'frequency_times' => ['prohibited'],
             'frequency_type' => ['required', 'in:'.implode(',', PrescriptionFrequencyType::values())],

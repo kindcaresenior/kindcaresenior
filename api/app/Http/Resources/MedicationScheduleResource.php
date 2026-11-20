@@ -14,6 +14,7 @@ class MedicationScheduleResource extends JsonResource
             'prescription_id' => $this->prescription_id,
             'resident_id' => $this->resident_id,
             'medication_id' => $this->medication_id,
+            'dose_quantity' => $this->dose_quantity,
             'scheduled_at' => $this->scheduled_at?->toISO8601String(),
             'status' => $this->status,
             'administered_at' => $this->administered_at?->toISO8601String(),

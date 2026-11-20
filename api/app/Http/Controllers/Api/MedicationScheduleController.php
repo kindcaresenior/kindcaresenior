@@ -4,18 +4,20 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\MedicationScheduleStatus;
 use App\Events\RecordAccessed;
-use App\Events\RecordModified;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateMedicationScheduleRequest;
 use App\Http\Resources\MedicationScheduleResource;
 use App\Models\MedicationSchedule;
 use App\Policies\MedicationSchedulePolicy;
+use App\Services\MedicationAdministrationService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MedicationScheduleController extends Controller
 {
+    public function __construct(private readonly MedicationAdministrationService $administration) {}
+
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
@@ -72,46 +74,14 @@ class MedicationScheduleController extends Controller
         }
 
         $validated = $request->validated();
-        $newStatus = $validated['status'];
-        $currentStatus = $medicationSchedule->status;
 
-        // Terminal states (administered, cancelled) cannot revert to pending
-        if (in_array($currentStatus, [MedicationScheduleStatus::Administered, MedicationScheduleStatus::Cancelled], true)
-            && $newStatus === MedicationScheduleStatus::Pending->value) {
-            return response()->json([
-                'message' => 'The given data was invalid.',
-                'errors' => ['status' => ['Cannot revert an administered or cancelled schedule back to pending.']],
-            ], 422);
-        }
-
-        if ($newStatus === MedicationScheduleStatus::Cancelled->value && empty($validated['notes'])) {
-            return response()->json([
-                'message' => 'The given data was invalid.',
-                'errors' => ['notes' => ['The notes field is required when status is cancelled.']],
-            ], 422);
-        }
-
-        $updateData = ['status' => $newStatus];
-
-        if ($newStatus === MedicationScheduleStatus::Administered->value) {
-            $updateData['administered_at'] = now();
-            $updateData['administered_by'] = $user->id;
-        }
-
-        if (array_key_exists('notes', $validated)) {
-            $updateData['notes'] = $validated['notes'];
-        }
-
-        $medicationSchedule->update($updateData);
-
-        RecordModified::dispatch(
-            MedicationSchedule::class,
-            $medicationSchedule->id,
-            $medicationSchedule->resident_id,
-            $user->id,
-            'update'
+        $schedule = $this->administration->changeStatus(
+            $medicationSchedule,
+            MedicationScheduleStatus::from($validated['status']),
+            $validated,
+            $user,
         );
 
-        return (new MedicationScheduleResource($medicationSchedule->load(['resident', 'medication', 'prescription'])))->response();
+        return (new MedicationScheduleResource($schedule->load(['resident', 'medication', 'prescription'])))->response();
     }
 }
