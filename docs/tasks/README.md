@@ -68,8 +68,8 @@ TASK-505
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-715](TASK-715-medication-stock-and-schedule-integrity.md) | **API:** `dose_quantity`, baixa automática de estoque na administração, transições estritas, proteção contra corrida (job de atraso e sync) e auditoria | Planejada | `feature/TASK-715-medication-stock-and-schedule-integrity` |
-| [TASK-716](TASK-716-frontend-dose-quantity-and-administration.md) | **Web:** campo "quantidade por dose" no formulário de prescrição e tratamento dos novos erros 422/409 | Planejada (depende da TASK-715) | `feature/TASK-716-frontend-dose-quantity-and-administration` |
+| [TASK-715](TASK-715-medication-stock-and-schedule-integrity.md) | **API:** `dose_quantity`, baixa automática de estoque na administração, transições estritas, proteção contra corrida (job de atraso e sync) e auditoria | **Concluída (mergeada na `develop`, `37e0166`)** | `feature/TASK-715a-dose-quantity-stock-and-transitions` |
+| [TASK-716](TASK-716-frontend-dose-quantity-and-administration.md) | **Web:** campo "quantidade por dose" no formulário de prescrição e tratamento dos novos erros 422/409 | **Liberada para execução** (API da TASK-715 já na `develop`) | `feature/TASK-716-frontend-dose-quantity-and-administration` |
 | [TASK-717](TASK-717-stock-entry-atomic-delta.md) | **API:** entrada de estoque por delta atômico (`POST /medications/{id}/stock-entries`) e trava otimista (`expected_stock_quantity`) no ajuste absoluto | Planejada (depende da TASK-715) | `feature/TASK-717-stock-entry-atomic-delta` |
 | [TASK-718](TASK-718-frontend-stock-entry-and-medication-edit.md) | **Web:** telas de entrada de estoque e de edição no novo contrato, e correção do interruptor que impedia descontinuar medicamento (`inactive` → `discontinued`) | Planejada (depende das TASK-716 e 717) | `feature/TASK-718-frontend-stock-entry-and-medication-edit` |
 

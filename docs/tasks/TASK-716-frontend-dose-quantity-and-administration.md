@@ -15,7 +15,7 @@ Respeite estritamente o `AGENTS.md`, em especial:
 
 Mantenha a tarefa simples: não crie telas, rotas nem regras além das descritas aqui.
 
-**Dependência:** a **TASK-715 (API) precisa estar mergeada na base da branch**. Esta tarefa consome o que ela entrega: o campo `dose_quantity` da prescrição, as transições estritas do PATCH de agendamento e o 409 do PRN. Se a API ainda não tiver esses campos, pare e avise. Regra do projeto: **API primeiro, frontend depois.**
+**Dependência:** a **TASK-715 (API) já está mergeada na `develop`** (merge `37e0166`). Crie o branch a partir da `develop`. Esta tarefa consome o que ela entrega: o campo `dose_quantity` da prescrição, o `expected_stock_unit`, as transições estritas do PATCH de agendamento e os 409/422 abaixo. Se algum desses campos não existir no código da `develop`, pare e avise. Regra do projeto: **API primeiro, frontend depois.**
 
 **Contexto:** a TASK-715 passa a baixar o estoque automaticamente quando uma dose é administrada. A quantidade baixada vem de `Prescription.dose_quantity`, expressa **na unidade do estoque do medicamento** (`Medication.stock_unit`; ex.: `1` comprimido, `15` ml). Doses criadas sem quantidade não baixam estoque. Limpar a quantidade da prescrição atualiza apenas doses futuras ainda pendentes; doses vencidas preservam a quantidade registrada e podem continuar baixando estoque. O frontend precisa permitir informar o valor e tratar as novas respostas da API.
 
@@ -24,8 +24,25 @@ Mantenha a tarefa simples: não crie telas, rotas nem regras além das descritas
 * `dose_quantity`: enviado como número (positivo, no máximo duas casas, `0.01` a `99999999.99`) ou `null`; **devolvido como string decimal com duas casas** (`"15.00"`) ou `null`. Aceito em prescrição fixa e SOS.
 * Trocar o `medication_id` de uma prescrição que já tem `dose_quantity` exige reenviar `dose_quantity` (valor ou `null`), senão 422 em `dose_quantity`.
 * `PUT /medications/{id}` com `stock_unit` diferente devolve 422 em `stock_unit` enquanto houver prescrição ou dose aberta com `dose_quantity`.
+* `expected_stock_unit` (string): **obrigatório** em `POST`/`PUT`/`PATCH` de prescrição sempre que `dose_quantity` for não nulo; não é persistido nem devolvido. Se a unidade do medicamento mudou desde que o cliente a leu, a API devolve **409**. O cliente deve enviar a unidade do medicamento **selecionado no formulário**.
 * `PATCH /medication-schedules/{id}`: só aceita `administered` e `cancelled`. Qualquer transição inválida (inclusive dose já `administered` ou `cancelled`) devolve **422** em `status` com **uma única mensagem genérica**: `This status change is not allowed for the current schedule status.`
 * `POST /residents/{id}/prescriptions/{id}/administer-prn`: duas administrações no mesmo segundo devolvem **409** com `A PRN dose for this prescription was already registered at this time.`.
+
+**Mensagens exatas da API que o frontend precisa traduzir** (todas em inglês; a tela nunca deve exibi-las cruas). Os erros 422 vêm como `{ "message": "The given data was invalid.", "errors": { campo: [mensagem] } }`; os 409 e o 422 de PRN vêm só com `message`.
+
+| Status | Campo / origem | Mensagem |
+|---|---|---|
+| 422 | `errors.status` (PATCH do agendamento) | `This status change is not allowed for the current schedule status.` |
+| 422 | `errors.notes` (cancelar sem notas) | `The notes field is required when status is cancelled.` |
+| 422 | `errors.stock_unit` (PUT do medicamento) | `The stock unit cannot change while prescriptions or open doses of this medication have a dose quantity.` |
+| 422 | `errors.dose_quantity` (trocar o medicamento da prescrição) | `The dose quantity must be reviewed when the medication changes.` |
+| 422 | `errors.medication_id` (medicamento inativo, excluído ou de outra unidade) | `The medication must be active and belong to the same facility as the resident.` |
+| 422 | `message` (PRN em prescrição que não é SOS ativa) | `PRN administration is only allowed for active SOS prescriptions.` |
+| 409 | `message` (unidade mudou depois da leitura) | `The stock unit changed. Reload the medication and review the quantity.` |
+| 409 | `message` (dados do medicamento/prescrição mudaram durante a operação) | `The medication data changed. Reload and try again.` |
+| 409 | `message` (PRN duplicada no mesmo segundo) | `A PRN dose for this prescription was already registered at this time.` |
+
+Os dois 409 de dados alterados (unidade e `The medication data changed...`) pedem a mesma conduta: mostrar a mensagem traduzida, **recarregar** o medicamento/prescrição e exigir que a pessoa **revise a quantidade** antes de salvar de novo; nunca reenviar sozinho.
 
 **Código de referência:**
 
@@ -62,7 +79,8 @@ Em `ScheduleCreateView.vue` e `ScheduleEditView.vue`, ao lado do campo de dosage
 
 * Em `shared/errors.ts` / catálogos `errors.ts` (pt-BR e en), traduza as mensagens novas:
   * transição recusada (422 em `status`, mensagem genérica da API): "Esta dose não pode mudar para esse status (ela pode já ter sido administrada ou cancelada).";
-  * trava de unidade (422 em `stock_unit`) e `dose_quantity` a revisar (422 em `dose_quantity`);
+  * trava de unidade (422 em `stock_unit`), `dose_quantity` a revisar (422 em `dose_quantity`) e medicamento não elegível (422 em `medication_id`);
+  * PRN não permitido (422) e os dois 409 de dados alterados (tabela acima);
   * PRN duplicada (409): "Esta dose SOS já foi registrada neste instante.";
   * `dose_quantity` inválido.
   Use os mecanismos existentes de tradução de mensagens da API; confira o texto exato das mensagens no código da API mergeado.
