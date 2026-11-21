@@ -68,6 +68,8 @@ it('POST medications gera linha de auditoria (create)', function () {
 it('PUT medications gera linha de auditoria (update)', function () {
     $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
         'stock_quantity' => 25,
+        'expected_stock_quantity' => $this->medicationA->stock_quantity,
+        'expected_stock_unit' => $this->medicationA->stock_unit,
     ]);
 
     $response->assertStatus(200);

@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\MealIngestionLogController;
 use App\Http\Controllers\Api\MedicationController;
 use App\Http\Controllers\Api\MedicationScheduleController;
 use App\Http\Controllers\Api\MedicationStockAlertController;
+use App\Http\Controllers\Api\MedicationStockEntryController;
 use App\Http\Controllers\Api\NursingNoteController;
 use App\Http\Controllers\Api\NutritionalPrescriptionController;
 use App\Http\Controllers\Api\OnCallShiftController;
@@ -94,6 +95,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Medications & Stock alerts
     Route::get('/medications/stock-alerts', [MedicationStockAlertController::class, 'index']);
+    Route::post('/medications/{medication}/stock-entries', [MedicationStockEntryController::class, 'store']);
     Route::apiResource('medications', MedicationController::class);
 
     // Medication schedules

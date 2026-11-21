@@ -1,0 +1,282 @@
+<?php
+
+use App\Events\RecordModified;
+use App\Models\Facility;
+use App\Models\Medication;
+use App\Models\MedicationStockAlert;
+use App\Models\StorageLocation;
+use App\Models\User;
+use App\Services\MedicationStockService;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Validation\ValidationException;
+
+beforeEach(function () {
+    $this->seed(PermissionSeeder::class);
+    $this->facility = Facility::factory()->create();
+    $this->user = User::factory()->withRole('admin')->create(['facility_id' => $this->facility->id]);
+    $this->medication = Medication::factory()->create([
+        'facility_id' => $this->facility->id,
+        'stock_quantity' => 500,
+        'stock_unit' => 'tablet',
+        'status' => 'active',
+    ]);
+});
+
+it('adds to the current balance and ignores client stock', function () {
+    $this->medication->update(['stock_quantity' => 485]);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 100, 'expected_stock_unit' => 'tablet', 'stock_quantity' => 600,
+    ])->assertCreated()->assertJsonPath('data.stock_quantity', '585.00');
+});
+
+it('rejects invalid entry quantities', function ($quantity) {
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => $quantity, 'expected_stock_unit' => 'tablet',
+    ])->assertUnprocessable()->assertJsonValidationErrors('quantity');
+})->with([0, -1, '0.001', 'text', '100000000']);
+
+it('prevents stale adjustments and preserves other fields', function () {
+    Event::fake([RecordModified::class]);
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 500, 'expected_stock_quantity' => 600,
+        'expected_stock_unit' => 'tablet', 'dosage' => 'changed',
+    ])->assertStatus(409);
+    expect($this->medication->fresh()->dosage)->not->toBe('changed');
+    Event::assertNotDispatched(RecordModified::class);
+});
+
+it('requires the expected unit even for the same balance', function () {
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 500,
+    ])->assertUnprocessable()->assertJsonValidationErrors('expected_stock_unit');
+});
+
+it('rejects users from other facilities', function () {
+    $other = User::factory()->withRole('admin')->create(['facility_id' => Facility::factory()->create()->id]);
+    $this->actingAs($other)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 5, 'expected_stock_unit' => 'tablet',
+    ])->assertForbidden();
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
+});
+
+it('applies an adjustment only with the expected balance and unit', function () {
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => '15.25', 'expected_stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
+    ])->assertOk()->assertJsonPath('data.stock_quantity', '15.25');
+});
+
+it('rejects a changed unit and preserves the balance', function () {
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 5, 'expected_stock_unit' => 'ml',
+    ])->assertStatus(409);
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
+});
+
+it('rejects discontinued medication and overflow', function () {
+    $this->medication->update(['status' => 'discontinued']);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 1, 'expected_stock_unit' => 'tablet',
+    ])->assertUnprocessable()->assertJsonValidationErrors('medication');
+    $this->medication->update(['status' => 'active', 'stock_quantity' => '99999999.99']);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => '0.01', 'expected_stock_unit' => 'tablet',
+    ])->assertUnprocessable()->assertJsonValidationErrors('quantity');
+});
+
+it('rejects an expected balance without an adjustment', function () {
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'expected_stock_quantity' => 500, 'dosage' => 'changed',
+    ])->assertUnprocessable()->assertJsonValidationErrors('expected_stock_quantity');
+    expect($this->medication->fresh()->dosage)->not->toBe('changed');
+});
+
+it('checks roles for stock entries', function (string $role, int $status) {
+    $user = User::factory()->withRole($role)->create(['facility_id' => $this->facility->id]);
+    $this->actingAs($user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => '0.25', 'expected_stock_unit' => 'tablet',
+    ])->assertStatus($status);
+})->with([['admin', 201], ['nurse', 201], ['caregiver', 403], ['familiar', 403]]);
+
+it('preserves metadata when omitted and applies supplied metadata', function () {
+    $this->medication->update(['lot_number' => 'old']);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => '0.25', 'expected_stock_unit' => 'tablet',
+    ])->assertCreated()->assertJsonPath('data.stock_quantity', '500.25');
+    expect($this->medication->fresh()->lot_number)->toBe('old');
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => '12.5', 'expected_stock_unit' => 'tablet', 'lot_number' => 'new',
+    ])->assertCreated()->assertJsonPath('data.stock_quantity', '512.75');
+    expect($this->medication->fresh()->lot_number)->toBe('new');
+});
+
+it('audits an entry and an applied adjustment after commit', function () {
+    Event::fake([RecordModified::class]);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 1, 'expected_stock_unit' => 'tablet',
+    ])->assertCreated();
+    Event::assertDispatched(RecordModified::class, fn ($event) => $event->modelClass === Medication::class && $event->modelId === (string) $this->medication->id && $event->userId === (string) $this->user->id && $event->action === 'update');
+    Event::fake([RecordModified::class]);
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 10, 'expected_stock_quantity' => 501, 'expected_stock_unit' => 'tablet',
+    ])->assertOk();
+    Event::assertDispatched(RecordModified::class, fn ($event) => $event->modelClass === Medication::class && $event->action === 'update');
+});
+
+it('does not dispatch audit events when an outer transaction rolls back', function (string $operation) {
+    Event::fake([RecordModified::class]);
+    DB::beginTransaction();
+    if ($operation === 'entry') {
+        $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+            'quantity' => 1, 'expected_stock_unit' => 'tablet',
+        ])->assertCreated();
+    } else {
+        $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+            'stock_quantity' => 10, 'expected_stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
+        ])->assertOk();
+    }
+    Event::assertNotDispatched(RecordModified::class);
+    DB::rollBack();
+    Event::assertNotDispatched(RecordModified::class);
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
+})->with(['entry', 'adjustment']);
+
+it('resolves an active stock alert through the observer', function () {
+    $this->medication->update(['stock_quantity' => 5, 'minimum_stock_threshold' => 20]);
+    $alert = MedicationStockAlert::where('medication_id', $this->medication->id)->where('status', 'active')->firstOrFail();
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 20, 'expected_stock_unit' => 'tablet',
+    ])->assertCreated();
+    expect($alert->fresh()->status)->toBe('resolved');
+});
+
+it('accepts the same balance with the correct unit and updates other fields', function () {
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 500, 'expected_stock_unit' => 'tablet', 'dosage' => 'Updated dosage',
+    ])->assertOk();
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00')->and($this->medication->fresh()->dosage)->toBe('Updated dosage');
+});
+
+it('checks expected balance even when the submitted balance is unchanged', function () {
+    Event::fake([RecordModified::class]);
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 500, 'expected_stock_quantity' => 100, 'expected_stock_unit' => 'tablet', 'dosage' => 'changed',
+    ])->assertStatus(409);
+    expect($this->medication->fresh()->dosage)->not->toBe('changed');
+    Event::assertNotDispatched(RecordModified::class);
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 500, 'expected_stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
+    ])->assertOk();
+});
+
+it('rejects a different balance without expected balance or with a different unit', function () {
+    Event::fake([RecordModified::class]);
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 1, 'expected_stock_unit' => 'tablet', 'dosage' => 'changed',
+    ])->assertUnprocessable()->assertJsonValidationErrors('expected_stock_quantity');
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 1, 'expected_stock_unit' => 'ml', 'expected_stock_quantity' => 500, 'dosage' => 'changed',
+    ])->assertStatus(409);
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00')->and($this->medication->fresh()->dosage)->not->toBe('changed');
+    Event::assertNotDispatched(RecordModified::class);
+});
+
+it('validates creation and threshold precision and range', function (string $field, mixed $value, int $status) {
+    $this->actingAs($this->user)->postJson('/api/medications', [
+        'name' => 'Test medication', 'form' => 'oral', $field => $value,
+    ])->assertStatus($status);
+    if ($field === 'minimum_stock_threshold') {
+        $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [$field => $value])->assertStatus($status === 201 ? 200 : $status);
+    }
+})->with(['stock_quantity', 'minimum_stock_threshold'])->with([[-1, 422], ['0.001', 422], ['100000000', 422], [0, 201], ['99999999.99', 201]]);
+
+it('validates the absolute stock adjustment range', function (mixed $value, int $status) {
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => $value, 'expected_stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
+    ])->assertStatus($status);
+})->with([[-1, 422], ['0.001', 422], ['100000000', 422], [0, 200], ['99999999.99', 200]]);
+
+it('accepts the largest decimal result and rejects overflow', function () {
+    $this->medication->update(['stock_quantity' => '99999999.98']);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => '0.01', 'expected_stock_unit' => 'tablet',
+    ])->assertCreated()->assertJsonPath('data.stock_quantity', '99999999.99');
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => '0.01', 'expected_stock_unit' => 'tablet',
+    ])->assertUnprocessable()->assertJsonValidationErrors('quantity');
+    expect($this->medication->fresh()->stock_quantity)->toBe('99999999.99');
+});
+
+it('rejects locations from another facility or soft deleted locations', function (bool $deleted) {
+    $location = StorageLocation::factory()->create(['facility_id' => $deleted ? $this->facility->id : Facility::factory()->create()->id]);
+    if ($deleted) {
+        $location->delete();
+    }
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 1, 'expected_stock_unit' => 'tablet', 'storage_location_id' => $location->id,
+    ])->assertUnprocessable()->assertJsonValidationErrors('storage_location_id');
+})->with([true, false]);
+
+it('rejects stock entries for deleted medications', function () {
+    $this->medication->delete();
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 1, 'expected_stock_unit' => 'tablet',
+    ])->assertNotFound();
+});
+
+it('updates supplied metadata and ignores fields outside the contract', function () {
+    $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+    $other = Facility::factory()->create();
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 10, 'expected_stock_unit' => 'tablet', 'lot_number' => 'new lot', 'expiration_date' => '2030-01-01',
+        'storage_location_id' => $location->id, 'facility_id' => $other->id, 'stock_quantity' => 999,
+        'supplier' => 'ignored', 'invoice' => 'ignored', 'notes' => 'ignored', 'manufactured_at' => '2020-01-01',
+    ])->assertCreated()->assertJsonPath('data.stock_quantity', '510.00');
+    $medication = $this->medication->fresh();
+    expect($medication->facility_id)->toBe($this->facility->id)->and($medication->lot_number)->toBe('new lot')
+        ->and($medication->storage_location_id)->toBe($location->id)->and($medication->expiration_date->format('Y-m-d'))->toBe('2030-01-01');
+});
+
+it('rechecks medication status from the database after an earlier read', function () {
+    $stale = Medication::findOrFail($this->medication->id);
+    $this->medication->update(['status' => 'discontinued']);
+    Event::fake([RecordModified::class]);
+    try {
+        app(MedicationStockService::class)->addEntry($stale, [
+            'quantity' => 5, 'expected_stock_unit' => 'tablet', 'lot_number' => 'changed',
+        ], $this->user);
+        $this->fail('Expected a validation exception.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('medication');
+    }
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00')->and($this->medication->fresh()->lot_number)->not->toBe('changed');
+    Event::assertNotDispatched(RecordModified::class);
+});
+
+it('clears nullable metadata only when explicitly supplied', function () {
+    $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+    $this->medication->update(['lot_number' => 'existing', 'expiration_date' => '2030-01-01', 'storage_location_id' => $location->id]);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 1, 'expected_stock_unit' => 'tablet',
+    ])->assertCreated();
+    expect($this->medication->fresh()->lot_number)->toBe('existing')->and($this->medication->fresh()->storage_location_id)->toBe($location->id)
+        ->and($this->medication->fresh()->expiration_date->format('Y-m-d'))->toBe('2030-01-01');
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 1, 'expected_stock_unit' => 'tablet', 'lot_number' => null, 'expiration_date' => null, 'storage_location_id' => null,
+    ])->assertCreated();
+    expect($this->medication->fresh()->lot_number)->toBeNull()->and($this->medication->fresh()->expiration_date)->toBeNull()
+        ->and($this->medication->fresh()->storage_location_id)->toBeNull();
+});
+
+it('rejects a missing expected unit before starting a transaction', function () {
+    Event::fake([RecordModified::class, TransactionBeginning::class]);
+    $originalDosage = $this->medication->dosage;
+    $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+        'stock_quantity' => 500, 'dosage' => 'changed',
+    ])->assertUnprocessable()->assertJsonValidationErrors('expected_stock_unit');
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00')->and($this->medication->fresh()->dosage)->toBe($originalDosage);
+    Event::assertNotDispatched(RecordModified::class);
+    Event::assertNotDispatched(TransactionBeginning::class);
+});

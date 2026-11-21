@@ -22,6 +22,7 @@ class MedicationWriteService
     public function __construct(
         private readonly MedicationLockCoordinator $locks,
         private readonly MedicationScheduleGenerator $generator,
+        private readonly MedicationStockService $stock,
     ) {}
 
     /**
@@ -34,6 +35,8 @@ class MedicationWriteService
         return $this->locks->withMedications([$routeMedication->id], function (Collection $medications) use ($routeMedication, $data, $user) {
             /** @var Medication $medication */
             $medication = $medications->get($routeMedication->id) ?? Medication::query()->whereKey($routeMedication->id)->firstOrFail();
+
+            $data = $this->stock->validateAdjustment($medication, $data);
 
             if (array_key_exists('stock_unit', $data) && $data['stock_unit'] !== $medication->stock_unit) {
                 $this->assertUnitCanChange($medication);
