@@ -338,6 +338,8 @@ it('admin de facility A atualiza medicamento da facility A', function () {
     $payload = [
         'name' => 'Losartana 50mg Atualizado',
         'stock_quantity' => 200,
+        'expected_stock_quantity' => $this->medicationA->stock_quantity,
+        'expected_stock_unit' => $this->medicationA->stock_unit,
         'status' => MedicationStatus::Discontinued->value,
     ];
 
