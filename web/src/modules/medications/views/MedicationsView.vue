@@ -251,6 +251,7 @@ const newScheduleNavigation = () => {
         v-else
         :schedules="schedules"
         :can-confirm="canConfirm"
+        :pending-ids="store.pendingScheduleIds"
         @confirm="handleConfirm"
       />
     </div>

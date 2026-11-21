@@ -9,6 +9,7 @@ import type { MedicationSchedule } from "../../api";
 const props = defineProps<{
   schedules: MedicationSchedule[];
   canConfirm: boolean;
+  pendingIds?: number[];
 }>();
 
 const emit = defineEmits<{
@@ -228,6 +229,7 @@ const initials = (name?: string | null): string =>
             type="button"
             class="flex-1 h-10 px-3 rounded-lg bg-primary text-on-primary label-sm flex items-center justify-center gap-1 transition-colors"
             :data-test="`btn-confirm-schedule-${sched.id}`"
+            :disabled="pendingIds?.includes(sched.id)"
 :title="t('medications.card.checkTitle')"
             @click="emit('confirm', sched)"
           >
@@ -357,6 +359,7 @@ const initials = (name?: string | null): string =>
                   type="button"
                   class="p-2 rounded-full text-primary hover:bg-primary-container/10 transition-colors"
                   :data-test="`btn-confirm-schedule-${sched.id}`"
+                  :disabled="pendingIds?.includes(sched.id)"
 :title="t('medications.card.confirmTitle')"
                   @click="emit('confirm', sched)"
                 >

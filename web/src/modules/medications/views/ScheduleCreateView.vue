@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { isValidDoseQuantity } from "../domain/dose-quantity";
+import { useDoseConflict } from "../composables/useDoseConflict";
 import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
-import { createPrescription, listMedications } from "../api";
+import { createPrescription, getMedication, listMedications } from "../api";
 import type { Medication, PrescriptionRouteValue } from "../api";
 import { getResident, listResidents } from "@/modules/residentes";
 import type { Resident } from "@/modules/residentes";
@@ -44,6 +46,10 @@ const selectedResidentId = ref<number | null>(null);
 const medicationQuery = ref("");
 const medicationSearching = ref(false);
 const selectedMedicationId = ref<number | null>(null);
+const selectedMedicationName = ref("");
+const selectedStockUnit = ref("");
+const doseQuantity = ref("");
+const { doseUnitChanged, doseNeedsReview, handleConflict, consumeReview } = useDoseConflict();
 
 const dosage = ref("");
 const selectedRoute = ref<string>("");
@@ -186,7 +192,14 @@ const onMedicationSearch = async (q: string) => {
 
 const onMedicationSelect = (item: unknown) => {
   const medication = item as Medication;
+  doseNeedsReview.value = false;
+  if (selectedStockUnit.value && selectedStockUnit.value !== medication.stock_unit) {
+    doseQuantity.value = "";
+    doseUnitChanged.value = true;
+  }
+  selectedStockUnit.value = medication.stock_unit;
   selectedMedicationId.value = medication.id;
+  selectedMedicationName.value = medication.name;
 };
 
 const isSelectedMedication = (item: unknown): boolean =>
@@ -248,12 +261,12 @@ const buildEndDate = (): string | null => {
 
 const validate = (): string | null => {
   if (selectedResidentId.value === null) return t("medications.messages.selectResident");
-  if (selectedMedicationId.value === null) return t("medications.messages.selectMedication");
+  if (selectedMedicationId.value === null || medicationQuery.value.trim() !== selectedMedicationName.value) return t("medications.messages.selectMedication");
   if (!dosage.value.trim()) return t("medications.messages.informDosage");
   if (!selectedRoute.value) return t("medications.messages.selectRoute");
   if (!selectedFrequency.value) return t("medications.messages.selectFrequency");
   if (!startDate.value) return t("medications.messages.informStartDate");
-  if (!firstDoseTime.value) return t("medications.messages.informFirstDose");
+  if (selectedFrequency.value !== "sos" && !firstDoseTime.value) return t("medications.messages.informFirstDose");
   if (treatmentType.value === "periodo" && selectedFrequency.value !== SINGLE_DOSE_OPTION) {
     if (showCustomDate.value) {
       if (!customDurationDate.value) return t("medications.messages.informEndDate");
@@ -263,6 +276,8 @@ const validate = (): string | null => {
       return t("medications.messages.selectDuration");
     }
   }
+  if (consumeReview()) return t("medications.scheduleForm.doseUnitChanged");
+  if (!isValidDoseQuantity(doseQuantity.value)) return t("medications.scheduleForm.doseQuantityInvalid");
   return null;
 };
 
@@ -289,6 +304,11 @@ const resetForm = () => {
   selectedResidentId.value = prefilledResidentId.value;
   medicationQuery.value = "";
   selectedMedicationId.value = null;
+  selectedMedicationName.value = "";
+  selectedStockUnit.value = "";
+  doseQuantity.value = "";
+  doseUnitChanged.value = false;
+  doseNeedsReview.value = false;
   dosage.value = "";
   selectedRoute.value = "";
   selectedFrequency.value = null;
@@ -331,10 +351,11 @@ const submit = async () => {
     await createPrescription(residentId, {
       medication_id: medicationId,
       dosage: dosage.value.trim(),
+      dose_quantity: doseQuantity.value !== "" ? Number(doseQuantity.value) : null,
+      ...(doseQuantity.value !== "" ? { expected_stock_unit: selectedStockUnit.value } : {}),
       route: route as PrescriptionRouteValue,
-      frequency_type: "fixed",
-      interval_hours: INTERVAL_HOURS_BY_OPTION[frequency],
-      first_dose_time: firstDoseTime.value,
+      frequency_type: frequency === "sos" ? "sos" : "fixed",
+      ...(frequency === "sos" ? {} : { interval_hours: INTERVAL_HOURS_BY_OPTION[frequency], first_dose_time: firstDoseTime.value }),
       start_date: startDate.value,
       end_date: buildEndDate(),
       instructions: notes.value.trim() || null,
@@ -342,6 +363,9 @@ const submit = async () => {
     push(t("medications.messages.scheduleCreated"), "success");
     saved.value = true;
   } catch (error: unknown) {
+    await handleConflict(error, () => { doseQuantity.value = ""; }, async () => {
+      selectedStockUnit.value = (await getMedication(medicationId)).stock_unit;
+    }, () => { selectedMedicationId.value = null; selectedStockUnit.value = ""; });
     push(
       extractApiErrorLocalized(
         translator,
@@ -528,6 +552,13 @@ const submit = async () => {
             </p>
           </div>
           <div class="form-group">
+            <label class="field-label" for="dose-quantity">{{ t("medications.scheduleForm.doseQuantityLabel") }}</label>
+            <input id="dose-quantity" v-model="doseQuantity" class="field" type="number" min="0.01" step="0.01" :disabled="selectedMedicationId === null" data-test="dose-quantity" @input="doseNeedsReview = false" />
+            <span v-if="selectedStockUnit">{{ enumLabel(getStockUnitLabelKey(selectedStockUnit)) }}</span>
+            <p class="body-sm">{{ t("medications.scheduleForm.doseQuantityHelp") }}</p>
+            <p v-if="doseUnitChanged" class="body-sm text-error">{{ t("medications.scheduleForm.doseUnitChanged") }}</p>
+          </div>
+          <div class="form-group">
             <label class="field-label" for="via">{{
               t("medications.scheduleForm.routeLabel")
             }}</label>
@@ -674,6 +705,7 @@ const submit = async () => {
               data-test="schedule-frequency"
             >
               <option value="" disabled>{{ t("medications.actions.select") }}</option>
+              <option value="sos">{{ t("medications.scheduleForm.asNeeded") }}</option>
               <option
                 v-for="freq in FREQUENCIES"
                 :key="freq.value"
@@ -704,6 +736,7 @@ const submit = async () => {
               v-model="firstDoseTime"
               class="field"
               type="time"
+              :disabled="selectedFrequency === 'sos'"
               data-test="schedule-first-time"
             />
           </div>

@@ -3,6 +3,14 @@
 export default {
   errors: {
     api: {
+      scheduleTransition: "This dose cannot change to that status; it may already be administered or cancelled.",
+      cancellationNotes: "Enter the reason for cancellation.",
+      stockUnitLocked: "The stock unit cannot change while prescriptions or open doses have a dose quantity.",
+      reviewDoseQuantity: "Review the dose quantity when changing medication.",
+      medicationNotEligible: "The medication must be active and belong to the resident's facility.",
+      stockUnitChanged: "The stock unit changed. Reload the medication and review the quantity.",
+      medicationDataChanged: "The medication data changed. Reload and try again.",
+      duplicatePrn: "This PRN dose was already registered at this time.",
       associationNotFound: "Association not found.",
       allergyAlreadyAssociated: "This allergy is already associated with this resident.",
       firstDoseTimeProhibitedWhenSos: "The first dose time must be empty when the frequency is SOS.",

@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { getPrescription, updatePrescription } from "../api";
-import type { Prescription, PrescriptionRouteValue } from "../api";
+import { isValidDoseQuantity } from "../domain/dose-quantity";
+import { useDoseConflict } from "../composables/useDoseConflict";
+import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
+import { getMedication, getPrescription, listMedications, updatePrescription } from "../api";
+import type { Medication, Prescription, PrescriptionRouteValue } from "../api";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useToast } from "@/shared/composables/useToast";
 import { extractApiErrorLocalized } from "@/shared/errors";
@@ -16,6 +19,7 @@ import {
   getAdministrationRouteLabelKey,
   getFormLabelKey,
   getFrequencyLabelKey,
+  getStockUnitLabelKey,
 } from "../constants";
 
 const { t, te } = useTranslator();
@@ -40,6 +44,27 @@ const residentRoom = ref<string | null>(null);
 const selectedMedicationId = ref<number | null>(null);
 const medicationName = ref("");
 const medicationDetail = ref("");
+const selectedStockUnit = ref("");
+const unitUnavailable = ref(false);
+const originalMedicationId = ref<number | null>(null);
+const doseQuantity = ref("");
+const medicationQuery = ref("");
+const { doseUnitChanged, doseNeedsReview, handleConflict, consumeReview } = useDoseConflict();
+const searchMedications = async (query: string) => listMedications({ search: query, page: 1 });
+const selectMedication = (item: unknown) => {
+  const medication = item as Medication;
+  doseNeedsReview.value = false;
+  if ((unitUnavailable.value && medication.id !== selectedMedicationId.value) || (selectedStockUnit.value && selectedStockUnit.value !== medication.stock_unit)) {
+    doseQuantity.value = "";
+    doseUnitChanged.value = true;
+  }
+  selectedStockUnit.value = medication.stock_unit;
+  unitUnavailable.value = false;
+  medicationDetail.value = formatMedicationDetail(medication);
+  selectedMedicationId.value = medication.id;
+  medicationName.value = medication.name;
+  medicationQuery.value = medication.name;
+};
 
 const dosage = ref("");
 const selectedRoute = ref<string>("");
@@ -161,7 +186,7 @@ const daysBetween = (start: string, end: string): number | null => {
 };
 
 const toFrequencyKey = (p: Prescription): string | null => {
-  if (p.frequency_type !== "fixed") return null;
+  if (p.frequency_type === "sos") return "sos";
   const start = datePart(p.start_date);
   const end = datePart(p.end_date);
   if (start && end && end === start) return SINGLE_DOSE_OPTION;
@@ -178,6 +203,13 @@ const toFrequencyKey = (p: Prescription): string | null => {
   }
 };
 
+const formatMedicationDetail = (medication: { dosage?: string | null; form?: string | null } | null | undefined): string => {
+  const parts: string[] = [];
+  if (medication?.dosage) parts.push(medication.dosage);
+  if (medication?.form) parts.push(enumLabel(getFormLabelKey(medication.form) || medication.form));
+  return parts.join(" • ");
+};
+
 const loadPrescription = async () => {
   loading.value = true;
   loadError.value = null;
@@ -187,16 +219,18 @@ const loadPrescription = async () => {
     residentName.value = p.resident?.name ?? "";
     residentRoom.value = p.resident?.room ?? null;
     selectedMedicationId.value = p.medication_id;
-    medicationName.value = p.medication?.name ?? "";
-    const detailParts: string[] = [];
-    if (p.medication?.dosage) detailParts.push(p.medication.dosage);
-    if (p.medication?.form) {
-      const formLabel = getFormLabelKey(p.medication.form);
-      detailParts.push(
-        formLabel ? enumLabel(formLabel) : enumLabel(p.medication.form),
-      );
+    originalMedicationId.value = p.medication_id;
+    try {
+      selectedStockUnit.value = (await getMedication(p.medication_id)).stock_unit;
+      unitUnavailable.value = false;
+    } catch {
+      selectedStockUnit.value = "";
+      unitUnavailable.value = true;
     }
-    medicationDetail.value = detailParts.join(" • ");
+    doseQuantity.value = p.dose_quantity == null ? "" : String(p.dose_quantity);
+    medicationName.value = p.medication?.name ?? "";
+    medicationDetail.value = formatMedicationDetail(p.medication);
+    medicationQuery.value = medicationName.value;
 
     dosage.value = p.dosage ?? "";
     selectedRoute.value =
@@ -271,11 +305,13 @@ const validate = (): string | null => {
     return t("medications.messages.selectResident");
   if (selectedMedicationId.value === null)
     return t("medications.messages.selectMedication");
+  if (medicationQuery.value.trim() && medicationQuery.value.trim() !== medicationName.value)
+    return t("medications.messages.selectMedication");
   if (!dosage.value.trim()) return t("medications.messages.informDosage");
   if (!selectedRoute.value) return t("medications.messages.selectRoute");
   if (!selectedFrequency.value) return t("medications.messages.selectFrequency");
   if (!startDate.value) return t("medications.messages.informStartDate");
-  if (!firstDoseTime.value) return t("medications.messages.informFirstDose");
+  if (selectedFrequency.value !== "sos" && !firstDoseTime.value) return t("medications.messages.informFirstDose");
   if (treatmentType.value === "periodo" && selectedFrequency.value !== SINGLE_DOSE_OPTION) {
     if (showCustomDate.value) {
       if (!customDurationDate.value)
@@ -286,6 +322,8 @@ const validate = (): string | null => {
       return t("medications.messages.selectDuration");
     }
   }
+  if (consumeReview()) return t("medications.scheduleForm.doseUnitChanged");
+  if (!isValidDoseQuantity(doseQuantity.value)) return t("medications.scheduleForm.doseQuantityInvalid");
   return null;
 };
 
@@ -314,16 +352,28 @@ const submit = async () => {
     await updatePrescription(resident, prescription, {
       medication_id: medicationId,
       dosage: dosage.value.trim(),
+      ...(!unitUnavailable.value || medicationId !== originalMedicationId.value ? {
+        dose_quantity: doseQuantity.value !== "" ? Number(doseQuantity.value) : null,
+        ...(doseQuantity.value !== "" ? { expected_stock_unit: selectedStockUnit.value } : {}),
+      } : {}),
       route: routeValue as PrescriptionRouteValue,
-      frequency_type: "fixed",
-      interval_hours: INTERVAL_HOURS_BY_OPTION[frequency],
-      first_dose_time: firstDoseTime.value,
+      frequency_type: frequency === "sos" ? "sos" : "fixed",
+      ...(frequency === "sos" ? { interval_hours: null, first_dose_time: null } : { interval_hours: INTERVAL_HOURS_BY_OPTION[frequency], first_dose_time: firstDoseTime.value }),
       start_date: startDate.value,
       end_date: buildEndDate(),
       instructions: notes.value.trim() || null,
     });
     push(t("medications.messages.scheduleUpdated"), "success");
   } catch (error: unknown) {
+    await handleConflict(error, () => { doseQuantity.value = ""; }, async () => {
+      const latest = await getPrescription(resident, prescription);
+      selectedMedicationId.value = latest.medication_id;
+      medicationName.value = latest.medication?.name ?? "";
+      medicationDetail.value = formatMedicationDetail(latest.medication);
+      medicationQuery.value = medicationName.value;
+      selectedStockUnit.value = (await getMedication(latest.medication_id)).stock_unit;
+      unitUnavailable.value = false;
+    }, () => { selectedMedicationId.value = null; selectedStockUnit.value = ""; unitUnavailable.value = true; });
     push(
       extractApiErrorLocalized(
         translator,
@@ -437,22 +487,8 @@ const submit = async () => {
             <label class="field-label">{{
               t("medications.scheduleForm.medicationLabel")
             }}</label>
-            <div
-              class="flex items-center gap-3 rounded-lg border border-outline-variant/60 bg-surface px-4 py-3"
-              data-test="schedule-medication-readonly"
-            >
-              <div
-                class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center text-xs font-bold flex-shrink-0"
-              >
-                <span class="material-symbols-outlined text-base">pill</span>
-              </div>
-              <div class="flex flex-col">
-                <span class="text-sm font-semibold text-on-surface leading-tight">{{ medicationName }}</span>
-                <span v-if="medicationDetail" class="text-xs text-on-surface-variant">
-                  {{ medicationDetail }}
-                </span>
-              </div>
-            </div>
+            <AutocompleteInput v-model="medicationQuery" option-label="name" :search="searchMedications" :min-chars="2" :placeholder="t('medications.scheduleForm.medicationPlaceholder')" data-test="schedule-medication-search" @select="selectMedication" />
+            <p v-if="medicationDetail" class="body-sm text-on-surface-variant" data-test="schedule-medication-detail">{{ medicationDetail }}</p>
           </div>
         </div>
       </section>
@@ -489,6 +525,14 @@ const submit = async () => {
               >
               {{ t("medications.scheduleForm.ftuHelp") }}
             </p>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="dose-quantity">{{ t("medications.scheduleForm.doseQuantityLabel") }}</label>
+            <input id="dose-quantity" v-model="doseQuantity" class="field" type="number" min="0.01" step="0.01" :disabled="selectedMedicationId === null || unitUnavailable" data-test="dose-quantity" @input="doseNeedsReview = false" />
+            <span v-if="selectedStockUnit">{{ enumLabel(getStockUnitLabelKey(selectedStockUnit)) }}</span>
+            <p class="body-sm">{{ t("medications.scheduleForm.doseQuantityHelp") }}</p>
+            <p v-if="unitUnavailable" class="body-sm text-error">{{ t("medications.scheduleForm.doseUnitUnavailable") }}</p>
+            <p v-if="doseUnitChanged" class="body-sm text-error">{{ t("medications.scheduleForm.doseUnitChanged") }}</p>
           </div>
           <div class="form-group">
             <label class="field-label" for="via">{{
@@ -643,6 +687,7 @@ const submit = async () => {
               data-test="schedule-frequency"
             >
               <option value="" disabled>{{ t("medications.actions.select") }}</option>
+              <option value="sos">{{ t("medications.scheduleForm.asNeeded") }}</option>
               <option
                 v-for="freq in FREQUENCIES"
                 :key="freq.value"
@@ -673,6 +718,7 @@ const submit = async () => {
               v-model="firstDoseTime"
               class="field"
               type="time"
+              :disabled="selectedFrequency === 'sos'"
               data-test="schedule-first-time"
             />
           </div>

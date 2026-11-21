@@ -311,6 +311,12 @@ export const ptBR = {
     },
 
     scheduleForm: {
+      doseQuantityLabel: "Quantidade por dose (baixa de estoque)",
+      doseQuantityHelp: "Informe na unidade do estoque. Sem quantidade, novas doses não baixam estoque; doses vencidas mantêm a quantidade anterior.",
+      doseQuantityInvalid: "Informe uma quantidade entre 0,01 e 99.999.999,99 com até duas casas decimais.",
+      doseUnitChanged: "A unidade mudou. Informe novamente a quantidade por dose.",
+      doseUnitUnavailable: "Não foi possível carregar a unidade de estoque. A quantidade atual será preservada.",
+      asNeeded: "Se necessário (SOS)",
       createTitle: "Criar Agendamento",
       editTitle: "Editar Agendamento",
       createSubtitle:
@@ -872,6 +878,12 @@ export const en: typeof ptBR = {
     },
 
     scheduleForm: {
+      doseQuantityLabel: "Quantity per dose (stock deduction)",
+      doseQuantityHelp: "Enter the stock unit quantity. New doses do not deduct stock when empty; overdue doses retain their original quantity.",
+      doseQuantityInvalid: "Enter a quantity between 0.01 and 99,999,999.99 with at most two decimal places.",
+      doseUnitChanged: "The unit changed. Enter the dose quantity again.",
+      doseUnitUnavailable: "The stock unit could not be loaded. The current quantity will be preserved.",
+      asNeeded: "As needed (PRN)",
       createTitle: "Create schedule",
       editTitle: "Edit schedule",
       createSubtitle: "Fill in the details for a new medication schedule.",

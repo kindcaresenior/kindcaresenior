@@ -111,6 +111,8 @@ vi.mock("@/modules/prescriptions", () => ({
     prescriptions: mockPrescriptions,
     schedules: mockSchedules,
     medicationsCatalog: mockMedications,
+    pendingAdministrationIds: ref<number[]>([]),
+    pendingSosIds: ref<number[]>([]),
     loading: false,
     error: null,
     loadAll: vi.fn().mockImplementation(async () => {}),
@@ -275,7 +277,7 @@ describe("ResidentDetailView", () => {
       { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "active", created_at: "", updated_at: "", deleted_at: null },
     ];
     mockPrescriptions.value = [
-      { id: 1, resident_id: 1, medication_id: 1, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: "Após refeição", status: "active", created_at: "", updated_at: "", deleted_at: null },
+      { id: 1, resident_id: 1, medication_id: 1, dose_quantity: null, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: "Após refeição", status: "active", created_at: "", updated_at: "", deleted_at: null },
     ];
 
     await flushPromises();
@@ -294,10 +296,10 @@ describe("ResidentDetailView", () => {
       { id: 1, facility_id: 1, name: "Losartana", active_ingredient: null, form: "tablet", stock_quantity: 100, stock_unit: "unidade", minimum_stock_threshold: 10, status: "active", created_at: "", updated_at: "", deleted_at: null },
     ];
     mockPrescriptions.value = [
-      { id: 1, resident_id: 1, medication_id: 1, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: null, status: "active", created_at: "", updated_at: "", deleted_at: null },
+      { id: 1, resident_id: 1, medication_id: 1, dose_quantity: null, author_id: 1, prescribing_doctor: null, dosage: "50mg", route: "oral", frequency_type: "fixed", interval_hours: 12, first_dose_time: "08:00", frequency_times: ["08:00", "20:00"], start_date: "2024-01-01", end_date: null, instructions: null, status: "active", created_at: "", updated_at: "", deleted_at: null },
     ];
     mockSchedules.value = [
-      { id: 10, prescription_id: 1, resident_id: 1, medication_id: 1, scheduled_at: "2024-01-15T14:00:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" },
+      { id: 10, prescription_id: 1, resident_id: 1, medication_id: 1, dose_quantity: null, scheduled_at: "2024-01-15T14:00:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" },
     ];
 
     await flushPromises();

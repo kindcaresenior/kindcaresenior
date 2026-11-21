@@ -67,6 +67,7 @@ export interface MedicationSchedule {
   prescription_id: number;
   resident_id: number;
   medication_id: number;
+  dose_quantity: number | null;
   scheduled_at: string;
   status: MedicationScheduleStatus;
   administered_at: string | null;
@@ -114,32 +115,32 @@ export interface ListSchedulesParams {
 export async function listSchedules(
   params?: ListSchedulesParams,
 ): Promise<MedicationSchedule[]> {
-  const { data } = await api.get<PaginatedResponse<MedicationSchedule>>(
+  const { data } = await api.get<PaginatedResponse<ScheduleDto>>(
     "/medication-schedules",
     { params },
   );
-  return data.data;
+  return data.data.map(mapSchedule);
 }
 
 export async function confirmSchedule(
   scheduleId: number,
 ): Promise<MedicationSchedule> {
-  const { data } = await api.patch<{ data: MedicationSchedule }>(
+  const { data } = await api.patch<{ data: ScheduleDto }>(
     `/medication-schedules/${scheduleId}`,
     { status: "administered" },
   );
-  return data.data;
+  return mapSchedule(data.data);
 }
 
 export async function cancelSchedule(
   scheduleId: number,
   notes: string,
 ): Promise<MedicationSchedule> {
-  const { data } = await api.patch<{ data: MedicationSchedule }>(
+  const { data } = await api.patch<{ data: ScheduleDto }>(
     `/medication-schedules/${scheduleId}`,
     { status: "cancelled", notes },
   );
-  return data.data;
+  return mapSchedule(data.data);
 }
 
 export type PrescriptionFrequencyType = "fixed" | "sos";
@@ -165,10 +166,12 @@ export type PrescriptionRouteValue =
 export interface PrescriptionPayload {
   medication_id: number;
   dosage: string;
+  dose_quantity?: number | null;
+  expected_stock_unit?: string;
   route: PrescriptionRouteValue;
   frequency_type: PrescriptionFrequencyType;
-  interval_hours: number;
-  first_dose_time: string;
+  interval_hours?: number | null;
+  first_dose_time?: string | null;
   start_date: string;
   end_date?: string | null;
   instructions?: string | null;
@@ -181,6 +184,7 @@ export interface Prescription {
   author_id: number;
   prescribing_doctor: string | null;
   dosage: string;
+  dose_quantity: number | null;
   route: PrescriptionRouteValue;
   frequency_type: PrescriptionFrequencyType;
   interval_hours: number | null;
@@ -197,6 +201,15 @@ export interface Prescription {
   resident?: MedicationResident | null;
 }
 
+type PrescriptionDto = Omit<Prescription, "dose_quantity"> & { dose_quantity: string | null };
+type ScheduleDto = Omit<MedicationSchedule, "dose_quantity"> & { dose_quantity: string | null };
+const mapPrescription = (item: PrescriptionDto): Prescription => ({
+  ...item, dose_quantity: item.dose_quantity == null ? null : Number(item.dose_quantity),
+});
+const mapSchedule = (item: ScheduleDto): MedicationSchedule => ({
+  ...item, dose_quantity: item.dose_quantity == null ? null : Number(item.dose_quantity),
+});
+
 export async function createPrescription(
   residentId: number,
   payload: PrescriptionPayload,
@@ -212,10 +225,10 @@ export async function getPrescription(
   residentId: number,
   prescriptionId: number,
 ): Promise<Prescription> {
-  const { data } = await api.get<{ data: Prescription }>(
+  const { data } = await api.get<{ data: PrescriptionDto }>(
     `/residents/${residentId}/prescriptions/${prescriptionId}`,
   );
-  return data.data;
+  return mapPrescription(data.data);
 }
 
 export async function updatePrescription(
@@ -223,11 +236,11 @@ export async function updatePrescription(
   prescriptionId: number,
   payload: Partial<PrescriptionPayload>,
 ): Promise<Prescription> {
-  const { data } = await api.put<{ data: Prescription }>(
+  const { data } = await api.put<{ data: PrescriptionDto }>(
     `/residents/${residentId}/prescriptions/${prescriptionId}`,
     payload,
   );
-  return data.data;
+  return mapPrescription(data.data);
 }
 
 export async function listMedications(params?: {

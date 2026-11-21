@@ -19,6 +19,26 @@ function makeTranslator(locale: "pt-BR" | "en"): Translator {
 const pt = makeTranslator("pt-BR");
 const en = makeTranslator("en");
 
+describe("TASK-716 API messages", () => {
+  const cases = [
+    ["status", "This status change is not allowed for the current schedule status.", "scheduleTransition"],
+    ["notes", "The notes field is required when status is cancelled.", "cancellationNotes"],
+    ["stock_unit", "The stock unit cannot change while prescriptions or open doses of this medication have a dose quantity.", "stockUnitLocked"],
+    ["dose_quantity", "The dose quantity must be reviewed when the medication changes.", "reviewDoseQuantity"],
+    ["medication_id", "The medication must be active and belong to the same facility as the resident.", "medicationNotEligible"],
+    ["", "PRN administration is only allowed for active SOS prescriptions.", "prnRequiresActiveSos"],
+    ["", "The stock unit changed. Reload the medication and review the quantity.", "stockUnitChanged"],
+    ["", "The medication data changed. Reload and try again.", "medicationDataChanged"],
+    ["", "A PRN dose for this prescription was already registered at this time.", "duplicatePrn"],
+  ];
+  it.each(cases)("localizes %s: %s", (field, message, key) => {
+    const error = field ? { response: { data: { errors: { [field]: [message] } } } } : { response: { data: { message } } };
+    expect(extractApiErrorLocalized(pt, error, "errors.api.unknown")).toBe(pt.t(`errors.api.${key}`));
+    expect(extractApiErrorLocalized(en, error, "errors.api.unknown")).toBe(en.t(`errors.api.${key}`));
+    expect(extractApiErrorLocalized(pt, error, "errors.api.unknown")).not.toBe(message);
+  });
+});
+
 describe("translateValidationMessage", () => {
   it("traduz o caso real do CPF (regex do Laravel)", () => {
     // Bug reportado: a tela mostrava "The cpf field format is invalid."

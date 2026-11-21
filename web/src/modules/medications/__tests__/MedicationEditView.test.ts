@@ -79,6 +79,14 @@ describe("MedicationEditView", () => {
     return wrapper;
   }
 
+  it("exibe o erro de unidade junto ao campo", async () => {
+    updateMedication.mockRejectedValue({ response: { status: 422, data: { errors: { stock_unit: ["The stock unit cannot change while prescriptions or open doses of this medication have a dose quantity."] } } } });
+    const wrapper = await mountView();
+    await wrapper.get("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+    expect(wrapper.get("[data-test='stock-unit-error']").text()).toContain("A unidade de estoque não pode mudar");
+  });
+
   it("exibe o título de edição e carrega os dados do medicamento no formulário", async () => {
     const wrapper = await mountView();
 

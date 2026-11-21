@@ -8,10 +8,12 @@ const listMedications = vi.fn();
 const listResidents = vi.fn();
 const getResident = vi.fn();
 const createPrescription = vi.fn();
+const getMedication = vi.fn();
 
 vi.mock("../api", () => ({
   listMedications: (...args: unknown[]) => listMedications(...args),
   createPrescription: (...args: unknown[]) => createPrescription(...args),
+  getMedication: (...args: unknown[]) => getMedication(...args),
 }));
 
 vi.mock("@/modules/residentes/api", () => ({
@@ -56,6 +58,8 @@ describe("ScheduleCreateView", () => {
     getResident.mockReset();
     createPrescription.mockReset();
     createPrescription.mockResolvedValue({ id: 99 });
+    getMedication.mockReset();
+    getMedication.mockResolvedValue({ id: 1, stock_unit: "tablet" });
 
     const allMedications = [
       { id: 1, name: "Losartana 50mg", form: "oral", stock_quantity: 120, stock_unit: "tablet" },
@@ -315,6 +319,7 @@ describe("ScheduleCreateView", () => {
       .map((o) => o.element.value);
     expect(optionValues).toEqual([
       "",
+      "sos",
       "daily",
       "every_8h",
       "every_12h",
@@ -404,6 +409,7 @@ describe("ScheduleCreateView", () => {
     await flushPromises();
 
     expect(createPrescription).toHaveBeenCalledWith(1, {
+      dose_quantity: null,
       medication_id: 1,
       dosage: "50mg",
       route: "oral",
@@ -420,6 +426,95 @@ describe("ScheduleCreateView", () => {
         (t) => t.type === "success" && t.message === "Agendamento criado com sucesso!",
       ),
     ).toBe(true);
+  });
+
+  it("envia a quantidade e a unidade do medicamento selecionado", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='dose-quantity']").setValue("1.25");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(createPrescription).toHaveBeenCalledWith(1, expect.objectContaining({
+      dose_quantity: 1.25,
+      expected_stock_unit: "tablet",
+    }));
+  });
+
+  it.each(["0", "-1", "0.001"])("rejeita a quantidade inválida %s", async (quantity) => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='dose-quantity']").setValue(quantity);
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    expect(createPrescription).not.toHaveBeenCalled();
+    expect(wrapper.get("[data-test='schedule-submit-error']").text()).toContain("quantidade");
+  });
+
+  it("ao trocar de unidade limpa a quantidade e avisa", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='dose-quantity']").setValue("1");
+    await typeAndPick(wrapper, "[data-test='schedule-medication']", "dipi");
+    expect((wrapper.get("[data-test='dose-quantity']").element as HTMLInputElement).value).toBe("");
+    expect(wrapper.text()).toContain("A unidade mudou");
+  });
+
+  it("recarrega o medicamento após conflito e exige revisão", async () => {
+    vi.useFakeTimers();
+    createPrescription.mockRejectedValue({ response: { status: 409, data: { message: "The stock unit changed. Reload the medication and review the quantity." } } });
+    const wrapper = await mountView();
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='dose-quantity']").setValue("1");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(getMedication).toHaveBeenCalledWith(1);
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    expect(createPrescription).toHaveBeenCalledTimes(1);
+    createPrescription.mockResolvedValue({ id: 99 });
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(createPrescription).toHaveBeenCalledTimes(2);
+    expect(createPrescription).toHaveBeenLastCalledWith(1, expect.objectContaining({ dose_quantity: null }));
+  });
+
+  it.each(["input", "selection"])("libera a revisão do 409 por %s", async (action) => {
+    vi.useFakeTimers();
+    createPrescription.mockRejectedValueOnce({ response: { status: 409, data: { message: "The medication data changed. Reload and try again." } } });
+    const wrapper = await mountView();
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='dose-quantity']").setValue("1");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    if (action === "input") await wrapper.get("[data-test='dose-quantity']").setValue("2");
+    else await typeAndPick(wrapper, "[data-test='schedule-medication']", "dipi");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(createPrescription).toHaveBeenCalledTimes(2);
+  });
+
+  it("envia SOS sem intervalo ou horário e desabilita o horário", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='schedule-frequency']").setValue("sos");
+    expect((wrapper.get("[data-test='schedule-first-time']").element as HTMLInputElement).disabled).toBe(true);
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    const payload = createPrescription.mock.calls[0][1];
+    expect(payload.frequency_type).toBe("sos");
+    expect(payload).not.toHaveProperty("interval_hours");
+    expect(payload).not.toHaveProperty("first_dose_time");
+  });
+
+  it("desabilita quantidade sem medicamento e verifica o limite superior", async () => {
+    vi.useFakeTimers();
+    const wrapper = await mountView();
+    expect((wrapper.get("[data-test='dose-quantity']").element as HTMLInputElement).disabled).toBe(true);
+    await fillRequiredFields(wrapper);
+    await wrapper.get("[data-test='dose-quantity']").setValue("100000000");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    expect(createPrescription).not.toHaveBeenCalled();
   });
 
   it("envia end_date igual a start_date para a frequência 'Dose única'", async () => {

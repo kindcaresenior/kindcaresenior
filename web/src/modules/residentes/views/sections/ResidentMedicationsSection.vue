@@ -68,6 +68,7 @@
                 v-if="canConfirm"
                 class="w-full mt-6 bg-surface-container-lowest text-primary font-semibold py-2 rounded-md hover:bg-surface-container transition-colors flex justify-center items-center gap-2"
                 data-test="btn-confirm-administration"
+                :disabled="pendingAdministrationIds.includes(nextDose.scheduleId)"
                 @click="confirmNextDose"
               >
                 <span class="material-symbols-outlined">check_circle</span>
@@ -254,6 +255,7 @@
                         </button>
                         <button
                           v-if="canConfirm"
+                          :disabled="isAdministrationPending(prescription)"
                           class="w-full px-4 py-2 body-sm font-semibold text-primary hover:bg-primary/10 flex items-center gap-3 transition-colors"
                           @click="confirmFromMenu(prescription)"
                         >
@@ -376,6 +378,7 @@
                           </button>
                           <button
                             v-if="canConfirm"
+                            :disabled="isAdministrationPending(prescription)"
                             class="w-full px-4 py-2 body-sm font-semibold text-primary hover:bg-primary/10 flex items-center gap-3 transition-colors"
                             @click="confirmFromMenu(prescription)"
                           >
@@ -594,7 +597,7 @@ const router = useRouter();
 const { hasRole } = usePermission();
 const { t, d } = useLocale();
 const store = usePrescriptionsStore();
-const { prescriptions, schedules, medicationsCatalog, loading, error } = storeToRefs(store);
+const { prescriptions, schedules, medicationsCatalog, loading, error, pendingAdministrationIds, pendingSosIds } = storeToRefs(store);
 
 const canManage = computed(() => hasRole(["admin", "nurse"]));
 const canConfirm = computed(() => hasRole(["admin", "nurse", "caregiver"]));
@@ -940,6 +943,12 @@ const confirmFromMenu = async (prescription: Prescription) => {
   } catch {
     // error reflected in store
   }
+};
+
+const isAdministrationPending = (prescription: Prescription): boolean => {
+  if (prescription.frequency_type === "sos") return pendingSosIds.value.includes(prescription.id);
+  const id = firstPendingScheduleId(prescription.id);
+  return id !== null && pendingAdministrationIds.value.includes(id);
 };
 
 const firstPendingScheduleId = (prescriptionId: number): number | null => {

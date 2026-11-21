@@ -35,6 +35,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
   const searchQuery = ref("");
   const loading = ref(false);
   const error = ref<string | null>(null);
+  const pendingScheduleIds = ref<number[]>([]);
 
   const pendingSchedules = computed(() =>
     schedules.value.filter((s) => s.status === "pending" || s.status === "late"),
@@ -101,6 +102,8 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
   };
 
   const confirmSchedule = async (scheduleId: number) => {
+    if (pendingScheduleIds.value.includes(scheduleId)) return;
+    pendingScheduleIds.value = [...pendingScheduleIds.value, scheduleId];
     loading.value = true;
     error.value = null;
     try {
@@ -111,14 +114,20 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
       }
       return updated;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "medications.messages.confirmScheduleError");
+      const message = extractApiErrorLocalized(translator, e, "medications.messages.confirmScheduleError");
+      const status = (e as { response?: { status?: number } }).response?.status;
+      if (status === 422 || status === 409) await loadDaySchedules();
+      error.value = message;
       throw e;
     } finally {
+      pendingScheduleIds.value = pendingScheduleIds.value.filter((id) => id !== scheduleId);
       loading.value = false;
     }
   };
 
   const cancelSchedule = async (scheduleId: number, notes: string) => {
+    if (pendingScheduleIds.value.includes(scheduleId)) return;
+    pendingScheduleIds.value = [...pendingScheduleIds.value, scheduleId];
     loading.value = true;
     error.value = null;
     try {
@@ -129,9 +138,13 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
       }
       return updated;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "medications.messages.cancelScheduleError");
+      const message = extractApiErrorLocalized(translator, e, "medications.messages.cancelScheduleError");
+      const status = (e as { response?: { status?: number } }).response?.status;
+      if (status === 422 || status === 409) await loadDaySchedules();
+      error.value = message;
       throw e;
     } finally {
+      pendingScheduleIds.value = pendingScheduleIds.value.filter((id) => id !== scheduleId);
       loading.value = false;
     }
   };
@@ -176,6 +189,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     filterStatus,
     searchQuery,
     loading,
+    pendingScheduleIds,
     error,
     pendingSchedules,
     lateSchedules,

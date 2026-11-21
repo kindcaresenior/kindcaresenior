@@ -22,6 +22,8 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
   const medicationsCatalog = ref<Medication[]>([]);
   const loading = ref(false);
   const error = ref<string | null>(null);
+  const pendingAdministrationIds = ref<number[]>([]);
+  const pendingSosIds = ref<number[]>([]);
 
   const loadAll = async (residentId: number) => {
     loading.value = true;
@@ -49,7 +51,8 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
   };
 
   const confirmSchedule = async (scheduleId: number) => {
-    loading.value = true;
+    if (pendingAdministrationIds.value.includes(scheduleId)) return;
+    pendingAdministrationIds.value = [...pendingAdministrationIds.value, scheduleId];
     error.value = null;
     try {
       const updated = await updateMedicationSchedule(scheduleId, {
@@ -61,10 +64,14 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
       }
       return updated;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "prescriptions.messages.confirmError");
+      const message = extractApiErrorLocalized(translator, e, "prescriptions.messages.confirmError");
+      const status = (e as { response?: { status?: number } }).response?.status;
+      const residentId = schedules.value.find((s) => s.id === scheduleId)?.resident_id;
+      if ((status === 422 || status === 409) && residentId != null) await loadAll(residentId);
+      error.value = message;
       throw e;
     } finally {
-      loading.value = false;
+      pendingAdministrationIds.value = pendingAdministrationIds.value.filter((id) => id !== scheduleId);
     }
   };
 
@@ -95,15 +102,19 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
     residentId: number,
     prescriptionId: number,
   ) => {
-    loading.value = true;
+    if (pendingSosIds.value.includes(prescriptionId)) return;
+    pendingSosIds.value = [...pendingSosIds.value, prescriptionId];
     error.value = null;
     try {
       return await administerPrn(residentId, prescriptionId);
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "prescriptions.messages.sosError");
+      const message = extractApiErrorLocalized(translator, e, "prescriptions.messages.sosError");
+      const status = (e as { response?: { status?: number } }).response?.status;
+      if (status === 422 || status === 409) await loadAll(residentId);
+      error.value = message;
       throw e;
     } finally {
-      loading.value = false;
+      pendingSosIds.value = pendingSosIds.value.filter((id) => id !== prescriptionId);
     }
   };
 
@@ -112,6 +123,8 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
     schedules,
     medicationsCatalog,
     loading,
+    pendingAdministrationIds,
+    pendingSosIds,
     error,
     loadAll,
     confirmSchedule,

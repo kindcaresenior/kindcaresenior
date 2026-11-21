@@ -14,6 +14,14 @@ export default {
     // Mensagens de resposta da API (401/403/404/409/422) e mensagens
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
+      scheduleTransition: "Esta dose não pode mudar para esse status; ela pode já ter sido administrada ou cancelada.",
+      cancellationNotes: "Informe o motivo do cancelamento.",
+      stockUnitLocked: "A unidade de estoque não pode mudar enquanto houver prescrições ou doses abertas com quantidade definida.",
+      reviewDoseQuantity: "Revise a quantidade por dose ao trocar o medicamento.",
+      medicationNotEligible: "O medicamento deve estar ativo e pertencer à mesma unidade do residente.",
+      stockUnitChanged: "A unidade de estoque mudou. Recarregue o medicamento e revise a quantidade.",
+      medicationDataChanged: "Os dados do medicamento mudaram. Recarregue e tente novamente.",
+      duplicatePrn: "Esta dose SOS já foi registrada neste instante.",
       associationNotFound: "Vínculo não encontrado.",
       allergyAlreadyAssociated: "Esta alergia já está associada a este residente.",
       firstDoseTimeProhibitedWhenSos: "O horário da primeira dose deve ficar vazio quando a frequência é SOS.",

@@ -6,7 +6,15 @@ vi.mock("@/shared/http", () => ({
   default: { get: (...args: unknown[]) => get(...args) },
 }));
 
-import { listMedications } from "../api";
+import { listMedicationSchedules, listMedications, listPrescriptions } from "../api";
+
+it("normaliza quantidades decimais de prescrições e agendamentos", async () => {
+  get.mockReset();
+  get.mockResolvedValueOnce({ data: { data: [{ dose_quantity: "15.00" }, { dose_quantity: null }] } });
+  get.mockResolvedValueOnce({ data: { data: [{ dose_quantity: "15.00" }, { dose_quantity: null }] } });
+  expect((await listPrescriptions(1)).map((item) => item.dose_quantity)).toEqual([15, null]);
+  expect((await listMedicationSchedules("2026-11-20")).map((item) => item.dose_quantity)).toEqual([15, null]);
+});
 
 describe("listMedications", () => {
   beforeEach(() => {

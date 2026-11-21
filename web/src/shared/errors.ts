@@ -33,6 +33,14 @@ export interface Translator {
 // ---------------------------------------------------------------------------
 
 const API_MESSAGE_KEYS: Record<string, string> = {
+  "This status change is not allowed for the current schedule status.": "errors.api.scheduleTransition",
+  "The notes field is required when status is cancelled.": "errors.api.cancellationNotes",
+  "The stock unit cannot change while prescriptions or open doses of this medication have a dose quantity.": "errors.api.stockUnitLocked",
+  "The dose quantity must be reviewed when the medication changes.": "errors.api.reviewDoseQuantity",
+  "The medication must be active and belong to the same facility as the resident.": "errors.api.medicationNotEligible",
+  "The stock unit changed. Reload the medication and review the quantity.": "errors.api.stockUnitChanged",
+  "The medication data changed. Reload and try again.": "errors.api.medicationDataChanged",
+  "A PRN dose for this prescription was already registered at this time.": "errors.api.duplicatePrn",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",
   "These credentials do not match our records.": "errors.api.invalidCredentials",
@@ -266,6 +274,8 @@ export function translateValidationMessage(
 ): string {
   const text = message?.trim() ?? "";
   if (!text) return translator.t("errors.validation.invalid", { field: fieldLabel(translator, field) });
+
+  if (API_MESSAGE_KEYS[text]) return translator.t(API_MESSAGE_KEYS[text]);
 
   for (const { key, pattern, params } of VALIDATION_PATTERNS) {
     const match = pattern.exec(text);

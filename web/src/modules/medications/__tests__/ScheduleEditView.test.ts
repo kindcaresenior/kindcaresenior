@@ -3,12 +3,15 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { createRouter, createWebHistory } from "vue-router";
 import { createPinia, setActivePinia } from "pinia";
 import { useToast } from "@/shared/composables/useToast";
+import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
 
 const getPrescription = vi.fn();
+const getMedication = vi.fn();
 const updatePrescription = vi.fn();
 
 vi.mock("../api", () => ({
   getPrescription: (...args: unknown[]) => getPrescription(...args),
+  getMedication: (...args: unknown[]) => getMedication(...args),
   updatePrescription: (...args: unknown[]) => updatePrescription(...args),
 }));
 
@@ -77,6 +80,8 @@ describe("ScheduleEditView", () => {
     await router.isReady();
     getPrescription.mockReset();
     getPrescription.mockResolvedValue({ ...prescriptionFixture });
+    getMedication.mockReset();
+    getMedication.mockResolvedValue({ stock_unit: "tablet" });
     updatePrescription.mockReset();
     updatePrescription.mockResolvedValue({ ...prescriptionFixture });
   });
@@ -99,9 +104,8 @@ describe("ScheduleEditView", () => {
     expect(residentChip.text()).toContain("João Silva");
     expect(residentChip.text()).toContain("Quarto 101");
 
-    const medicationChip = wrapper.get("[data-test='schedule-medication-readonly']");
-    expect(medicationChip.text()).toContain("Losartana 50mg");
-    expect(medicationChip.text()).toContain("50 mg / comp");
+    expect((wrapper.get("[data-test='schedule-medication-search'] input").element as HTMLInputElement).value).toBe("Losartana 50mg");
+    expect(wrapper.get("[data-test='schedule-medication-detail']").text()).toContain("50 mg / comp");
 
     expect(
       (wrapper.get("[data-test='schedule-dosage']").element as HTMLInputElement).value,
@@ -121,6 +125,110 @@ describe("ScheduleEditView", () => {
     expect(
       (wrapper.get("[data-test='schedule-notes']").element as HTMLTextAreaElement).value,
     ).toBe("Tomar em jejum");
+  });
+
+  it("carrega e envia a quantidade na unidade do medicamento", async () => {
+    getPrescription.mockResolvedValue({ ...prescriptionFixture, dose_quantity: 1.25 });
+    const wrapper = await mountView();
+    expect((wrapper.get("[data-test='dose-quantity']").element as HTMLInputElement).value).toBe("1.25");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(updatePrescription).toHaveBeenCalledWith(3, 12, expect.objectContaining({
+      dose_quantity: 1.25,
+      expected_stock_unit: "tablet",
+    }));
+  });
+
+  it("mantém a quantidade para a mesma unidade e limpa ao mudar a unidade", async () => {
+    getPrescription.mockResolvedValue({ ...prescriptionFixture, dose_quantity: 2 });
+    const wrapper = await mountView();
+    const selector = wrapper.getComponent(AutocompleteInput);
+    selector.vm.$emit("select", { id: 8, name: "Outro", stock_unit: "tablet" });
+    await wrapper.vm.$nextTick();
+    expect((wrapper.get("[data-test='dose-quantity']").element as HTMLInputElement).value).toBe("2");
+    selector.vm.$emit("select", { id: 9, name: "Xarope", stock_unit: "ml" });
+    await wrapper.vm.$nextTick();
+    expect((wrapper.get("[data-test='dose-quantity']").element as HTMLInputElement).value).toBe("");
+    expect(wrapper.text()).toContain("A unidade mudou");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(updatePrescription).toHaveBeenCalledWith(3, 12, expect.objectContaining({ medication_id: 9, dose_quantity: null }));
+  });
+
+  it("abre sem unidade e preserva quantidade omitindo-a do PUT", async () => {
+    getPrescription.mockResolvedValue({ ...prescriptionFixture, dose_quantity: 2 });
+    getMedication.mockRejectedValue(new Error("unavailable"));
+    const wrapper = await mountView();
+    expect(wrapper.get("[data-test='schedule-form']").exists()).toBe(true);
+    expect((wrapper.get("[data-test='dose-quantity']").element as HTMLInputElement).disabled).toBe(true);
+    expect(wrapper.text()).toContain("Não foi possível carregar a unidade");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    const payload = updatePrescription.mock.calls[0][2];
+    expect(payload).not.toHaveProperty("dose_quantity");
+    expect(payload).not.toHaveProperty("expected_stock_unit");
+  });
+
+  it("ao trocar medicamento depois de falha de unidade permite revisar quantidade", async () => {
+    getPrescription.mockResolvedValue({ ...prescriptionFixture, dose_quantity: 2 });
+    getMedication.mockRejectedValue(new Error("unavailable"));
+    const wrapper = await mountView();
+    wrapper.getComponent(AutocompleteInput).vm.$emit("select", { id: 8, name: "Outro", stock_unit: "ml", form: "oral" });
+    await wrapper.vm.$nextTick();
+    const field = wrapper.get("[data-test='dose-quantity']");
+    expect((field.element as HTMLInputElement).disabled).toBe(false);
+    expect((field.element as HTMLInputElement).value).toBe("");
+    await field.setValue("3");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    expect(updatePrescription).toHaveBeenCalledWith(3, 12, expect.objectContaining({ medication_id: 8, dose_quantity: 3, expected_stock_unit: "ml" }));
+  });
+
+  it("permite salvar sem quantidade após reconhecer o 409", async () => {
+    updatePrescription.mockRejectedValueOnce({ response: { status: 409, data: { message: "The medication data changed. Reload and try again." } } });
+    const wrapper = await mountView();
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    expect(updatePrescription).toHaveBeenCalledTimes(1);
+    expect(wrapper.text()).toContain("A unidade mudou");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(updatePrescription).toHaveBeenCalledTimes(2);
+    expect(updatePrescription.mock.calls[1][2].dose_quantity).toBeNull();
+  });
+
+  it.each(["input", "selection"])("libera a revisão do 409 por %s na edição", async (action) => {
+    updatePrescription.mockRejectedValueOnce({ response: { status: 409, data: { message: "The medication data changed. Reload and try again." } } });
+    const wrapper = await mountView();
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    if (action === "input") await wrapper.get("[data-test='dose-quantity']").setValue("2");
+    else {
+      wrapper.getComponent(AutocompleteInput).vm.$emit("select", { id: 8, name: "Outro", stock_unit: "tablet" });
+      await wrapper.vm.$nextTick();
+    }
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    await flushPromises();
+    expect(updatePrescription).toHaveBeenCalledTimes(2);
+  });
+
+  it("carrega SOS e envia intervalo e horário nulos", async () => {
+    getPrescription.mockResolvedValue({ ...prescriptionFixture, frequency_type: "sos", interval_hours: null, first_dose_time: null });
+    const wrapper = await mountView();
+    expect((wrapper.get("[data-test='schedule-frequency']").element as HTMLSelectElement).value).toBe("sos");
+    expect((wrapper.get("[data-test='schedule-first-time']").element as HTMLInputElement).disabled).toBe(true);
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    expect(updatePrescription).toHaveBeenCalledWith(3, 12, expect.objectContaining({ frequency_type: "sos", interval_hours: null, first_dose_time: null }));
+  });
+
+  it("atualiza o detalhe e envia a quantidade ao trocar para a mesma unidade", async () => {
+    getPrescription.mockResolvedValue({ ...prescriptionFixture, dose_quantity: 2 });
+    const wrapper = await mountView();
+    wrapper.getComponent(AutocompleteInput).vm.$emit("select", { id: 8, name: "Outro", stock_unit: "tablet", dosage: "20 mg", form: "oral" });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get("[data-test='schedule-medication-detail']").text()).toContain("20 mg");
+    expect(wrapper.get("[data-test='schedule-medication-detail']").text()).not.toContain("50 mg / comp");
+    await wrapper.get("[data-test='schedule-form']").trigger("submit");
+    expect(updatePrescription).toHaveBeenCalledWith(3, 12, expect.objectContaining({ medication_id: 8, dose_quantity: 2, expected_stock_unit: "tablet" }));
   });
 
   it("pré-seleciona 'Período Determinado' e a duração de 7 dias quando end_date é calculável", async () => {
@@ -240,6 +348,7 @@ describe("ScheduleEditView", () => {
     await flushPromises();
 
     expect(updatePrescription).toHaveBeenCalledWith(3, 12, {
+      dose_quantity: null,
       medication_id: 7,
       dosage: "50mg (alterado)",
       route: "oral",

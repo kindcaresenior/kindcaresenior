@@ -33,6 +33,8 @@ const mockHealthLoading = ref(false);
 const mockPrescriptions = ref<never[]>([]);
 const mockSchedules = ref<{ id: number; prescription_id: number; resident_id: number; medication_id: number; scheduled_at: string; status: string; administered_at: string | null; administered_by: number | null; notes: string | null; created_at: string; updated_at: string }[]>([]);
 const mockMedications = ref<never[]>([]);
+const mockPendingAdministrationIds = ref<number[]>([]);
+const mockPendingSosIds = ref<number[]>([]);
 
 vi.mock("@/modules/allergies", () => ({
   useAllergiesStore: () => ({
@@ -82,6 +84,8 @@ vi.mock("@/modules/prescriptions", () => ({
     prescriptions: mockPrescriptions,
     schedules: mockSchedules,
     medicationsCatalog: mockMedications,
+    pendingAdministrationIds: mockPendingAdministrationIds,
+    pendingSosIds: mockPendingSosIds,
     loading: false,
     error: null,
     loadAll: mockLoadAll,
@@ -167,6 +171,8 @@ beforeEach(() => {
   mockPrescriptions.value = [];
   mockSchedules.value = [];
   mockMedications.value = [];
+  mockPendingAdministrationIds.value = [];
+  mockPendingSosIds.value = [];
 });
 
 describe("AllergiesSection", () => {
@@ -483,6 +489,34 @@ describe("ResidentMedicationsSection", () => {
     await flushPromises();
 
     expect(mockConfirmSchedule).toHaveBeenCalledWith(50);
+  });
+
+  it("desabilita somente a administração da dose pendente", async () => {
+    mockPrescriptions.value = [{ id: 3, resident_id: 1, medication_id: 1, dosage: "50mg", route: "oral", frequency_type: "fixed", status: "active", end_date: null }] as never[];
+    mockSchedules.value = [{ id: 50, prescription_id: 3, resident_id: 1, medication_id: 1, scheduled_at: "2024-01-15T08:00:00Z", status: "late", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+    mockPendingAdministrationIds.value = [50];
+    const { wrapper } = await mountSection(ResidentMedicationsSection);
+    expect((wrapper.get("[data-test='btn-confirm-administration']").element as HTMLButtonElement).disabled).toBe(true);
+    await wrapper.get("[data-test='btn-medication-menu-3']").trigger("click");
+    const buttons = wrapper.findAll("button").filter((button) => button.text().includes("Confirmar Administração"));
+    expect(buttons.length).toBeGreaterThan(1);
+    expect(buttons.every((button) => (button.element as HTMLButtonElement).disabled)).toBe(true);
+    mockPendingAdministrationIds.value = [99];
+    await nextTick();
+    expect((wrapper.get("[data-test='btn-confirm-administration']").element as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("desabilita o registro SOS pela prescrição pendente", async () => {
+    mockPrescriptions.value = [{ id: 3, resident_id: 1, medication_id: 1, dosage: "50mg", route: "oral", frequency_type: "sos", status: "active", end_date: null }] as never[];
+    mockPendingSosIds.value = [3];
+    const { wrapper } = await mountSection(ResidentMedicationsSection);
+    await wrapper.get("[data-test='btn-medication-menu-3']").trigger("click");
+    const buttons = wrapper.findAll("button").filter((button) => button.text().includes("Confirmar Administração"));
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((button) => (button.element as HTMLButtonElement).disabled)).toBe(true);
+    mockPendingSosIds.value = [99];
+    await nextTick();
+    expect(buttons.some((button) => !(button.element as HTMLButtonElement).disabled)).toBe(true);
   });
 
   it("shows empty schedules message when there are no doses today", async () => {

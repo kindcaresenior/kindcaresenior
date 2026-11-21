@@ -120,6 +120,8 @@ export default {
       status: "Situação",
       stock_quantity: "Quantidade em estoque",
       stock_unit: "Unidade de estoque",
+      dose_quantity: "Quantidade por dose",
+      expected_stock_unit: "Unidade esperada do estoque",
       storage_conditions: "Condições de armazenamento",
       type: "Tipo",
       whatsapp: "WhatsApp",

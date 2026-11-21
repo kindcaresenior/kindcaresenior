@@ -112,6 +112,8 @@ export default {
       status: "Status",
       stock_quantity: "Stock quantity",
       stock_unit: "Stock unit",
+      dose_quantity: "Dose quantity",
+      expected_stock_unit: "Expected stock unit",
       storage_conditions: "Storage conditions",
       type: "Type",
       whatsapp: "WhatsApp",

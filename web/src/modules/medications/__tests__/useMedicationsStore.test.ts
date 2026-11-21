@@ -26,7 +26,7 @@ const schedule = (
   id: 10,
   prescription_id: 1,
   resident_id: 1,
-  medication_id: 1,
+  medication_id: 1, dose_quantity: null,
   scheduled_at: "2024-01-15T08:00:00Z",
   status: "pending",
   administered_at: null,
@@ -69,6 +69,56 @@ describe("useMedicationsModuleStore", () => {
     listMedications.mockReset();
     listStorageLocations.mockReset();
     listStockAlerts.mockReset();
+  });
+
+  it.each(["confirm", "cancel"])("evita requisição duplicada ao %s", async (action) => {
+    const store = useMedicationsModuleStore();
+    let resolve!: (value: MedicationSchedule) => void;
+    const request = new Promise<MedicationSchedule>((done) => { resolve = done; });
+    const api = action === "confirm" ? confirmSchedule : cancelSchedule;
+    api.mockReturnValue(request);
+    const run = () => action === "confirm" ? store.confirmSchedule(10) : store.cancelSchedule(10, "reason");
+    const first = run();
+    await run();
+    expect(api).toHaveBeenCalledTimes(1);
+    resolve(schedule());
+    await first;
+    expect(store.pendingScheduleIds).toEqual([]);
+  });
+
+  it("preserva o erro de transição quando a recarga também falha", async () => {
+    const store = useMedicationsModuleStore();
+    const error = { response: { status: 422, data: { errors: { status: ["This status change is not allowed for the current schedule status."] } } } };
+    confirmSchedule.mockRejectedValue(error);
+    listSchedules.mockRejectedValue(new Error("reload failed"));
+    await expect(store.confirmSchedule(10)).rejects.toEqual(error);
+    expect(store.error).toContain("Esta dose não pode mudar");
+    expect(store.loading).toBe(false);
+  });
+
+  it.each([422, 409])("recarrega cancelamento após %s e preserva o erro quando recarga falha", async (status) => {
+    const store = useMedicationsModuleStore();
+    const message = status === 422 ? "This status change is not allowed for the current schedule status." : "The medication data changed. Reload and try again.";
+    const error = { response: { status, data: status === 422 ? { errors: { status: [message] } } : { message } } };
+    cancelSchedule.mockRejectedValue(error);
+    listSchedules.mockRejectedValue(new Error("reload failed"));
+    await expect(store.cancelSchedule(10, "reason")).rejects.toEqual(error);
+    expect(listSchedules).toHaveBeenCalled();
+    expect(store.error).toContain(status === 422 ? "Esta dose não pode" : "Os dados do medicamento mudaram");
+    expect(store.loading).toBe(false);
+  });
+
+  it.each([422, 409])("preserva o erro %s de cancelamento após recarga bem-sucedida", async (status) => {
+    const store = useMedicationsModuleStore();
+    store.schedules = [schedule()];
+    const message = status === 422 ? "This status change is not allowed for the current schedule status." : "The medication data changed. Reload and try again.";
+    const error = { response: { status, data: status === 422 ? { errors: { status: [message] } } : { message } } };
+    cancelSchedule.mockRejectedValue(error);
+    listSchedules.mockResolvedValue([]);
+    await expect(store.cancelSchedule(10, "reason")).rejects.toEqual(error);
+    expect(store.schedules).toEqual([]);
+    expect(store.error).toContain(status === 422 ? "Esta dose não pode" : "Os dados do medicamento mudaram");
+    expect(store.loading).toBe(false);
   });
 
   it("loadDaySchedules populates schedules for the selected date", async () => {

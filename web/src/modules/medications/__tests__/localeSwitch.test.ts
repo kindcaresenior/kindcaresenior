@@ -15,7 +15,7 @@ const schedules: MedicationSchedule[] = [
     id: 1,
     prescription_id: 10,
     resident_id: 20,
-    medication_id: 30,
+    medication_id: 30, dose_quantity: null,
     scheduled_at: "2026-03-04T08:30:00",
     status: "pending",
     administered_at: null,

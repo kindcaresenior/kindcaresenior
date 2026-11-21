@@ -3,7 +3,7 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getMedication, updateMedication } from "../api";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiErrorLocalized } from "@/shared/errors";
+import { extractApiErrorLocalized, translateValidationMessage, type ApiErrorLike } from "@/shared/errors";
 import type { Translator } from "@/shared/errors";
 import { useTranslator } from "@/i18n";
 import {
@@ -42,6 +42,7 @@ const form = reactive(initialForm());
 const loading = ref(true);
 const loadError = ref<string | null>(null);
 const submitting = ref(false);
+const stockUnitError = ref<string | null>(null);
 
 const loadMedication = async (id: number) => {
   loading.value = true;
@@ -80,6 +81,7 @@ watch(medicationId, (id) => {
 
 const submit = async () => {
   if (submitting.value) return;
+  stockUnitError.value = null;
   submitting.value = true;
   try {
     await updateMedication(medicationId.value, {
@@ -97,6 +99,12 @@ const submit = async () => {
     });
     push(t("medications.messages.medicationUpdated"), "success");
   } catch (error: unknown) {
+    const data = (error as ApiErrorLike).response?.data;
+    const fields = data?.errors as Record<string, unknown> | undefined;
+    const unitMessages = fields?.stock_unit;
+    if (Array.isArray(unitMessages) && unitMessages.length) {
+      stockUnitError.value = translateValidationMessage(translator, "stock_unit", String(unitMessages[0]));
+    }
     push(
       extractApiErrorLocalized(
         translator,
@@ -359,6 +367,7 @@ const submit = async () => {
                     >expand_more</span
                   >
                 </div>
+                <p v-if="stockUnitError" class="body-sm text-error" data-test="stock-unit-error">{{ stockUnitError }}</p>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

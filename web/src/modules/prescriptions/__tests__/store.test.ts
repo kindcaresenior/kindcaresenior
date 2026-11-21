@@ -36,13 +36,78 @@ describe("usePrescriptionsStore", () => {
     vi.useRealTimers();
   });
 
+  it("evita dois registros SOS simultâneos", async () => {
+    const store = usePrescriptionsStore();
+    let resolve!: (value: unknown) => void;
+    administerPrn.mockReturnValue(new Promise((done) => { resolve = done; }));
+    const first = store.registerSosDose(1, 2);
+    expect(store.loading).toBe(false);
+    expect(store.pendingSosIds).toEqual([2]);
+    await store.registerSosDose(1, 2);
+    expect(administerPrn).toHaveBeenCalledTimes(1);
+    resolve({ id: 9 });
+    await first;
+    expect(store.pendingSosIds).toEqual([]);
+  });
+
+  it("impede duas administrações simultâneas da mesma dose", async () => {
+    const store = usePrescriptionsStore();
+    let resolve!: (value: unknown) => void;
+    updateMedicationSchedule.mockReturnValue(new Promise((done) => { resolve = done; }));
+    const first = store.confirmSchedule(10);
+    expect(store.loading).toBe(false);
+    expect(store.pendingAdministrationIds).toEqual([10]);
+    await store.confirmSchedule(10);
+    expect(updateMedicationSchedule).toHaveBeenCalledTimes(1);
+    resolve({ id: 10, status: "administered" });
+    await first;
+  });
+
+  it.each([422, 409])("recarrega após %s ao administrar e preserva o erro se a recarga falhar", async (status) => {
+    const store = usePrescriptionsStore();
+    store.schedules = [{ id: 10, resident_id: 1, prescription_id: 2, medication_id: 3, dose_quantity: null, scheduled_at: "2026-01-01", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+    const message = status === 422 ? "This status change is not allowed for the current schedule status." : "The medication data changed. Reload and try again.";
+    const error = { response: { status, data: status === 422 ? { errors: { status: [message] } } : { message } } };
+    updateMedicationSchedule.mockRejectedValue(error);
+    listPrescriptions.mockRejectedValue(new Error("reload failed"));
+    await expect(store.confirmSchedule(10)).rejects.toEqual(error);
+    expect(listPrescriptions).toHaveBeenCalledWith(1);
+    expect(store.error).toContain(status === 422 ? "Esta dose não pode" : "Os dados do medicamento mudaram");
+    expect(store.loading).toBe(false);
+  });
+
+  it.each([422, 409])("preserva o erro %s de administração após recarga bem-sucedida", async (status) => {
+    const store = usePrescriptionsStore();
+    store.schedules = [{ id: 10, resident_id: 1, prescription_id: 2, medication_id: 3, dose_quantity: null, scheduled_at: "2026-01-01", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+    const message = status === 422 ? "This status change is not allowed for the current schedule status." : "The medication data changed. Reload and try again.";
+    const error = { response: { status, data: status === 422 ? { errors: { status: [message] } } : { message } } };
+    updateMedicationSchedule.mockRejectedValue(error);
+    listPrescriptions.mockResolvedValue([]);
+    listMedicationSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([]);
+    await expect(store.confirmSchedule(10)).rejects.toEqual(error);
+    expect(store.schedules).toEqual([]);
+    expect(store.error).toContain(status === 422 ? "Esta dose não pode" : "Os dados do medicamento mudaram");
+    expect(store.loading).toBe(false);
+  });
+
+  it("preserva o erro SOS se a recarga falhar", async () => {
+    const store = usePrescriptionsStore();
+    const error = { response: { status: 409, data: { message: "A PRN dose for this prescription was already registered at this time." } } };
+    administerPrn.mockRejectedValue(error);
+    listPrescriptions.mockRejectedValue(new Error("reload failed"));
+    await expect(store.registerSosDose(1, 2)).rejects.toEqual(error);
+    expect(store.error).toBe("Esta dose SOS já foi registrada neste instante.");
+    expect(store.loading).toBe(false);
+  });
+
   it("loadAll populates prescriptions, schedules and medications catalog", async () => {
     const store = usePrescriptionsStore();
     listPrescriptions.mockResolvedValue([
       {
         id: 1,
         resident_id: 1,
-        medication_id: 1,
+        medication_id: 1, dose_quantity: null,
         author_id: 1,
         prescribing_doctor: null,
         dosage: "50mg",
@@ -65,7 +130,7 @@ describe("usePrescriptionsStore", () => {
         id: 10,
         prescription_id: 1,
         resident_id: 1,
-        medication_id: 1,
+        medication_id: 1, dose_quantity: null,
         scheduled_at: "2024-01-15T14:00:00Z",
         status: "pending",
         administered_at: null,
@@ -120,7 +185,7 @@ describe("usePrescriptionsStore", () => {
         id: 10,
         prescription_id: 1,
         resident_id: 1,
-        medication_id: 1,
+        medication_id: 1, dose_quantity: null,
         scheduled_at: "2024-01-15T14:00:00Z",
         status: "pending",
         administered_at: null,
@@ -134,7 +199,7 @@ describe("usePrescriptionsStore", () => {
       id: 10,
       prescription_id: 1,
       resident_id: 1,
-      medication_id: 1,
+      medication_id: 1, dose_quantity: null,
       scheduled_at: "2024-01-15T14:00:00Z",
       status: "administered",
       administered_at: "2024-01-15T14:05:00Z",
@@ -156,7 +221,7 @@ describe("usePrescriptionsStore", () => {
       {
         id: 1,
         resident_id: 1,
-        medication_id: 1,
+        medication_id: 1, dose_quantity: null,
         author_id: 1,
         prescribing_doctor: null,
         dosage: "50mg",
@@ -177,7 +242,7 @@ describe("usePrescriptionsStore", () => {
     updatePrescription.mockResolvedValue({
       id: 1,
       resident_id: 1,
-      medication_id: 1,
+      medication_id: 1, dose_quantity: null,
       author_id: 1,
       prescribing_doctor: null,
       dosage: "50mg",
@@ -206,7 +271,7 @@ describe("usePrescriptionsStore", () => {
       id: 20,
       prescription_id: 2,
       resident_id: 1,
-      medication_id: 2,
+      medication_id: 2, dose_quantity: null,
       scheduled_at: "2024-01-15T16:00:00Z",
       status: "administered",
       administered_at: "2024-01-15T16:00:00Z",
@@ -219,7 +284,7 @@ describe("usePrescriptionsStore", () => {
     const result = await store.registerSosDose(1, 2);
 
     expect(administerPrn).toHaveBeenCalledWith(1, 2);
-    expect(result.status).toBe("administered");
+    expect(result?.status).toBe("administered");
   });
 
   it("loadAll uses the local calendar date for today's schedules", async () => {
