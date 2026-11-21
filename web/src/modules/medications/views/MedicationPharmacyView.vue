@@ -240,7 +240,7 @@ function medicationStatusLabel(m: Medication): string {
   return t(
     isActiveStatus(m)
       ? "medications.medicationStatus.active"
-      : "medications.medicationStatus.inactive",
+      : "medications.medicationStatus.discontinued",
   );
 }
 

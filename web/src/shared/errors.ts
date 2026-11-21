@@ -40,6 +40,11 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "The medication must be active and belong to the same facility as the resident.": "errors.api.medicationNotEligible",
   "The stock unit changed. Reload the medication and review the quantity.": "errors.api.stockUnitChanged",
   "The medication data changed. Reload and try again.": "errors.api.medicationDataChanged",
+  "The stock changed since it was loaded. Reload the medication and try again.": "errors.api.stockChanged",
+  "Stock cannot be added to a discontinued medication.": "errors.api.stockDiscontinued",
+  "The resulting stock exceeds the maximum quantity.": "errors.api.stockOverflow",
+  "The expected stock quantity field is required.": "errors.api.expectedStockRequired",
+  "The expected stock unit field is required when stock quantity is present.": "errors.api.expectedStockRequired",
   "A PRN dose for this prescription was already registered at this time.": "errors.api.duplicatePrn",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",

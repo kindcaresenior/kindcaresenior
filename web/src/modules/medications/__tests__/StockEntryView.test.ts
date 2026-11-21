@@ -6,13 +6,13 @@ import { setUser } from "../../../shared/stores/auth";
 
 const listMedications = vi.fn();
 const listStorageLocations = vi.fn();
-const updateMedication = vi.fn();
+const createStockEntry = vi.fn();
 
 vi.mock("../api", () => ({
   listMedications: (...args: unknown[]) => listMedications(...args),
   listStorageLocations: (...args: unknown[]) => listStorageLocations(...args),
   listStockAlerts: vi.fn(),
-  updateMedication: (...args: unknown[]) => updateMedication(...args),
+  createStockEntry: (...args: unknown[]) => createStockEntry(...args),
   listSchedules: vi.fn(),
   confirmSchedule: vi.fn(),
   cancelSchedule: vi.fn(),
@@ -137,7 +137,7 @@ describe("StockEntryView", () => {
     setActivePinia(createPinia());
     listMedications.mockReset();
     listStorageLocations.mockReset();
-    updateMedication.mockReset();
+    createStockEntry.mockReset();
   });
 
   it("renderiza título, subtítulo, breadcrumb e todos os 9 campos", async () => {
@@ -209,67 +209,147 @@ describe("StockEntryView", () => {
     const { wrapper } = await mountWithUser(["nurse"]);
 
     await wrapper.find("[data-test='btn-confirm-stock']").trigger("click");
-    expect(updateMedication).not.toHaveBeenCalled();
+    expect(createStockEntry).not.toHaveBeenCalled();
     expect(wrapper.text()).toContain("Selecione o medicamento");
   });
 
-  it("registra a entrada somando ao estoque e navega para a farmácia", async () => {
+  async function fillEntry(wrapper: ReturnType<typeof mount>, extra: Record<string, string | number> = {}) {
+    await selectMedication(wrapper, "Insulina Glargina 100 UI/ml");
+    await wrapper.find("[data-test='field-batch']").setValue(extra.batch ?? "LT-2024-88A");
+    await wrapper.find("[data-test='field-quantity']").setValue(extra.quantity ?? 150);
+    await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
+    await wrapper.find("[data-test='field-location']").setValue("2");
+  }
+
+  const apiError = (status: number, data: Record<string, unknown>) => ({ response: { status, data } });
+
+  it("registra a entrada por delta sem somar saldo no cliente e navega para a farmácia", async () => {
     listMedications.mockResolvedValue(medications);
     listStorageLocations.mockResolvedValue(storageLocations);
-    updateMedication.mockResolvedValue({
-      ...medications[1],
-      stock_quantity: 162,
-    });
+    createStockEntry.mockResolvedValue({ ...medications[1], stock_quantity: 162 });
+    const { toasts } = (await import("@/shared/composables/useToast")).useToast();
+    toasts.value = [];
 
     const { wrapper, router } = await mountWithUser(["nurse"]);
-
-    await selectMedication(wrapper, "Insulina Glargina 100 UI/ml");
-    await wrapper.find("[data-test='field-batch']").setValue("LT-2024-88A");
-    await wrapper.find("[data-test='field-quantity']").setValue(150);
-    await wrapper.find("[data-test='field-manufactured']").setValue("2024-01-10");
-    await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
-    await wrapper.find("[data-test='field-supplier']").setValue("EMS");
-    await wrapper.find("[data-test='field-invoice']").setValue("NF-e 004.892");
-    await wrapper.find("[data-test='field-location']").setValue("2");
-    await wrapper.find("[data-test='field-notes']").setValue("Lacres intactos");
-
+    await fillEntry(wrapper, { batch: "  LT-2024-88A  " });
     await wrapper.find("[data-test='btn-confirm-stock']").trigger("click");
     await flushPromises();
 
-    expect(updateMedication).toHaveBeenCalledWith(
-      2,
-      expect.objectContaining({
-        stock_quantity: 162,
-        lot_number: "LT-2024-88A",
-        expiration_date: "2026-12-31",
-        storage_location_id: 2,
-      }),
-    );
-    // Após sucesso, navega para a farmácia
+    expect(createStockEntry).toHaveBeenCalledTimes(1);
+    expect(toasts.value.some((x) => x.type === "success")).toBe(true);
+    expect(createStockEntry).toHaveBeenCalledWith(2, {
+      quantity: 150,
+      expected_stock_unit: "ampoule",
+      lot_number: "LT-2024-88A",
+      expiration_date: "2026-12-31",
+      storage_location_id: 2,
+    });
+    const payload = createStockEntry.mock.calls[0][1] as Record<string, unknown>;
+    for (const key of ["stock_quantity", "supplier", "invoice", "notes", "manufactured_at"]) {
+      expect(payload).not.toHaveProperty(key);
+    }
+    // success reloads the catalog (mount + after the entry)
+    expect(listMedications.mock.calls.length).toBeGreaterThanOrEqual(2);
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("medications-pharmacy");
   });
 
-  it("rejeita validade anterior à fabricação", async () => {
+  it("deixa fornecedor, nota fiscal, observações e fabricação desabilitados e explicados", async () => {
     listMedications.mockResolvedValue(medications);
     listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
-    await selectMedication(wrapper, "Insulina Glargina 100 UI/ml");
-    await wrapper.find("[data-test='field-batch']").setValue("LT-2024-88A");
-    await wrapper.find("[data-test='field-quantity']").setValue(150);
-    await wrapper.find("[data-test='field-expiration']").setValue("2026-12-31");
-    await wrapper.find("[data-test='field-location']").setValue("2");
-    await wrapper
-      .find("[data-test='field-manufactured']")
-      .setValue("2026-12-31");
-    await wrapper.find("[data-test='field-expiration']").setValue("2024-01-01");
+    for (const field of ["field-manufactured", "field-supplier", "field-invoice", "field-notes"]) {
+      expect((wrapper.find(`[data-test='${field}']`).element as HTMLInputElement).disabled).toBe(true);
+    }
+    expect(wrapper.findAll("[data-test='field-unavailable-hint']").length).toBe(4);
+    expect(wrapper.text()).toContain("Ainda não é possível registrar este campo.");
+  });
 
+  it("não dispara duas requisições com clique duplo", async () => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+    createStockEntry.mockImplementation(() => new Promise(() => {}));
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+    await fillEntry(wrapper);
+    const button = wrapper.find("[data-test='btn-confirm-stock']");
+    await button.trigger("click");
+    await button.trigger("click");
+    await flushPromises();
+
+    expect(createStockEntry).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["medicamento descontinuado", 422, { errors: { medication: ["Stock cannot be added to a discontinued medication."] } }, "descontinuado"],
+    ["quantidade inválida", 422, { errors: { quantity: ["The quantity field must be at least 0.01."] } }, ""],
+    ["local inválido", 422, { errors: { storage_location_id: ["The selected storage location id is invalid."] } }, ""],
+    ["sem permissão", 403, { message: "This action is unauthorized." }, ""],
+  ])("mostra erro traduzido para %s", async (_name, status, data, expected) => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+    createStockEntry.mockRejectedValue(apiError(status, data));
+    const { toasts } = (await import("@/shared/composables/useToast")).useToast();
+    toasts.value = [];
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+    await fillEntry(wrapper);
     await wrapper.find("[data-test='btn-confirm-stock']").trigger("click");
+    await flushPromises();
 
-    expect(updateMedication).not.toHaveBeenCalled();
-    expect(wrapper.text()).toContain("posterior à fabricação");
+    const message = toasts.value.find((t) => t.type === "error")?.message ?? "";
+    expect(message).not.toBe("");
+    expect(message).not.toMatch(/Stock cannot|The quantity|unauthorized|selected storage/);
+    if (expected === "descontinuado") expect(message).toContain("descontinuado");
+  });
+
+  it("409 de unidade: recarrega, limpa a quantidade e exige revisão sem reenviar", async () => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+    createStockEntry.mockRejectedValueOnce(
+      apiError(409, { message: "The stock unit changed. Reload the medication and review the quantity." }),
+    );
+
+    const { toasts } = (await import("@/shared/composables/useToast")).useToast();
+    toasts.value = [];
+    const { wrapper } = await mountWithUser(["nurse"]);
+    await fillEntry(wrapper);
+    // the unit changed on the server meanwhile
+    listMedications.mockResolvedValue([medications[0], { ...medications[1], stock_unit: "ml" }]);
+    await wrapper.find("[data-test='btn-confirm-stock']").trigger("click");
+    await flushPromises();
+
+    expect(createStockEntry).toHaveBeenCalledTimes(1);
+    expect(toasts.value.some((x) => x.type === "error" && x.message.includes("unidade de estoque mudou"))).toBe(true);
+    expect((wrapper.find("[data-test='field-quantity']").element as HTMLInputElement).value).toBe("");
+    expect(wrapper.find("[data-test='stock-entry-unit-review']").exists()).toBe(true);
+
+    createStockEntry.mockResolvedValue({ ...medications[1], stock_unit: "ml" });
+    await wrapper.find("[data-test='field-quantity']").setValue(5);
+    await wrapper.find("[data-test='btn-confirm-stock']").trigger("click");
+    await flushPromises();
+    expect(createStockEntry).toHaveBeenLastCalledWith(2, expect.objectContaining({ expected_stock_unit: "ml", quantity: 5 }));
+  });
+
+  it("oferece todos os medicamentos ativos quando o catálogo tem mais de 20, em 3 páginas", async () => {
+    const many = Array.from({ length: 55 }, (_, i) => ({
+      ...medications[0], id: 100 + i, name: `Medicamento ${String(i + 1).padStart(2, "0")} teste`,
+    }));
+    listMedications.mockImplementation(async (params?: { page?: number }) => {
+      const page = params?.page ?? 1;
+      return many.slice((page - 1) * 20, page * 20);
+    });
+    listStorageLocations.mockResolvedValue(storageLocations);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(listMedications).toHaveBeenCalledWith({ page: 3 });
+    await wrapper.find("[data-test='field-medication'] input").setValue("Medicamento 55");
+    const options = wrapper.findAll("[data-test='field-medication'] li[role='option']");
+    expect(options.length).toBe(1);
+    expect(options[0].text()).toContain("Medicamento 55 teste");
   });
 
   it("botão Cancelar navega de volta para a farmácia", async () => {

@@ -25,6 +25,24 @@ const translator: Translator = {
   te: (key) => i18n.global.te(key),
 };
 
+/** Hard stop for the page walk, so a misbehaving API can never loop forever. */
+const MAX_CATALOG_PAGES = 200;
+
+/**
+ * The API paginates the catalog (20 per page). Walk the pages until one comes
+ * back empty or adds nothing new, so no medication is left out of the lists.
+ */
+async function loadAllMedications(): Promise<Medication[]> {
+  const byId = new Map<number, Medication>();
+  for (let page = 1; page <= MAX_CATALOG_PAGES; page += 1) {
+    const items = await listMedications({ page });
+    const before = byId.size;
+    for (const item of items) byId.set(item.id, item);
+    if (items.length === 0 || byId.size === before) break;
+  }
+  return [...byId.values()];
+}
+
 export const useMedicationsModuleStore = defineStore("medicationsModule", () => {
   const schedules = ref<MedicationSchedule[]>([]);
   const medications = ref<Medication[]>([]);
@@ -153,7 +171,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     loading.value = true;
     error.value = null;
     try {
-      medications.value = await listMedications();
+      medications.value = await loadAllMedications();
       storageLocations.value = await listStorageLocations();
     } catch (e) {
       error.value = extractApiErrorLocalized(translator, e, "medications.messages.loadCatalogError");

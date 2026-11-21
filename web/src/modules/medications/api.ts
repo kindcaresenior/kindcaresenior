@@ -86,6 +86,8 @@ export interface MedicationPayload {
   form?: string | null;
   dosage?: string | null;
   stock_quantity?: number;
+  expected_stock_quantity?: number;
+  expected_stock_unit?: string;
   stock_unit?: string;
   minimum_stock_threshold?: number;
   storage_conditions?: string | null;
@@ -243,15 +245,45 @@ export async function updatePrescription(
   return mapPrescription(data.data);
 }
 
+// The API returns decimal columns as strings ("485.00"); convert once, here.
+type MedicationDto = Omit<Medication, "stock_quantity" | "minimum_stock_threshold"> & {
+  stock_quantity: string | number;
+  minimum_stock_threshold: string | number;
+};
+const mapMedication = (item: MedicationDto): Medication => ({
+  ...item,
+  stock_quantity: Number(item.stock_quantity),
+  minimum_stock_threshold: Number(item.minimum_stock_threshold),
+});
+
 export async function listMedications(params?: {
   page?: number;
   search?: string;
 }): Promise<Medication[]> {
-  const { data } = await api.get<PaginatedResponse<Medication>>(
+  const { data } = await api.get<PaginatedResponse<MedicationDto>>(
     "/medications",
     { params },
   );
-  return data.data;
+  return data.data.map(mapMedication);
+}
+
+export interface StockEntryPayload {
+  quantity: number;
+  expected_stock_unit: string;
+  lot_number?: string;
+  expiration_date?: string;
+  storage_location_id?: number;
+}
+
+export async function createStockEntry(
+  medicationId: number,
+  payload: StockEntryPayload,
+): Promise<Medication> {
+  const { data } = await api.post<{ data: MedicationDto }>(
+    `/medications/${medicationId}/stock-entries`,
+    payload,
+  );
+  return mapMedication(data.data);
 }
 
 export async function listStockAlerts(): Promise<MedicationStockAlert[]> {
@@ -262,26 +294,26 @@ export async function listStockAlerts(): Promise<MedicationStockAlert[]> {
 }
 
 export async function getMedication(id: number): Promise<Medication> {
-  const { data } = await api.get<{ data: Medication }>(`/medications/${id}`);
-  return data.data;
+  const { data } = await api.get<{ data: MedicationDto }>(`/medications/${id}`);
+  return mapMedication(data.data);
 }
 
 export async function createMedication(
   payload: MedicationPayload,
 ): Promise<Medication> {
-  const { data } = await api.post<{ data: Medication }>("/medications", payload);
-  return data.data;
+  const { data } = await api.post<{ data: MedicationDto }>("/medications", payload);
+  return mapMedication(data.data);
 }
 
 export async function updateMedication(
   id: number,
   payload: Partial<MedicationPayload>,
 ): Promise<Medication> {
-  const { data } = await api.put<{ data: Medication }>(
+  const { data } = await api.put<{ data: MedicationDto }>(
     `/medications/${id}`,
     payload,
   );
-  return data.data;
+  return mapMedication(data.data);
 }
 
 // --- Storage Location CRUD ---

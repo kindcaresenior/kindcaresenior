@@ -225,6 +225,8 @@ describe("MedicationPharmacyView", () => {
     await flushPromises();
 
     expect(wrapper.find("[data-test='med-row-5']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='med-row-5']").text()).toContain("Descontinuado");
+    expect(wrapper.find("[data-test='med-row-5']").text()).not.toContain("Inativo");
   });
 
   it("filtra por busca com debounce (nome comercial)", async () => {
