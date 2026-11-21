@@ -15,7 +15,7 @@ Respeite estritamente o `AGENTS.md`, em especial:
 
 Mantenha a tarefa simples: não crie telas, rotas nem regras além das descritas aqui.
 
-**Dependência:** a **TASK-717 (API) precisa estar mergeada na base da branch**. A **TASK-716** já está na `develop` (`e2418d1`) e as duas mexem em `MedicationEditView.vue` e nos catálogos de medicamentos.
+**Dependência:** a **TASK-717 (API) já está mergeada na `develop` (`722a21c`)**; crie a branch a partir dela. A **TASK-716** já está na `develop` (`e2418d1`) e as duas mexem em `MedicationEditView.vue` e nos catálogos de medicamentos.
 
 **Dependência da ISSUE-003 (obrigatória):** a tela de Entrada de estoque escolhe o medicamento em `store.medications`, carregado por `loadStockAndCatalog()`, que hoje traz **só a primeira página (20 itens)** da API. Com 55 medicamentos, 35 deles (como a Losartana) não podem ser selecionados. Corrija a `docs/issues/ISSUE-003-catalogo-medicamentos-so-primeira-pagina.md` **antes** desta tarefa, ou como primeira parte dela. Sem isso, a tela entregue só funciona para os 20 medicamentos mais recentes. Regra do projeto: **API primeiro, frontend depois.** Se `POST /medications/{id}/stock-entries` ou `expected_stock_quantity` ainda não existirem na API, pare e avise.
 
