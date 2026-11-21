@@ -15,7 +15,9 @@ Respeite estritamente o `AGENTS.md`, em especial:
 
 Mantenha a tarefa simples: não crie telas, rotas nem regras além das descritas aqui.
 
-**Dependência:** a **TASK-717 (API) precisa estar mergeada na base da branch**, e a **TASK-716** também, porque as duas mexem em `MedicationEditView.vue` e nos catálogos de medicamentos. Regra do projeto: **API primeiro, frontend depois.** Se `POST /medications/{id}/stock-entries` ou `expected_stock_quantity` ainda não existirem na API, pare e avise.
+**Dependência:** a **TASK-717 (API) precisa estar mergeada na base da branch**. A **TASK-716** já está na `develop` (`e2418d1`) e as duas mexem em `MedicationEditView.vue` e nos catálogos de medicamentos.
+
+**Dependência da ISSUE-003 (obrigatória):** a tela de Entrada de estoque escolhe o medicamento em `store.medications`, carregado por `loadStockAndCatalog()`, que hoje traz **só a primeira página (20 itens)** da API. Com 55 medicamentos, 35 deles (como a Losartana) não podem ser selecionados. Corrija a `docs/issues/ISSUE-003-catalogo-medicamentos-so-primeira-pagina.md` **antes** desta tarefa, ou como primeira parte dela. Sem isso, a tela entregue só funciona para os 20 medicamentos mais recentes. Regra do projeto: **API primeiro, frontend depois.** Se `POST /medications/{id}/stock-entries` ou `expected_stock_quantity` ainda não existirem na API, pare e avise.
 
 **Contexto:** a TASK-717 criou a entrada de estoque por delta atômico e passou a exigir `expected_stock_quantity` quando o ajuste absoluto muda o saldo. Hoje o frontend soma no cliente (`saldo lido + quantidade`) e envia o valor absoluto, o que pode sobrescrever uma baixa feita nesse intervalo. Esta tarefa troca as duas telas para o novo contrato.
 
@@ -23,8 +25,8 @@ Além disso, **corrige um bug de frontend** que impede descontinuar um medicamen
 
 **Contrato da API (TASK-717):**
 
-* `POST /medications/{id}/stock-entries` com `{ quantity, expected_stock_unit, lot_number?, expiration_date?, storage_location_id? }` → **201** com o medicamento atualizado. Erros: 403 (sem permissão ou outra unidade), 422 (`quantity` inválida; `medication`: `Stock cannot be added to a discontinued medication.`; `storage_location_id` inválido).
-* `PUT /medications/{id}`: se `stock_quantity` for **diferente** do saldo atual, exige `expected_stock_quantity`. Saldo desatualizado → **409** (`The stock changed since it was loaded. Reload the medication and try again.`); sem `expected` → 422. `expected_stock_quantity` enviado é sempre comparado, mesmo quando o novo saldo é igual ao atual. Sem `expected` e com saldo igual, o campo de saldo é ignorado.
+* `POST /medications/{id}/stock-entries` com `{ quantity, expected_stock_unit, lot_number?, expiration_date?, storage_location_id? }` → **201** com o medicamento atualizado. Erros: 403 (sem permissão ou outra unidade), 422 (`quantity` inválida; `expected_stock_unit` ausente; `medication`: `Stock cannot be added to a discontinued medication.`; `storage_location_id` inválido) e **409** (`The stock unit changed. Reload the medication and review the quantity.`, quando a unidade mudou desde que o cliente a leu).
+* `PUT /medications/{id}`: sempre que `stock_quantity` estiver presente, exige `expected_stock_unit`, inclusive quando o saldo for igual ao atual. Unidade divergente → **409** (`The stock unit changed. Reload the medication and review the quantity.`). Se o saldo for **diferente** do atual, exige também `expected_stock_quantity`. Saldo esperado desatualizado → **409** (`The stock changed since it was loaded. Reload the medication and try again.`); expectativa obrigatória ausente → 422. `expected_stock_quantity` enviado é sempre comparado, mesmo quando o novo saldo é igual ao atual, e sua presença sem `stock_quantity` resulta em 422. Sem expectativa de saldo e com saldo igual e unidade esperada válida, o campo de saldo é ignorado.
 * O resource do medicamento devolve `stock_quantity` como string decimal (`"485.00"`); converta para número na camada de API, uma vez.
 * `status` válido do medicamento: `active` ou `discontinued` (nunca `inactive`).
 
@@ -82,6 +84,7 @@ Hoje `MedicationEditView.vue` carrega `active: medication.status !== "inactive"`
 **Vitest:**
 
 * **Entrada de estoque:** `submit` chama `POST .../stock-entries` com o payload correto (sem somar saldo no cliente, sem `supplier`/`invoice`/`notes`/`manufactured_at`); campos vazios são omitidos; sucesso recarrega o catálogo e mostra o toast; 422 de descontinuado, de quantidade e de local mostram mensagem traduzida; duplo clique dispara **uma** requisição.
+* **Mais de 20 medicamentos:** com 55 medicamentos ativos (3 páginas da API), todos aparecem e podem ser selecionados na Entrada de estoque, inclusive os que ficam fora da primeira página (dependência da ISSUE-003).
 * **Edição:** sem mudar o saldo, o `PUT` **não** envia `stock_quantity` nem `expected_stock_quantity`; mudando o saldo, envia saldo, saldo esperado e unidade esperada carregados; 409 mostra a mensagem traduzida, recarrega o formulário e **mantém a mensagem** depois da recarga, inclusive se a recarga falhar; sucesso atualiza `loadedStockQuantity`.
 * **Conflito:** após 409 de saldo, os demais campos editados permanecem intactos; falha de recarga preserva o formulário e o erro original. Após 409 de unidade na entrada, a quantidade é limpa e a nova unidade aparece antes do reenvio.
 * **Campos indisponíveis:** fornecedor, nota fiscal, observações e fabricação estão desabilitados, explicados e ausentes do payload.
@@ -102,6 +105,7 @@ Hoje `MedicationEditView.vue` carrega `active: medication.status !== "inactive"`
 * [ ] `npm run test` e `npm run lint` passam em `web/`.
 * [ ] A paridade de chaves pt-BR/en continua verde.
 * [ ] Registrar uma entrada de estoque nunca envia um saldo absoluto calculado no cliente.
+* [ ] Todos os medicamentos ativos da unidade podem ser escolhidos na Entrada de estoque, inclusive quando há mais de 20.
 * [ ] Editar o medicamento sem mexer no saldo não envia `stock_quantity`; mexendo, envia `expected_stock_quantity` e trata o 409 sem perder a mensagem.
 * [ ] É possível descontinuar e reativar um medicamento pela tela, e o estado do interruptor reflete o status real.
 * [ ] Nenhuma mensagem em inglês da API chega à interface e nenhuma string literal visível nova em `.vue`/`.ts`.
