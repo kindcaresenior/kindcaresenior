@@ -21,49 +21,49 @@ beforeEach(function () {
     $this->residentB = Resident::factory()->create(['facility_id' => $this->facilityB->id]);
 });
 
-it('admin de facility A lista residentes da facility A', function () {
+it('admin of facility A lists residents of facility A', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents');
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
-it('enfermeiro de facility A lista residentes da facility A', function () {
+it('nurse of facility A lists residents of facility A', function () {
     $response = $this->actingAs($this->nurseA)->getJson('/api/residents');
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
-it('cuidador de facility A lista residentes da facility A', function () {
+it('caregiver of facility A lists residents of facility A', function () {
     $response = $this->actingAs($this->caregiverA)->getJson('/api/residents');
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
-it('familiar de facility A NÃO lista residentes (403)', function () {
+it('family member of facility A cannot list residents (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/residents');
 
     $response->assertStatus(403);
 });
 
-it('nutricionista de facility A lista residentes da facility A', function () {
+it('nutritionist of facility A lists residents of facility A', function () {
     $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents');
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
-it('nutricionista de facility A NÃO lista residentes da facility B (isolamento no index)', function () {
+it('nutritionist of facility A cannot list residents of facility B', function () {
     $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents');
 
     $response->assertStatus(200)->assertDontSee($this->residentB->name);
 });
 
-it('admin de facility A NÃO lista residentes da facility B (isolamento no index)', function () {
+it('admin of facility A cannot list residents of facility B', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents');
 
     $response->assertStatus(200)->assertDontSee($this->residentB->name);
 });
 
-it('admin de facility A cria residente na facility A', function () {
+it('admin of facility A creates a resident in facility A', function () {
     $payload = [
         'name' => 'João Silva',
         'birth_date' => '1980-05-15',
@@ -75,7 +75,7 @@ it('admin de facility A cria residente na facility A', function () {
     $response->assertStatus(201)->assertJsonFragment(['name' => 'João Silva', 'facility_id' => $this->facilityA->id]);
 });
 
-it('enfermeiro de facility A cria residente na facility A', function () {
+it('nurse of facility A creates a resident in facility A', function () {
     $payload = [
         'name' => 'Maria Costa',
         'birth_date' => '1985-08-20',
@@ -86,7 +86,7 @@ it('enfermeiro de facility A cria residente na facility A', function () {
     $response->assertStatus(201)->assertJsonFragment(['facility_id' => $this->facilityA->id]);
 });
 
-it('cuidador de facility A NÃO cria residente (403)', function () {
+it('caregiver of facility A cannot create a resident (403)', function () {
     $payload = [
         'name' => 'Pedro Santos',
         'birth_date' => '1990-01-01',
@@ -97,7 +97,7 @@ it('cuidador de facility A NÃO cria residente (403)', function () {
     $response->assertStatus(403);
 });
 
-it('familiar de facility A NÃO cria residente (403)', function () {
+it('family member of facility A cannot create a resident (403)', function () {
     $payload = [
         'name' => 'João da Silva',
         'birth_date' => '1980-05-15',
@@ -108,7 +108,7 @@ it('familiar de facility A NÃO cria residente (403)', function () {
     $response->assertStatus(403);
 });
 
-it('enviar facility_id diferente no payload é IGNORADO', function () {
+it('ignores a different facility_id in the payload', function () {
     $payload = [
         'name' => 'João Teste',
         'birth_date' => '1980-05-15',
@@ -120,7 +120,7 @@ it('enviar facility_id diferente no payload é IGNORADO', function () {
     $response->assertStatus(201)->assertJsonFragment(['facility_id' => $this->facilityA->id]);
 });
 
-it('campos obrigatórios ausentes retornam 422', function () {
+it('missing required fields return 422', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/residents', []);
 
     $response->assertStatus(422);
@@ -130,49 +130,49 @@ it('campos obrigatórios ausentes retornam 422', function () {
     $response->assertStatus(422);
 });
 
-it('admin de facility A vê residente da facility A', function () {
+it('admin of facility A views a resident of facility A', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
-it('enfermeiro de facility A vê residente da facility A', function () {
+it('nurse of facility A views a resident of facility A', function () {
     $response = $this->actingAs($this->nurseA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200);
 });
 
-it('cuidador de facility A vê residente da facility A', function () {
+it('caregiver of facility A views a resident of facility A', function () {
     $response = $this->actingAs($this->caregiverA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200);
 });
 
-it('familiar NÃO vê residente (403)', function () {
+it('family member cannot view a resident (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
 
-it('nutricionista de facility A vê residente da facility A', function () {
+it('nutritionist of facility A views a resident of facility A', function () {
     $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
-it('nutricionista de facility A NÃO vê residente da facility B (403)', function () {
+it('nutritionist of facility A cannot view a resident of facility B (403)', function () {
     $response = $this->actingAs($this->nutritionistA)->getJson('/api/residents/'.$this->residentB->id);
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO vê residente da facility B (403)', function () {
+it('admin of facility A cannot view a resident of facility B (403)', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents/'.$this->residentB->id);
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A atualiza residente da facility A', function () {
+it('admin of facility A updates a resident of facility A', function () {
     $payload = [
         'name' => 'João Silva Atualizado',
         'status' => 'discharged',
@@ -183,7 +183,7 @@ it('admin de facility A atualiza residente da facility A', function () {
     $response->assertStatus(200)->assertJsonFragment(['name' => 'João Silva Atualizado', 'status' => 'discharged']);
 });
 
-it('enfermeiro de facility A atualiza residente da facility A', function () {
+it('nurse of facility A updates a resident of facility A', function () {
     $payload = [
         'name' => 'Maria Costa Atualizada',
     ];
@@ -193,7 +193,7 @@ it('enfermeiro de facility A atualiza residente da facility A', function () {
     $response->assertStatus(200)->assertJsonFragment(['name' => 'Maria Costa Atualizada']);
 });
 
-it('admin de facility A NÃO atualiza residente da facility B (403)', function () {
+it('admin of facility A cannot update a resident of facility B (403)', function () {
     $payload = ['name' => 'Pedro Hackeado'];
 
     $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentB->id, $payload);
@@ -201,7 +201,7 @@ it('admin de facility A NÃO atualiza residente da facility B (403)', function (
     $response->assertStatus(403);
 });
 
-it('familiar NÃO atualiza residente (403)', function () {
+it('family member cannot update a resident (403)', function () {
     $payload = ['name' => 'João da Silva'];
 
     $response = $this->actingAs($this->familiar)->putJson('/api/residents/'.$this->residentA->id, $payload);
@@ -209,7 +209,7 @@ it('familiar NÃO atualiza residente (403)', function () {
     $response->assertStatus(403);
 });
 
-it('envio de facility_id no payload de update é IGNORADO', function () {
+it('ignores facility_id in the update payload', function () {
     $payload = [
         'name' => 'Nome Atualizado',
         'facility_id' => $this->facilityB->id,
@@ -220,7 +220,7 @@ it('envio de facility_id no payload de update é IGNORADO', function () {
     $response->assertStatus(200)->assertJsonFragment(['facility_id' => $this->residentA->facility_id]);
 });
 
-it('atualiza residente com cpf null sem erro de validação', function () {
+it('updates a resident with a null cpf without a validation error', function () {
     $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, [
         'name' => 'Sem CPF Atualizado',
         'cpf' => null,
@@ -229,7 +229,7 @@ it('atualiza residente com cpf null sem erro de validação', function () {
     $response->assertStatus(200)->assertJsonFragment(['name' => 'Sem CPF Atualizado', 'cpf' => null]);
 });
 
-it('cria residente com cpf null', function () {
+it('creates a resident with a null cpf', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/residents', [
         'name' => 'Maria Sem Cpf',
         'birth_date' => '1990-01-01',
@@ -239,7 +239,7 @@ it('cria residente com cpf null', function () {
     $response->assertStatus(201)->assertJsonFragment(['name' => 'Maria Sem Cpf', 'cpf' => null]);
 });
 
-it('admin de facility A soft delete de residente da facility A', function () {
+it('admin of facility A soft deletes a resident of facility A', function () {
     $response = $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200);
@@ -253,7 +253,7 @@ it('admin de facility A soft delete de residente da facility A', function () {
     $response->assertJsonFragment(['name' => $this->residentA->name]);
 });
 
-it('aceita as formas textuais e numéricas do filtro withTrashed', function () {
+it('accepts textual and numeric forms of the withTrashed filter', function () {
     $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentA->id)->assertStatus(200);
 
     foreach (['true', '1', 1, true] as $value) {
@@ -264,7 +264,7 @@ it('aceita as formas textuais e numéricas do filtro withTrashed', function () {
     }
 });
 
-it('não inclui deletados quando withTrashed é falso', function () {
+it('excludes deleted residents when withTrashed is false', function () {
     $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentA->id)->assertStatus(200);
 
     foreach (['false', '0'] as $value) {
@@ -275,32 +275,32 @@ it('não inclui deletados quando withTrashed é falso', function () {
     }
 });
 
-it('rejeita valor inválido de withTrashed (422)', function () {
+it('rejects an invalid withTrashed value (422)', function () {
     $this->actingAs($this->adminA)
         ->getJson('/api/residents?withTrashed=maybe')
         ->assertStatus(422)
         ->assertJsonValidationErrors('withTrashed');
 });
 
-it('enfermeiro NÃO pode soft delete (403)', function () {
+it('nurse cannot soft delete (403)', function () {
     $response = $this->actingAs($this->nurseA)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
 
-it('cuidador NÃO pode soft delete (403)', function () {
+it('caregiver CANNOT soft delete (403)', function () {
     $response = $this->actingAs($this->caregiverA)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
 
-it('familiar NÃO pode soft delete (403)', function () {
+it('family member CANNOT soft delete (403)', function () {
     $response = $this->actingAs($this->familiar)->deleteJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO edita residente da facility B (403)', function () {
+it('admin of facility A cannot edit a resident of facility B (403)', function () {
     $payload = ['name' => 'Hacked'];
 
     $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentB->id, $payload);
@@ -308,20 +308,20 @@ it('admin de facility A NÃO edita residente da facility B (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO exclui residente da facility B (403)', function () {
+it('admin of facility A cannot delete a resident of facility B (403)', function () {
     $response = $this->actingAs($this->adminA)->deleteJson('/api/residents/'.$this->residentB->id);
 
     $response->assertStatus(403);
 });
 
-it('Resource retorna photo_url null quando residente não tem foto', function () {
+it('returns a null photo_url when the resident has no photo', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents/'.$this->residentA->id);
 
     $response->assertStatus(200)
         ->assertJsonPath('data.photo_url', null);
 });
 
-it('cria residente com photo_url válida persiste corretamente', function () {
+it('persists a valid photo_url when creating a resident', function () {
     $payload = [
         'name' => 'João Foto',
         'birth_date' => '1980-05-15',
@@ -335,7 +335,7 @@ it('cria residente com photo_url válida persiste corretamente', function () {
         ->toBe('residente.jpg');
 });
 
-it('atualiza residente com photo_url válida persiste corretamente', function () {
+it('persists a valid photo_url when updating a resident', function () {
     $payload = [
         'photo_url' => 'atualizada.jpg',
     ];
@@ -346,7 +346,7 @@ it('atualiza residente com photo_url válida persiste corretamente', function ()
     expect($this->residentA->refresh()->photo_url)->toBe('atualizada.jpg');
 });
 
-it('rejeita photo_url que excede max length ao criar (422)', function () {
+it('rejects a photo_url exceeding the maximum length on creation (422)', function () {
     $payload = [
         'name' => 'João Sem URL',
         'birth_date' => '1980-05-15',
@@ -358,7 +358,7 @@ it('rejeita photo_url que excede max length ao criar (422)', function () {
     $response->assertStatus(422);
 });
 
-it('rejeita photo_url que excede max length ao atualizar (422)', function () {
+it('rejects a photo_url exceeding the maximum length on update (422)', function () {
     $payload = [
         'photo_url' => str_repeat('a', 256),
     ];
@@ -368,7 +368,7 @@ it('rejeita photo_url que excede max length ao atualizar (422)', function () {
     $response->assertStatus(422);
 });
 
-it('aceita todos os novos valores de status ao criar', function (string $status) {
+it('accepts all new status values on creation', function (string $status) {
     $payload = [
         'name' => 'Residente Status',
         'birth_date' => '1980-05-15',
@@ -380,7 +380,7 @@ it('aceita todos os novos valores de status ao criar', function (string $status)
     $response->assertStatus(201)->assertJsonFragment(['status' => $status]);
 })->with(['active', 'leave', 'hospitalized', 'pre_admission', 'discharged', 'transferred', 'deceased']);
 
-it('aceita novos valores de status ao atualizar', function (string $status) {
+it('accepts new status values on update', function (string $status) {
     $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, [
         'status' => $status,
     ]);
@@ -388,7 +388,7 @@ it('aceita novos valores de status ao atualizar', function (string $status) {
     $response->assertStatus(200)->assertJsonFragment(['status' => $status]);
 })->with(['leave', 'hospitalized', 'pre_admission', 'transferred', 'deceased']);
 
-it('rejeita valor de status fora da lista (422)', function () {
+it('rejects a status value outside the list (422)', function () {
     $response = $this->actingAs($this->adminA)->putJson('/api/residents/'.$this->residentA->id, [
         'status' => 'voluntario',
     ]);
@@ -396,7 +396,7 @@ it('rejeita valor de status fora da lista (422)', function () {
     $response->assertStatus(422);
 });
 
-it('persiste room, emergency_contact_name e emergency_contact_phone ao criar', function () {
+it('persists room, emergency_contact_name and emergency_contact_phone on creation', function () {
     $payload = [
         'name' => 'Residente Completo',
         'birth_date' => '1980-05-15',
@@ -420,7 +420,7 @@ it('persiste room, emergency_contact_name e emergency_contact_phone ao criar', f
     expect($saved->emergency_contact_phone)->toBe('(11) 98888-7777');
 });
 
-it('persiste room, emergency_contact_name e emergency_contact_phone ao atualizar', function () {
+it('persists room, emergency_contact_name and emergency_contact_phone on update', function () {
     $payload = [
         'room' => '305',
         'emergency_contact_name' => 'João Emergência',
@@ -442,7 +442,7 @@ it('persiste room, emergency_contact_name e emergency_contact_phone ao atualizar
     expect($this->residentA->emergency_contact_phone)->toBe('(21) 97777-6666');
 });
 
-it('aceita null para room e contatos de emergência ao criar', function () {
+it('accepts null room and emergency contacts on creation', function () {
     $payload = [
         'name' => 'Residente Sem Contato',
         'birth_date' => '1980-05-15',
@@ -460,7 +460,7 @@ it('aceita null para room e contatos de emergência ao criar', function () {
     ]);
 });
 
-it('filtra residentes por care_status no index', function () {
+it('filters residents by care_status in the index', function () {
     Resident::factory()->create([
         'facility_id' => $this->facilityA->id,
         'name' => 'Em Observação',
@@ -479,7 +479,7 @@ it('filtra residentes por care_status no index', function () {
         ->assertDontSee('Cuidados Especiais');
 });
 
-it('filtra residentes por aniversário no index (birthday=mm-dd)', function () {
+it('filters residents by birthday in the index (birthday=mm-dd)', function () {
     Resident::factory()->create([
         'facility_id' => $this->facilityA->id,
         'name' => 'Aniversariante Hoje',
@@ -498,7 +498,7 @@ it('filtra residentes por aniversário no index (birthday=mm-dd)', function () {
         ->assertDontSee('Nascido Outro Dia');
 });
 
-it('filtro de aniversário respeita o isolamento entre facilities', function () {
+it('enforces facility isolation when filtering by birthday', function () {
     Resident::factory()->create([
         'facility_id' => $this->facilityB->id,
         'name' => 'Aniversariante da Facility B',
@@ -510,7 +510,7 @@ it('filtro de aniversário respeita o isolamento entre facilities', function () 
     $response->assertStatus(200)->assertDontSee('Aniversariante da Facility B');
 });
 
-it('birthday em formato inválido retorna 422', function () {
+it('returns 422 for an invalid birthday format', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents?birthday=2025-05-20');
 
     $response->assertStatus(422);

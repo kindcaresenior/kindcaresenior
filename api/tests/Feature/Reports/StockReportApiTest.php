@@ -28,7 +28,7 @@ beforeEach(function () {
     };
 });
 
-it('classifica stock_level e calcula resumo de validade e controlados', function () {
+it('classifies stock_level and summarizes expiration and controlled medications', function () {
     $medication = $this->medication;
 
     // low: quantity above zero but at or below the minimum
@@ -74,7 +74,7 @@ it('classifica stock_level e calcula resumo de validade e controlados', function
         ->and($rows->firstWhere('name', 'Losartana 50mg')['controlled'])->toBeFalse();
 });
 
-it('aplica filtros below_minimum, controlled, expiring_in_days e search', function () {
+it('applies below_minimum, controlled, expiring_in_days and search filters', function () {
     $medication = $this->medication;
 
     $medication(['name' => 'Losartana 50mg', 'active_ingredient' => 'Losartana potássica', 'lot_number' => '2024-88A',
@@ -110,7 +110,7 @@ it('aplica filtros below_minimum, controlled, expiring_in_days e search', functi
         ->assertJsonCount(1, 'data.rows');
 });
 
-it('exclui medicamentos soft-deleted e isola por instituição', function () {
+it('excludes soft-deleted medications and isolates facilities', function () {
     ($this->medication)(['name' => 'Deleted Med'])->delete();
 
     ($this->report)($this->adminA)
@@ -122,7 +122,7 @@ it('exclui medicamentos soft-deleted e isola por instituição', function () {
         ->assertJsonPath('data.summary.total_items', 0);
 });
 
-it('nega acesso a caregiver, familiar e usuário sem facility', function () {
+it('denies access to caregivers, family members and users without a facility', function () {
     ($this->report)($this->caregiverA)->assertStatus(403);
     ($this->report)($this->familiarA)->assertStatus(403);
 
@@ -130,7 +130,7 @@ it('nega acesso a caregiver, familiar e usuário sem facility', function () {
     ($this->report)($noFacility)->assertStatus(403);
 });
 
-it('exporta CSV com cabeçalhos em inglês e auditoria', function () {
+it('exports CSV with English headers and an audit entry', function () {
     ($this->medication)(['name' => 'Losartana 50mg', 'stock_quantity' => 12, 'minimum_stock_threshold' => 20,
         'prescription_type' => 'standard', 'expiration_date' => '2027-01-31']);
 

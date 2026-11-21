@@ -17,7 +17,7 @@ beforeEach(function () {
     $this->medicationA = Medication::factory()->create(['facility_id' => $this->facilityA->id]);
 });
 
-it('GET medications gera linha de auditoria (view, sem residente)', function () {
+it('GET medications generates audit line (view, no resident)', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications');
 
     $response->assertStatus(200);
@@ -32,7 +32,7 @@ it('GET medications gera linha de auditoria (view, sem residente)', function () 
         ->and($log->action)->toBe('view');
 });
 
-it('GET medication individual gera linha de auditoria (view)', function () {
+it('GET individual medication generates audit line (view)', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(200);
@@ -46,7 +46,7 @@ it('GET medication individual gera linha de auditoria (view)', function () {
         ->and($log->action)->toBe('view');
 });
 
-it('POST medications gera linha de auditoria (create)', function () {
+it('POST medications generates audit line (create)', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
         'name' => 'Losartana 50mg',
         'form' => 'oral',
@@ -65,7 +65,7 @@ it('POST medications gera linha de auditoria (create)', function () {
         ->and($log->action)->toBe('create');
 });
 
-it('PUT medications gera linha de auditoria (update)', function () {
+it('PUT medications generates audit line (update)', function () {
     $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
         'stock_quantity' => 25,
         'expected_stock_quantity' => $this->medicationA->stock_quantity,
@@ -82,7 +82,7 @@ it('PUT medications gera linha de auditoria (update)', function () {
         ->and($log->action)->toBe('update');
 });
 
-it('DELETE medications gera linha de auditoria (delete)', function () {
+it('DELETE medications generates audit line (delete)', function () {
     $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
     $this->assertDatabaseCount('audit_logs', 0);
 

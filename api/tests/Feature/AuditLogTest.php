@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->nurseA = User::factory()->withRole('nurse')->create(['facility_id' => $this->facilityA->id]);
 });
 
-it('grava linha em audit_logs ao disparar RecordAccessed diretamente', function () {
+it('writes an audit log entry when dispatching RecordAccessed directly', function () {
     event(new RecordAccessed(Allergy::class, 1, $this->residentA->id, $this->nurseA->id, 'view'));
 
     $this->assertDatabaseCount('audit_logs', 1);
@@ -36,7 +36,7 @@ it('grava linha em audit_logs ao disparar RecordAccessed diretamente', function 
         ->and($log->action)->toBe('view');
 });
 
-it('grava linha ao disparar RecordModified diretamente', function () {
+it('writes an audit log entry when dispatching RecordModified directly', function () {
     event(new RecordModified(Allergy::class, 5, $this->residentA->id, $this->nurseA->id, 'create'));
 
     $this->assertDatabaseCount('audit_logs', 1);
@@ -47,7 +47,7 @@ it('grava linha ao disparar RecordModified diretamente', function () {
         ->and($log->model_type)->toBe(Allergy::class);
 });
 
-it('GET allergies gera linha de auditoria (retroativo, via API real)', function () {
+it('GET allergies generates an audit log entry through the API', function () {
     $response = $this->actingAs($this->nurseA)
         ->getJson("/api/residents/{$this->residentA->id}/allergies");
 
@@ -63,7 +63,7 @@ it('GET allergies gera linha de auditoria (retroativo, via API real)', function 
         ->and($log->action)->toBe('view');
 });
 
-it('user_id nulo e aceito pela tabela (acao de sistema sem usuario)', function () {
+it('accepts a null user_id for a system action', function () {
     $log = AuditLog::create([
         'user_id' => null,
         'resident_id' => $this->residentA->id,
@@ -77,7 +77,7 @@ it('user_id nulo e aceito pela tabela (acao de sistema sem usuario)', function (
     $this->assertDatabaseHas('audit_logs', ['id' => $log->id, 'user_id' => null]);
 });
 
-it('audit_logs nunca e alterado: sem updated_at e sem rotas de escrita', function () {
+it('keeps audit logs immutable without updated_at or write routes', function () {
     expect(AuditLog::UPDATED_AT)->toBeNull();
     expect(Schema::hasColumn('audit_logs', 'updated_at'))->toBeFalse();
 
@@ -89,6 +89,6 @@ it('audit_logs nunca e alterado: sem updated_at e sem rotas de escrita', functio
     expect($hasWriteRoute)->toBeFalse();
 });
 
-it('listener implementa ShouldQueue', function () {
+it('listener implements ShouldQueue', function () {
     expect(RecordAuditLog::class)->toImplement(ShouldQueue::class);
 });

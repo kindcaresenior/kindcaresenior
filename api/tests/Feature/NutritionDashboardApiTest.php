@@ -65,7 +65,7 @@ beforeEach(function () {
     };
 });
 
-it('calcula os KPIs e a média de aceitação diária com exatidão', function () {
+it('calculates KPIs and daily acceptance mean with precision', function () {
     Carbon::setTestNow('2026-10-07 20:00:00');
 
     foreach ([
@@ -93,7 +93,7 @@ it('calcula os KPIs e a média de aceitação diária com exatidão', function (
         ->assertJsonPath('data.kpis.average_acceptance_percentage', 56.25);
 });
 
-it('dispara o alerta de baixa ingestão com 2+ recusas ou ingestão mínima em 24h', function () {
+it('dispatches the low ingestion alert with 2+ refusals or minimum ingestion in 24h', function () {
     Carbon::setTestNow('2026-10-07 12:00:00');
 
     ($this->mealLog)([
@@ -138,7 +138,7 @@ it('dispara o alerta de baixa ingestão com 2+ recusas ou ingestão mínima em 2
         ->assertJsonPath('data.alerts.low_intake.0.qualifying_records', 2);
 });
 
-it('dispara o alerta de desidratação quando a ingestão fica abaixo de 60% da meta após as 15:00', function () {
+it('dispatches the dehydration alert when ingestion is below 60% of the target after 15:00', function () {
     Carbon::setTestNow('2026-10-07 15:30:00');
 
     ($this->prescription)($this->residentA, ['hydration_target_ml' => 2000]);
@@ -178,7 +178,7 @@ it('dispara o alerta de desidratação quando a ingestão fica abaixo de 60% da 
         ->assertJsonPath('data.alerts.hydration_risk.0.percentage', 40);
 });
 
-it('não avalia o risco de desidratação antes das 15:00', function () {
+it('does not evaluate dehydration risk before 15:00', function () {
     Carbon::setTestNow('2026-10-07 14:59:00');
 
     ($this->prescription)($this->residentA, ['hydration_target_ml' => 2000]);
@@ -188,7 +188,7 @@ it('não avalia o risco de desidratação antes das 15:00', function () {
         ->assertJsonCount(0, 'data.alerts.hydration_risk');
 });
 
-it('lista as intercorrências de hoje em ordem decrescente', function () {
+it('lists today interconcerns in descending order', function () {
     Carbon::setTestNow('2026-10-07 16:00:00');
 
     ($this->mealLog)([
@@ -224,7 +224,7 @@ it('lista as intercorrências de hoje em ordem decrescente', function () {
         ->assertJsonPath('data.alerts.incidents.1.notes', 'Tosse persistente durante o almoço');
 });
 
-it('isola os indicadores e alertas por facility', function () {
+it('isolates indicators and alerts by facility', function () {
     Carbon::setTestNow('2026-10-07 15:30:00');
 
     ($this->prescription)($this->residentB, ['hydration_target_ml' => 2000]);
@@ -283,7 +283,7 @@ it('isola os indicadores e alertas por facility', function () {
         ->assertJsonPath('data.alerts.incidents.0.incident_type', 'choking');
 });
 
-it('permite admin, nutricionista, enfermeiro e cuidador e nega familiar e cozinha', function () {
+it('allows admin, nurse, nutritionist and caregiver and denies family and kitchen', function () {
     foreach ([$this->adminA, $this->nutritionistA, $this->nurseA, $this->caregiverA] as $user) {
         ($this->dashboard)($user)->assertStatus(200);
     }
@@ -293,6 +293,6 @@ it('permite admin, nutricionista, enfermeiro e cuidador e nega familiar e cozinh
     }
 });
 
-it('exige autenticação', function () {
+it('requires authentication', function () {
     $this->getJson('/api/nutrition/dashboard')->assertStatus(401);
 });

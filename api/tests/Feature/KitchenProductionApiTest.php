@@ -88,7 +88,7 @@ beforeEach(function () {
     ]);
 });
 
-it('conta refeições agrupadas por diet_type considerando apenas prescrições ativas', function () {
+it('counts meals grouped by diet_type considering only active prescriptions', function () {
     kitchenPrescription($this->residentA, [
         'diet_type' => DietType::General->value,
         'route' => AdministrationRoute::Oral->value,
@@ -122,7 +122,7 @@ it('conta refeições agrupadas por diet_type considerando apenas prescrições 
         ->assertJsonCount(2, 'data.groups');
 });
 
-it('ignora prescrições inativas na contagem de produção', function () {
+it('ignores inactive prescriptions in the production count', function () {
     kitchenPrescription($this->residentA, [
         'diet_type' => DietType::Soft->value,
         'is_active' => false,
@@ -148,7 +148,7 @@ it('ignora prescrições inativas na contagem de produção', function () {
         ->assertJsonMissingPath('data.by_diet_type.soft');
 });
 
-it('isola dados por facility nos três endpoints', function () {
+it('isolates data by facility on the three endpoints', function () {
     kitchenPrescription($this->residentA, [
         'diet_type' => DietType::General->value,
     ], [
@@ -186,14 +186,14 @@ it('isola dados por facility nos três endpoints', function () {
         ->assertJsonMissing(['resident_name' => 'Joao Pereira']);
 });
 
-it('retorna 403 para perfis sem acesso aos endpoints da cozinha', function () {
+it('returns 403 for profiles without access to the kitchen endpoints', function () {
     foreach (kitchenEndpoints() as $uri) {
         $this->actingAs($this->caregiverA)->getJson($uri)->assertStatus(403);
         $this->actingAs($this->familiarA)->getJson($uri)->assertStatus(403);
     }
 });
 
-it('permite acesso para admin, nutritionist, nurse e kitchen', function () {
+it('allows access for admin, nutritionist, nurse and kitchen', function () {
     foreach ([$this->adminA, $this->nutritionistA, $this->nurseA, $this->kitchenA] as $user) {
         foreach (kitchenEndpoints() as $uri) {
             $this->actingAs($user)->getJson($uri)->assertStatus(200);
@@ -201,13 +201,13 @@ it('permite acesso para admin, nutritionist, nurse e kitchen', function () {
     }
 });
 
-it('exige autenticação', function () {
+it('requires authentication', function () {
     foreach (kitchenEndpoints() as $uri) {
         $this->getJson($uri)->assertStatus(401);
     }
 });
 
-it('não vaza dados clínicos nas respostas da cozinha', function () {
+it('does not leak clinical data in kitchen responses', function () {
     HealthRecord::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -245,7 +245,7 @@ it('não vaza dados clínicos nas respostas da cozinha', function () {
     }
 });
 
-it('filtra por meal_type nos três endpoints', function () {
+it('filters meal type on three endpoints', function () {
     kitchenPrescription($this->residentA, [
         'diet_type' => DietType::General->value,
         'route' => AdministrationRoute::Oral->value,
@@ -298,7 +298,7 @@ it('filtra por meal_type nos três endpoints', function () {
         ->assertJsonValidationErrors(['meal_type']);
 });
 
-it('lista exceções apenas de prescrições ativas com substituições ou observações de preparo', function () {
+it('lists exceptions only from active prescriptions with substitutions or preparation notes', function () {
     kitchenPrescription($this->residentA, [
         'diet_type' => DietType::Soft->value,
     ], [
@@ -348,7 +348,7 @@ it('lista exceções apenas de prescrições ativas com substituições ou obser
         ->and($second['exceptions'][0]['preparation_notes'])->toBe('Bem cozido');
 });
 
-it('retorna dados de etiquetas com substituições e alergias', function () {
+it('returns label data with substitutions and allergies', function () {
     $allergy = Allergy::factory()->create(['name' => 'Leite']);
     $this->residentA->allergies()->attach($allergy->id, ['severity' => 'moderada']);
 
@@ -380,7 +380,7 @@ it('retorna dados de etiquetas com substituições e alergias', function () {
         ->assertJsonCount(1, 'data.0.allergies');
 });
 
-it('exclui residentes não ativos das exceções e etiquetas', function () {
+it('excludes non-active residents from exceptions and labels', function () {
     $discharged = Resident::factory()->create([
         'facility_id' => $this->facilityA->id,
         'name' => 'Paulo Saio',

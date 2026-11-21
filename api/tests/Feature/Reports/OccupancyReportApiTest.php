@@ -77,7 +77,7 @@ beforeEach(function () {
     };
 });
 
-it('retorna o contrato completo restrito à instituição do usuário', function () {
+it('returns the full contract restricted to the facility of the calling user', function () {
     $response = ($this->occupancy)($this->adminA, '?from=2026-09-20&to=2026-10-19');
 
     $response->assertStatus(200)
@@ -93,7 +93,7 @@ it('retorna o contrato completo restrito à instituição do usuário', function
     expect($names)->not->toContain('Ze Foreign');
 });
 
-it('conta por status, care_status e faixa etária com precisão', function () {
+it('counts by status, care_status and age range precisely', function () {
     ($this->occupancy)($this->adminA, '?from=2026-09-20&to=2026-10-19')
         ->assertJsonPath('data.summary.by_status.0.status', 'active')
         ->assertJsonPath('data.summary.by_status.0.count', 2)
@@ -114,7 +114,7 @@ it('conta por status, care_status e faixa etária com precisão', function () {
         ->and($ranges->pluck('range')->all())->toBe(['0-59', '60-69', '70-79', '80-89', '90+']);
 });
 
-it('calcula a idade na data final do período e exclui residentes soft-deleted', function () {
+it('calculates age at the period end date and excludes soft-deleted residents', function () {
     Resident::factory()->create([
         'facility_id' => $this->facilityA->id,
         'name' => 'Deleted Person',
@@ -131,7 +131,7 @@ it('calcula a idade na data final do período e exclui residentes soft-deleted',
         ->and($rows->firstWhere('name', 'Dina Luz')['age'])->toBeNull();
 });
 
-it('isola os dados por instituição', function () {
+it('isolates data per facility', function () {
     $response = ($this->occupancy)($this->adminB, '?from=2026-09-20&to=2026-10-19');
 
     $response->assertStatus(200)->assertJsonCount(1, 'data.rows')
@@ -139,7 +139,7 @@ it('isola os dados por instituição', function () {
         ->assertJsonPath('data.summary.active_now', 1);
 });
 
-it('nega acesso a caregiver, familiar e usuário sem facility', function () {
+it('denies access to caregiver, familiar and users without a facility', function () {
     ($this->occupancy)($this->caregiverA)->assertStatus(403);
     ($this->occupancy)($this->familiarA)->assertStatus(403);
 
@@ -147,14 +147,14 @@ it('nega acesso a caregiver, familiar e usuário sem facility', function () {
     ($this->occupancy)($noFacility)->assertStatus(403);
 });
 
-it('aplica o período padrão de 30 dias quando os filtros são omitidos', function () {
+it('applies the default 30-day period when filters are omitted', function () {
     ($this->occupancy)($this->adminA)
         ->assertStatus(200)
         ->assertJsonPath('data.period.to', '2026-10-19')
         ->assertJsonPath('data.period.from', '2026-09-20');
 });
 
-it('exporta CSV com BOM, ponto-e-vírgula, cabeçalhos em inglês e auditoria', function () {
+it('exports CSV with BOM, semicolons, English headers and audit', function () {
     $response = $this->actingAs($this->adminA)
         ->get('/api/reports/occupancy/export?from=2026-09-20&to=2026-10-19');
 

@@ -66,7 +66,7 @@ beforeEach(function () {
     };
 });
 
-it('agrega aceitação, recusas, intercorrências e hidratação com precisão', function () {
+it('aggregates acceptance, refusals, incidents and hydration precisely', function () {
     $prescription = $this->prescription;
     $meal = $this->meal;
     $hydration = $this->hydration;
@@ -122,7 +122,7 @@ it('agrega aceitação, recusas, intercorrências e hidratação com precisão',
         ->and($ana['hydration_percentage'])->toBe(33.33);
 });
 
-it('filtra por diet_type e meal_type mantendo a hidratação pelo período', function () {
+it('filters by diet_type and meal_type while keeping hydration for the whole period', function () {
     $prescription = $this->prescription;
     $meal = $this->meal;
     $hydration = $this->hydration;
@@ -156,7 +156,7 @@ it('filtra por diet_type e meal_type mantendo a hidratação pelo período', fun
         ->assertJsonPath('data.by_diet_type.0.diet_type', 'soft');
 });
 
-it('exclui registros de residentes soft-deleted e isola por instituição', function () {
+it('excludes soft-deleted resident records and isolates per facility', function () {
     ($this->meal)();
     ($this->hydration)();
 
@@ -177,7 +177,7 @@ it('exclui registros de residentes soft-deleted e isola por instituição', func
         ->assertJsonPath('data.summary.meals_logged', 0);
 });
 
-it('nega acesso a caregiver e familiar, mas permite nutricionista e enfermeiro', function () {
+it('denies access to caregiver and familiar but allows nutritionist and nurse', function () {
     ($this->report)($this->caregiverA)->assertStatus(403);
     ($this->report)($this->familiarA)->assertStatus(403);
     ($this->report)($this->nutritionistA)->assertStatus(200);
@@ -187,25 +187,25 @@ it('nega acesso a caregiver e familiar, mas permite nutricionista e enfermeiro',
     ($this->report)($noFacility)->assertStatus(403);
 });
 
-it('usa a prescrição vigente no fim do período, mesmo desativada depois', function () {
+it('uses the prescription in effect at period end even if deactivated later', function () {
     $prescription = $this->prescription;
     $hydration = $this->hydration;
 
-    // Ambas já foram substituídas (is_active = false), mas estavam vigentes em maio.
+    // Both were already replaced (is_active = false), but were in effect in May.
     $prescription($this->residentA, [
         'hydration_target_ml' => 1500,
         'is_active' => false,
         'valid_from' => '2026-01-01 00:00:00',
         'valid_until' => '2026-06-15 10:00:00',
     ]);
-    // valid_until só com data: o último dia do período ainda conta.
+    // valid_until with a date only: the last day of the period still counts.
     $prescription($this->residentA2, [
         'hydration_target_ml' => 2000,
         'is_active' => false,
         'valid_from' => '2026-01-01 00:00:00',
         'valid_until' => '2026-05-31 00:00:00',
     ]);
-    // A prescrição corrente (junho) não pode vazar para o relatório de maio.
+    // The current prescription (June) must not leak into the May report.
     $prescription($this->residentA, [
         'hydration_target_ml' => 2500,
         'is_active' => true,
@@ -230,7 +230,7 @@ it('usa a prescrição vigente no fim do período, mesmo desativada depois', fun
         ->and($bruno['hydration_percentage'])->toBe(50);
 });
 
-it('exporta CSV com os campos de hidratação e auditoria', function () {
+it('exports CSV with hydration fields and audit', function () {
     ($this->prescription)($this->residentA, ['diet_type' => 'soft', 'hydration_target_ml' => 1500]);
     ($this->meal)();
     ($this->hydration)();

@@ -17,7 +17,7 @@ beforeEach(function () {
     $this->nutritionist = User::factory()->withRole('nutritionist')->create(['facility_id' => $this->facility->id]);
 });
 
-it('registra um RecordAccessed de exportação por relatório antes do stream', function () {
+it('dispatches RecordAccessed for each report export before streaming', function () {
     Event::fake([RecordAccessed::class]);
 
     $matrix = [
@@ -40,7 +40,7 @@ it('registra um RecordAccessed de exportação por relatório antes do stream', 
     }
 });
 
-it('persiste a auditoria de exportação em audit_logs sem model_id', function () {
+it('persists the export audit entry without a model_id', function () {
     // No Event::fake(): the listener really inserts into audit_logs, which is
     // what failed with "Incorrect integer value: 'stock' for column 'model_id'".
     $matrix = [
@@ -62,7 +62,7 @@ it('persiste a auditoria de exportação em audit_logs sem model_id', function (
     }
 });
 
-it('não registra auditoria no endpoint JSON, apenas na exportação', function () {
+it('records an audit entry for export but not the JSON endpoint', function () {
     Event::fake([RecordAccessed::class]);
 
     $this->actingAs($this->admin)->getJson('/api/reports/occupancy')->assertStatus(200);
@@ -70,7 +70,7 @@ it('não registra auditoria no endpoint JSON, apenas na exportação', function 
     Event::assertNotDispatched(RecordAccessed::class);
 });
 
-it('permite filtrar o histórico de auditoria pela ação export', function () {
+it('allows filtering audit history by the export action', function () {
     $this->actingAs($this->admin)->getJson('/api/dashboard/history?action=export')
         ->assertStatus(200);
 
@@ -80,7 +80,7 @@ it('permite filtrar o histórico de auditoria pela ação export', function () {
         ->assertJsonValidationErrors(['action']);
 });
 
-it('aplica a mesma capacidade da policy em cada relatório', function () {
+it('applies the same policy ability for each report', function () {
     // viewOccupancy/viewMedicationAdherence/viewStock: admin + nurse only.
     $this->actingAs($this->nurse)->getJson('/api/reports/occupancy')->assertStatus(200);
     $this->actingAs($this->nurse)->getJson('/api/reports/medication-adherence')->assertStatus(200);

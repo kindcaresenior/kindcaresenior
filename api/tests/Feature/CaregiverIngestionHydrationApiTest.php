@@ -56,7 +56,7 @@ beforeEach(function () {
     };
 });
 
-it('registra aceitação de refeição por cuidador com atribuição automática de facility e usuário', function () {
+it('registers a meal ingestion by a caregiver with automatic facility and user assignment', function () {
     $meal = makePrescribedMeal($this->residentA);
 
     $response = $this->actingAs($this->caregiverA)
@@ -87,7 +87,7 @@ it('registra aceitação de refeição por cuidador com atribuição automática
     ]);
 });
 
-it('registra hidratação por cuidador com atribuição automática de facility e usuário', function () {
+it('registers hydration by a caregiver with automatic facility and user assignment', function () {
     $response = $this->actingAs($this->caregiverA)
         ->postJson('/api/caregiver/hydrations', ($this->validHydrationPayload)($this->residentA->id));
 
@@ -105,7 +105,7 @@ it('registra hidratação por cuidador com atribuição automática de facility 
     ]);
 });
 
-it('preenche recorded_at com a data atual quando não informado', function () {
+it('fills recorded_at with the current date when not provided', function () {
     $this->actingAs($this->caregiverA)
         ->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id))
         ->assertStatus(201);
@@ -118,7 +118,7 @@ it('preenche recorded_at com a data atual quando não informado', function () {
     expect(HydrationLog::latest()->first()->recorded_at->isToday())->toBeTrue();
 });
 
-it('respeita um recorded_at informado no payload', function () {
+it('respects a recorded_at provided in the payload', function () {
     $recordedAt = now()->subHours(2);
 
     $response = $this->actingAs($this->caregiverA)
@@ -130,7 +130,7 @@ it('respeita um recorded_at informado no payload', function () {
     expect(MealIngestionLog::latest()->first()->recorded_at->toDateTimeString())->toBe($recordedAt->toDateTimeString());
 });
 
-it('lista os registros recentes de aceitação de um residente', function () {
+it('lists the recent ingestion records of a resident', function () {
     MealIngestionLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -163,7 +163,7 @@ it('lista os registros recentes de aceitação de um residente', function () {
     ]);
 });
 
-it('respeita o limite de registros no resumo', function () {
+it('respects the record limit on the summary', function () {
     MealIngestionLog::factory()->count(5)->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -176,7 +176,7 @@ it('respeita o limite de registros no resumo', function () {
         ->assertJsonCount(2, 'data');
 });
 
-it('calcula o total diário de hidratação com precisão', function () {
+it('calculates the daily hydration total accurately', function () {
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -212,7 +212,7 @@ it('calcula o total diário de hidratação com precisão', function () {
         ->assertJsonPath('data.total_ml', 150);
 });
 
-it('permita que admin, enfermeiro, cuidador e nutricionista registrem e visualizem', function () {
+it('allows admin, nurse, caregiver and nutritionist to register and view', function () {
     foreach ([$this->adminA, $this->nurseA, $this->caregiverA, $this->nutritionistA] as $user) {
         $this->actingAs($user)
             ->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id))
@@ -232,7 +232,7 @@ it('permita que admin, enfermeiro, cuidador e nutricionista registrem e visualiz
     }
 });
 
-it('bloqueia familiar e cozinha com 403 em todos os endpoints', function () {
+it('blocks family and kitchen with 403 on all endpoints', function () {
     foreach ([$this->familiarA, $this->kitchenA] as $user) {
         $this->actingAs($user)
             ->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id))
@@ -252,7 +252,7 @@ it('bloqueia familiar e cozinha com 403 em todos os endpoints', function () {
     }
 });
 
-it('isola dados por facility nos endpoints de ingestão e hidratação', function () {
+it('isolates data by facility on the ingestion and hydration endpoints', function () {
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityB->id,
         'resident_id' => $this->residentB->id,
@@ -288,7 +288,7 @@ it('isola dados por facility nos endpoints de ingestão e hidratação', functio
     $this->assertDatabaseMissing('hydration_logs', ['resident_id' => $this->residentA->id, 'amount_ml' => 999]);
 });
 
-it('rejeita ingestion_status inválido e resident_id ausente', function () {
+it('rejects an invalid ingestion_status and a missing resident_id', function () {
     $this->actingAs($this->caregiverA)
         ->postJson('/api/caregiver/meal-ingestions', [
             'resident_id' => $this->residentA->id,
@@ -303,7 +303,7 @@ it('rejeita ingestion_status inválido e resident_id ausente', function () {
         ->assertJsonValidationErrors(['resident_id']);
 });
 
-it('não aceita facility_id ou logged_by_user_id no payload', function () {
+it('does not accept facility_id or logged_by_user_id in the payload', function () {
     $this->actingAs($this->caregiverA)
         ->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id, [
             'facility_id' => $this->facilityA->id,
@@ -321,7 +321,7 @@ it('não aceita facility_id ou logged_by_user_id no payload', function () {
         ->assertJsonValidationErrors(['facility_id', 'logged_by_user_id']);
 });
 
-it('rejeita prescribed_meal_id de outra facility ou de outro residente', function () {
+it('rejects a prescribed_meal_id from another facility or another resident', function () {
     $mealB = makePrescribedMeal($this->residentB);
 
     $this->actingAs($this->caregiverA)
@@ -342,7 +342,7 @@ it('rejeita prescribed_meal_id de outra facility ou de outro residente', functio
         ->assertJsonValidationErrors(['prescribed_meal_id']);
 });
 
-it('rejeita amount_ml zero ou negativo', function () {
+it('rejects a zero or negative amount_ml', function () {
     foreach ([0, -10] as $amount) {
         $this->actingAs($this->caregiverA)
             ->postJson('/api/caregiver/hydrations', ($this->validHydrationPayload)($this->residentA->id, [
@@ -353,7 +353,7 @@ it('rejeita amount_ml zero ou negativo', function () {
     }
 });
 
-it('rejeita recorded_at no futuro e data inválida no daily-total', function () {
+it('rejects a future recorded_at and an invalid date on daily-total', function () {
     $this->actingAs($this->caregiverA)
         ->postJson('/api/caregiver/hydrations', ($this->validHydrationPayload)($this->residentA->id, [
             'recorded_at' => now()->addHour()->toDateTimeString(),
@@ -367,14 +367,14 @@ it('rejeita recorded_at no futuro e data inválida no daily-total', function () 
         ->assertJsonValidationErrors(['date']);
 });
 
-it('exige autenticação em todos os endpoints', function () {
+it('requires authentication on all endpoints', function () {
     $this->getJson('/api/caregiver/meal-ingestions/resident/1')->assertStatus(401);
     $this->getJson('/api/caregiver/hydrations/resident/1/daily-total')->assertStatus(401);
     $this->postJson('/api/caregiver/meal-ingestions', [])->assertStatus(401);
     $this->postJson('/api/caregiver/hydrations', [])->assertStatus(401);
 });
 
-it('dispara eventos de auditoria ao registrar aceitação de refeição', function () {
+it('dispatches audit events when recording a meal ingestion', function () {
     Event::fake();
 
     $response = $this->actingAs($this->caregiverA)
@@ -399,7 +399,7 @@ it('dispara eventos de auditoria ao registrar aceitação de refeição', functi
     });
 });
 
-it('dispara eventos de auditoria ao registrar hidratação e ao resumir', function () {
+it('dispatches audit events when recording hydration and when summarizing', function () {
     Event::fake();
 
     $response = $this->actingAs($this->caregiverA)

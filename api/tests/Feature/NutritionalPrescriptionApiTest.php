@@ -45,7 +45,7 @@ beforeEach(function () {
     };
 });
 
-it('admin de facility A lista prescrições nutricionais da facility A', function () {
+it('admin of facility A lists nutritional prescriptions of facility A', function () {
     NutritionalPrescription::factory()->count(3)->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -58,7 +58,7 @@ it('admin de facility A lista prescrições nutricionais da facility A', functio
         ->assertJsonCount(3, 'data');
 });
 
-it('index é paginado', function () {
+it('index is paginated', function () {
     NutritionalPrescription::factory()->count(15)->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -72,7 +72,7 @@ it('index é paginado', function () {
         ->assertJsonPath('meta.per_page', 5);
 });
 
-it('index filtra por resident_id', function () {
+it('index filters by resident_id', function () {
     $otherResident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
 
     NutritionalPrescription::factory()->create([
@@ -92,7 +92,7 @@ it('index filtra por resident_id', function () {
         ->assertJsonPath('data.0.resident_id', $this->residentA->id);
 });
 
-it('index filtra por is_active', function () {
+it('index filters by is_active', function () {
     NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -112,42 +112,42 @@ it('index filtra por is_active', function () {
         ->assertJsonPath('data.0.is_active', true);
 });
 
-it('nutricionista de facility A lista prescrições da facility A', function () {
+it('nutritionist of facility A lists facility A prescriptions', function () {
     $response = $this->actingAs($this->nutritionistA)
         ->getJson('/api/nutritional-prescriptions');
 
     $response->assertStatus(200);
 });
 
-it('enfermeiro de facility A lista prescrições da facility A', function () {
+it('nurse of facility A lists facility A prescriptions', function () {
     $response = $this->actingAs($this->nurseA)
         ->getJson('/api/nutritional-prescriptions');
 
     $response->assertStatus(200);
 });
 
-it('cuidador de facility A lista prescrições da facility A', function () {
+it('caregiver of facility A lists facility A prescriptions', function () {
     $response = $this->actingAs($this->caregiverA)
         ->getJson('/api/nutritional-prescriptions');
 
     $response->assertStatus(200);
 });
 
-it('cozinha de facility A lista prescrições da facility A', function () {
+it('kitchen of facility A lists facility A prescriptions', function () {
     $response = $this->actingAs($this->kitchenA)
         ->getJson('/api/nutritional-prescriptions');
 
     $response->assertStatus(200);
 });
 
-it('familiar NÃO lista prescrições (403)', function () {
+it('family member does NOT list prescriptions (403)', function () {
     $response = $this->actingAs($this->familiar)
         ->getJson('/api/nutritional-prescriptions');
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO lista prescrições da facility B (isolamento)', function () {
+it('admin of facility A does NOT list facility B prescriptions (isolation)', function () {
     $otherResident = Resident::factory()->create(['facility_id' => $this->facilityB->id]);
 
     NutritionalPrescription::factory()->create([
@@ -162,7 +162,7 @@ it('admin de facility A NÃO lista prescrições da facility B (isolamento)', fu
         ->assertJsonCount(0, 'data');
 });
 
-it('admin de facility A visualiza prescrição da facility A', function () {
+it('admin of facility A views facility A prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -183,7 +183,7 @@ it('admin de facility A visualiza prescrição da facility A', function () {
         ]);
 });
 
-it('enfermeiro de facility A visualiza prescrição da facility A', function () {
+it('nurse of facility A views facility A prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -195,7 +195,7 @@ it('enfermeiro de facility A visualiza prescrição da facility A', function () 
     $response->assertStatus(200);
 });
 
-it('familiar NÃO visualiza prescrição (403)', function () {
+it('family member does NOT view prescription (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -207,7 +207,7 @@ it('familiar NÃO visualiza prescrição (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO visualiza prescrição da facility B (403)', function () {
+it('admin of facility A does NOT view facility B prescription (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityB->id,
         'resident_id' => $this->residentB->id,
@@ -219,7 +219,7 @@ it('admin de facility A NÃO visualiza prescrição da facility B (403)', functi
     $response->assertStatus(403);
 });
 
-it('admin de facility A cria prescrição nutricional válida', function () {
+it('admin of facility A creates valid nutritional prescription', function () {
     Event::fake();
 
     $response = $this->actingAs($this->adminA)
@@ -245,7 +245,7 @@ it('admin de facility A cria prescrição nutricional válida', function () {
         ->and($prescription->thickening_level)->toBe(ThickeningLevel::None);
 });
 
-it('nutricionista de facility A cria prescrição nutricional válida', function () {
+it('nutritionist of facility A creates valid nutritional prescription', function () {
     $response = $this->actingAs($this->nutritionistA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id));
 
@@ -255,7 +255,7 @@ it('nutricionista de facility A cria prescrição nutricional válida', function
         ]);
 });
 
-it('nutricionista cria prescrição com defaults de route e thickening_level', function () {
+it('nutritionist creates prescription with route and thickening_level defaults', function () {
     $response = $this->actingAs($this->nutritionistA)
         ->postJson('/api/nutritional-prescriptions', [
             'resident_id' => $this->residentA->id,
@@ -272,35 +272,35 @@ it('nutricionista cria prescrição com defaults de route e thickening_level', f
         ]);
 });
 
-it('enfermeiro NÃO cria prescrição (403)', function () {
+it('nurse CANNOT create prescription (403)', function () {
     $response = $this->actingAs($this->nurseA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id));
 
     $response->assertStatus(403);
 });
 
-it('cuidador NÃO cria prescrição (403)', function () {
+it('caregiver CANNOT create prescription (403)', function () {
     $response = $this->actingAs($this->caregiverA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id));
 
     $response->assertStatus(403);
 });
 
-it('cozinha NÃO cria prescrição (403)', function () {
+it('kitchen CANNOT create prescription (403)', function () {
     $response = $this->actingAs($this->kitchenA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id));
 
     $response->assertStatus(403);
 });
 
-it('familiar NÃO cria prescrição (403)', function () {
+it('family member CANNOT create prescription (403)', function () {
     $response = $this->actingAs($this->familiar)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id));
 
     $response->assertStatus(403);
 });
 
-it('facility_id e dietitian_id são proibidos no payload (422)', function () {
+it('facility_id and dietitian_id are prohibited in payload (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
             'facility_id' => $this->facilityB->id,
@@ -311,7 +311,7 @@ it('facility_id e dietitian_id são proibidos no payload (422)', function () {
         ->assertJsonValidationErrors(['facility_id', 'dietitian_id']);
 });
 
-it('rejeita metas calóricas/hídricas negativas (422)', function () {
+it('rejects negative calorie and hydration goals (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
             'caloric_target_kcal' => -100,
@@ -322,7 +322,7 @@ it('rejeita metas calóricas/hídricas negativas (422)', function () {
         ->assertJsonValidationErrors(['caloric_target_kcal', 'hydration_target_ml']);
 });
 
-it('rejeita diet_type inválido (422)', function () {
+it('rejects invalid diet_type (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
             'diet_type' => 'invalid',
@@ -332,7 +332,7 @@ it('rejeita diet_type inválido (422)', function () {
         ->assertJsonValidationErrors(['diet_type']);
 });
 
-it('rejeita route inválido (422)', function () {
+it('rejects invalid route (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
             'route' => 'invalid',
@@ -342,7 +342,7 @@ it('rejeita route inválido (422)', function () {
         ->assertJsonValidationErrors(['route']);
 });
 
-it('rejeita thickening_level inválido (422)', function () {
+it('rejects invalid thickening_level (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
             'thickening_level' => 'invalid',
@@ -352,7 +352,7 @@ it('rejeita thickening_level inválido (422)', function () {
         ->assertJsonValidationErrors(['thickening_level']);
 });
 
-it('rejeita valid_until anterior a valid_from (422)', function () {
+it('rejects valid_until before valid_from (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
             'valid_from' => now()->addDays(10)->toDateString(),
@@ -363,7 +363,7 @@ it('rejeita valid_until anterior a valid_from (422)', function () {
         ->assertJsonValidationErrors(['valid_until']);
 });
 
-it('rejeita resident_id de outra facility (422)', function () {
+it('rejects resident_id from another facility (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentB->id));
 
@@ -371,14 +371,14 @@ it('rejeita resident_id de outra facility (422)', function () {
         ->assertJsonValidationErrors(['resident_id']);
 });
 
-it('campos obrigatórios ausentes retornam 422', function () {
+it('missing required fields return 422', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', []);
 
     $response->assertStatus(422);
 });
 
-it('admin de facility A atualiza prescrição da facility A', function () {
+it('admin of facility A updates a facility A prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -399,7 +399,7 @@ it('admin de facility A atualiza prescrição da facility A', function () {
         ]);
 });
 
-it('nutricionista atualiza prescrição da facility A', function () {
+it('nutritionist updates a facility A prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -418,7 +418,7 @@ it('nutricionista atualiza prescrição da facility A', function () {
         ]);
 });
 
-it('cuidador NÃO atualiza prescrição (403)', function () {
+it('caregiver cannot update a prescription (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -432,7 +432,7 @@ it('cuidador NÃO atualiza prescrição (403)', function () {
     $response->assertStatus(403);
 });
 
-it('familiar NÃO atualiza prescrição (403)', function () {
+it('family member cannot update a prescription (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -446,7 +446,7 @@ it('familiar NÃO atualiza prescrição (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO atualiza prescrição da facility B (403)', function () {
+it('admin of facility A cannot update a facility B prescription (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityB->id,
         'resident_id' => $this->residentB->id,
@@ -460,7 +460,7 @@ it('admin de facility A NÃO atualiza prescrição da facility B (403)', functio
     $response->assertStatus(403);
 });
 
-it('update rejeita resident_id (422)', function () {
+it('update rejects resident_id (422)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -475,7 +475,7 @@ it('update rejeita resident_id (422)', function () {
         ->assertJsonValidationErrors(['resident_id']);
 });
 
-it('admin de facility A soft delete de prescrição da facility A', function () {
+it('admin of facility A soft deletes a facility A prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -488,7 +488,7 @@ it('admin de facility A soft delete de prescrição da facility A', function () 
     $this->assertSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
 });
 
-it('cuidador NÃO pode soft delete (403)', function () {
+it('caregiver CANNOT soft delete (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -500,7 +500,7 @@ it('cuidador NÃO pode soft delete (403)', function () {
     $response->assertStatus(403);
 });
 
-it('familiar NÃO pode soft delete (403)', function () {
+it('family member CANNOT soft delete (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -512,7 +512,7 @@ it('familiar NÃO pode soft delete (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO exclui prescrição da facility B (403)', function () {
+it('admin of facility A cannot delete a facility B prescription (403)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityB->id,
         'resident_id' => $this->residentB->id,
@@ -524,7 +524,7 @@ it('admin de facility A NÃO exclui prescrição da facility B (403)', function 
     $response->assertStatus(403);
 });
 
-it('dispara RecordAccessed na visualização de prescrição', function () {
+it('dispatches RecordAccessed when viewing a prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -543,7 +543,7 @@ it('dispara RecordAccessed na visualização de prescrição', function () {
     });
 });
 
-it('dispara RecordModified na criação', function () {
+it('dispatches RecordModified on creation', function () {
     Event::fake();
 
     $this->actingAs($this->adminA)
@@ -556,7 +556,7 @@ it('dispara RecordModified na criação', function () {
     });
 });
 
-it('dispara RecordModified na atualização', function () {
+it('dispatches RecordModified on update', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -574,7 +574,7 @@ it('dispara RecordModified na atualização', function () {
     });
 });
 
-it('dispara RecordModified no soft delete', function () {
+it('dispatches RecordModified on soft deletion', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -590,7 +590,7 @@ it('dispara RecordModified no soft delete', function () {
     });
 });
 
-it('cria nova prescrição e desativa a anterior do mesmo residente', function () {
+it('creates a prescription and deactivates the previous one for the same resident', function () {
     $previous = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -614,7 +614,7 @@ it('cria nova prescrição e desativa a anterior do mesmo residente', function (
     expect($activeCount)->toBe(1);
 });
 
-it('não afeta prescrições de outros residentes ao criar nova', function () {
+it('does not affect other residents prescriptions when creating a new one', function () {
     $otherPrescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentB->id,
@@ -632,7 +632,7 @@ it('não afeta prescrições de outros residentes ao criar nova', function () {
         ->and($otherPrescription->valid_until)->toBeNull();
 });
 
-it('cria prescrição com refeições e itens aninhados em uma única chamada', function () {
+it('creates a prescription with nested meals and items in one request', function () {
     $payload = ($this->validPayload)($this->residentA->id, [
         'meals' => [
             [
@@ -686,7 +686,7 @@ it('cria prescrição com refeições e itens aninhados em uma única chamada', 
         ->assertJsonPath('data.meals.0.items.1.is_substitution', true);
 });
 
-it('remove refeições e itens associados no cascade delete', function () {
+it('removes associated meals and items on cascade delete', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -709,7 +709,7 @@ it('remove refeições e itens associados no cascade delete', function () {
         ->and($itemExists)->toBeFalse();
 });
 
-it('soft delete da API não remove refeições (prescrição permanece no banco)', function () {
+it('API soft delete does not remove meals (prescription remains in database)', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,

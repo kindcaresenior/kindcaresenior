@@ -27,7 +27,7 @@ beforeEach(function () {
 });
 
 /**
- * Prescrição com refeições e itens, amarrada à facility do residente.
+ * Prescription with meals and items, scoped to the resident's facility.
  */
 function makePrescription(Resident $resident, array $meals = []): NutritionalPrescription
 {
@@ -56,7 +56,7 @@ function makePrescription(Resident $resident, array $meals = []): NutritionalPre
     return $prescription;
 }
 
-it('isolamento de prescrição: kitchen de A não vê refeições de B no production-summary', function () {
+it('prescription isolation: kitchen A cannot view facility B meals in production-summary', function () {
     makePrescription($this->residentA, [
         ['meal_type' => 'lunch', 'items' => [['item_description' => 'Alimento de A']]],
     ]);
@@ -80,7 +80,7 @@ it('isolamento de prescrição: kitchen de A não vê refeições de B no produc
         ->not->toContain('Alimento de A');
 });
 
-it('isolamento de prescrição: kitchen de A não lista exceções de B no kitchen/exceptions', function () {
+it('prescription isolation: kitchen A does not list exceptions of B at kitchen/exceptions', function () {
     MealIngestionLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -101,12 +101,12 @@ it('isolamento de prescrição: kitchen de A não lista exceções de B no kitch
         ->assertStatus(200)
         ->json('data');
 
-    // A cozinha de A não vê exceções de B nem os registros de ingestão de B.
+    // Kitchen A cannot view facility B exceptions or ingestion records.
     expect($exceptionsA)->not->toContain('refused')
         ->and(count($exceptionsA))->toBe(0);
 });
 
-it('isolamento de prescrição: admin de A recebe 403 ao atualizar prescrição de B', function () {
+it('prescription isolation: admin A receives 403 when updating a facility B prescription', function () {
     $prescriptionB = makePrescription($this->residentB);
 
     $this->actingAs($this->adminA)
@@ -116,7 +116,7 @@ it('isolamento de prescrição: admin de A recebe 403 ao atualizar prescrição 
         ->assertStatus(403);
 });
 
-it('isolamento de prescrição: admin de A recebe 403 ao visualizar prescrição de B', function () {
+it('prescription isolation: admin A receives 403 when viewing a facility B prescription', function () {
     $prescriptionB = makePrescription($this->residentB);
 
     $this->actingAs($this->adminA)
@@ -124,7 +124,7 @@ it('isolamento de prescrição: admin de A recebe 403 ao visualizar prescrição
         ->assertStatus(403);
 });
 
-it('isolamento de prescrição: admin de A recebe 403 ao excluir prescrição de B', function () {
+it('prescription isolation: admin A receives 403 when deleting a facility B prescription', function () {
     $prescriptionB = makePrescription($this->residentB);
 
     $this->actingAs($this->adminA)
@@ -132,7 +132,7 @@ it('isolamento de prescrição: admin de A recebe 403 ao excluir prescrição de
         ->assertStatus(403);
 });
 
-it('isolamento de prescrição: lista de A não contém IDs de B', function () {
+it('prescription isolation: facility A list does not contain facility B IDs', function () {
     makePrescription($this->residentA);
     $prescriptionB = makePrescription($this->residentB);
 
@@ -144,15 +144,15 @@ it('isolamento de prescrição: lista de A não contém IDs de B', function () {
     expect(collect($ids)->pluck('id'))->not->toContain($prescriptionB->id);
 });
 
-it('isolamento de registro operacional: cuidador de A não registra ingestão para residente de B (bloqueado)', function () {
+it('operational record isolation: caregiver A cannot record ingestion for a facility B resident', function () {
     $mealA = PrescribedMeal::factory()->create([
         'nutritional_prescription_id' => makePrescription($this->residentA)->id,
         'meal_type' => 'lunch',
     ]);
 
-    // A validação da requisição (resident_id / prescribed_meal_id devem
-    // pertencer à facility do cuidador) rejeita antes da policy; o dado
-    // do residente B nunca é gravado.
+    // Request validation requires resident_id and prescribed_meal_id to belong
+    // to the caregiver's facility and rejects the request before the policy;
+    // the facility B resident's data is never saved.
     $this->actingAs($this->caregiverA)
         ->postJson('/api/caregiver/meal-ingestions', [
             'resident_id' => $this->residentB->id,
@@ -165,7 +165,7 @@ it('isolamento de registro operacional: cuidador de A não registra ingestão pa
     expect(MealIngestionLog::where('resident_id', $this->residentB->id)->exists())->toBeFalse();
 });
 
-it('isolamento de registro operacional: cuidador de A não registra hidratação para residente de B (bloqueado)', function () {
+it('operational record isolation: caregiver A cannot record hydration for a facility B resident', function () {
     $this->actingAs($this->caregiverA)
         ->postJson('/api/caregiver/hydrations', [
             'resident_id' => $this->residentB->id,
@@ -177,7 +177,7 @@ it('isolamento de registro operacional: cuidador de A não registra hidratação
     expect(HydrationLog::where('resident_id', $this->residentB->id)->exists())->toBeFalse();
 });
 
-it('isolamento de registro operacional: daily-total de A não conta mL de B', function () {
+it('operational record isolation: facility A daily total excludes facility B milliliters', function () {
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
@@ -199,7 +199,7 @@ it('isolamento de registro operacional: daily-total de A não conta mL de B', fu
     expect($totalA)->toBe(500);
 });
 
-it('isolamento de registro operacional: caregiver de A não vê ingestion-summary de residente de B', function () {
+it('operational record isolation: caregiver A cannot view ingestion-summary for a facility B resident', function () {
     $this->actingAs($this->caregiverA)
         ->getJson("/api/caregiver/meal-ingestions/resident/{$this->residentB->id}")
         ->assertStatus(403);

@@ -9,7 +9,7 @@ beforeEach(function () {
     Facility::factory()->create();
 });
 
-it('cria um residente válido', function () {
+it('creates a valid resident', function () {
     $facility = Facility::factory()->create();
     $resident = Resident::factory()->create(['facility_id' => $facility->id]);
 
@@ -20,7 +20,7 @@ it('cria um residente válido', function () {
     expect($resident->facility_id)->toBe($facility->id);
 });
 
-it('residente está vinculado à facility correta', function () {
+it('associates the resident with the correct facility', function () {
     $facility = Facility::factory()->create();
     $resident = Resident::factory()->create(['facility_id' => $facility->id]);
 
@@ -28,12 +28,12 @@ it('residente está vinculado à facility correta', function () {
     expect($resident->facility->id)->toBe($facility->id);
 });
 
-it('rejeita CPF duplicado no banco', function () {
+it('rejects a duplicate CPF in the database', function () {
     Resident::factory()->create(['cpf' => '123.456.789-00']);
 
     $resident = Resident::factory()->make(['cpf' => '123.456.789-00']);
 
-    // Tentar salvar deve causar violação de constraint única
+    // Saving the duplicate must violate the unique constraint.
     $saved = false;
 
     try {
@@ -45,7 +45,7 @@ it('rejeita CPF duplicado no banco', function () {
     expect($saved)->toBeTrue();
 });
 
-it('soft delete funciona - registro continua no banco', function () {
+it('keeps the record in the database after soft deletion', function () {
     $resident = Resident::factory()->create();
 
     $resident->delete();
@@ -56,13 +56,13 @@ it('soft delete funciona - registro continua no banco', function () {
     expect(Resident::all()->count())->toBe(0);
 });
 
-it('cria residente sem photo_url persiste como null', function () {
+it('persists a null photo_url when creating a resident without one', function () {
     $resident = Resident::factory()->create();
 
     expect($resident->photo_url)->toBeNull();
 });
 
-it('cria residente com photo_url explícita persiste corretamente', function () {
+it('persists an explicit photo_url when creating a resident', function () {
     $resident = Resident::factory()->create(['photo_url' => 'foto.jpg']);
 
     expect($resident->photo_url)->toBe('foto.jpg');

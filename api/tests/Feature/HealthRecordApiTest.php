@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->otherUser = User::factory()->withRole('admin')->create(['facility_id' => $this->facilityA->id]);
 });
 
-it('CRUD completo de health record', function () {
+it('supports the full health record CRUD lifecycle', function () {
     $create = $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/health-records", [
             'condition' => 'Hipertensão',
@@ -62,7 +62,7 @@ it('CRUD completo de health record', function () {
     $this->assertSoftDeleted('health_records', ['id' => $id]);
 });
 
-it('author_id é sempre o usuário autenticado', function () {
+it('author_id is always the authenticated user', function () {
     $response = $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/health-records", [
             'condition' => 'Diabetes',
@@ -84,7 +84,7 @@ it('author_id é sempre o usuário autenticado', function () {
     ]);
 });
 
-it('cuidador pode listar mas nao escrever', function () {
+it('caregiver can list but not write', function () {
     $list = $this->actingAs($this->caregiverA)
         ->getJson("/api/residents/{$this->residentA->id}/health-records");
     $list->assertStatus(200);
@@ -96,21 +96,21 @@ it('cuidador pode listar mas nao escrever', function () {
     $create->assertStatus(403);
 });
 
-it('familiar nao acessa health records', function () {
+it('family member does not access health records', function () {
     $response = $this->actingAs($this->familiar)
         ->getJson("/api/residents/{$this->residentA->id}/health-records");
 
     $response->assertStatus(403);
 });
 
-it('isolamento por facility', function () {
+it('enforces facility isolation', function () {
     $response = $this->actingAs($this->adminA)
         ->getJson("/api/residents/{$this->residentB->id}/health-records");
 
     $response->assertStatus(403);
 });
 
-it('dispara RecordAccessed na listagem', function () {
+it('dispatches RecordAccessed when listing health records', function () {
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -123,7 +123,7 @@ it('dispara RecordAccessed na listagem', function () {
     });
 });
 
-it('dispara RecordModified create', function () {
+it('dispatches RecordModified on creation', function () {
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -135,7 +135,7 @@ it('dispara RecordModified create', function () {
     });
 });
 
-it('dispara RecordModified update', function () {
+it('dispatches RecordModified on update', function () {
     $record = HealthRecord::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -153,7 +153,7 @@ it('dispara RecordModified update', function () {
     });
 });
 
-it('dispara RecordModified delete', function () {
+it('dispatches RecordModified on deletion', function () {
     $record = HealthRecord::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -169,7 +169,7 @@ it('dispara RecordModified delete', function () {
     });
 });
 
-it('soft delete nao remove do banco', function () {
+it('soft delete does not remove from database', function () {
     $record = HealthRecord::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -182,7 +182,7 @@ it('soft delete nao remove do banco', function () {
     $this->assertSoftDeleted('health_records', ['id' => $record->id]);
 });
 
-it('update limpa campos nullable enviados como null', function () {
+it('update clears nullable fields sent as null', function () {
     $record = HealthRecord::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -204,7 +204,7 @@ it('update limpa campos nullable enviados como null', function () {
     ]);
 });
 
-it('suporta PATCH além de PUT', function () {
+it('supports PATCH in addition to PUT', function () {
     $record = HealthRecord::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
