@@ -60,7 +60,7 @@ const submit = async () => {
       storage_conditions: form.storage || null,
       prescription_type: form.prescription_type || null,
       instructions: form.instructions.trim() || null,
-      status: form.active ? "active" : "inactive",
+      status: form.active ? "active" : "discontinued",
     });
     push(t("medications.messages.medicationSaved"), "success");
     saved.value = true;

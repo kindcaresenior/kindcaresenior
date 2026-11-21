@@ -10,7 +10,7 @@ import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
 import { getFormLabelKey, getStockUnitLabelKey } from "../constants";
 import { isActiveMedication } from "../domain";
 import type { Medication } from "../api";
-import { updateMedication } from "../api";
+import { createStockEntry, type StockEntryPayload as StockEntryRequest } from "../api";
 
 export interface StockEntryPayload {
   medication_id: number;
@@ -41,6 +41,9 @@ const { push } = useToast();
 const { medications, loading, error, activeStorageLocations } = storeToRefs(store);
 
 const submitting = ref(false);
+/** Stock unit the quantity was typed against; sent so the API can detect a change. */
+const expectedUnit = ref("");
+const unitReviewRequired = ref(false);
 const errors = ref<Record<string, string>>({});
 const medicationQuery = ref("");
 
@@ -80,6 +83,8 @@ watch(medicationQuery, (query) => {
 function onMedicationSelect(item: unknown) {
   const medication = item as Medication;
   form.medication_id = medication.id;
+  expectedUnit.value = medication.stock_unit;
+  unitReviewRequired.value = false;
   medicationQuery.value = medication.name;
   if (errors.value.medication_id) delete errors.value.medication_id;
 }
@@ -123,20 +128,23 @@ function validate(): boolean {
     next.medication_id = t("medications.stockEntry.errorMedication");
   if (!form.batch_number.trim())
     next.batch_number = t("medications.stockEntry.errorBatch");
-  if (!form.quantity || Number(form.quantity) <= 0)
+  if (!form.quantity || Number(form.quantity) < 0.01)
     next.quantity = t("medications.stockEntry.errorQuantity");
   if (!form.expiration_date)
     next.expiration_date = t("medications.stockEntry.errorExpiration");
   if (!form.storage_location_id)
     next.storage_location = t("medications.stockEntry.errorLocation");
-  if (
-    form.manufactured_at &&
-    form.expiration_date &&
-    form.expiration_date < form.manufactured_at
-  )
-    next.expiration_date = t("medications.stockEntry.errorExpirationOrder");
   errors.value = next;
   return Object.keys(next).length === 0;
+}
+
+/** The unit changed since it was read: reload, clear the quantity, ask for a new review. */
+async function requireUnitReview() {
+  await store.loadStockAndCatalog();
+  const current = medications.value.find((m) => m.id === form.medication_id);
+  if (current) expectedUnit.value = current.stock_unit;
+  form.quantity = "" as unknown as number;
+  unitReviewRequired.value = true;
 }
 
 async function submit() {
@@ -144,15 +152,17 @@ async function submit() {
   if (!validate()) return;
   submitting.value = true;
   try {
-    const target = medications.value.find((m) => m.id === form.medication_id);
-    if (!target)
-      throw new Error(t("medications.messages.notFoundInCatalog"));
-    await updateMedication(form.medication_id, {
-      stock_quantity: target.stock_quantity + Number(form.quantity),
-      lot_number: form.batch_number.trim(),
-      expiration_date: form.expiration_date || null,
-      storage_location_id: form.storage_location_id || null,
-    });
+    // The API adds `quantity` to the balance it reads under lock; the client
+    // never computes or sends an absolute balance.
+    const payload: StockEntryRequest = {
+      quantity: Number(form.quantity),
+      expected_stock_unit: expectedUnit.value,
+    };
+    const lot = form.batch_number.trim();
+    if (lot) payload.lot_number = lot;
+    if (form.expiration_date) payload.expiration_date = form.expiration_date;
+    if (form.storage_location_id) payload.storage_location_id = form.storage_location_id;
+    await createStockEntry(form.medication_id, payload);
     await store.loadStockAndCatalog();
     push(t("medications.messages.stockInSuccess"), "success");
     router.push({ name: "medications-pharmacy" });
@@ -165,6 +175,9 @@ async function submit() {
       ),
       "error",
     );
+    if ((e as { response?: { status?: number } }).response?.status === 409) {
+      await requireUnitReview();
+    }
   } finally {
     submitting.value = false;
   }
@@ -224,6 +237,15 @@ onMounted(() => {
       data-test="stock-entry-error"
     >
       {{ error }}
+    </div>
+
+    <div
+      v-if="unitReviewRequired"
+      class="rounded-xl p-4 bg-error-container text-on-error-container body-md mb-6"
+      role="alert"
+      data-test="stock-entry-unit-review"
+    >
+      {{ t("medications.stockEntry.unitReview") }}
     </div>
 
     <!-- Formulário -->
@@ -321,7 +343,8 @@ onMounted(() => {
               id="stock-quantity"
               v-model.number="form.quantity"
               type="number"
-              min="1"
+              min="0.01"
+              step="0.01"
               required
               :placeholder="t('medications.stockEntry.quantityPlaceholder')"
               data-test="field-quantity"
@@ -347,6 +370,7 @@ onMounted(() => {
               id="stock-manufactured"
               v-model="form.manufactured_at"
               type="date"
+              disabled
               data-test="field-manufactured"
               class="w-full bg-surface-container-low text-on-surface text-sm pl-4 pr-11 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
             />
@@ -355,6 +379,7 @@ onMounted(() => {
               >calendar_month</span
             >
           </div>
+          <p class="text-xs text-on-surface-variant" data-test="field-unavailable-hint">{{ t("medications.stockEntry.unavailableFieldHint") }}</p>
         </div>
         <div class="flex flex-col gap-1.5">
           <label for="stock-expiration" class="text-sm font-semibold text-on-surface">
@@ -391,10 +416,12 @@ onMounted(() => {
             id="stock-supplier"
             v-model="form.supplier"
             type="text"
+            disabled
             :placeholder="t('medications.stockEntry.supplierPlaceholder')"
             data-test="field-supplier"
-            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
+            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent disabled:opacity-60"
           />
+          <p class="text-xs text-on-surface-variant" data-test="field-unavailable-hint">{{ t("medications.stockEntry.unavailableFieldHint") }}</p>
         </div>
         <div class="flex flex-col gap-1.5">
           <label for="stock-invoice" class="text-sm font-semibold text-on-surface">
@@ -404,10 +431,12 @@ onMounted(() => {
             id="stock-invoice"
             v-model="form.invoice"
             type="text"
+            disabled
             :placeholder="t('medications.stockEntry.invoicePlaceholder')"
             data-test="field-invoice"
-            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
+            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent disabled:opacity-60"
           />
+          <p class="text-xs text-on-surface-variant" data-test="field-unavailable-hint">{{ t("medications.stockEntry.unavailableFieldHint") }}</p>
         </div>
       </div>
 
@@ -477,10 +506,12 @@ onMounted(() => {
           id="stock-notes"
           v-model="form.notes"
           rows="3"
+          disabled
           :placeholder="t('medications.stockEntry.notesPlaceholder')"
           data-test="field-notes"
           class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent resize-none"
         ></textarea>
+        <p class="text-xs text-on-surface-variant" data-test="field-unavailable-hint">{{ t("medications.stockEntry.unavailableFieldHint") }}</p>
       </div>
 
       <!-- Footer / Ações -->

@@ -460,6 +460,10 @@ export const ptBR = {
       activeLabel: "Medicamento Ativo no Catálogo",
       activeHint:
         "Disponível para seleção nas prescrições médicas e checagem de horários pela equipe de enfermagem.",
+      discontinueHint:
+        "Ao descontinuar, o medicamento deixa de gerar doses nas prescrições.",
+      stockAdjustHint:
+        "Alterar o saldo aqui é uma correção de inventário. Para registrar uma compra, use Entrada de estoque.",
       protectedHint: "Dados protegidos e integrados ao prontuário eletrônico",
       save: "Salvar Medicamento",
       saveChanges: "Salvar Alterações",
@@ -501,8 +505,9 @@ export const ptBR = {
       errorQuantity: "Informe uma quantidade maior que zero.",
       errorExpiration: "Informe a data de validade.",
       errorLocation: "Selecione o local de destino.",
-      errorExpirationOrder: "Validade deve ser posterior à fabricação.",
       breadcrumb: "Entrada de Estoque",
+      unavailableFieldHint: "Ainda não é possível registrar este campo.",
+      unitReview: "A unidade de estoque mudou. Revise a quantidade antes de confirmar.",
       confirm: "Confirmar Entrada de Estoque",
       registering: "Registrando...",
     },
@@ -560,7 +565,6 @@ export const ptBR = {
     },
 
     messages: {
-      notFoundInCatalog: "Medicamento não encontrado no catálogo.",
       stockInSuccess: "Entrada de estoque registrada com sucesso.",
       stockInError: "Não foi possível registrar a entrada de estoque.",
       medicationSaved: "Medicamento salvo com sucesso!",
@@ -1022,6 +1026,10 @@ export const en: typeof ptBR = {
       activeLabel: "Medication active in the catalog",
       activeHint:
         "Available for selection in medical prescriptions and schedule checks by the nursing team.",
+      discontinueHint:
+        "When discontinued, the medication stops generating doses in prescriptions.",
+      stockAdjustHint:
+        "Changing the balance here is an inventory correction. To record a purchase, use Stock entry.",
       protectedHint: "Protected data integrated with the electronic medical record",
       save: "Save medication",
       saveChanges: "Save changes",
@@ -1063,8 +1071,9 @@ export const en: typeof ptBR = {
       errorQuantity: "Enter a quantity greater than zero.",
       errorExpiration: "Enter the expiration date.",
       errorLocation: "Select the destination location.",
-      errorExpirationOrder: "Expiration must be later than manufacturing.",
       breadcrumb: "Stock entry",
+      unavailableFieldHint: "This field cannot be recorded yet.",
+      unitReview: "The stock unit changed. Review the quantity before confirming.",
       confirm: "Confirm stock entry",
       registering: "Registering...",
     },
@@ -1122,7 +1131,6 @@ export const en: typeof ptBR = {
     },
 
     messages: {
-      notFoundInCatalog: "Medication not found in the catalog.",
       stockInSuccess: "Stock entry recorded successfully.",
       stockInError: "Could not record the stock entry.",
       medicationSaved: "Medication saved successfully!",

@@ -234,4 +234,18 @@ describe("useMedicationsModuleStore", () => {
       "Você não tem permissão para realizar esta ação.",
     );
   });
+
+  it("loadStockAndCatalog walks every page of a catalog with more than 20 items", async () => {
+    const all = Array.from({ length: 55 }, (_, n) => ({ ...schedule().medication, id: n + 1 }));
+    listMedications.mockImplementation(async (params?: { page?: number }) =>
+      all.slice(((params?.page ?? 1) - 1) * 20, (params?.page ?? 1) * 20),
+    );
+    listStorageLocations.mockResolvedValue([]);
+    const store = useMedicationsModuleStore();
+
+    await store.loadStockAndCatalog();
+
+    expect(store.medications).toHaveLength(55);
+    expect(store.medications.map((m) => m.id)).toContain(55);
+  });
 });

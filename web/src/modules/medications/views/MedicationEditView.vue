@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { getMedication, updateMedication } from "../api";
+import { getMedication, updateMedication, type MedicationPayload } from "../api";
+import { isActiveMedication } from "../domain";
 import { useToast } from "@/shared/composables/useToast";
 import { extractApiErrorLocalized, translateValidationMessage, type ApiErrorLike } from "@/shared/errors";
 import type { Translator } from "@/shared/errors";
@@ -43,25 +44,42 @@ const loading = ref(true);
 const loadError = ref<string | null>(null);
 const submitting = ref(false);
 const stockUnitError = ref<string | null>(null);
+/** Balance and unit as the API last returned them; the optimistic check compares against these. */
+const loadedStockQuantity = ref(0);
+const loadedStockUnit = ref("");
+/** Conflict message kept on screen across the reload that follows a 409. */
+const conflictError = ref<string | null>(null);
+
+const medicationFormValues = (medication: Awaited<ReturnType<typeof getMedication>>) => ({
+  name: medication.name ?? "",
+  active_ingredient: medication.active_ingredient ?? "",
+  pharmaForm: medication.form ?? "",
+  dosage: medication.dosage ?? "",
+  stock_quantity: medication.stock_quantity ?? 0,
+  stock_unit: medication.stock_unit ?? "",
+  minimum_stock_threshold: medication.minimum_stock_threshold ?? 0,
+  storage: medication.storage_conditions ?? "",
+  prescription_type: medication.prescription_type ?? "",
+  instructions: medication.instructions ?? "",
+  active: isActiveMedication(medication),
+});
+
+/** After a 409, refresh only the balance, its unit and the reference values; keep the user's other edits. */
+const refreshStockReference = async (id: number) => {
+  const medication = await getMedication(id);
+  loadedStockQuantity.value = Number(medication.stock_quantity ?? 0);
+  loadedStockUnit.value = medication.stock_unit ?? "";
+  form.stock_quantity = loadedStockQuantity.value;
+};
 
 const loadMedication = async (id: number) => {
   loading.value = true;
   loadError.value = null;
   try {
     const medication = await getMedication(id);
-    Object.assign(form, {
-      name: medication.name ?? "",
-      active_ingredient: medication.active_ingredient ?? "",
-      pharmaForm: medication.form ?? "",
-      dosage: medication.dosage ?? "",
-      stock_quantity: medication.stock_quantity ?? 0,
-      stock_unit: medication.stock_unit ?? "",
-      minimum_stock_threshold: medication.minimum_stock_threshold ?? 0,
-      storage: medication.storage_conditions ?? "",
-      prescription_type: medication.prescription_type ?? "",
-      instructions: medication.instructions ?? "",
-      active: medication.status !== "inactive",
-    });
+    Object.assign(form, medicationFormValues(medication));
+    loadedStockQuantity.value = Number(medication.stock_quantity ?? 0);
+    loadedStockUnit.value = medication.stock_unit ?? "";
   } catch (error: unknown) {
     loadError.value = extractApiErrorLocalized(
       translator,
@@ -82,21 +100,33 @@ watch(medicationId, (id) => {
 const submit = async () => {
   if (submitting.value) return;
   stockUnitError.value = null;
+  conflictError.value = null;
   submitting.value = true;
   try {
-    await updateMedication(medicationId.value, {
+    const payload: Partial<MedicationPayload> = {
       name: form.name.trim(),
       active_ingredient: form.active_ingredient.trim() || null,
       form: form.pharmaForm || null,
       dosage: form.dosage.trim() || null,
-      stock_quantity: Number(form.stock_quantity),
       stock_unit: form.stock_unit,
       minimum_stock_threshold: Number(form.minimum_stock_threshold),
       storage_conditions: form.storage || null,
       prescription_type: form.prescription_type || null,
       instructions: form.instructions.trim() || null,
-      status: form.active ? "active" : "inactive",
-    });
+      status: form.active ? "active" : "discontinued",
+    };
+    // Send the balance only when the user changed it, with what it was when loaded.
+    if (Number(form.stock_quantity) !== loadedStockQuantity.value) {
+      payload.stock_quantity = Number(form.stock_quantity);
+      payload.expected_stock_quantity = loadedStockQuantity.value;
+      payload.expected_stock_unit = loadedStockUnit.value;
+    }
+    const updated = await updateMedication(medicationId.value, payload);
+    if (updated) {
+      loadedStockQuantity.value = Number(updated.stock_quantity ?? loadedStockQuantity.value);
+      loadedStockUnit.value = updated.stock_unit ?? loadedStockUnit.value;
+      form.stock_quantity = loadedStockQuantity.value;
+    }
     push(t("medications.messages.medicationUpdated"), "success");
   } catch (error: unknown) {
     const data = (error as ApiErrorLike).response?.data;
@@ -105,14 +135,20 @@ const submit = async () => {
     if (Array.isArray(unitMessages) && unitMessages.length) {
       stockUnitError.value = translateValidationMessage(translator, "stock_unit", String(unitMessages[0]));
     }
-    push(
-      extractApiErrorLocalized(
-        translator,
-        error,
-        "medications.messages.medicationUpdateError",
-      ),
-      "error",
+    const message = extractApiErrorLocalized(
+      translator,
+      error,
+      "medications.messages.medicationUpdateError",
     );
+    push(message, "error");
+    if ((error as ApiErrorLike).response?.status === 409) {
+      conflictError.value = message;
+      try {
+        await refreshStockReference(medicationId.value);
+      } catch {
+        // Reload failed: keep the form and the original conflict message as they are.
+      }
+    }
   } finally {
     submitting.value = false;
   }
@@ -153,6 +189,15 @@ const submit = async () => {
           {{ t("medications.form.editDescription") }}
         </p>
       </div>
+
+      <section
+        v-if="conflictError && !loading && !loadError"
+        class="rounded-xl p-4 bg-error-container text-on-error-container body-md border border-error/30"
+        role="alert"
+        data-test="medication-edit-conflict"
+      >
+        {{ conflictError }}
+      </section>
 
       <!-- Estado de carregamento -->
       <section v-if="loading" aria-busy="true" data-test="medication-edit-loading">
@@ -344,6 +389,9 @@ const submit = async () => {
                   min="0"
                   data-test="medication-stock"
                 />
+                <p class="text-xs text-on-surface-variant mt-1.5" data-test="medication-stock-hint">
+                  {{ t("medications.form.stockAdjustHint") }}
+                </p>
               </div>
               <div>
                 <label
@@ -502,7 +550,7 @@ const submit = async () => {
                     {{ t("medications.form.activeLabel") }}
                   </h4>
                   <p class="text-xs text-on-surface-variant mt-0.5">
-                    {{ t("medications.form.activeHint") }}
+                    {{ t("medications.form.discontinueHint") }}
                   </p>
                 </div>
               </div>

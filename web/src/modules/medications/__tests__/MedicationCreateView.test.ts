@@ -121,6 +121,16 @@ describe("MedicationCreateView", () => {
     ).toBe(true);
   });
 
+  it("cadastrar com o interruptor desligado envia status discontinued, nunca inactive", async () => {
+    const wrapper = await mountView();
+    await wrapper.find("[data-test='medication-name']").setValue("Losartana");
+    await wrapper.find("[data-test='medication-active-toggle']").setValue(false);
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    expect(createMedication.mock.calls[0][0]).toMatchObject({ status: "discontinued" });
+  });
+
   it("após salvar, desativa Salvar e 'Criar novo registro' limpa o formulário para novo cadastro", async () => {
     const wrapper = await mountView();
 
