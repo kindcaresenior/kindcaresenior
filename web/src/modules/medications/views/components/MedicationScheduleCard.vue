@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { type Shift, shiftOf } from "../../domain";
 import { useLocale, useTranslator } from "@/i18n";
 import { parseDate } from "@/shared/utils";
@@ -14,6 +14,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "confirm", schedule: MedicationSchedule): void;
+  (e: "cancel", schedule: MedicationSchedule): void;
+  (e: "open-resident", residentId: number): void;
 }>();
 
 const { d } = useLocale();
@@ -36,6 +38,88 @@ function timeLabel(iso: string): string {
 }
 
 type ShiftFilter = Shift | "all";
+// Menu de ações (⋮): um só, teleportado para o body e posicionado pelo botão,
+// porque a tabela tem overflow e cortaria um menu absoluto na última linha.
+const menu = ref<{ schedule: MedicationSchedule; top: number; right: number } | null>(
+  null,
+);
+const menuEl = ref<HTMLElement | null>(null);
+let menuOpener: HTMLElement | null = null;
+
+const isOpenDose = (s: MedicationSchedule): boolean =>
+  s.status === "pending" || s.status === "late";
+
+const canCancel = (s: MedicationSchedule): boolean => props.canConfirm && isOpenDose(s);
+
+async function openMenu(sched: MedicationSchedule, event: MouseEvent) {
+  const button = event.currentTarget as HTMLElement;
+  if (menu.value?.schedule.id === sched.id) {
+    closeMenu();
+    return;
+  }
+  const rect = button.getBoundingClientRect();
+  menuOpener = button;
+  menu.value = {
+    schedule: sched,
+    top: rect.bottom + 4,
+    right: Math.max(8, window.innerWidth - rect.right),
+  };
+  await nextTick();
+  menuEl.value?.querySelector<HTMLElement>("[role='menuitem']")?.focus();
+}
+
+function closeMenu(restoreFocus = true) {
+  menu.value = null;
+  if (restoreFocus) menuOpener?.focus();
+  menuOpener = null;
+}
+
+function chooseCancel() {
+  const sched = menu.value?.schedule;
+  closeMenu(false);
+  if (sched) emit("cancel", sched);
+}
+
+function chooseResident() {
+  const sched = menu.value?.schedule;
+  closeMenu(false);
+  if (sched) emit("open-resident", sched.resident_id);
+}
+
+function onMenuKeydown(event: KeyboardEvent) {
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeMenu();
+    return;
+  }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  const items = Array.from(
+    menuEl.value?.querySelectorAll<HTMLElement>("[role='menuitem']") ?? [],
+  );
+  if (items.length === 0) return;
+  const at = items.indexOf(document.activeElement as HTMLElement);
+  const next = event.key === "ArrowDown" ? at + 1 : at - 1;
+  items[(next + items.length) % items.length]?.focus();
+}
+
+watch(menu, (open) => {
+  if (open) {
+    window.addEventListener("resize", closeMenuOnLayout);
+    window.addEventListener("scroll", closeMenuOnLayout, true);
+  } else {
+    window.removeEventListener("resize", closeMenuOnLayout);
+    window.removeEventListener("scroll", closeMenuOnLayout, true);
+  }
+});
+function closeMenuOnLayout() {
+  closeMenu(false);
+}
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", closeMenuOnLayout);
+  window.removeEventListener("scroll", closeMenuOnLayout, true);
+});
+
 const activeShift = ref<ShiftFilter>("all");
 const search = ref("");
 
@@ -245,7 +329,12 @@ const initials = (name?: string | null): string =>
           <button
             type="button"
             class="w-10 h-10 rounded-lg text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-colors"
-:title="t('medications.card.moreOptions')"
+            :title="t('medications.card.moreOptions')"
+            :aria-label="t('medications.card.moreOptions')"
+            aria-haspopup="menu"
+            :aria-expanded="menu?.schedule.id === sched.id"
+            :data-test="`btn-more-${sched.id}`"
+            @click="openMenu(sched, $event)"
           >
             <span class="material-symbols-outlined text-[18px]">more_vert</span>
           </button>
@@ -358,7 +447,7 @@ const initials = (name?: string | null): string =>
             </td>
             <td class="px-6 py-5 text-right">
               <div
-                class="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                class="flex justify-end gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
               >
                 <button
                   v-if="canConfirm && (sched.status === 'pending' || sched.status === 'late')"
@@ -374,7 +463,12 @@ const initials = (name?: string | null): string =>
                 <button
                   type="button"
                   class="p-2 rounded-full text-on-surface-variant hover:bg-surface-variant transition-colors"
-:title="t('medications.card.moreOptions')"
+                  :title="t('medications.card.moreOptions')"
+                  :aria-label="t('medications.card.moreOptions')"
+                  aria-haspopup="menu"
+                  :aria-expanded="menu?.schedule.id === sched.id"
+                  :data-test="`btn-more-${sched.id}`"
+                  @click="openMenu(sched, $event)"
                 >
                   <span class="material-symbols-outlined text-[20px]">more_vert</span>
                 </button>
@@ -393,6 +487,43 @@ const initials = (name?: string | null): string =>
         </tbody>
       </table>
     </div>
+    <!-- Menu de ações da dose -->
+    <Teleport to="body">
+      <template v-if="menu">
+        <div class="fixed inset-0 z-40" data-test="schedule-menu-backdrop" @click="closeMenu()" />
+        <div
+          ref="menuEl"
+          role="menu"
+          :aria-label="t('medications.card.moreOptions')"
+          class="fixed z-50 min-w-48 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant/40 shadow-[var(--shadow-soft-lg)]"
+          :style="{ top: `${menu.top}px`, right: `${menu.right}px` }"
+          data-test="schedule-menu"
+          @keydown="onMenuKeydown"
+        >
+          <button
+            type="button"
+            role="menuitem"
+            class="w-full px-4 py-2.5 text-left body-md text-on-surface hover:bg-surface-container flex items-center gap-2"
+            data-test="menu-view-resident"
+            @click="chooseResident"
+          >
+            <span class="material-symbols-outlined text-[18px]">person</span>
+            {{ t('medications.card.viewResident') }}
+          </button>
+          <button
+            v-if="canCancel(menu.schedule)"
+            type="button"
+            role="menuitem"
+            class="w-full px-4 py-2.5 text-left body-md text-error hover:bg-error-container/30 flex items-center gap-2"
+            data-test="menu-cancel-dose"
+            @click="chooseCancel"
+          >
+            <span class="material-symbols-outlined text-[18px]">cancel</span>
+            {{ t('medications.card.cancelDose') }}
+          </button>
+        </div>
+      </template>
+    </Teleport>
   </div>
 </template>
 

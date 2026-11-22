@@ -1,6 +1,6 @@
 # ISSUE-006 — Agenda: menu de ações (`⋮`) não faz nada e a interface não permite cancelar dose
 
-**Status:** Aberta
+**Status:** Corrigida (2026-11-21)
 **Tipo:** funcionalidade incompleta (frontend)
 **Encontrada em:** 2026-11-20, em teste manual da TASK-716
 **Não foi introduzida pela TASK-716** (o botão é o mesmo na `develop`).
@@ -20,22 +20,19 @@ A interface **não tem nenhum caminho para cancelar uma dose**, embora a API e a
 * API: `PATCH /medication-schedules/{id}` com `status: cancelled` exige `notes` (motivo).
 * Frontend: `cancelSchedule` existe em `medications/api.ts` e `store.ts` (com tratamento de 422/409 e proteção contra clique duplo, da TASK-716), mas nenhuma tela o chama.
 
-## Decisão necessária (antes de implementar)
+## Decisão (2026-11-21)
 
-Quais ações o menu terá? Candidatas:
+* Ações do menu: **Cancelar dose** e **Ver ficha do residente**. Editar prescrição fica de fora (não há rota).
+* Papéis: quem já confirma (`admin`, `nurse`, `caregiver`) pode cancelar; a API não mudou.
+* Motivo: modal com textarea obrigatória (`MedicationsView`), que mantém o texto se a API recusar.
+* "Cancelar dose" só aparece para doses abertas (`pending` e `late`).
 
-1. **Cancelar dose**, com motivo obrigatório (já suportado pela API e pela store).
-2. Abrir a ficha do residente.
-3. Editar a prescrição da dose.
+## Critérios de aceite
 
-Definir quais papéis veem cada ação (cancelar costuma ser de `admin` e `nurse`).
-
-## Critérios de aceite (a refinar depois da decisão)
-
-* [ ] O botão abre um menu (acessível por teclado) nas duas representações.
-* [ ] "Cancelar dose" pede o motivo, envia `cancelled` com `notes`, trata 422/409 como na TASK-716 e atualiza a lista.
-* [ ] Cada ação respeita os papéis permitidos.
-* [ ] Testes de componente e de store; `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam, com paridade i18n.
+* [x] O botão abre um menu (teclado: foco no primeiro item, setas, Esc) nas duas representações.
+* [x] "Cancelar dose" pede o motivo, envia `cancelled` com `notes`, trata 422/409 como na TASK-716 e atualiza a lista.
+* [x] Cada ação respeita os papéis permitidos.
+* [x] Testes de componente e de view; `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam, com paridade i18n.
 
 ## Fora do escopo
 
