@@ -48,6 +48,11 @@ const createTestRouter = () =>
         component: { template: "<div>medications</div>" },
       },
       {
+        path: "/medicamentos/farmacia",
+        name: "medications-pharmacy",
+        component: { template: "<div>pharmacy</div>" },
+      },
+      {
         path: "/medicamentos/:id/editar",
         name: "medication-edit",
         component: MedicationEditView,
@@ -85,6 +90,15 @@ describe("MedicationEditView", () => {
     await wrapper.get("[data-test='medication-form']").trigger("submit");
     await flushPromises();
     expect(wrapper.get("[data-test='stock-unit-error']").text()).toContain("A unidade de estoque não pode mudar");
+  });
+
+  it.each(["btn-back", "btn-cancel"])("%s leva ao catálogo da Farmácia, não ao hub", async (button) => {
+    const wrapper = await mountView();
+
+    await wrapper.get(`[data-test='${button}']`).trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe("medications-pharmacy");
   });
 
   it("exibe o título de edição e carrega os dados do medicamento no formulário", async () => {

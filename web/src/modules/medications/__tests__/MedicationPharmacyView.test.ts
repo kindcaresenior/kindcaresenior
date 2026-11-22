@@ -244,6 +244,65 @@ describe("MedicationPharmacyView", () => {
     expect(wrapper.find("[data-test='med-row-1']").exists()).toBe(false);
   });
 
+  describe("paginação", () => {
+    const many = Array.from({ length: 45 }, (_, i) =>
+      medication({ id: 100 + i, name: `Medicamento ${String(i + 1).padStart(2, "0")}`, active_ingredient: i === 44 ? "Raro" : "Comum" }),
+    );
+    const paginated = async (params?: { page?: number }) => {
+      const page = params?.page ?? 1;
+      return many.slice((page - 1) * 20, page * 20);
+    };
+    const rows = (wrapper: ReturnType<typeof mount>) => wrapper.findAll("[data-test^='med-row-']");
+
+    it("mostra 20 por página, resumo e navega entre as 3 páginas", async () => {
+      listMedications.mockImplementation(paginated);
+      const { wrapper } = await mountWithUser(["nurse"]);
+
+      expect(rows(wrapper)).toHaveLength(20);
+      expect(wrapper.find("[data-test='pagination-summary']").text()).toBe("Mostrando 1–20 de 45");
+      expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 1 de 3");
+      expect((wrapper.find("[data-test='pagination-prev']").element as HTMLButtonElement).disabled).toBe(true);
+
+      await wrapper.find("[data-test='pagination-next']").trigger("click");
+      expect(rows(wrapper)).toHaveLength(20);
+      expect(wrapper.find("[data-test='med-row-120']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='med-row-100']").exists()).toBe(false);
+
+      await wrapper.find("[data-test='pagination-next']").trigger("click");
+      expect(rows(wrapper)).toHaveLength(5);
+      expect(wrapper.find("[data-test='med-row-144']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='pagination-summary']").text()).toBe("Mostrando 41–45 de 45");
+      expect((wrapper.find("[data-test='pagination-next']").element as HTMLButtonElement).disabled).toBe(true);
+
+      await wrapper.find("[data-test='pagination-prev']").trigger("click");
+      expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 2 de 3");
+    });
+
+    it("volta para a página 1 e ajusta o total ao filtrar", async () => {
+      listMedications.mockImplementation(paginated);
+      const { wrapper } = await mountWithUser(["nurse"]);
+      await wrapper.find("[data-test='pagination-next']").trigger("click");
+      await wrapper.find("[data-test='pagination-next']").trigger("click");
+
+      vi.useFakeTimers();
+      await wrapper.find("[data-test='search-input']").setValue("raro");
+      await vi.advanceTimersByTimeAsync(300);
+      await flushPromises();
+      vi.useRealTimers();
+
+      expect(rows(wrapper)).toHaveLength(1);
+      expect(wrapper.find("[data-test='med-row-144']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='pharmacy-pagination']").exists()).toBe(false);
+    });
+
+    it("não mostra paginação quando cabe em uma página", async () => {
+      listMedications.mockResolvedValue(catalogMedications);
+      const { wrapper } = await mountWithUser(["nurse"]);
+
+      expect(wrapper.find("[data-test='pharmacy-pagination']").exists()).toBe(false);
+    });
+  });
+
   it("filtra por busca (princípio ativo / DCB)", async () => {
     listMedications.mockResolvedValue(catalogMedications);
 

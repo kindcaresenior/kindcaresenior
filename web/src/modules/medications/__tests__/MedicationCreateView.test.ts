@@ -24,6 +24,11 @@ const createTestRouter = () =>
         name: "medications-hub",
         component: { template: "<div>medications</div>" },
       },
+      {
+        path: "/medicamentos/farmacia",
+        name: "medications-pharmacy",
+        component: { template: "<div>pharmacy</div>" },
+      },
     ],
   });
 
@@ -32,6 +37,7 @@ describe("MedicationCreateView", () => {
   const { toasts } = useToast();
 
   beforeEach(() => {
+    window.history.replaceState({}, "");
     toasts.value = [];
     router = createTestRouter();
     vi.spyOn(router, "push");
@@ -46,6 +52,27 @@ describe("MedicationCreateView", () => {
     await router.isReady();
     return wrapper;
   }
+
+  it("Voltar sem histórico anterior leva ao catálogo da Farmácia, não ao hub", async () => {
+    window.history.replaceState({}, "");
+    const wrapper = await mountView();
+
+    await wrapper.get("[data-test='btn-back']").trigger("click");
+
+    expect(router.push).toHaveBeenCalledWith({ name: "medications-pharmacy" });
+  });
+
+  it("Voltar com histórico anterior volta para a página de origem", async () => {
+    const back = vi.spyOn(router, "back").mockImplementation(() => undefined);
+    const wrapper = await mountView();
+    // The router rewrites history.state on its initial navigation: set it after mounting.
+    window.history.replaceState({ back: "/medicamentos/farmacia" }, "");
+
+    await wrapper.get("[data-test='btn-back']").trigger("click");
+
+    expect(back).toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalledWith({ name: "medications-pharmacy" });
+  });
 
   it("renderiza o formulário com os campos esperados", async () => {
     const wrapper = await mountView();
@@ -300,12 +327,12 @@ it("não permite submits duplicados enquanto a requisição está em andamento",
   expect(createMedication).toHaveBeenCalledTimes(1);
 });
 
-  it("cancela e navega de volta para /medicamentos", async () => {
+  it("cancela e, sem histórico anterior, vai para o catálogo da Farmácia", async () => {
     const wrapper = await mountView();
 
     await wrapper.find("[data-test='btn-cancel']").trigger("click");
     await flushPromises();
 
-    expect(router.currentRoute.value.name).toBe("medications-hub");
+    expect(router.currentRoute.value.name).toBe("medications-pharmacy");
   });
 });

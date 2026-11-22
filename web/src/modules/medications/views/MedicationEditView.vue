@@ -164,7 +164,7 @@ const submit = async () => {
           <a
             class="inline-flex items-center text-sm font-semibold text-primary hover:underline gap-1 cursor-pointer"
             data-test="btn-back"
-            @click="router.push('/medicamentos')"
+            @click="router.push({ name: 'medications-pharmacy' })"
           >
             <span class="material-symbols-outlined text-[18px]">arrow_back</span>
             {{ t("medications.actions.backToMedications") }}
@@ -582,7 +582,7 @@ const submit = async () => {
               type="button"
               class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/60 transition-colors min-w-[110px] flex items-center justify-center gap-1.5"
               data-test="btn-cancel"
-              @click="router.push('/medicamentos')"
+              @click="router.push({ name: 'medications-pharmacy' })"
             >
               {{ t("medications.actions.cancel") }}
             </button>

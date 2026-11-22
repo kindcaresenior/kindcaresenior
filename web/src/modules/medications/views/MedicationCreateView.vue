@@ -20,6 +20,12 @@ const enumLabel = (key: string): string => (te(key) ? t(key) : key);
 const router = useRouter();
 const { push } = useToast();
 
+/** Back to the page the user came from; opened directly, fall back to the pharmacy catalog. */
+const goBack = () => {
+  if (window.history.state?.back) router.back();
+  else router.push({ name: "medications-pharmacy" });
+};
+
 const submitting = ref(false);
 const saved = ref(false);
 
@@ -88,7 +94,7 @@ const submit = async () => {
           <a
             class="inline-flex items-center text-sm font-semibold text-primary hover:underline gap-1 cursor-pointer"
             data-test="btn-back"
-            @click="router.push('/medicamentos')"
+            @click="goBack"
           >
             <span class="material-symbols-outlined text-[18px]">arrow_back</span>
             {{ t("medications.actions.backToMedications") }}
@@ -482,7 +488,7 @@ const submit = async () => {
               type="button"
               class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-semibold text-sm text-on-surface-variant bg-surface-container-low hover:bg-surface-container-high border border-outline-variant/60 transition-colors min-w-[110px] flex items-center justify-center gap-1.5"
               data-test="btn-cancel"
-              @click="router.push('/medicamentos')"
+              @click="goBack"
             >
               {{ t("medications.actions.cancel") }}
             </button>
