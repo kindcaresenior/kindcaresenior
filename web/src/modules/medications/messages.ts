@@ -298,6 +298,17 @@ export const ptBR = {
         "Acompanhe a evolução clínica através da adesão medicamentosa.",
     },
 
+    cancelDialog: {
+      title: "Cancelar dose",
+      description:
+        "O cancelamento não pode ser desfeito. Informe o motivo para o registro.",
+      reasonLabel: "Motivo do cancelamento",
+      reasonPlaceholder: "Ex.: residente em jejum para exame",
+      reasonRequired: "Informe o motivo do cancelamento.",
+      confirm: "Cancelar dose",
+      back: "Voltar",
+    },
+
     card: {
       scheduleListTitle: "Agendamentos do dia",
       searchPlaceholder: "Filtrar por nome",
@@ -305,6 +316,8 @@ export const ptBR = {
       checkTitle: "Checar dose",
       confirmTitle: "Confirmar administração",
       moreOptions: "Mais opções",
+      viewResident: "Ver ficha do residente",
+      cancelDose: "Cancelar dose",
       residentFallback: "Residente #{id}",
       medicationFallback: "Medicamento #{id}",
       emptyShift: "Nenhum agendamento para este turno.",
@@ -878,6 +891,17 @@ export const en: typeof ptBR = {
         "Follow clinical evolution through medication adherence.",
     },
 
+    cancelDialog: {
+      title: "Cancel dose",
+      description:
+        "Cancelling cannot be undone. Enter the reason for the record.",
+      reasonLabel: "Cancellation reason",
+      reasonPlaceholder: "E.g. resident fasting for an exam",
+      reasonRequired: "Enter the cancellation reason.",
+      confirm: "Cancel dose",
+      back: "Back",
+    },
+
     card: {
       scheduleListTitle: "Day's schedules",
       searchPlaceholder: "Filter by name",
@@ -885,6 +909,8 @@ export const en: typeof ptBR = {
       checkTitle: "Check dose",
       confirmTitle: "Confirm administration",
       moreOptions: "More options",
+      viewResident: "View resident profile",
+      cancelDose: "Cancel dose",
       residentFallback: "Resident #{id}",
       medicationFallback: "Medication #{id}",
       emptyShift: "No schedules for this shift.",

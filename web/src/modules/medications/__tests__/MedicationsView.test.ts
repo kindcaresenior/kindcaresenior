@@ -6,6 +6,7 @@ import { setUser } from "../../../shared/stores/auth";
 
 const listSchedules = vi.fn();
 const confirmSchedule = vi.fn();
+const cancelSchedule = vi.fn();
 const listMedications = vi.fn();
 const listStorageLocations = vi.fn();
 const listStockAlerts = vi.fn();
@@ -13,7 +14,7 @@ const listStockAlerts = vi.fn();
 vi.mock("../api", () => ({
   listSchedules: (...args: unknown[]) => listSchedules(...args),
   confirmSchedule: (...args: unknown[]) => confirmSchedule(...args),
-  cancelSchedule: vi.fn(),
+  cancelSchedule: (...args: unknown[]) => cancelSchedule(...args),
   listMedications: (...args: unknown[]) => listMedications(...args),
   listStorageLocations: (...args: unknown[]) => listStorageLocations(...args),
   listStockAlerts: (...args: unknown[]) => listStockAlerts(...args),
@@ -90,7 +91,7 @@ const mountWithUser = async (userRoles: string[]) => {
 
   const router = createTestRouter();
   const wrapper = mount(MedicationsView, {
-    global: { plugins: [pinia, router] },
+    global: { plugins: [pinia, router], stubs: { teleport: true } },
   });
   await router.push("/medicamentos");
   await router.isReady();
@@ -103,6 +104,7 @@ describe("MedicationsView", () => {
     setActivePinia(createPinia());
     listSchedules.mockReset();
     confirmSchedule.mockReset();
+    cancelSchedule.mockReset();
     listMedications.mockReset();
     listStorageLocations.mockReset();
     listStockAlerts.mockReset();
@@ -268,5 +270,119 @@ describe("MedicationsView", () => {
     expect(wrapper.find("[data-test='stat-pending']").exists()).toBe(true);
     expect(wrapper.find("[data-test='stat-administered']").exists()).toBe(true);
     expect(wrapper.find("[data-test='stat-late']").exists()).toBe(true);
+  });
+
+  describe("actions menu and dose cancellation", () => {
+    const setup = async (roles: string[], list = [schedule()]) => {
+      listSchedules.mockResolvedValue(list);
+      listMedications.mockResolvedValue([medication]);
+      listStockAlerts.mockResolvedValue([]);
+      return mountWithUser(roles);
+    };
+
+    const openCancelModal = async (wrapper: Awaited<ReturnType<typeof setup>>["wrapper"]) => {
+      await wrapper.find("[data-test='btn-more-10']").trigger("click");
+      await wrapper.find("[data-test='menu-cancel-dose']").trigger("click");
+    };
+
+    it("opens the menu with the resident link and the cancel action", async () => {
+      const { wrapper } = await setup(["nurse"]);
+      expect(wrapper.find("[data-test='schedule-menu']").exists()).toBe(false);
+
+      await wrapper.find("[data-test='btn-more-10']").trigger("click");
+
+      expect(wrapper.find("[data-test='schedule-menu']").attributes("role")).toBe("menu");
+      expect(wrapper.find("[data-test='menu-view-resident']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='menu-cancel-dose']").exists()).toBe(true);
+    });
+
+    it("closes the menu with Escape and on backdrop click", async () => {
+      const { wrapper } = await setup(["nurse"]);
+      await wrapper.find("[data-test='btn-more-10']").trigger("click");
+      await wrapper.find("[data-test='schedule-menu']").trigger("keydown", { key: "Escape" });
+      expect(wrapper.find("[data-test='schedule-menu']").exists()).toBe(false);
+
+      await wrapper.find("[data-test='btn-more-10']").trigger("click");
+      await wrapper.find("[data-test='schedule-menu-backdrop']").trigger("click");
+      expect(wrapper.find("[data-test='schedule-menu']").exists()).toBe(false);
+    });
+
+    it("navigates to the resident profile", async () => {
+      const { wrapper, router } = await setup(["nurse"]);
+      await wrapper.find("[data-test='btn-more-10']").trigger("click");
+      await wrapper.find("[data-test='menu-view-resident']").trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.name).toBe("resident-detail");
+      expect(router.currentRoute.value.params.id).toBe("1");
+    });
+
+    it("hides cancel for administered and cancelled doses", async () => {
+      const { wrapper } = await setup(["nurse"], [
+        schedule({ id: 10, status: "administered" }),
+      ]);
+      await wrapper.find("[data-test='btn-more-10']").trigger("click");
+      expect(wrapper.find("[data-test='menu-view-resident']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='menu-cancel-dose']").exists()).toBe(false);
+    });
+
+    it("offers cancel for a late dose", async () => {
+      const { wrapper } = await setup(["caregiver"], [schedule({ status: "late" })]);
+      await wrapper.find("[data-test='btn-more-10']").trigger("click");
+      expect(wrapper.find("[data-test='menu-cancel-dose']").exists()).toBe(true);
+    });
+
+    it("requires a reason before cancelling", async () => {
+      const { wrapper } = await setup(["nurse"]);
+      await openCancelModal(wrapper);
+
+      await wrapper.find("[data-test='cancel-reason']").setValue("   ");
+      await wrapper.find("[data-test='cancel-submit']").trigger("click");
+
+      expect(wrapper.find("[data-test='cancel-reason-error']").exists()).toBe(true);
+      expect(cancelSchedule).not.toHaveBeenCalled();
+    });
+
+    it("cancels the dose with the trimmed reason and updates the list", async () => {
+      const { wrapper } = await setup(["nurse"]);
+      cancelSchedule.mockResolvedValue(
+        schedule({ status: "cancelled", notes: "Em jejum" }),
+      );
+      await openCancelModal(wrapper);
+
+      await wrapper.find("[data-test='cancel-reason']").setValue("  Em jejum  ");
+      await wrapper.find("[data-test='cancel-submit']").trigger("click");
+      await flushPromises();
+
+      expect(cancelSchedule).toHaveBeenCalledWith(10, "Em jejum");
+      expect(wrapper.find("[data-test='cancel-form']").exists()).toBe(false);
+      expect(wrapper.find("[data-test='btn-confirm-schedule-10']").exists()).toBe(false);
+      expect(wrapper.text()).toContain("Cancelado");
+    });
+
+    it("keeps the modal open with the reason when the API refuses", async () => {
+      const { wrapper } = await setup(["nurse"]);
+      cancelSchedule.mockRejectedValue({
+        response: { status: 500, data: { message: "Server error" } },
+      });
+      await openCancelModal(wrapper);
+
+      await wrapper.find("[data-test='cancel-reason']").setValue("Em jejum");
+      await wrapper.find("[data-test='cancel-submit']").trigger("click");
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='cancel-form']").exists()).toBe(true);
+      expect(
+        (wrapper.find("[data-test='cancel-reason']").element as HTMLTextAreaElement).value,
+      ).toBe("Em jejum");
+      expect(wrapper.find("[data-test='cancel-error']").exists()).toBe(true);
+    });
+
+    it("closes the modal without calling the API on Voltar", async () => {
+      const { wrapper } = await setup(["nurse"]);
+      await openCancelModal(wrapper);
+      await wrapper.find("[data-test='cancel-back']").trigger("click");
+      expect(wrapper.find("[data-test='cancel-form']").exists()).toBe(false);
+      expect(cancelSchedule).not.toHaveBeenCalled();
+    });
   });
 });

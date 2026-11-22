@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useTranslator } from "@/i18n";
 import MedicationStatsCards from "./components/MedicationStatsCards.vue";
+import AppModal from "@/shared/components/AppModal.vue";
 import MedicationScheduleCard from "./components/MedicationScheduleCard.vue";
 import type { MedicationSchedule } from "../api";
 
@@ -53,6 +54,47 @@ const handleConfirm = async (schedule: MedicationSchedule) => {
   } catch {
     // erro já exposto via store.error
   }
+};
+
+// Cancelar dose: o modal vive aqui, não no card, porque a store troca o card
+// por um esqueleto enquanto salva e o texto digitado seria perdido.
+const cancelTarget = ref<MedicationSchedule | null>(null);
+const cancelReason = ref("");
+const cancelReasonInvalid = ref(false);
+const cancelError = ref<string | null>(null);
+
+const openCancel = (schedule: MedicationSchedule) => {
+  cancelTarget.value = schedule;
+  cancelReason.value = "";
+  cancelReasonInvalid.value = false;
+  cancelError.value = null;
+};
+
+const closeCancel = () => {
+  if (cancelTarget.value && store.pendingScheduleIds.includes(cancelTarget.value.id)) return;
+  cancelTarget.value = null;
+};
+
+const submitCancel = async () => {
+  const target = cancelTarget.value;
+  if (!target) return;
+  const notes = cancelReason.value.trim();
+  if (!notes) {
+    cancelReasonInvalid.value = true;
+    return;
+  }
+  cancelReasonInvalid.value = false;
+  try {
+    await store.cancelSchedule(target.id, notes);
+    cancelTarget.value = null;
+  } catch {
+    // Mantém o modal aberto com o texto e mostra o erro da store nele.
+    cancelError.value = store.error;
+  }
+};
+
+const openResident = (residentId: number) => {
+  router.push({ name: "resident-detail", params: { id: residentId } });
 };
 
 const lowStockAlerts = computed(() => {
@@ -253,6 +295,8 @@ const newScheduleNavigation = () => {
         :can-confirm="canConfirm"
         :pending-ids="store.pendingScheduleIds"
         @confirm="handleConfirm"
+        @cancel="openCancel"
+        @open-resident="openResident"
       />
     </div>
 
@@ -361,5 +405,60 @@ const newScheduleNavigation = () => {
       </div>
     </div>
   </div>
+  <AppModal
+    :open="cancelTarget !== null"
+    :title="t('medications.cancelDialog.title')"
+    @close="closeCancel"
+  >
+    <form class="space-y-4" data-test="cancel-form" @submit.prevent="submitCancel">
+      <p class="body-md text-on-surface-variant">
+        {{ t('medications.cancelDialog.description') }}
+      </p>
+      <div>
+        <label for="cancel-reason" class="label-md text-on-surface block mb-1">
+          {{ t('medications.cancelDialog.reasonLabel') }}
+        </label>
+        <textarea
+          id="cancel-reason"
+          v-model="cancelReason"
+          rows="3"
+          class="w-full rounded-lg border border-surface-variant bg-surface-container-low p-3 body-md focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+          :placeholder="t('medications.cancelDialog.reasonPlaceholder')"
+          :aria-invalid="cancelReasonInvalid"
+          data-test="cancel-reason"
+        />
+        <p
+          v-if="cancelReasonInvalid"
+          class="body-sm text-error mt-1"
+          role="alert"
+          data-test="cancel-reason-error"
+        >
+          {{ t('medications.cancelDialog.reasonRequired') }}
+        </p>
+      </div>
+      <p v-if="cancelError" class="body-sm text-error" role="alert" data-test="cancel-error">
+        {{ cancelError }}
+      </p>
+    </form>
+    <template #footer>
+      <button
+        type="button"
+        class="px-4 py-2 rounded-lg border border-surface-variant text-on-surface label-md"
+        data-test="cancel-back"
+        @click="closeCancel"
+      >
+        {{ t('medications.cancelDialog.back') }}
+      </button>
+      <button
+        type="button"
+        class="px-4 py-2 rounded-lg bg-error text-on-error label-md disabled:opacity-60"
+        :disabled="cancelTarget !== null && store.pendingScheduleIds.includes(cancelTarget.id)"
+        data-test="cancel-submit"
+        @click="submitCancel"
+      >
+        {{ t('medications.cancelDialog.confirm') }}
+      </button>
+    </template>
+  </AppModal>
 </div>
 </template>
