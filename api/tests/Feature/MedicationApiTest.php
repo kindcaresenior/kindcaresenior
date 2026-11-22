@@ -30,31 +30,31 @@ beforeEach(function () {
     $this->medicationB = Medication::factory()->create(['facility_id' => $this->facilityB->id]);
 });
 
-it('admin de facility A lista medicamentos da facility A', function () {
+it('admin of facility A lists facility A medications', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications');
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->medicationA->name]);
 });
 
-it('enfermeiro de facility A lista medicamentos da facility A', function () {
+it('nurse of facility A lists facility A medications', function () {
     $response = $this->actingAs($this->nurseA)->getJson('/api/medications');
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->medicationA->name]);
 });
 
-it('cuidador de facility A lista medicamentos da facility A', function () {
+it('caregiver of facility A lists facility A medications', function () {
     $response = $this->actingAs($this->caregiverA)->getJson('/api/medications');
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->medicationA->name]);
 });
 
-it('familiar de facility A NÃO lista medicamentos (403)', function () {
+it('family member of facility A does NOT list medications (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/medications');
 
     $response->assertStatus(403);
 });
 
-it('index filtra por status', function () {
+it('index filters by status', function () {
     Medication::factory()->create([
         'facility_id' => $this->facilityA->id,
         'status' => MedicationStatus::Discontinued,
@@ -67,7 +67,7 @@ it('index filtra por status', function () {
     expect(collect($body)->every(fn ($m) => $m['status'] === MedicationStatus::Discontinued->value))->toBeTrue();
 });
 
-it('index filtra por search no nome, princípio ativo ou dosagem', function () {
+it('index filters by search on name, active ingredient or dosage', function () {
     $target = Medication::factory()->create([
         'facility_id' => $this->facilityA->id,
         'name' => 'Losartana Potássica 50mg',
@@ -94,7 +94,7 @@ it('index filtra por search no nome, princípio ativo ou dosagem', function () {
         ->and($names)->not->toContain('Dipirona 1g');
 });
 
-it('admin de facility A NÃO lista medicamentos da facility B (isolamento no index)', function () {
+it('admin of facility A does NOT list facility B medications (isolation on index)', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications');
 
     $response->assertStatus(200);
@@ -102,7 +102,7 @@ it('admin de facility A NÃO lista medicamentos da facility B (isolamento no ind
     expect($ids)->not->toContain($this->medicationB->id);
 });
 
-it('admin de facility A cria medicamento na facility A', function () {
+it('admin of facility A creates medication in facility A', function () {
     $payload = [
         'name' => 'Losartana 50mg',
         'active_ingredient' => 'Losartana potássica',
@@ -118,7 +118,7 @@ it('admin de facility A cria medicamento na facility A', function () {
         ->assertJsonFragment(['name' => 'Losartana 50mg', 'facility_id' => $this->facilityA->id]);
 });
 
-it('enfermeiro de facility A cria medicamento na facility A', function () {
+it('nurse of facility A creates medication in facility A', function () {
     $payload = [
         'name' => 'Dipirona 1g',
         'form' => MedicationForm::Oral->value,
@@ -130,7 +130,7 @@ it('enfermeiro de facility A cria medicamento na facility A', function () {
     $response->assertStatus(201)->assertJsonFragment(['facility_id' => $this->facilityA->id]);
 });
 
-it('cuidador de facility A NÃO cria medicamento (403)', function () {
+it('caregiver of facility A does NOT create medication (403)', function () {
     $payload = ['name' => 'Paracetamol 750mg', 'form' => MedicationForm::Oral->value];
 
     $response = $this->actingAs($this->caregiverA)->postJson('/api/medications', $payload);
@@ -138,7 +138,7 @@ it('cuidador de facility A NÃO cria medicamento (403)', function () {
     $response->assertStatus(403);
 });
 
-it('familiar de facility A NÃO cria medicamento (403)', function () {
+it('family member of facility A does NOT create medication (403)', function () {
     $payload = ['name' => 'Paracetamol 750mg', 'form' => MedicationForm::Oral->value];
 
     $response = $this->actingAs($this->familiar)->postJson('/api/medications', $payload);
@@ -146,7 +146,7 @@ it('familiar de facility A NÃO cria medicamento (403)', function () {
     $response->assertStatus(403);
 });
 
-it('enviar facility_id diferente no payload é IGNORADO', function () {
+it('sending a different facility_id in the payload is IGNORED', function () {
     $payload = [
         'name' => 'Losartana 50mg',
         'form' => MedicationForm::Oral->value,
@@ -158,7 +158,7 @@ it('enviar facility_id diferente no payload é IGNORADO', function () {
     $response->assertStatus(201)->assertJsonFragment(['facility_id' => $this->facilityA->id]);
 });
 
-it('cria medicamento com os novos campos estendidos', function () {
+it('creates medication with the new extended fields', function () {
     $payload = [
         'name' => 'Losartana Potássica 50mg',
         'form' => MedicationForm::Oral->value,
@@ -185,7 +185,7 @@ it('cria medicamento com os novos campos estendidos', function () {
         ]);
 });
 
-it('cria medicamento com novos campos nulos quando ausentes', function () {
+it('creates medication with null new fields when absent', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
         'name' => 'Dipirona 1g',
         'form' => MedicationForm::Oral->value,
@@ -201,7 +201,7 @@ it('cria medicamento com novos campos nulos quando ausentes', function () {
     ]);
 });
 
-it('expiration_date inválido é rejeitado (422)', function () {
+it('invalid expiration_date is rejected (422)', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
         'name' => 'Losartana 50mg',
         'form' => MedicationForm::Oral->value,
@@ -211,7 +211,7 @@ it('expiration_date inválido é rejeitado (422)', function () {
     $response->assertStatus(422);
 });
 
-it('instruções acima do limite são rejeitadas (422)', function () {
+it('instructions above the limit are rejected (422)', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
         'name' => 'Losartana 50mg',
         'form' => MedicationForm::Oral->value,
@@ -221,7 +221,7 @@ it('instruções acima do limite são rejeitadas (422)', function () {
     $response->assertStatus(422);
 });
 
-it('admin de facility A atualiza os novos campos estendidos', function () {
+it('admin of facility A updates the new extended fields', function () {
     $payload = [
         'dosage' => '100mg',
         'storage_conditions' => 'refrigerated',
@@ -243,7 +243,7 @@ it('admin de facility A atualiza os novos campos estendidos', function () {
     ]);
 });
 
-it('recursos serializam os novos campos no show', function () {
+it('resources serialize the new fields on show', function () {
     $medication = Medication::factory()->create([
         'facility_id' => $this->facilityA->id,
         'dosage' => '20 gotas/ml',
@@ -266,13 +266,13 @@ it('recursos serializam os novos campos no show', function () {
     ]);
 });
 
-it('campos obrigatórios ausentes retornam 422', function () {
+it('missing required fields return 422', function () {
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', []);
 
     $response->assertStatus(422);
 });
 
-it('stock_quantity negativo é rejeitado (422)', function () {
+it('negative stock_quantity is rejected (422)', function () {
     $payload = [
         'name' => 'Losartana 50mg',
         'form' => MedicationForm::Oral->value,
@@ -284,7 +284,7 @@ it('stock_quantity negativo é rejeitado (422)', function () {
     $response->assertStatus(422);
 });
 
-it('minimum_stock_threshold negativo é rejeitado (422)', function () {
+it('negative minimum_stock_threshold is rejected (422)', function () {
     $payload = [
         'name' => 'Losartana 50mg',
         'form' => MedicationForm::Oral->value,
@@ -296,7 +296,7 @@ it('minimum_stock_threshold negativo é rejeitado (422)', function () {
     $response->assertStatus(422);
 });
 
-it('form inválido é rejeitado (422)', function () {
+it('invalid form is rejected (422)', function () {
     $payload = ['name' => 'Losartana 50mg', 'form' => 'sublingue'];
 
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', $payload);
@@ -304,37 +304,37 @@ it('form inválido é rejeitado (422)', function () {
     $response->assertStatus(422);
 });
 
-it('admin de facility A vê medicamento da facility A', function () {
+it('admin of facility A views facility A medication', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(200)->assertJsonFragment(['name' => $this->medicationA->name]);
 });
 
-it('enfermeiro de facility A vê medicamento da facility A', function () {
+it('nurse of facility A views facility A medication', function () {
     $response = $this->actingAs($this->nurseA)->getJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(200);
 });
 
-it('cuidador de facility A vê medicamento da facility A', function () {
+it('caregiver of facility A views facility A medication', function () {
     $response = $this->actingAs($this->caregiverA)->getJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(200);
 });
 
-it('familiar NÃO vê medicamento (403)', function () {
+it('family member does NOT view medication (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO vê medicamento da facility B (403)', function () {
+it('admin of facility A does NOT view facility B medication (403)', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/medications/'.$this->medicationB->id);
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A atualiza medicamento da facility A', function () {
+it('admin of facility A updates facility A medication', function () {
     $payload = [
         'name' => 'Losartana 50mg Atualizado',
         'stock_quantity' => 200,
@@ -349,7 +349,7 @@ it('admin de facility A atualiza medicamento da facility A', function () {
         ->assertJsonFragment(['name' => 'Losartana 50mg Atualizado', 'status' => MedicationStatus::Discontinued->value]);
 });
 
-it('enfermeiro de facility A atualiza medicamento da facility A', function () {
+it('nurse of facility A updates facility A medication', function () {
     $payload = ['name' => 'Dipirona Atualizada'];
 
     $response = $this->actingAs($this->nurseA)->putJson('/api/medications/'.$this->medicationA->id, $payload);
@@ -357,7 +357,7 @@ it('enfermeiro de facility A atualiza medicamento da facility A', function () {
     $response->assertStatus(200)->assertJsonFragment(['name' => 'Dipirona Atualizada']);
 });
 
-it('cuidador NÃO atualiza medicamento (403)', function () {
+it('caregiver does NOT update medication (403)', function () {
     $payload = ['name' => 'Hackeado'];
 
     $response = $this->actingAs($this->caregiverA)->putJson('/api/medications/'.$this->medicationA->id, $payload);
@@ -365,7 +365,7 @@ it('cuidador NÃO atualiza medicamento (403)', function () {
     $response->assertStatus(403);
 });
 
-it('familiar NÃO atualiza medicamento (403)', function () {
+it('family member does NOT update medication (403)', function () {
     $payload = ['name' => 'Hackeado'];
 
     $response = $this->actingAs($this->familiar)->putJson('/api/medications/'.$this->medicationA->id, $payload);
@@ -373,7 +373,7 @@ it('familiar NÃO atualiza medicamento (403)', function () {
     $response->assertStatus(403);
 });
 
-it('envio de facility_id no payload de update é IGNORADO', function () {
+it('sending facility_id in the update payload is IGNORED', function () {
     $payload = ['name' => 'Nome Atualizado', 'facility_id' => $this->facilityB->id];
 
     $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, $payload);
@@ -381,7 +381,7 @@ it('envio de facility_id no payload de update é IGNORADO', function () {
     $response->assertStatus(200)->assertJsonFragment(['facility_id' => $this->medicationA->facility_id]);
 });
 
-it('admin de facility A NÃO atualiza medicamento da facility B (403)', function () {
+it('admin of facility A does NOT update facility B medication (403)', function () {
     $payload = ['name' => 'Hacked'];
 
     $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationB->id, $payload);
@@ -389,7 +389,7 @@ it('admin de facility A NÃO atualiza medicamento da facility B (403)', function
     $response->assertStatus(403);
 });
 
-it('admin de facility A soft delete de medicamento da facility A', function () {
+it('admin of facility A soft deletes facility A medication', function () {
     $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
 
     $response = $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id);
@@ -401,7 +401,7 @@ it('admin de facility A soft delete de medicamento da facility A', function () {
     $response->assertDontSee($this->medicationA->name);
 });
 
-it('NÃO exclui medicamento ativo (422)', function () {
+it('does NOT delete active medication (422)', function () {
     $this->medicationA->update(['status' => MedicationStatus::Active->value]);
 
     $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationA->id)
@@ -411,7 +411,7 @@ it('NÃO exclui medicamento ativo (422)', function () {
     expect(Medication::find($this->medicationA->id))->not->toBeNull();
 });
 
-it('NÃO exclui medicamento descontinuado com prescrição associada (422)', function () {
+it('does NOT delete discontinued medication with associated prescription (422)', function () {
     $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
     Prescription::factory()->create([
         'resident_id' => Resident::factory()->create(['facility_id' => $this->facilityA->id])->id,
@@ -425,7 +425,7 @@ it('NÃO exclui medicamento descontinuado com prescrição associada (422)', fun
     expect(Medication::find($this->medicationA->id))->not->toBeNull();
 });
 
-it('NÃO exclui medicamento descontinuado cuja prescrição já foi excluída (422)', function () {
+it('does NOT delete discontinued medication whose prescription was already deleted (422)', function () {
     $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
     Prescription::factory()->create([
         'resident_id' => Resident::factory()->create(['facility_id' => $this->facilityA->id])->id,
@@ -436,7 +436,7 @@ it('NÃO exclui medicamento descontinuado cuja prescrição já foi excluída (4
         ->assertStatus(422);
 });
 
-it('NÃO exclui medicamento descontinuado com agendamento associado (422)', function () {
+it('does NOT delete discontinued medication with associated schedule (422)', function () {
     $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
     $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
     $prescription = Prescription::factory()->create([
@@ -453,7 +453,7 @@ it('NÃO exclui medicamento descontinuado com agendamento associado (422)', func
         ->assertStatus(422);
 });
 
-it('exclusão resolve alertas de estoque ativos do medicamento', function () {
+it('deletion resolves active stock alerts of the medication', function () {
     $this->medicationA->update(['status' => MedicationStatus::Discontinued->value]);
     $alert = MedicationStockAlert::create([
         'medication_id' => $this->medicationA->id,
@@ -469,31 +469,31 @@ it('exclusão resolve alertas de estoque ativos do medicamento', function () {
     expect($alert->refresh()->status)->toBe('resolved');
 });
 
-it('enfermeiro NÃO pode soft delete (403)', function () {
+it('nurse cannot soft delete (403)', function () {
     $response = $this->actingAs($this->nurseA)->deleteJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(403);
 });
 
-it('cuidador NÃO pode soft delete (403)', function () {
+it('caregiver cannot soft delete (403)', function () {
     $response = $this->actingAs($this->caregiverA)->deleteJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(403);
 });
 
-it('familiar NÃO pode soft delete (403)', function () {
+it('family member cannot soft delete (403)', function () {
     $response = $this->actingAs($this->familiar)->deleteJson('/api/medications/'.$this->medicationA->id);
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO exclui medicamento da facility B (403)', function () {
+it('admin of facility A does NOT delete facility B medication (403)', function () {
     $response = $this->actingAs($this->adminA)->deleteJson('/api/medications/'.$this->medicationB->id);
 
     $response->assertStatus(403);
 });
 
-it('criar/atualizar medicamento com novos campos dispara eventos de auditoria', function () {
+it('creating/updating medication with new fields dispatches audit events', function () {
     Event::fake();
 
     $this->actingAs($this->adminA)->postJson('/api/medications', [
@@ -517,7 +517,7 @@ it('criar/atualizar medicamento com novos campos dispara eventos de auditoria', 
     Event::assertDispatched(RecordAccessed::class);
 });
 
-it('admin de facility A NÃO pode usar storage_location da facility B ao criar medicamento', function () {
+it('admin of facility A cannot use facility B storage_location when creating medication', function () {
     $storageLocationB = StorageLocation::factory()->create(['facility_id' => $this->facilityB->id]);
 
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
@@ -529,7 +529,7 @@ it('admin de facility A NÃO pode usar storage_location da facility B ao criar m
         ->assertJsonValidationErrors(['storage_location_id']);
 });
 
-it('admin de facility A NÃO pode usar storage_location da facility B ao atualizar medicamento', function () {
+it('admin of facility A cannot use facility B storage_location when updating medication', function () {
     $storageLocationB = StorageLocation::factory()->create(['facility_id' => $this->facilityB->id]);
 
     $response = $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
@@ -540,7 +540,7 @@ it('admin de facility A NÃO pode usar storage_location da facility B ao atualiz
         ->assertJsonValidationErrors(['storage_location_id']);
 });
 
-it('admin de facility A PODE usar storage_location da própria facility ao criar medicamento', function () {
+it('admin of facility A CAN use own facility storage_location when creating medication', function () {
     $storageLocationA = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
 
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
@@ -552,7 +552,7 @@ it('admin de facility A PODE usar storage_location da própria facility ao criar
         ->assertJsonPath('data.storage_location_id', $storageLocationA->id);
 });
 
-it('descontinuar o medicamento remove as doses pendentes futuras de hoje e reativar as recria', function () {
+it('removes future pending doses today when discontinuing a medication and recreates them on reactivation', function () {
     $this->travelTo(now()->setTime(10, 0));
 
     $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);
@@ -581,7 +581,7 @@ it('descontinuar o medicamento remove as doses pendentes futuras de hoje e reati
     expect(MedicationSchedule::count())->toBe(1);
 });
 
-it('atualizar o medicamento sem mudar o status não mexe nas doses', function () {
+it('preserves doses when updating a medication without changing its status', function () {
     $this->travelTo(now()->setTime(10, 0));
 
     $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id]);

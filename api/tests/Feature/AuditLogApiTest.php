@@ -35,7 +35,7 @@ beforeEach(function () {
     ]);
 });
 
-it('admin de facility A lista a atividade recente da facility A', function () {
+it('admin of facility A lists recent activity from facility A', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/dashboard/activity');
 
     $response->assertStatus(200)->assertJsonFragment([
@@ -44,7 +44,7 @@ it('admin de facility A lista a atividade recente da facility A', function () {
     ]);
 });
 
-it('formato do item da atividade segue o AuditLogResource', function () {
+it('formats activity items using AuditLogResource', function () {
     $response = $this->actingAs($this->nurseA)->getJson('/api/dashboard/activity');
 
     $response->assertStatus(200)
@@ -61,22 +61,22 @@ it('formato do item da atividade segue o AuditLogResource', function () {
         ->assertJsonMissingPath('data.0.ip_address');
 });
 
-it('enfermeiro e cuidador de facility A listam a atividade recente', function () {
+it('nurse and caregiver of facility A list recent activity', function () {
     $this->actingAs($this->nurseA)->getJson('/api/dashboard/activity')->assertStatus(200);
     $this->actingAs($this->caregiverA)->getJson('/api/dashboard/activity')->assertStatus(200);
 });
 
-it('familiar de facility A NÃO lista a atividade recente (403)', function () {
+it('family member of facility A cannot list recent activity (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/dashboard/activity');
 
     $response->assertStatus(403);
 });
 
-it('visitante não autenticado NÃO lista a atividade recente (401)', function () {
+it('unauthenticated visitor cannot list recent activity (401)', function () {
     $this->getJson('/api/dashboard/activity')->assertStatus(401);
 });
 
-it('admin de facility A NÃO vê atividade de facility B (isolamento)', function () {
+it('admin of facility A cannot view activity from facility B', function () {
     AuditLog::create([
         'user_id' => $this->adminB->id,
         'resident_id' => $this->residentB->id,
@@ -92,7 +92,7 @@ it('admin de facility A NÃO vê atividade de facility B (isolamento)', function
         ->assertJsonMissing(['action' => 'update']);
 });
 
-it('retorna no máximo 10 itens de atividade', function () {
+it('returns at most 10 activity items', function () {
     for ($index = 1; $index <= 12; $index++) {
         AuditLog::create([
             'user_id' => $this->adminA->id,
@@ -109,7 +109,7 @@ it('retorna no máximo 10 itens de atividade', function () {
     expect(count($response->json('data')))->toBe(10);
 });
 
-it('não dispara eventos de auditoria ao ler o feed (evita recursão)', function () {
+it('does not dispatch audit events when reading the feed', function () {
     Event::fake([RecordAccessed::class, RecordModified::class]);
 
     $this->actingAs($this->adminA)->getJson('/api/dashboard/activity');
@@ -120,7 +120,7 @@ it('não dispara eventos de auditoria ao ler o feed (evita recursão)', function
 
 // History endpoint tests
 
-it('admin de facility A lista todo o histórico da facility A', function () {
+it('admin of facility A lists the full history of facility A', function () {
     for ($index = 1; $index <= 24; $index++) {
         AuditLog::create([
             'user_id' => $this->adminA->id,
@@ -140,7 +140,7 @@ it('admin de facility A lista todo o histórico da facility A', function () {
     expect($response->json('meta.last_page'))->toBe(3);
 });
 
-it('history retorna registros paginados', function () {
+it('history returns paginated records', function () {
     for ($index = 1; $index <= 14; $index++) {
         AuditLog::create([
             'user_id' => $this->adminA->id,
@@ -158,7 +158,7 @@ it('history retorna registros paginados', function () {
     expect(count($response->json('data')))->toBe(5);
 });
 
-it('history ordena do mais recente para o mais antigo', function () {
+it('history orders records from newest to oldest', function () {
     $log1 = AuditLog::create([
         'user_id' => $this->adminA->id,
         'resident_id' => $this->residentA->id,
@@ -182,16 +182,16 @@ it('history ordena do mais recente para o mais antigo', function () {
     expect(strtotime($data[0]['created_at']))->toBeGreaterThanOrEqual(strtotime($data[1]['created_at']));
 });
 
-it('user não autenticado não acessa history (401)', function () {
+it('unauthenticated user cannot access history (401)', function () {
     $this->getJson('/api/dashboard/history')->assertStatus(401);
 });
 
-it('familiar de facility A NÃO acessa history (403)', function () {
+it('family member of facility A cannot access history (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/dashboard/history');
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO vê histórico de facility B', function () {
+it('admin of facility A cannot view facility B history', function () {
     AuditLog::create([
         'user_id' => $this->adminB->id,
         'resident_id' => $this->residentB->id,
@@ -209,12 +209,12 @@ it('admin de facility A NÃO vê histórico de facility B', function () {
     }
 });
 
-it('nurse e caregiver acessam history', function () {
+it('nurse and caregiver can access history', function () {
     $this->actingAs($this->nurseA)->getJson('/api/dashboard/history')->assertStatus(200);
     $this->actingAs($this->caregiverA)->getJson('/api/dashboard/history')->assertStatus(200);
 });
 
-it('history inclui role do usuário', function () {
+it('history includes the user role', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/dashboard/history');
 
     $response->assertStatus(200)
@@ -227,7 +227,7 @@ it('history inclui role do usuário', function () {
         ]);
 });
 
-it('history rejeita page inválida (422)', function () {
+it('history rejects an invalid page (422)', function () {
     $this->actingAs($this->adminA)
         ->getJson('/api/dashboard/history?page=abc')
         ->assertStatus(422)
@@ -239,7 +239,7 @@ it('history rejeita page inválida (422)', function () {
         ->assertJsonValidationErrors('page');
 });
 
-it('history rejeita per_page inválido (422)', function () {
+it('history rejects an invalid per_page (422)', function () {
     $this->actingAs($this->adminA)
         ->getJson('/api/dashboard/history?per_page=-5')
         ->assertStatus(422)
@@ -256,7 +256,7 @@ it('history rejeita per_page inválido (422)', function () {
         ->assertJsonValidationErrors('per_page');
 });
 
-it('history respeita per_page informado', function () {
+it('history respects the supplied per_page', function () {
     for ($index = 1; $index <= 5; $index++) {
         AuditLog::create([
             'user_id' => $this->adminA->id,
@@ -275,7 +275,7 @@ it('history respeita per_page informado', function () {
         ->assertJsonFragment(['last_page' => 2]);
 });
 
-it('history filtra por action de atualização', function () {
+it('history filters by update action', function () {
     AuditLog::create([
         'user_id' => $this->adminA->id,
         'resident_id' => $this->residentA->id,
@@ -299,7 +299,7 @@ it('history filtra por action de atualização', function () {
     expect($response->json('data.0.action'))->toBe('update');
 });
 
-it('history filtra por múltiplos model_type', function () {
+it('history filters by multiple model_type values', function () {
     AuditLog::create([
         'user_id' => $this->adminA->id,
         'resident_id' => $this->residentA->id,
@@ -328,14 +328,14 @@ it('history filtra por múltiplos model_type', function () {
     expect($response->json('meta.total'))->toBe(2);
 });
 
-it('history rejeita action inválida (422)', function () {
+it('history rejects an invalid action (422)', function () {
     $this->actingAs($this->adminA)
         ->getJson('/api/dashboard/history?action=rename')
         ->assertStatus(422)
         ->assertJsonValidationErrors('action');
 });
 
-it('history rejeita model_type inválido (422)', function () {
+it('history rejects an invalid model_type (422)', function () {
     $this->actingAs($this->adminA)
         ->getJson('/api/dashboard/history?model_type[]=')
         ->assertStatus(422)

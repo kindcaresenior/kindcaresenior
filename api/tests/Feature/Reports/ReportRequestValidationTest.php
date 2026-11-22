@@ -22,7 +22,7 @@ beforeEach(function () {
     };
 });
 
-it('rejeita datas fora do formato ISO com 422', function () {
+it('rejects dates outside the ISO format with 422', function () {
     foreach (['?from=19-10-2026&to=2026-10-19', '?from=2026-10-01&to=2026/10/19'] as $query) {
         foreach (['occupancy', 'medication-adherence', 'stock', 'nutrition'] as $report) {
             ($this->get)('/api/reports/'.$report, $query)->assertStatus(422);
@@ -30,12 +30,12 @@ it('rejeita datas fora do formato ISO com 422', function () {
     }
 });
 
-it('rejeita to anterior a from com 422', function () {
+it('rejects a to earlier than from with 422', function () {
     ($this->get)('/api/reports/occupancy', '?from=2026-10-19&to=2026-10-01')->assertStatus(422)
         ->assertJsonValidationErrors(['to']);
 });
 
-it('rejeita intervalo maior que 366 dias com 422', function () {
+it('rejects a range longer than 366 days with 422', function () {
     // 2025-10-18 -> 2026-10-19 is exactly 366 days: still accepted.
     ($this->get)('/api/reports/occupancy', '?from=2025-10-18&to=2026-10-19')
         ->assertStatus(200);
@@ -46,7 +46,7 @@ it('rejeita intervalo maior que 366 dias com 422', function () {
         ->assertJsonValidationErrors(['to']);
 });
 
-it('rejeita resident_id de outra instituição com 422', function () {
+it('rejects a resident_id from another facility with 422', function () {
     ($this->get)('/api/reports/medication-adherence', '?resident_id='.$this->residentB->id)
         ->assertStatus(422)
         ->assertJsonValidationErrors(['resident_id']);
@@ -56,7 +56,7 @@ it('rejeita resident_id de outra instituição com 422', function () {
         ->assertStatus(200);
 });
 
-it('rejeita status, diet_type e meal_type fora do enum com 422', function () {
+it('rejects status, diet_type and meal_type outside the enum with 422', function () {
     ($this->get)('/api/reports/medication-adherence', '?status[]=not_a_status')
         ->assertStatus(422)
         ->assertJsonValidationErrors(['status.0']);
@@ -70,7 +70,7 @@ it('rejeita status, diet_type e meal_type fora do enum com 422', function () {
         ->assertJsonValidationErrors(['meal_type']);
 });
 
-it('aceita filtros válidos de estoque e aplica default do período', function () {
+it('accepts valid stock filters and applies the default period', function () {
     ($this->get)('/api/reports/stock', '?below_minimum=true&expiring_in_days=30&controlled=false&search=losartana')
         ->assertStatus(200);
 
@@ -87,7 +87,7 @@ it('aceita filtros válidos de estoque e aplica default do período', function (
         ->assertJsonValidationErrors(['expiring_in_days']);
 });
 
-it('exige autenticação para todos os endpoints de relatório', function () {
+it('requires authentication for every report endpoint', function () {
     foreach ([
         '/api/reports/occupancy',
         '/api/reports/occupancy/export',

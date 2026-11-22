@@ -55,7 +55,7 @@ beforeEach(function () {
     };
 });
 
-it('admin de facility A lista prescrições do residente da facility A', function () {
+it('admin of facility A lists facility A resident prescriptions', function () {
     Prescription::factory()->count(3)->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -68,7 +68,7 @@ it('admin de facility A lista prescrições do residente da facility A', functio
         ->assertJsonCount(3, 'data');
 });
 
-it('enfermeiro de facility A lista prescrições do residente da facility A', function () {
+it('nurse of facility A lists facility A resident prescriptions', function () {
     Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -80,7 +80,7 @@ it('enfermeiro de facility A lista prescrições do residente da facility A', fu
     $response->assertStatus(200);
 });
 
-it('cuidador de facility A lista prescrições do residente da facility A', function () {
+it('caregiver of facility A lists facility A resident prescriptions', function () {
     Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -92,21 +92,21 @@ it('cuidador de facility A lista prescrições do residente da facility A', func
     $response->assertStatus(200);
 });
 
-it('familiar de facility A NÃO lista prescrições (403)', function () {
+it('family member of facility A does NOT list prescriptions (403)', function () {
     $response = $this->actingAs($this->familiar)
         ->getJson("/api/residents/{$this->residentA->id}/prescriptions");
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO lista prescrições de residente da facility B (isolamento)', function () {
+it('admin of facility A does NOT list facility B resident prescriptions (isolation)', function () {
     $response = $this->actingAs($this->adminA)
         ->getJson("/api/residents/{$this->residentB->id}/prescriptions");
 
     $response->assertStatus(403);
 });
 
-it('admin de facility A visualiza prescrição da facility A', function () {
+it('admin of facility A views facility A prescription', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -129,7 +129,7 @@ it('admin de facility A visualiza prescrição da facility A', function () {
         ->assertJsonPath('data.resident.name', $this->residentA->name);
 });
 
-it('enfermeiro de facility A visualiza prescrição da facility A', function () {
+it('nurse of facility A views facility A prescription', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -140,7 +140,7 @@ it('enfermeiro de facility A visualiza prescrição da facility A', function () 
         ->assertStatus(200);
 });
 
-it('cuidador de facility A visualiza prescrição da facility A', function () {
+it('caregiver of facility A views facility A prescription', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -151,7 +151,7 @@ it('cuidador de facility A visualiza prescrição da facility A', function () {
         ->assertStatus(200);
 });
 
-it('familiar de facility A NÃO visualiza prescrição (403)', function () {
+it('family member of facility A does NOT view prescription (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -163,7 +163,7 @@ it('familiar de facility A NÃO visualiza prescrição (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO visualiza prescrição de residente da facility B (403)', function () {
+it('admin of facility A does NOT view facility B resident prescription (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentB->id,
         'medication_id' => $this->medicationB->id,
@@ -175,7 +175,7 @@ it('admin de facility A NÃO visualiza prescrição de residente da facility B (
     $response->assertStatus(403);
 });
 
-it('retorna 404 quando a prescrição visualizada não pertence ao residente da URL', function () {
+it('returns 404 when viewed prescription does not belong to resident of URL', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentB->id,
         'medication_id' => $this->medicationB->id,
@@ -187,7 +187,7 @@ it('retorna 404 quando a prescrição visualizada não pertence ao residente da 
     $response->assertStatus(404);
 });
 
-it('dispara RecordAccessed na visualização de prescrição', function () {
+it('dispatches RecordAccessed on prescription view', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -206,7 +206,7 @@ it('dispara RecordAccessed na visualização de prescrição', function () {
     });
 });
 
-it('admin de facility A cria prescrição fixa válida e o sistema calcula frequency_times', function () {
+it('admin of facility A creates valid fixed prescription and system calculates frequency_times', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id));
 
@@ -225,7 +225,7 @@ it('admin de facility A cria prescrição fixa válida e o sistema calcula frequ
         ->and($prescription->author_id)->toBe($this->adminA->id);
 });
 
-it('enfermeiro de facility A cria prescrição fixa válida', function () {
+it('nurse of facility A creates valid fixed prescription', function () {
     $response = $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'dosage' => '10 UI',
@@ -246,7 +246,7 @@ it('enfermeiro de facility A cria prescrição fixa válida', function () {
     expect($prescription->frequency_times)->toBe(['06:00', '18:00']);
 });
 
-it('cria prescrição SOS e zera os campos de frequência derivados', function () {
+it('creates SOS prescription and zeros derived frequency fields', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'frequency_type' => PrescriptionFrequencyType::Sos->value,
@@ -270,21 +270,21 @@ it('cria prescrição SOS e zera os campos de frequência derivados', function (
         ->and($prescription->frequency_times)->toBeNull();
 });
 
-it('cuidador de facility A NÃO cria prescrição (403)', function () {
+it('caregiver of facility A does NOT create prescription (403)', function () {
     $response = $this->actingAs($this->caregiverA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id));
 
     $response->assertStatus(403);
 });
 
-it('familiar de facility A NÃO cria prescrição (403)', function () {
+it('family member of facility A does NOT create prescription (403)', function () {
     $response = $this->actingAs($this->familiar)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id));
 
     $response->assertStatus(403);
 });
 
-it('author_id e frequency_times são proibidos no payload (422)', function () {
+it('author_id and frequency_times are prohibited in payload (422)', function () {
     $otherUser = User::factory()->withRole('nurse')->create(['facility_id' => $this->facilityA->id]);
 
     $response = $this->actingAs($this->adminA)
@@ -297,7 +297,7 @@ it('author_id e frequency_times são proibidos no payload (422)', function () {
         ->assertJsonValidationErrors(['author_id', 'frequency_times']);
 });
 
-it('rejeita prescrição com residente e medicamento de facilities diferentes (422)', function () {
+it('rejects prescription with resident and medication from different facilities (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationB->id));
 
@@ -305,7 +305,7 @@ it('rejeita prescrição com residente e medicamento de facilities diferentes (4
         ->assertJsonValidationErrors(['medication_id']);
 });
 
-it('rejeita end_date anterior a start_date (422)', function () {
+it('rejects end_date before start_date (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'start_date' => now()->addDays(10)->format('Y-m-d'),
@@ -316,14 +316,14 @@ it('rejeita end_date anterior a start_date (422)', function () {
         ->assertJsonValidationErrors(['end_date']);
 });
 
-it('campos obrigatórios ausentes retornam 422', function () {
+it('missing required fields return 422', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", []);
 
     $response->assertStatus(422);
 });
 
-it('dosage é obrigatório', function () {
+it('dosage is required', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'dosage' => null,
@@ -333,7 +333,7 @@ it('dosage é obrigatório', function () {
         ->assertJsonValidationErrors(['dosage']);
 });
 
-it('interval_hours inválido é rejeitado (422)', function () {
+it('invalid interval_hours rejected (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'interval_hours' => 3,
@@ -343,7 +343,7 @@ it('interval_hours inválido é rejeitado (422)', function () {
         ->assertJsonValidationErrors(['interval_hours']);
 });
 
-it('interval_hours é obrigatório para prescrição fixa (422)', function () {
+it('interval_hours is required for fixed prescription (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'interval_hours' => null,
@@ -353,7 +353,7 @@ it('interval_hours é obrigatório para prescrição fixa (422)', function () {
         ->assertJsonValidationErrors(['interval_hours']);
 });
 
-it('cria prescrição fixa com intervalo de 48h (dias alternados) e calcula frequency_times', function () {
+it('creates fixed prescription with 48h interval (alternating days) and calculates frequency_times', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'interval_hours' => 48,
@@ -374,7 +374,7 @@ it('cria prescrição fixa com intervalo de 48h (dias alternados) e calcula freq
         ->and($prescription->frequency_times)->toBe(['08:00']);
 });
 
-it('interval_hours não pode ser enviado em prescrição SOS (422)', function () {
+it('interval_hours cannot be sent in SOS prescription (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'frequency_type' => PrescriptionFrequencyType::Sos->value,
@@ -385,7 +385,7 @@ it('interval_hours não pode ser enviado em prescrição SOS (422)', function ()
         ->assertJsonValidationErrors(['interval_hours']);
 });
 
-it('first_dose_time não pode ser enviado em prescrição SOS (422)', function () {
+it('first_dose_time cannot be sent in SOS prescription (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'frequency_type' => PrescriptionFrequencyType::Sos->value,
@@ -396,7 +396,7 @@ it('first_dose_time não pode ser enviado em prescrição SOS (422)', function (
         ->assertJsonValidationErrors(['first_dose_time']);
 });
 
-it('first_dose_time deve ter formato HH:MM válido', function () {
+it('first_dose_time must have valid HH:MM format', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'first_dose_time' => '25:00',
@@ -406,7 +406,7 @@ it('first_dose_time deve ter formato HH:MM válido', function () {
         ->assertJsonValidationErrors(['first_dose_time']);
 });
 
-it('frequency_times enviado pelo cliente é rejeitado (422)', function () {
+it('client-sent frequency_times rejected (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'frequency_times' => ['08:00', '20:00'],
@@ -416,7 +416,7 @@ it('frequency_times enviado pelo cliente é rejeitado (422)', function () {
         ->assertJsonValidationErrors(['frequency_times']);
 });
 
-it('route inválido é rejeitado (422)', function () {
+it('invalid route rejected (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'route' => 'invalida',
@@ -426,7 +426,7 @@ it('route inválido é rejeitado (422)', function () {
         ->assertJsonValidationErrors(['route']);
 });
 
-it('status inválido é rejeitado (422)', function () {
+it('invalid status rejected (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", ($this->validFixedPayload)($this->medicationA->id, [
             'status' => 'inexistente',
@@ -436,7 +436,7 @@ it('status inválido é rejeitado (422)', function () {
         ->assertJsonValidationErrors(['status']);
 });
 
-it('admin de facility A atualiza prescrição da facility A', function () {
+it('admin of facility A updates facility A prescription', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -452,7 +452,7 @@ it('admin de facility A atualiza prescrição da facility A', function () {
         ->assertJsonFragment(['dosage' => '100mg', 'status' => PrescriptionStatus::Suspended->value]);
 });
 
-it('show devolve first_dose_time em formato H:i mesmo quando armazenado com segundos', function () {
+it('show returns first_dose_time in H:i format even when stored with seconds', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -466,7 +466,7 @@ it('show devolve first_dose_time em formato H:i mesmo quando armazenado com segu
         ->assertJsonPath('data.first_dose_time', '15:00');
 });
 
-it('update normaliza first_dose_time com segundos para H:i', function () {
+it('update normalizes first_dose_time with seconds to H:i', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -488,7 +488,7 @@ it('update normaliza first_dose_time com segundos para H:i', function () {
     ]);
 });
 
-it('store normaliza first_dose_time com segundos para H:i', function () {
+it('store normalizes first_dose_time with seconds to H:i', function () {
     $response = $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", [
             'medication_id' => $this->medicationA->id,
@@ -509,7 +509,7 @@ it('store normaliza first_dose_time com segundos para H:i', function () {
     ]);
 });
 
-it('enfermeiro de facility A atualiza prescrição da facility A', function () {
+it('nurse of facility A updates facility A prescription', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -521,7 +521,7 @@ it('enfermeiro de facility A atualiza prescrição da facility A', function () {
     $response->assertStatus(200)->assertJsonFragment(['dosage' => '75mg']);
 });
 
-it('update recalcula frequency_times quando o intervalo muda', function () {
+it('update recalculates frequency_times when interval changes', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -537,7 +537,7 @@ it('update recalcula frequency_times quando o intervalo muda', function () {
     expect($prescription->refresh()->frequency_times)->toBe(['09:00']);
 });
 
-it('update converte fixa em SOS e zera os campos derivados', function () {
+it('update converts fixed to SOS and zeros derived fields', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -556,7 +556,7 @@ it('update converte fixa em SOS e zera os campos derivados', function () {
         ->and($prescription->frequency_times)->toBeNull();
 });
 
-it('cuidador NÃO atualiza prescrição (403)', function () {
+it('caregiver CANNOT update prescription (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -568,7 +568,7 @@ it('cuidador NÃO atualiza prescrição (403)', function () {
     $response->assertStatus(403);
 });
 
-it('familiar NÃO atualiza prescrição (403)', function () {
+it('family member CANNOT update prescription (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -580,7 +580,7 @@ it('familiar NÃO atualiza prescrição (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO atualiza prescrição de residente da facility B (403)', function () {
+it('admin of facility A does NOT update facility B resident prescription (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentB->id,
         'medication_id' => $this->medicationB->id,
@@ -592,7 +592,7 @@ it('admin de facility A NÃO atualiza prescrição de residente da facility B (4
     $response->assertStatus(403);
 });
 
-it('update valida facility ao trocar medication_id', function () {
+it('update validates facility when changing medication_id', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -607,7 +607,7 @@ it('update valida facility ao trocar medication_id', function () {
         ->assertJsonValidationErrors(['medication_id']);
 });
 
-it('suporta PATCH além de PUT', function () {
+it('supports PATCH in addition to PUT', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -621,7 +621,7 @@ it('suporta PATCH além de PUT', function () {
         ->assertJsonPath('data.dosage', 'Atualizado via PATCH');
 });
 
-it('admin de facility A soft delete de prescrição da facility A', function () {
+it('admin of facility A soft deletes facility A prescription', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -634,7 +634,7 @@ it('admin de facility A soft delete de prescrição da facility A', function () 
     $this->assertSoftDeleted('prescriptions', ['id' => $prescription->id]);
 });
 
-it('cuidador NÃO pode soft delete (403)', function () {
+it('caregiver CANNOT soft delete (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -646,7 +646,7 @@ it('cuidador NÃO pode soft delete (403)', function () {
     $response->assertStatus(403);
 });
 
-it('familiar NÃO pode soft delete (403)', function () {
+it('family member CANNOT soft delete (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -658,7 +658,7 @@ it('familiar NÃO pode soft delete (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO exclui prescrição de residente da facility B (403)', function () {
+it('admin of facility A does NOT delete facility B resident prescription (403)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentB->id,
         'medication_id' => $this->medicationB->id,
@@ -670,7 +670,7 @@ it('admin de facility A NÃO exclui prescrição de residente da facility B (403
     $response->assertStatus(403);
 });
 
-it('admin de facility A administra PRN de prescrição SOS ativa', function () {
+it('admin of facility A administers active SOS prescription', function () {
     $prescription = ($this->activeSos)($this->residentA->id, $this->medicationA->id);
 
     $response = $this->actingAs($this->adminA)
@@ -700,7 +700,7 @@ it('admin de facility A administra PRN de prescrição SOS ativa', function () {
         ->and($schedule->administered_at)->not->toBeNull();
 });
 
-it('enfermeiro administra PRN', function () {
+it('nurse administers PRN', function () {
     $prescription = ($this->activeSos)($this->residentA->id, $this->medicationA->id);
 
     $this->actingAs($this->nurseA)
@@ -708,7 +708,7 @@ it('enfermeiro administra PRN', function () {
         ->assertStatus(201);
 });
 
-it('cuidador administra PRN', function () {
+it('caregiver administers PRN', function () {
     $prescription = ($this->activeSos)($this->residentA->id, $this->medicationA->id);
 
     $this->actingAs($this->caregiverA)
@@ -716,7 +716,7 @@ it('cuidador administra PRN', function () {
         ->assertStatus(201);
 });
 
-it('familiar NÃO administra PRN (403)', function () {
+it('family member NOT administer PRN (403)', function () {
     $prescription = ($this->activeSos)($this->residentA->id, $this->medicationA->id);
 
     $response = $this->actingAs($this->familiar)
@@ -725,7 +725,7 @@ it('familiar NÃO administra PRN (403)', function () {
     $response->assertStatus(403);
 });
 
-it('admin de facility A NÃO administra PRN de residente da facility B (403)', function () {
+it('admin of facility A does NOT administer PRN of facility B resident (403)', function () {
     $prescription = ($this->activeSos)($this->residentB->id, $this->medicationB->id);
 
     $response = $this->actingAs($this->adminA)
@@ -734,7 +734,7 @@ it('admin de facility A NÃO administra PRN de residente da facility B (403)', f
     $response->assertStatus(403);
 });
 
-it('retorna 404 quando a prescrição não pertence ao residente da URL', function () {
+it('returns 404 when prescription does not belong to resident of URL', function () {
     $prescription = ($this->activeSos)($this->residentB->id, $this->medicationB->id);
 
     $response = $this->actingAs($this->adminA)
@@ -743,7 +743,7 @@ it('retorna 404 quando a prescrição não pertence ao residente da URL', functi
     $response->assertStatus(404);
 });
 
-it('NÃO administra PRN em prescrição fixa (422)', function () {
+it('NOT administer PRN in fixed prescription (422)', function () {
     $prescription = Prescription::factory()->fixed()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -756,7 +756,7 @@ it('NÃO administra PRN em prescrição fixa (422)', function () {
     $response->assertStatus(422);
 });
 
-it('NÃO administra PRN em prescrição SOS suspensa (422)', function () {
+it('NOT administer PRN in suspended SOS prescription (422)', function () {
     $prescription = Prescription::factory()->sos()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -769,7 +769,7 @@ it('NÃO administra PRN em prescrição SOS suspensa (422)', function () {
     $response->assertStatus(422);
 });
 
-it('dispara RecordAccessed na listagem', function () {
+it('dispatches RecordAccessed on list', function () {
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -782,7 +782,7 @@ it('dispara RecordAccessed na listagem', function () {
     });
 });
 
-it('dispara RecordModified create', function () {
+it('dispatches RecordModified create', function () {
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -794,7 +794,7 @@ it('dispara RecordModified create', function () {
     });
 });
 
-it('dispara RecordModified update', function () {
+it('dispatches RecordModified update', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -812,7 +812,7 @@ it('dispara RecordModified update', function () {
     });
 });
 
-it('dispara RecordModified delete', function () {
+it('dispatches RecordModified delete', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -828,7 +828,7 @@ it('dispara RecordModified delete', function () {
     });
 });
 
-it('dispara RecordModified create de MedicationSchedule na administração PRN', function () {
+it('dispatches RecordModified create of MedicationSchedule on PRN administration', function () {
     $prescription = ($this->activeSos)($this->residentA->id, $this->medicationA->id);
     Event::fake();
 
@@ -844,7 +844,7 @@ it('dispara RecordModified create de MedicationSchedule na administração PRN',
 
 // --- Same-day schedule synchronisation ---
 
-it('cria hoje apenas as doses futuras ao criar uma prescrição fixa', function () {
+it('creates only future doses when creating a fixed prescription', function () {
     $this->travelTo(now()->setTime(10, 0));
 
     $this->actingAs($this->nurseA)
@@ -859,7 +859,7 @@ it('cria hoje apenas as doses futuras ao criar uma prescrição fixa', function 
     expect(MedicationSchedule::where('status', MedicationScheduleStatus::Pending->value)->count())->toBe(1);
 });
 
-it('não cria doses ao criar prescrição SOS', function () {
+it('does NOT create doses when creating SOS prescription', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/prescriptions", [
             'medication_id' => $this->medicationA->id,
@@ -873,7 +873,7 @@ it('não cria doses ao criar prescrição SOS', function () {
     expect(MedicationSchedule::count())->toBe(0);
 });
 
-it('update reconcilia doses pendentes futuras e preserva o histórico', function () {
+it('update reconciles future pending doses and preserves history', function () {
     $this->travelTo(now()->setTime(10, 0));
 
     $prescription = Prescription::factory()->create([
@@ -921,7 +921,7 @@ it('update reconcilia doses pendentes futuras e preserva o histórico', function
         ->and($pending->first()->scheduled_at->format('H:i'))->toBe('21:00');
 });
 
-it('update mantém o id das doses pendentes cujo horário não mudou', function () {
+it('update keeps pending dose IDs whose time did not change', function () {
     $this->travelTo(now()->setTime(10, 0));
 
     $prescription = Prescription::factory()->create([
@@ -951,7 +951,7 @@ it('update mantém o id das doses pendentes cujo horário não mudou', function 
     expect(MedicationSchedule::pluck('id')->all())->toBe([$schedule->id]);
 });
 
-it('suspender a prescrição remove as doses pendentes futuras de hoje', function () {
+it('suspending prescription removes future pending doses today', function () {
     $this->travelTo(now()->setTime(10, 0));
 
     $prescription = Prescription::factory()->create([
@@ -981,7 +981,7 @@ it('suspender a prescrição remove as doses pendentes futuras de hoje', functio
     expect(MedicationSchedule::count())->toBe(0);
 });
 
-it('excluir a prescrição remove as doses pendentes futuras de hoje', function () {
+it('deleting prescription removes future pending doses today', function () {
     $this->travelTo(now()->setTime(10, 0));
 
     $prescription = Prescription::factory()->create([
@@ -1011,7 +1011,7 @@ it('excluir a prescrição remove as doses pendentes futuras de hoje', function 
 
 // --- Medication eligibility ---
 
-it('rejeita prescrição com medicamento descontinuado (422)', function () {
+it('rejects prescription with discontinued medication (422)', function () {
     $medication = Medication::factory()->discontinued()->create(['facility_id' => $this->facilityA->id]);
 
     $this->actingAs($this->nurseA)
@@ -1022,7 +1022,7 @@ it('rejeita prescrição com medicamento descontinuado (422)', function () {
     expect(Prescription::count())->toBe(0);
 });
 
-it('rejeita prescrição com medicamento excluído (422)', function () {
+it('rejects prescription with deleted medication (422)', function () {
     $medication = Medication::factory()->create(['facility_id' => $this->facilityA->id]);
     $medication->delete();
 
@@ -1032,7 +1032,7 @@ it('rejeita prescrição com medicamento excluído (422)', function () {
         ->assertJsonValidationErrors(['medication_id']);
 });
 
-it('update rejeita trocar para um medicamento descontinuado (422)', function () {
+it('update rejects switching to a discontinued medication (422)', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
@@ -1049,7 +1049,7 @@ it('update rejeita trocar para um medicamento descontinuado (422)', function () 
     expect($prescription->refresh()->medication_id)->toBe($this->medicationA->id);
 });
 
-it('update aceita reenviar o medicamento atual mesmo depois de descontinuado', function () {
+it('update accepts re-sending current medication even after discontinued', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,

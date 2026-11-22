@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->allergy = Allergy::factory()->create();
 });
 
-it('associa alergia a residente com sucesso incluindo severidade', function () {
+it('associates an allergy with a resident including severity', function () {
     $payload = [
         'allergy_id' => $this->allergy->id,
         'severity' => 'severe',
@@ -53,7 +53,7 @@ it('associa alergia a residente com sucesso incluindo severidade', function () {
     ]);
 });
 
-it('rejeita alergia duplicada para o mesmo residente', function () {
+it('rejects a duplicate allergy for the same resident', function () {
     $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
 
     $response = $this->actingAs($this->nurseA)
@@ -65,7 +65,7 @@ it('rejeita alergia duplicada para o mesmo residente', function () {
     $response->assertStatus(422);
 });
 
-it('cuidador pode listar mas nao escrever', function () {
+it('caregiver can list but not write', function () {
     $list = $this->actingAs($this->caregiverA)
         ->getJson("/api/residents/{$this->residentA->id}/allergies");
     $list->assertStatus(200);
@@ -78,21 +78,21 @@ it('cuidador pode listar mas nao escrever', function () {
     $create->assertStatus(403);
 });
 
-it('familiar nao acessa alergias', function () {
+it('family members cannot access allergies', function () {
     $response = $this->actingAs($this->familiar)
         ->getJson("/api/residents/{$this->residentA->id}/allergies");
 
     $response->assertStatus(403);
 });
 
-it('admin respeita isolamento por facility', function () {
+it('enforces facility isolation for administrators', function () {
     $response = $this->actingAs($this->adminA)
         ->getJson("/api/residents/{$this->residentB->id}/allergies");
 
     $response->assertStatus(403);
 });
 
-it('enfermeiro pode remover associacao', function () {
+it('allows a nurse to remove an association', function () {
     $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
 
     $response = $this->actingAs($this->nurseA)
@@ -106,7 +106,7 @@ it('enfermeiro pode remover associacao', function () {
     ]);
 });
 
-it('dispara RecordAccessed na listagem', function () {
+it('dispatches RecordAccessed when listing allergies', function () {
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -119,7 +119,7 @@ it('dispara RecordAccessed na listagem', function () {
     });
 });
 
-it('dispara RecordModified create na associacao', function () {
+it('dispatches RecordModified create on association', function () {
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -134,7 +134,7 @@ it('dispara RecordModified create na associacao', function () {
     });
 });
 
-it('dispara RecordModified delete na remocao', function () {
+it('dispatches RecordModified delete on removal', function () {
     $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
     Event::fake();
 
@@ -147,7 +147,7 @@ it('dispara RecordModified delete na remocao', function () {
     });
 });
 
-it('constraint de unicidade no banco', function () {
+it('enforces the database uniqueness constraint', function () {
     $this->residentA->allergies()->attach($this->allergy->id, ['severity' => 'mild']);
 
     $this->expectException(QueryException::class);

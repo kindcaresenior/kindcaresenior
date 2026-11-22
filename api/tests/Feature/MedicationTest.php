@@ -8,7 +8,7 @@ beforeEach(function () {
     Facility::factory()->create();
 });
 
-it('cria um medicamento válido', function () {
+it('creates a valid medication', function () {
     $facility = Facility::factory()->create();
     $medication = Medication::factory()->create(['facility_id' => $facility->id]);
 
@@ -18,7 +18,7 @@ it('cria um medicamento válido', function () {
     expect($medication->facility)->not()->toBeNull();
 });
 
-it('soft delete não remove o registro do banco', function () {
+it('soft deletion does not remove the record from the database', function () {
     $medication = Medication::factory()->create();
 
     $medication->delete();
@@ -29,7 +29,7 @@ it('soft delete não remove o registro do banco', function () {
     expect(Medication::all()->count())->toBe(0);
 });
 
-it('stock_quantity e minimum_stock_threshold são decimais', function () {
+it('stores stock_quantity and minimum_stock_threshold as decimals', function () {
     $medication = Medication::factory()->create([
         'stock_quantity' => 12.50,
         'minimum_stock_threshold' => 3.25,
@@ -39,7 +39,7 @@ it('stock_quantity e minimum_stock_threshold são decimais', function () {
     expect((string) $medication->minimum_stock_threshold)->toBe('3.25');
 });
 
-it('persiste os novos campos estendidos', function () {
+it('persist new extended fields', function () {
     $medication = Medication::factory()->create([
         'dosage' => '50mg',
         'storage_conditions' => 'refrigerated',

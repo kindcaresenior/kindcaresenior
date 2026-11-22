@@ -20,14 +20,14 @@ beforeEach(function () {
 
 /*
  |--------------------------------------------------------------------------
- | RDC 502/2021 & RDC 216/2004 — cronograma mínimo de 6 refeições/dia
+ | RDC 502/2021 & RDC 216/2004 — minimum schedule of 6 meals per day
  |--------------------------------------------------------------------------
- | O conjunto canónico de tipos de refeição, definido no enum MealType,
- | corresponde ao mínimo diário exigido para ILPIs. Qualquer refeição fora
- | desse conjunto é rejeitada na escrita (fronteira de validação).
+ | The canonical meal types in the MealType enum correspond to the daily
+ | minimum required for long-term care facilities. Meals outside this set
+ | are rejected on write at the validation boundary.
  */
 
-it('reconhece as 6 refeições obrigatórias do cronograma diário', function () {
+it('recognizes the 6 required meals in the daily schedule', function () {
     $expected = ['breakfast', 'morning_snack', 'lunch', 'afternoon_snack', 'dinner', 'supper'];
 
     expect(MealType::values())
@@ -35,7 +35,7 @@ it('reconhece as 6 refeições obrigatórias do cronograma diário', function ()
         ->and(count(MealType::cases()))->toBe(6);
 });
 
-it('aceita uma prescrição que contempla as 6 refeições obrigatórias em um dia', function () {
+it('accepts a prescription with the 6 required meals in one day', function () {
     $meals = [
         ['meal_type' => 'breakfast', 'scheduled_time' => '07:30'],
         ['meal_type' => 'morning_snack', 'scheduled_time' => '10:30'],
@@ -64,7 +64,7 @@ it('aceita uma prescrição que contempla as 6 refeições obrigatórias em um d
     ]);
 });
 
-it('rejeita uma refeição fora do conjunto obrigatório de 6 tipos (422)', function () {
+it('rejects a meal outside the 6 required types (422)', function () {
     $response = $this->actingAs($this->admin)
         ->postJson('/api/nutritional-prescriptions', [
             'resident_id' => $this->resident->id,
@@ -73,7 +73,7 @@ it('rejeita uma refeição fora do conjunto obrigatório de 6 tipos (422)', func
             'thickening_level' => 'none',
             'valid_from' => now()->toDateString(),
             'meals' => [
-                ['meal_type' => 'brunch', 'scheduled_time' => '11:00'], // inválido
+                ['meal_type' => 'brunch', 'scheduled_time' => '11:00'], // invalid
             ],
         ]);
 
@@ -83,18 +83,18 @@ it('rejeita uma refeição fora do conjunto obrigatório de 6 tipos (422)', func
 
 /*
  |--------------------------------------------------------------------------
- | Rastreabilidade / LGPD — eliminação física proibida (SoftDeletes + autor)
+ | Traceability / LGPD — physical deletion prohibited (SoftDeletes + author)
  |--------------------------------------------------------------------------
- | Prescrições, registos de ingestão e hidratação nunca são apagados
- | fisicamente: usam SoftDeletes e o autor da eliminação fica registado
- * no log de auditoria (RecordModified → audit_logs).
+ | Prescriptions, ingestion records and hydration records are never physically
+ | deleted: they use SoftDeletes and the author of the deletion is recorded
+ | in the audit log (RecordModified → audit_logs).
  |
- | NOTA: MealIngestionLog e HydrationLog não expõem endpoint DELETE na API
- | (TASK-309 limitou-se a registos), pelo que não podem ser eliminados. A
- | obrigação de SoftDeletes e ausência de DELETE é assegurada abaixo.
+ | NOTE: MealIngestionLog and HydrationLog do not expose DELETE endpoints
+ | (TASK-309 covered recording only), so they cannot be deleted through the API.
+ | SoftDeletes and the absence of DELETE are verified below.
  */
 
-it('NutritionalPrescription usa SoftDeletes', function () {
+it('NutritionalPrescription uses SoftDeletes', function () {
     expect(in_array('Illuminate\\Database\\Eloquent\\SoftDeletes', class_uses_recursive(NutritionalPrescription::class)))
         ->toBeTrue();
     expect(in_array('Illuminate\\Database\\Eloquent\\SoftDeletes', class_uses_recursive(MealIngestionLog::class)))
@@ -103,7 +103,7 @@ it('NutritionalPrescription usa SoftDeletes', function () {
         ->toBeTrue();
 });
 
-it('eliminação de prescrição é um soft-delete (não físico) e regista o autor', function () {
+it('soft deletes a prescription and records the author', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facility->id,
         'resident_id' => $this->resident->id,
@@ -113,11 +113,11 @@ it('eliminação de prescrição é um soft-delete (não físico) e regista o au
         ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}")
         ->assertStatus(200);
 
-    // Registo mantido na base (soft-delete), não físico.
+    // The record remains in the database after soft deletion.
     $this->assertDatabaseHas('nutritional_prescriptions', ['id' => $prescription->id]);
     $this->assertSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
 
-    // Autor da eliminação registado no log de auditoria (action: delete).
+    // The audit log records the author of the deletion (action: delete).
     $this->assertDatabaseHas('audit_logs', [
         'user_id' => $this->admin->id,
         'resident_id' => $this->resident->id,
@@ -127,7 +127,7 @@ it('eliminação de prescrição é um soft-delete (não físico) e regista o au
     ]);
 });
 
-it('MealIngestionLog e HydrationLog não expõem endpoint DELETE (não podem ser eliminados)', function () {
+it('MealIngestionLog and HydrationLog do not expose DELETE endpoints', function () {
     $ingestion = MealIngestionLog::factory()->create([
         'facility_id' => $this->facility->id,
         'resident_id' => $this->resident->id,
@@ -141,11 +141,11 @@ it('MealIngestionLog e HydrationLog não expõem endpoint DELETE (não podem ser
         'amount_ml' => 200,
     ]);
 
-    // DELETE sobre o recurso coleção não existe → 404 (nem físico, nem soft).
+    // DELETE on the collection is unavailable and returns 404.
     $this->actingAs($this->admin)->deleteJson("/api/caregiver/meal-ingestions/{$ingestion->id}")->assertStatus(404);
     $this->actingAs($this->admin)->deleteJson("/api/caregiver/hydrations/{$hydration->id}")->assertStatus(404);
 
-    // Registos mantidos intactos.
+    // The records remain intact.
     $this->assertDatabaseHas('meal_ingestion_logs', ['id' => $ingestion->id, 'deleted_at' => null]);
     $this->assertDatabaseHas('hydration_logs', ['id' => $hydration->id, 'deleted_at' => null]);
 });

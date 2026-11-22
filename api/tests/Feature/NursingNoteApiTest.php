@@ -29,14 +29,14 @@ beforeEach(function () {
     $this->familiarA = User::factory()->withRole('familiar')->create(['facility_id' => $this->facilityA->id]);
 });
 
-it('admin pode listar nursing notes', function () {
+it('admin can list nursing notes', function () {
     $response = $this->actingAs($this->nurseA)
         ->getJson("/api/residents/{$this->residentA->id}/nursing-notes");
 
     $response->assertStatus(200);
 });
 
-it('enfermeiro pode criar nota', function () {
+it('nurse can create note', function () {
     $response = $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Teste de nota',
@@ -49,7 +49,7 @@ it('enfermeiro pode criar nota', function () {
         ->assertJsonPath('data.shift', 'morning');
 });
 
-it('cuidador pode criar mas nao editar ou excluir', function () {
+it('caregiver can create but not edit or delete', function () {
     $this->actingAs($this->caregiverA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Nota de cuidador',
@@ -71,7 +71,7 @@ it('cuidador pode criar mas nao editar ou excluir', function () {
         ->assertStatus(403);
 });
 
-it('admin pode editar e excluir nota', function () {
+it('admin can edit and delete a note', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -93,7 +93,7 @@ it('admin pode editar e excluir nota', function () {
     $this->assertSoftDeleted('nursing_notes', ['id' => $note->id]);
 });
 
-it('familiar sem acesso a nursing notes', function () {
+it('family members cannot access nursing notes', function () {
     $this->actingAs($this->familiarA)
         ->getJson("/api/residents/{$this->residentA->id}/nursing-notes")
         ->assertStatus(403);
@@ -107,7 +107,7 @@ it('familiar sem acesso a nursing notes', function () {
         ->assertStatus(403);
 });
 
-it('author_id sempre o usuario autenticado', function () {
+it('always uses the authenticated user as author_id', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Forçando author_id',
@@ -121,7 +121,7 @@ it('author_id sempre o usuario autenticado', function () {
     $this->assertEquals($this->nurseA->id, $note->author_id);
 });
 
-it('eventos dispatch corretos na criacao', function () {
+it('dispatches the correct events on creation', function () {
     Event::fake();
 
     $this->actingAs($this->nurseA)
@@ -135,7 +135,7 @@ it('eventos dispatch corretos na criacao', function () {
     Event::assertDispatched(RecordAccessed::class, fn ($event) => $event->modelClass === NursingNote::class);
 });
 
-it('eventos dispatch corretos atualizacao', function () {
+it('dispatches the correct events on update', function () {
     Event::fake();
 
     $note = NursingNote::factory()->create([
@@ -153,7 +153,7 @@ it('eventos dispatch corretos atualizacao', function () {
     Event::assertDispatched(RecordModified::class, fn ($event) => $event->action === 'update');
 });
 
-it('eventos dispatch corretos delete soft', function () {
+it('dispatches the correct events on soft deletion', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -166,7 +166,7 @@ it('eventos dispatch corretos delete soft', function () {
     $this->assertSoftDeleted('nursing_notes', ['id' => $note->id]);
 });
 
-it('listagem paginada e ordenada', function () {
+it('lists notes with pagination and ordering', function () {
     NursingNote::factory()->count(15)->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -181,7 +181,7 @@ it('listagem paginada e ordenada', function () {
         ->assertJsonPath('meta.to', 15);
 });
 
-it('shift obrigatorio e enums validados', function () {
+it('requires shift and validates enum values', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Sem shift',
@@ -198,7 +198,7 @@ it('shift obrigatorio e enums validados', function () {
         ->assertStatus(422);
 });
 
-it('recorded_at nao pode ser futuro', function () {
+it('rejects a future recorded_at', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Data futura',
@@ -208,7 +208,7 @@ it('recorded_at nao pode ser futuro', function () {
         ->assertStatus(422);
 });
 
-it('aceita recorded_at datetime de hoje com hora na criacao', function () {
+it('accepts a recorded_at datetime today on creation', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Evolucao de agora',
@@ -219,7 +219,7 @@ it('aceita recorded_at datetime de hoje com hora na criacao', function () {
         ->assertJsonPath('data.note', 'Evolucao de agora');
 });
 
-it('aceita recorded_at datetime de hoje com hora na atualizacao', function () {
+it('accepts a recorded_at datetime today on update', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -235,7 +235,7 @@ it('aceita recorded_at datetime de hoje com hora na atualizacao', function () {
         ->assertJsonPath('data.note', 'Nota editada hoje');
 });
 
-it('rejeita recorded_at datetime de amanhao com hora', function () {
+it('rejects a recorded_at datetime tomorrow', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Amanha com hora',
@@ -245,7 +245,7 @@ it('rejeita recorded_at datetime de amanhao com hora', function () {
         ->assertStatus(422);
 });
 
-it('index retorna autor da nota', function () {
+it('returns the note author in the index', function () {
     NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -259,7 +259,7 @@ it('index retorna autor da nota', function () {
         ->assertJsonPath('data.0.author.name', $this->nurseA->name);
 });
 
-it('store retorna autor carregado', function () {
+it('returns the loaded author on creation', function () {
     $this->actingAs($this->nurseA)
         ->postJson("/api/residents/{$this->residentA->id}/nursing-notes", [
             'note' => 'Autor no create',
@@ -271,7 +271,7 @@ it('store retorna autor carregado', function () {
         ->assertJsonPath('data.author.name', $this->nurseA->name);
 });
 
-it('soft delete esconde nota do index', function () {
+it('hides soft-deleted notes from the index', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -290,7 +290,7 @@ it('soft delete esconde nota do index', function () {
         ->assertJsonMissing(['id' => $note->id]);
 });
 
-it('nota soft-deleted nao pode ser atualizada pelo fluxo normal', function () {
+it('cannot update a soft-deleted note through the normal flow', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -313,7 +313,7 @@ it('nota soft-deleted nao pode ser atualizada pelo fluxo normal', function () {
     );
 });
 
-it('destroy aplica soft delete sem remover fisicamente', function () {
+it('soft deletes a note without physically removing it', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,
@@ -332,7 +332,7 @@ it('destroy aplica soft delete sem remover fisicamente', function () {
     $this->assertEquals(1, NursingNote::withTrashed()->count());
 });
 
-it('destroy de nota de outra facility e negado por isolamento', function () {
+it('denies deletion of a note from another facility', function () {
     $note = NursingNote::factory()->create([
         'resident_id' => $this->residentA->id,
         'author_id' => $this->nurseA->id,

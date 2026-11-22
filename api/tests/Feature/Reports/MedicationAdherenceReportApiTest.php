@@ -50,7 +50,7 @@ beforeEach(function () {
     };
 });
 
-it('calcula os totais e a taxa de adesão ignorando os cancelados no denominador', function () {
+it('calculates totals and adherence rate ignoring cancelled items in the denominator', function () {
     $schedule = $this->schedule;
 
     // residentA: 2 administered, 1 late, 1 pending, 1 cancelled => rate 2/(5-1)*100 = 50
@@ -79,7 +79,7 @@ it('calcula os totais e a taxa de adesão ignorando os cancelados no denominador
         ->assertJsonPath('data.by_caregiver.0.late', 1);
 });
 
-it('retorna taxa nula quando todo o denominador é cancelado', function () {
+it('returns a null rate when the whole denominator is cancelled', function () {
     ($this->schedule)($this->residentA, MedicationScheduleStatus::Cancelled);
 
     ($this->report)($this->adminA, '?from=2026-10-01&to=2026-10-31')
@@ -89,7 +89,7 @@ it('retorna taxa nula quando todo o denominador é cancelado', function () {
         ->assertJsonPath('data.summary.adherence_rate', null);
 });
 
-it('filtra por residente e por status[], refletindo nos totais', function () {
+it('filters by resident and status[], reflecting in the totals', function () {
     $schedule = $this->schedule;
 
     $schedule($this->residentA, MedicationScheduleStatus::Administered, ['administered_by' => $this->nurseA->id, 'administered_at' => now()]);
@@ -111,7 +111,7 @@ it('filtra por residente e por status[], refletindo nos totais', function () {
         ->assertJsonPath('data.summary.adherence_rate', 100);
 });
 
-it('ignora escalas fora do período e isola por instituição via residente', function () {
+it('ignores schedules outside the period and isolates per facility via the resident', function () {
     $schedule = $this->schedule;
 
     $schedule($this->residentA, MedicationScheduleStatus::Administered, ['administered_by' => $this->nurseA->id, 'administered_at' => now()]);
@@ -127,7 +127,7 @@ it('ignora escalas fora do período e isola por instituição via residente', fu
         ->assertJsonPath('data.by_resident.0.resident_id', $this->residentA->id);
 });
 
-it('nega acesso a caregiver, familiar e usuário sem facility', function () {
+it('denies access to caregiver, familiar and users without a facility', function () {
     ($this->report)($this->caregiverA)->assertStatus(403);
     ($this->report)($this->familiarA)->assertStatus(403);
 
@@ -135,7 +135,7 @@ it('nega acesso a caregiver, familiar e usuário sem facility', function () {
     ($this->report)($noFacility)->assertStatus(403);
 });
 
-it('exporta CSV com o mesmo filtro e auditoria de exportação', function () {
+it('exports CSV with the same filter and export audit', function () {
     $schedule = $this->schedule;
 
     $schedule($this->residentA, MedicationScheduleStatus::Administered, ['administered_by' => $this->nurseA->id, 'administered_at' => now()]);

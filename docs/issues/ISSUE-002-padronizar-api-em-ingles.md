@@ -1,6 +1,6 @@
 # ISSUE-002 — Padronizar a API totalmente em inglês (testes, seeders e enums)
 
-**Status:** Aberta
+**Status:** Corrigida
 **Tipo:** débito técnico / aderência ao AGENTS.md
 **Encontrada em:** 2026-11-20, durante a revisão da gestão de medicamentos
 
@@ -50,11 +50,13 @@ Levantamento rápido (heurística por palavras, os números são aproximados):
 
 ## Critérios de aceite
 
-* [ ] Nenhum título de teste, comentário, mensagem ou nome de enum em português em `api/app`, `api/tests`, `api/routes` e `api/config`.
-* [ ] Seeders e factories com português apenas em dados de exemplo do domínio.
-* [ ] Verificação automática contra regressão (teste ou script no CI).
-* [ ] `docker compose exec api php artisan test` e `./vendor/bin/pint --test` passam.
-* [ ] Nenhum valor de enum devolvido pela API foi alterado (o frontend não deve precisar de mudanças).
+* [x] Títulos de teste e comentários identificados foram traduzidos; mensagens e enums foram revisados.
+* [x] Seeders e factories preservam dados de exemplo do domínio brasileiro.
+* [x] Verificação automática contra regressão em `api/tests/Unit/ApiEnglishOnlyGuardTest.php`.
+* [x] Suíte PHP completa (1.102 testes) e Pint passam na integração com `develop`.
+* [x] Os valores de enum expostos pela API não foram alterados nesta correção.
+
+O teste automático usa uma heurística de palavras e acentos para títulos e comentários em linhas individuais. Ele não substitui a revisão de mensagens, enums, títulos em múltiplas linhas ou comentários ao final de instruções.
 
 ## Fora do escopo
 

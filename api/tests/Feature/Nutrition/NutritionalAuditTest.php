@@ -26,11 +26,11 @@ beforeEach(function () {
 
 /*
  |--------------------------------------------------------------------------
- | NutritionalPrescription — auditoria clínica
+ | NutritionalPrescription — clinical audit
  |--------------------------------------------------------------------------
  */
 
-it('RecordAccessed é emitido ao ler uma prescrição clínica (payload correto)', function () {
+it('dispatches RecordAccessed with the correct payload when reading a clinical prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->resident->id,
@@ -51,7 +51,7 @@ it('RecordAccessed é emitido ao ler uma prescrição clínica (payload correto)
     });
 });
 
-it('RecordModified é emitido ao atualizar uma prescrição dietética (payload correto)', function () {
+it('dispatches RecordModified with the correct payload when updating a dietary prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->resident->id,
@@ -75,7 +75,7 @@ it('RecordModified é emitido ao atualizar uma prescrição dietética (payload 
     });
 });
 
-it('RecordModified é emitido ao criar uma prescrição (action create)', function () {
+it('dispatches RecordModified with the create action when creating a prescription', function () {
     Event::fake();
 
     $this->actingAs($this->dietitian)
@@ -99,8 +99,8 @@ it('RecordModified é emitido ao criar uma prescrição (action create)', functi
     });
 });
 
-it('criar uma nova prescrição desativa a anterior e registra acesso sem alterar a nova (persistência no DB)', function () {
-    // Sem Event::fake → o listener RecordAuditLog persiste no database.
+it('deactivates the previous prescription and persists an audit entry for the new one', function () {
+    // Without Event::fake, the RecordAuditLog listener writes to the database.
     $previous = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->resident->id,
@@ -125,9 +125,9 @@ it('criar uma nova prescrição desativa a anterior e registra acesso sem altera
 
     $previous->refresh();
 
-    // O evento RecordModified (action create) foi emitido para a NOVA
-    // prescrição — a desativação da anterior é uma regra de negócio da
-    // PrescriptionService, não um evento de auditoria próprio.
+    // RecordModified with action create is dispatched for the new prescription.
+    // Deactivating the previous one is a PrescriptionService business rule,
+    // not a separate audit event.
     $this->assertDatabaseHas('audit_logs', [
         'user_id' => $this->dietitian->id,
         'resident_id' => $this->resident->id,
@@ -136,18 +136,18 @@ it('criar uma nova prescrição desativa a anterior e registra acesso sem altera
         'action' => 'create',
     ]);
 
-    // A prescrição anterior foi desativada (regra de negócio), não excluída.
+    // The previous prescription was deactivated, not deleted.
     expect($previous->is_active)->toBeFalse()
         ->and($previous->valid_until)->not->toBeNull();
 });
 
 /*
  |--------------------------------------------------------------------------
- | Caregiver logs (bedside) — auditoria de intercorrência/hidratação
+ | Caregiver logs (bedside) — incident and hydration audit
  |--------------------------------------------------------------------------
  */
 
-it('RecordModified + RecordAccessed são emitidos ao registrar ingestão', function () {
+it('dispatches RecordModified and RecordAccessed when recording ingestion', function () {
     $meal = PrescribedMeal::factory()->create([
         'nutritional_prescription_id' => NutritionalPrescription::factory()->create([
             'facility_id' => $this->facilityA->id,
@@ -183,7 +183,7 @@ it('RecordModified + RecordAccessed são emitidos ao registrar ingestão', funct
     });
 });
 
-it('RecordModified é emitido ao registrar hidratação', function () {
+it('dispatches RecordModified when recording hydration', function () {
     Event::fake();
 
     $this->actingAs($this->caregiver)
@@ -202,7 +202,7 @@ it('RecordModified é emitido ao registrar hidratação', function () {
     });
 });
 
-it('consultar daily-total gera RecordAccessed (view) para o residente', function () {
+it('consult daily-total generates RecordAccessed (view) for the resident', function () {
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->resident->id,
@@ -224,7 +224,7 @@ it('consultar daily-total gera RecordAccessed (view) para o residente', function
     });
 });
 
-it('audit_logs persiste linha com resident_id para acesso a prescrição clínica', function () {
+it('persists an audit log with resident_id when accessing a clinical prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->resident->id,
@@ -234,8 +234,8 @@ it('audit_logs persiste linha com resident_id para acesso a prescrição clínic
         ->getJson("/api/nutritional-prescriptions/{$prescription->id}")
         ->assertStatus(200);
 
-    // O listener (ShouldQueue) roda de forma síncrona em ambiente de teste:
-    // a linha de auditoria deve existir imediatamente após a requisição.
+    // The queued listener runs synchronously in tests, so the audit entry
+    // should exist immediately after the request.
     $log = AuditLog::where('user_id', $this->nurse->id)->first();
 
     expect($log)
