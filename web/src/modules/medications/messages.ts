@@ -357,6 +357,13 @@ export const ptBR = {
     },
 
     pharmacy: {
+      pagination: {
+        summary: "Mostrando {from}–{to} de {total}",
+        page: "Página {page} de {total}",
+        previous: "Anterior",
+        next: "Próxima",
+        label: "Paginação do catálogo",
+      },
       title: "Catálogo de Medicamentos",
       badge: "Farmácia Central",
       subtitle:
@@ -927,6 +934,13 @@ export const en: typeof ptBR = {
     },
 
     pharmacy: {
+      pagination: {
+        summary: "Showing {from}–{to} of {total}",
+        page: "Page {page} of {total}",
+        previous: "Previous",
+        next: "Next",
+        label: "Catalog pagination",
+      },
       title: "Medication catalog",
       badge: "Central pharmacy",
       subtitle:

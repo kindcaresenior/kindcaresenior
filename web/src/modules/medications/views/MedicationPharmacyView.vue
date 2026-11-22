@@ -18,6 +18,7 @@ import {
 import type { Medication } from "../api";
 
 const SEARCH_DEBOUNCE_MS = 250;
+const PAGE_SIZE = 20;
 
 const { t, te } = useTranslator();
 
@@ -103,6 +104,33 @@ const filteredMedications = computed(() =>
     return true;
   }),
 );
+
+const currentPage = ref(1);
+const totalPages = computed(() =>
+  Math.max(1, Math.ceil(filteredMedications.value.length / PAGE_SIZE)),
+);
+// Any change to the filtered list (filters, search, reload) can shrink it: keep the page valid.
+watch([filteredMedications, totalPages], () => {
+  if (currentPage.value > totalPages.value) currentPage.value = totalPages.value;
+});
+watch([searchQuery, formFilter, stockStatusFilter, onlyActive, quickFilter], () => {
+  currentPage.value = 1;
+});
+const pagedMedications = computed(() =>
+  filteredMedications.value.slice(
+    (currentPage.value - 1) * PAGE_SIZE,
+    currentPage.value * PAGE_SIZE,
+  ),
+);
+const pageFrom = computed(() =>
+  filteredMedications.value.length === 0 ? 0 : (currentPage.value - 1) * PAGE_SIZE + 1,
+);
+const pageTo = computed(() =>
+  Math.min(currentPage.value * PAGE_SIZE, filteredMedications.value.length),
+);
+const goToPage = (page: number) => {
+  currentPage.value = Math.min(Math.max(1, page), totalPages.value);
+};
 
 const chipCounts = computed(() => ({
   all: baseFiltered.value.length,
@@ -619,7 +647,7 @@ const navigateToNew = () => {
         data-test="pharmacy-table"
       >
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm text-on-surface border-collapse">
+          <table class="w-full table-fixed text-left text-sm text-on-surface border-collapse">
             <thead
               class="bg-surface-container-low text-xs text-on-surface-variant uppercase tracking-wider"
             >
@@ -627,26 +655,26 @@ const navigateToNew = () => {
                 <th class="py-3 px-4 font-bold">
                   {{ t('medications.pharmacy.columnMedication') }}
                 </th>
-                <th class="py-3 px-4 font-bold">
+                <th class="w-[14%] py-3 px-4 font-bold">
                   {{ t('medications.pharmacy.columnControl') }}
                 </th>
-                <th class="py-3 px-4 font-bold">
+                <th class="w-[20%] py-3 px-4 font-bold">
                   {{ t('medications.pharmacy.columnStock') }}
                 </th>
-                <th class="py-3 px-4 font-bold">
+                <th class="w-[12%] py-3 px-4 font-bold">
                   {{ t('medications.pharmacy.columnLocation') }}
                 </th>
-                <th class="py-3 px-4 font-bold text-center">
+                <th class="w-28 py-3 px-4 font-bold text-center">
                   {{ t('medications.table.status') }}
                 </th>
-                <th class="py-3 px-4 font-bold text-right">
+                <th class="w-20 py-3 px-4 font-bold text-right">
                   {{ t('medications.table.actions') }}
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr
-                v-for="m in filteredMedications"
+                v-for="m in pagedMedications"
                 :key="m.id"
                 class="hover:bg-surface-container-low/60 transition-colors"
                 :data-test="`med-row-${m.id}`"
@@ -671,17 +699,17 @@ const navigateToNew = () => {
                 </td>
                 <td class="py-3 px-4">
                   <span
-                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-bold whitespace-nowrap"
+                    class="inline-flex max-w-full items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-bold whitespace-nowrap truncate"
                     :class="{ 'bg-secondary/10 text-secondary': isControlled(m) }"
                   >
                     <span v-if="isControlled(m)" class="material-symbols-outlined text-sm">
                       lock
                     </span>
-                    <span>{{ controlLabel(m) }}</span>
+                    <span class="truncate">{{ controlLabel(m) }}</span>
                   </span>
                 </td>
                 <td class="py-3 px-4">
-                  <div class="flex flex-col gap-1 w-36">
+                  <div class="flex flex-col gap-1 w-full">
                     <div class="flex justify-between items-baseline text-xs">
                       <span
                         class="font-bold"
@@ -708,12 +736,12 @@ const navigateToNew = () => {
                   </div>
                 </td>
                 <td class="py-3 px-4">
-                  <div class="flex items-center gap-1.5 text-xs text-on-surface-variant">
+                  <div class="flex items-center gap-1.5 text-xs text-on-surface-variant min-w-0">
                     <span
-                      class="material-symbols-outlined text-base text-outline"
+                      class="material-symbols-outlined text-base text-outline shrink-0"
                       >{{ locationIcon(m) }}</span
                     >
-                    <span class="font-semibold text-on-surface">{{
+                    <span class="font-semibold text-on-surface truncate">{{
                       locationLabel(m)
                     }}</span>
                   </div>
@@ -754,7 +782,7 @@ const navigateToNew = () => {
         data-test="medication-cards"
       >
         <div
-          v-for="m in filteredMedications"
+          v-for="m in pagedMedications"
           :key="m.id"
           class="bg-surface-container-lowest rounded-xl p-4 shadow-sm flex flex-col justify-between relative overflow-hidden border-l-4"
           :class="stockMeta(m).border"
@@ -834,9 +862,44 @@ const navigateToNew = () => {
         </div>
       </div>
 
+      <!-- Paginação -->
+      <nav
+        v-if="filteredMedications.length > PAGE_SIZE"
+        class="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6"
+        :aria-label="t('medications.pharmacy.pagination.label')"
+        data-test="pharmacy-pagination"
+      >
+        <p class="text-sm text-on-surface-variant" data-test="pagination-summary">
+          {{ t("medications.pharmacy.pagination.summary", { from: pageFrom, to: pageTo, total: filteredMedications.length }) }}
+        </p>
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors disabled:opacity-50"
+            :disabled="currentPage <= 1"
+            data-test="pagination-prev"
+            @click="goToPage(currentPage - 1)"
+          >
+            {{ t("medications.pharmacy.pagination.previous") }}
+          </button>
+          <span class="text-sm text-on-surface-variant" data-test="pagination-page">
+            {{ t("medications.pharmacy.pagination.page", { page: currentPage, total: totalPages }) }}
+          </span>
+          <button
+            type="button"
+            class="px-4 py-2 rounded-xl border border-outline-variant text-sm font-semibold text-on-surface-variant hover:bg-surface-container transition-colors disabled:opacity-50"
+            :disabled="currentPage >= totalPages"
+            data-test="pagination-next"
+            @click="goToPage(currentPage + 1)"
+          >
+            {{ t("medications.pharmacy.pagination.next") }}
+          </button>
+        </div>
+      </nav>
+
       <!-- Estado vazio -->
       <div
-        v-else
+        v-if="filteredMedications.length === 0"
         class="bg-surface-container-lowest rounded-xl p-10 shadow-sm text-center mb-6"
         data-test="pharmacy-empty"
       >
