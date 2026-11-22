@@ -1,6 +1,6 @@
 # ISSUE-003 — Catálogo de Medicamentos mostra só a primeira página (20 de 55)
 
-**Status:** Aberta
+**Status:** Corrigida (web na TASK-718, `eb00eae`; API na branch `fix/issue-003-medication-index-stable-order`)
 **Tipo:** bug (frontend, com ajuste pequeno na API)
 **Encontrada em:** 2026-11-20, em teste manual da TASK-716
 **Não foi introduzida pela TASK-716** (`loadStockAndCatalog` e `listMedications` estão como na `develop`).
@@ -44,3 +44,9 @@ Nelas faltam medicamentos, e contagens, alertas e níveis de estoque calculados 
 
 * Mudar o endpoint de busca por texto nem o tamanho da página padrão sem decidir A ou B.
 * Alterar a regra de estoque ou de alertas.
+
+## Resolução
+
+* **Web (opção A):** `loadStockAndCatalog` percorre todas as páginas (TASK-718); testes de store e de tela com 55 medicamentos em 3 páginas.
+* **API:** `MedicationController::index` ordena por `created_at desc, id desc`. Teste com 45 medicamentos de mesma `created_at` em 3 páginas: sem repetição, sem perda e em ordem estável. O teste falha sem o desempate (verificado removendo-o).
+* **Opção B** (paginação/busca no servidor na Farmácia) não foi feita; fica como evolução se o catálogo crescer muito.

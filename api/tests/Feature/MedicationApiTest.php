@@ -610,3 +610,22 @@ it('preserves doses when updating a medication without changing its status', fun
 
     expect(MedicationSchedule::pluck('id')->all())->toBe([$schedule->id]);
 });
+
+it('index keeps a stable order across pages when created_at is equal', function () {
+    $createdAt = now()->subDay();
+    $ids = Medication::factory()->count(44)->create([
+        'facility_id' => $this->facilityA->id,
+        'created_at' => $createdAt,
+    ])->pluck('id')->push($this->medicationA->id);
+    $this->medicationA->forceFill(['created_at' => $createdAt])->save();
+
+    $seen = collect([1, 2, 3])->flatMap(fn (int $page) => collect(
+        $this->actingAs($this->adminA)->getJson("/api/medications?page={$page}")
+            ->assertOk()->json('data'),
+    )->pluck('id'));
+
+    expect($seen)->toHaveCount(45)
+        ->and($seen->unique())->toHaveCount(45)
+        ->and($seen->sort()->values()->all())->toBe($ids->sort()->values()->all())
+        ->and($seen->all())->toBe($seen->sortDesc()->values()->all());
+});
