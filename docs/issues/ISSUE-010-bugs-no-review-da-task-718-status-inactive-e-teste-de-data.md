@@ -1,6 +1,6 @@
 # ISSUE-010 — Bugs e falha encontrados no review da TASK-718
 
-**Status:** Aberta (só o item 3; os demais foram corrigidos na TASK-718, `eb00eae`, mergeada em `bef2f31`)
+**Status:** Corrigida (o item 3 foi corrigido na branch `fix/issue-010-home-test-weekday`; os demais foram corrigidos na TASK-718, `eb00eae`, mergeada em `bef2f31`)
 **Tipo:** bug (frontend) + bug de teste (datado)
 **Encontrada em:** 2026-11-21, no review de código da TASK-718 (branch `feature/TASK-718-frontend-stock-entry-and-medication-edit`)
 **Não foi introduzida pela TASK-718:** os três achados principais já existiam na `develop` (verificado em worktree limpo de `develop`, `c7d6bc2`).
@@ -11,14 +11,14 @@
 |---|---|---|---|
 | 1 | Cadastro de medicamento enviava `status: "inactive"` → 422 | média | **Corrigido** (`MedicationCreateView.vue` envia `discontinued`; teste novo) |
 | 2 | Badge da Farmácia mostrava "Inativo" para medicamento `discontinued` | baixa | **Corrigido** (usa `medicationStatus.discontinued`; teste novo) |
-| 3 | `Home.test.ts` falha aos sábados e domingos (regex do dia da semana) | média (flaky) | **Aberto** |
+| 3 | `Home.test.ts` falha aos sábados e domingos (regex do dia da semana) | média (flaky) | **Corrigido** (relógio fixo em sexta, sábado e domingo) |
 | 4 | Achados menores da TASK-718 (chaves mortas, validação de quantidade, campo após 409, folgas de teste) | baixa | **Corrigidos** |
 
-Os itens 1, 2 e 4 foram resolvidos no commit `eb00eae` (ajustes do review, antes do merge). Restou o item 3.
+Os itens 1, 2 e 4 foram resolvidos no commit `eb00eae` (ajustes do review, antes do merge). O item 3 foi corrigido depois, com o relógio fixado.
 
 ---
 
-## Item aberto — `Home.test.ts` falha aos sábados e domingos (teste datado)
+## Item 3 (corrigido) — `Home.test.ts` falha aos sábados e domingos (teste datado)
 
 **Arquivo:** `web/src/modules/home/__tests__/Home.test.ts:271-278`
 
