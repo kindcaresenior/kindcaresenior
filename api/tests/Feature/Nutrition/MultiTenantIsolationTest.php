@@ -96,14 +96,25 @@ it('isolamento de prescrição: kitchen de A não lista exceções de B no kitch
         'ingestion_status' => 'refused',
     ]);
 
+    makePrescription($this->residentB, [
+        ['meal_type' => 'lunch', 'items' => [['item_description' => 'Substitute for B', 'is_substitution' => true]]],
+    ]);
+    $exceptionsB = $this->actingAs($this->cookB)
+        ->getJson('/api/kitchen/exceptions?meal_type=lunch')
+        ->assertStatus(200)
+        ->json('data');
+
     $exceptionsA = $this->actingAs($this->cookA)
         ->getJson('/api/kitchen/exceptions?meal_type=lunch')
         ->assertStatus(200)
         ->json('data');
 
-    // A cozinha de A não vê exceções de B nem os registros de ingestão de B.
-    expect($exceptionsA)->not->toContain('refused')
-        ->and(count($exceptionsA))->toBe(0);
+    // The exception of B is real (it would show up for B), but never for A. The
+    // assertion is about B's data only: A may legitimately have its own exceptions.
+    $residentIdsA = collect($exceptionsA)->pluck('resident_id');
+    expect($exceptionsB)->not->toBeEmpty()
+        ->and($residentIdsA)->not->toContain($this->residentB->id)
+        ->and(collect($exceptionsA)->pluck('resident_name'))->not->toContain($this->residentB->name);
 });
 
 it('isolamento de prescrição: admin de A recebe 403 ao atualizar prescrição de B', function () {
@@ -183,12 +194,14 @@ it('isolamento de registro operacional: daily-total de A não conta mL de B', fu
         'resident_id' => $this->residentA->id,
         'logged_by_user_id' => $this->caregiverA->id,
         'amount_ml' => 500,
+        'recorded_at' => now(), // the factory default (up to 12 h ago) leaves "today" after midnight UTC
     ]);
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityB->id,
         'resident_id' => $this->residentB->id,
         'logged_by_user_id' => $this->caregiverB->id,
         'amount_ml' => 999,
+        'recorded_at' => now(),
     ]);
 
     $totalA = $this->actingAs($this->caregiverA)

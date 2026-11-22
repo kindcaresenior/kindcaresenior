@@ -29,7 +29,9 @@ class HydrationLogFactory extends Factory
             'resident_id' => $resident->id,
             'logged_by_user_id' => $loggedBy->id,
             'amount_ml' => fake()->numberBetween(50, 500),
-            'recorded_at' => now()->subMinutes(fake()->numberBetween(0, 720)),
+            // Always within the current UTC day: a rolling window (e.g. 12 h back) crosses
+            // midnight when the suite runs early in the day and breaks "today" totals.
+            'recorded_at' => now()->subSeconds(fake()->numberBetween(0, (int) now()->startOfDay()->diffInSeconds(now()))),
         ];
     }
 }
