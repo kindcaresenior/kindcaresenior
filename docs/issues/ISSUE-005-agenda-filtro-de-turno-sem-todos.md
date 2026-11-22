@@ -1,6 +1,6 @@
 # ISSUE-005 — Agenda: filtro de turno sem "Todos" e aba inicial fixa em "Manhã"
 
-**Status:** Aberta
+**Status:** Corrigida (2026-11-21)
 **Tipo:** bug de usabilidade (frontend)
 **Encontrada em:** 2026-11-20, em teste manual da TASK-716
 **Não foi introduzida pela TASK-716.**
@@ -26,10 +26,10 @@ Na agenda, os filtros mostram só Manhã, Tarde e Noite, **sem** a opção "Todo
 
 ## Critérios de aceite
 
-* [ ] Existe a aba "Todos", com a contagem coerente com as outras.
-* [ ] A agenda não abre mais numa aba vazia quando há doses no dia.
-* [ ] Testes de componente: aba inicial; "Todos" mostra as doses de todos os turnos; filtro por busca continua funcionando em cada aba.
-* [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam, com paridade de chaves i18n.
+* [x] Existe a aba "Todos", com a contagem coerente com as outras.
+* [x] A agenda não abre mais numa aba vazia quando há doses no dia.
+* [x] Testes de componente: aba inicial; "Todos" mostra as doses de todos os turnos; filtro por busca continua funcionando em cada aba.
+* [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam, com paridade de chaves i18n.
 
 ## Fora do escopo
 
