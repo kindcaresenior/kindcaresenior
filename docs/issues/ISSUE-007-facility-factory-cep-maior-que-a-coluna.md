@@ -1,6 +1,6 @@
 # ISSUE-007 — `FacilityFactory` gera CEP maior que a coluna `zip` (falha intermitente no MySQL)
 
-**Status:** Aberta
+**Status:** Corrigida (2026-11-21)
 **Tipo:** bug de teste (flaky no MySQL; invisível no SQLite)
 **Encontrada em:** 2026-11-20, ao rodar o harness de concorrência da TASK-715c no MySQL
 
@@ -32,9 +32,9 @@ SQLSTATE[22001]: String data, right truncated: 1406 Data too long for column 'zi
 
 ## Critérios de aceite
 
-* [ ] `FacilityFactory` nunca excede 9 caracteres em `zip` (teste que cria muitas unidades e confere o tamanho).
-* [ ] O harness de concorrência roda sem o CEP fixo.
-* [ ] `docker compose exec api php artisan test` e `./vendor/bin/pint --test` passam.
+* [x] `FacilityFactory` nunca excede 9 caracteres em `zip` (teste que cria muitas unidades e confere o tamanho).
+* [x] O harness de concorrência roda sem o CEP fixo.
+* [x] `docker compose exec api php artisan test` e `./vendor/bin/pint --test` passam.
 
 ## Fora do escopo
 

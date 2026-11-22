@@ -23,8 +23,10 @@ class FacilityFactory extends Factory
             'address' => fake()->streetAddress(),
             'city' => fake()->city(),
             'state' => fake()->randomElement(['SP', 'RJ', 'MG', 'RS']),
-            'phone' => fake()->phoneNumber(),
-            'zip' => fake()->postcode(),
+            // Fit the string(20) column: Faker's en_US phoneNumber() can add an extension.
+            'phone' => fake()->numerify('(##) #####-####'),
+            // Fit the string(9) column: Faker's postcode() can return 10 characters.
+            'zip' => fake()->numerify('#####-###'),
             'email' => fake()->unique()->safeEmail(),
             'status' => Status::Active,
         ];
