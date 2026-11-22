@@ -1,6 +1,6 @@
 # ISSUE-001 — Teste intermitente no isolamento da nutrição
 
-**Status:** Aberta
+**Status:** Corrigida (branch `fix/issue-001-flaky-nutrition-isolation-test`)
 **Tipo:** bug de teste (flaky)
 **Encontrada em:** 2026-11-19, durante a TASK-711
 
@@ -44,3 +44,10 @@ Fazer só o item 2 já remove a intermitência. O item 1 evita o mesmo efeito em
 
 * Não mudar `KitchenProductionService` nem a regra de exceções da cozinha.
 * Não revisar as outras factories, a não ser que o mesmo padrão cause falha comprovada.
+
+## Resolução
+
+* **Causa confirmada:** com a unidade A sozinha, 15 registros do `MealIngestionLogFactory` geraram exceções na cozinha de A (o factory criava prescrição e refeição aleatórias mesmo com `prescribed_meal_id => null`). Antes da correção o teste falhava 1 vez em 30 execuções; depois, 0 em 50.
+* **Factory:** `MealIngestionLogFactory` cria unidade, residente, refeição e usuário de forma preguiçosa, só quando o campo não é sobrescrito.
+* **Teste:** deixou de exigir `count === 0`; confere que a exceção de B existe e que nada de B aparece para A.
+* **Achado extra:** `HydrationLogFactory` e `MealIngestionLogFactory` sorteavam `recorded_at` até 12 h atrás; depois da meia-noite UTC o registro caía no dia anterior e o `daily-total` de hoje voltava 0 (falhou "daily-total de A não conta mL de B"). Agora `recorded_at` fica sempre dentro do dia UTC atual.

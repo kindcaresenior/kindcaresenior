@@ -15,37 +15,32 @@ class MealIngestionLogFactory extends Factory
 {
     protected $model = MealIngestionLog::class;
 
+    /**
+     * Related records are built lazily (closures), so a field the test
+     * overrides never creates its own random facility, resident, prescription
+     * or meal as a side effect.
+     */
     public function definition(): array
     {
-        $facility = Facility::inRandomOrder()->first() ?? Facility::factory()->create();
-        $resident = Resident::where('facility_id', $facility->id)->inRandomOrder()->first()
-            ?? Resident::factory()->create(['facility_id' => $facility->id]);
-
-        $prescription = NutritionalPrescription::factory()->create([
-            'facility_id' => $facility->id,
-            'resident_id' => $resident->id,
-        ]);
-
-        $meal = PrescribedMeal::factory()->create([
-            'nutritional_prescription_id' => $prescription->id,
-        ]);
-
-        $loggedBy = User::where('facility_id', $facility->id)
-            ->whereHas('roles', function ($q) {
-                $q->whereIn('name', ['admin', 'nurse', 'caregiver', 'nutritionist']);
-            })->inRandomOrder()->first()
-            ?? User::factory()->withRole('caregiver')->create(['facility_id' => $facility->id]);
-
         return [
-            'facility_id' => $facility->id,
-            'resident_id' => $resident->id,
-            'prescribed_meal_id' => $meal->id,
-            'logged_by_user_id' => $loggedBy->id,
+            'facility_id' => fn () => Facility::factory()->create()->id,
+            'resident_id' => fn (array $attributes) => Resident::factory()->create(['facility_id' => $attributes['facility_id']])->id,
+            'prescribed_meal_id' => function (array $attributes) {
+                $prescription = NutritionalPrescription::factory()->create([
+                    'facility_id' => $attributes['facility_id'],
+                    'resident_id' => $attributes['resident_id'],
+                ]);
+
+                return PrescribedMeal::factory()->create(['nutritional_prescription_id' => $prescription->id])->id;
+            },
+            'logged_by_user_id' => fn (array $attributes) => User::factory()->withRole('caregiver')->create(['facility_id' => $attributes['facility_id']])->id,
             'ingestion_status' => fake()->randomElement(IngestionStatus::values()),
             'notes' => fake()->optional()->text(120),
             'has_incident' => fake()->boolean(15),
             'incident_type' => fake()->optional(0.2)->randomElement(['coughing', 'choking', 'drowsiness', 'pain']),
-            'recorded_at' => now()->subMinutes(fake()->numberBetween(0, 720)),
+            // Always within the current UTC day: a rolling window (e.g. 12 h back) crosses
+            // midnight when the suite runs early in the day and breaks "today" totals.
+            'recorded_at' => now()->subSeconds(fake()->numberBetween(0, (int) now()->startOfDay()->diffInSeconds(now()))),
         ];
     }
 }
