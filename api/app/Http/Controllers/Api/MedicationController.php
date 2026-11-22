@@ -49,7 +49,8 @@ class MedicationController extends Controller
                         ->orWhere('dosage', 'like', "%{$escaped}%");
                 });
             })
-            ->latest();
+            ->latest()
+            ->orderByDesc('id'); // stable tie-breaker: equal created_at must not reorder pages
 
         $medications = $query->paginate(20);
 
