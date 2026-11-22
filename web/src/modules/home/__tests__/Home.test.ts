@@ -268,12 +268,21 @@ describe("Dashboard (HomeView)", () => {
     expect(push).toHaveBeenCalledWith({ name: "dashboard-history" });
   });
 
-  it("exibe a data formatada no locale ativo", () => {
-    const wrapper = mount(HomeView, {
-      global: { plugins: [pinia] },
-    });
-    const label = wrapper.text();
-    // Formato: "sexta-feira, 2 de outubro de 2026" (weekday lowercase no pt-BR)
-    expect(label).toMatch(/[a-zà-úç]+-[a-zà-úç]+, \d+ de [a-zà-úç]+ de \d{4}/);
+  it.each([
+    ["2026-10-02T15:00:00", /sexta-feira, 2 de outubro de 2026/],
+    ["2026-10-03T15:00:00", /sábado, 3 de outubro de 2026/],
+    ["2026-10-04T15:00:00", /domingo, 4 de outubro de 2026/],
+  ])("exibe a data formatada no locale ativo (%s)", (date, expected) => {
+    // Fixed clock: the weekday name (with or without "-feira") must not depend on today.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(date));
+    try {
+      const wrapper = mount(HomeView, {
+        global: { plugins: [pinia] },
+      });
+      expect(wrapper.text()).toMatch(expected);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
