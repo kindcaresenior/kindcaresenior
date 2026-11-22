@@ -181,6 +181,7 @@ export const ptBR = {
 
     /** Turno clínico calculado por `domain/stock.ts` a partir do horário. */
     shift: {
+      all: "Todos",
       manha: "Manhã",
       tarde: "Tarde",
       noite: "Noite",
@@ -766,6 +767,7 @@ export const en: typeof ptBR = {
     },
 
     shift: {
+      all: "All",
       manha: "Morning",
       tarde: "Afternoon",
       noite: "Night",

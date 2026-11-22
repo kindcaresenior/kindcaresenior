@@ -1,6 +1,6 @@
 # ISSUE-004 — Agenda não oferece como administrar uma dose atrasada (`late`)
 
-**Status:** Aberta
+**Status:** Corrigida (2026-11-21)
 **Tipo:** bug / lacuna de produto (frontend)
 **Encontrada em:** 2026-11-20, em teste manual da TASK-716
 **Não foi introduzida pela TASK-716** (a condição é a mesma na `develop`).
@@ -31,10 +31,10 @@ Uma dose vira `late` 30 minutos depois do horário (`config/medications.php`, `l
 
 ## Critérios de aceite
 
-* [ ] Dose `late` mostra o botão de confirmar para os papéis que já podem confirmar (`admin`, `nurse`, `caregiver`) e não para os demais.
-* [ ] Confirmar uma dose `late` a leva para `administered` e baixa o estoque pela quantidade da dose.
-* [ ] Teste de componente: o botão existe para `pending` e `late`, e não existe para `administered` nem `cancelled`.
-* [ ] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam.
+* [x] Dose `late` mostra o botão de confirmar para os papéis que já podem confirmar (`admin`, `nurse`, `caregiver`) e não para os demais.
+* [x] Confirmar uma dose `late` a leva para `administered` e baixa o estoque pela quantidade da dose.
+* [x] Teste de componente: o botão existe para `pending` e `late`, e não existe para `administered` nem `cancelled`.
+* [x] `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam.
 
 ## Fora do escopo
 

@@ -35,13 +35,15 @@ function timeLabel(iso: string): string {
   return d(date, { hour: "2-digit", minute: "2-digit" });
 }
 
-const activeShift = ref<Shift>("manha");
+type ShiftFilter = Shift | "all";
+const activeShift = ref<ShiftFilter>("all");
 const search = ref("");
 
 const filteredSchedules = computed(() => {
   const q = search.value.trim().toLowerCase();
   return props.schedules.filter((s) => {
-    if (shiftOf(s.scheduled_at) !== activeShift.value) return false;
+    if (activeShift.value !== "all" && shiftOf(s.scheduled_at) !== activeShift.value)
+      return false;
     if (!q) return true;
     const residentName = s.resident?.name?.toLowerCase() ?? "";
     const medicationName = s.medication?.name?.toLowerCase() ?? "";
@@ -49,9 +51,13 @@ const filteredSchedules = computed(() => {
   });
 });
 
-const shiftTabs: { id: Shift }[] = (["manha", "tarde", "noite"] as Shift[]).map(
-  (id) => ({ id }),
-);
+const shiftTabs: { id: ShiftFilter; labelKey: string }[] = [
+  { id: "all", labelKey: "medications.shift.all" },
+  ...(["manha", "tarde", "noite"] as Shift[]).map((id) => ({
+    id,
+    labelKey: SHIFT_LABEL_KEYS[id],
+  })),
+];
 
 // Só a CLASSE CSS é dado; o texto vem do catálogo pela chave do status.
 const STATUS_BADGE_CLASS: Record<string, string> = {
@@ -119,7 +125,7 @@ const initials = (name?: string | null): string =>
           :data-test="`shift-${tab.id}`"
           @click="activeShift = tab.id"
         >
-          {{ t(SHIFT_LABEL_KEYS[tab.id]) }}
+          {{ t(tab.labelKey) }}
         </button>
       </div>
     </div>
@@ -225,7 +231,7 @@ const initials = (name?: string | null): string =>
         <!-- Full-width admin button -->
         <div class="flex gap-2">
           <button
-            v-if="canConfirm && sched.status === 'pending'"
+            v-if="canConfirm && (sched.status === 'pending' || sched.status === 'late')"
             type="button"
             class="flex-1 h-10 px-3 rounded-lg bg-primary text-on-primary label-sm flex items-center justify-center gap-1 transition-colors"
             :data-test="`btn-confirm-schedule-${sched.id}`"
@@ -355,7 +361,7 @@ const initials = (name?: string | null): string =>
                 class="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity"
               >
                 <button
-                  v-if="canConfirm && sched.status === 'pending'"
+                  v-if="canConfirm && (sched.status === 'pending' || sched.status === 'late')"
                   type="button"
                   class="p-2 rounded-full text-primary hover:bg-primary-container/10 transition-colors"
                   :data-test="`btn-confirm-schedule-${sched.id}`"
