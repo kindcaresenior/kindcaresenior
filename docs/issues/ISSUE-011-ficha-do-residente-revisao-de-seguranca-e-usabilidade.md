@@ -1,6 +1,6 @@
 # ISSUE-011 — Revisar segurança e usabilidade da ficha do residente
 
-**Status:** Aberta — achados verificados no código (2026-11-23); recortes propostos abaixo; implementação por outro agente, **review pelo revisor (Claude)**
+**Status:** Em andamento — recortes 1 e 2 concluídos e mergeados na `develop` (2026-11-23); recortes 3 e 4 pendentes. Implementação por outro agente, **review pelo revisor (Claude)**
 **Tipo:** possíveis bugs de frontend e comportamento clínico; riscos de segurança e usabilidade
 **Relacionada:** ISSUE-008 (janela de administração de medicamentos)
 **Encontrada em:** 2026-11-23, em revisão estática da ficha `/residentes/:id`
@@ -111,13 +111,43 @@ Cada recorte é uma tarefa/PR própria, na ordem abaixo. Nenhum depende de alter
 * Nenhuma ausência de dado é apresentada como "sem alergias", "sem registros" ou "sem sinais vitais" quando o dado pode simplesmente não ter carregado.
 * Resultados registrados: suíte web (`npm run test`, `npm run lint`, `npx vue-tsc --noEmit`), suíte da API e Pint quando houver API, e os limites do que não foi verificado (navegador).
 
+## Andamento dos recortes
+
+| Recorte | Situação | Commits |
+|---|---|---|
+| 1 — Isolamento por residente (achados 1, 2, A, B) | **Concluído** e mergeado | `90452ea` |
+| 2 — Janela de aplicação e status/frequência do SOS (achado 4 e sugestão) | **Concluído** e mergeado | `7b84082` (merge `0250217`) |
+| 3 — Evoluções e sinais vitais completos (achado 3) | Pendente (API + front; decidir a fonte dos sinais vitais) | — |
+| 4 — Categorias do histórico (achado 5) | Pendente (decisão de produto) | — |
+
+### Recorte 1 — o que foi entregue e revisado
+
+* `createRequestScope` (`shared/request-scope.ts`) em cinco stores: respostas de um residente anterior ou de uma leitura antiga não gravam; escritas concluídas depois da troca não alteram a lista atual; o estado é zerado ao trocar; `currentResident` também.
+* Cabeçalho de alergias com estado **próprio de leitura** (`readLoading`, `readError`, `loadedResidentId` marcado só quando a resposta chega): mostra "verificando" ou falha, nunca a lista de outro residente, e uma escrita que falha não esconde as alergias já verificadas.
+* Ações de dose da aba Medicamentos só existem se os dados pertencem ao residente aberto.
+* Revisão: testes de store e de tela (A → B com respostas fora de ordem) **falham sem a correção** (verificado revertendo cada arquivo). Suíte web 1381 → 1387 testes na revisão.
+
+### Recorte 2 — o que foi entregue e revisado
+
+* `administrable_at` lido em `prescriptions/api.ts`; botão da próxima dose e ação do menu desabilitados até a janela abrir (um único timer, relido ao voltar para a aba), sem texto extra; sem `administrable_at` o botão não trava e a API decide; SOS e doses atrasadas preservados.
+* 422 `dose_too_early` mostra o horário de abertura (pt-BR e en), com recarga; a função foi movida para `medications/dose-errors.ts`.
+* SOS mostra **frequência e status separados**; texto "Se dor (SOS)" trocado por "Quando necessário (SOS)" (decisão de texto a confirmar com o produto); chave `status.conditional` removida.
+* Revisão: os testes novos falham sem a correção (seção original e store sem a mensagem). Suíte web 1394 testes, lint e `vue-tsc` limpos.
+
+### Limites e pendências conhecidas
+
+* Nenhum cenário foi validado no navegador.
+* Escritas fora do residente atual lançam `Error("Resident changed")` sem texto traduzido, e `confirmSchedule` volta em silêncio se a dose não está no store; decidir o que o usuário deve ver.
+* O timer da janela na ficha duplica o do `MedicationScheduleCard`; extrair um composable compartilhado quando for conveniente.
+* A mesma falta de proteção contra resposta antiga existe em outros stores fora da ficha (por exemplo a agenda de medicamentos); fora do escopo desta issue.
+
 ## Critérios de aceite propostos
 
-* [ ] Reproduzir e corrigir respostas fora de ordem em trocas entre residentes; nenhum dado ou ação de A aparece na ficha de B após a troca, inclusive em erro e carregamento.
-* [ ] O cabeçalho identifica carregamento e falha de alergias sem mostrar dados de outro residente ou sugerir ausência de alergias.
+* [x] Reproduzir e corrigir respostas fora de ordem em trocas entre residentes; nenhum dado ou ação de A aparece na ficha de B após a troca, inclusive em erro e carregamento. (recorte 1)
+* [x] O cabeçalho identifica carregamento e falha de alergias sem mostrar dados de outro residente ou sugerir ausência de alergias. (recorte 1)
 * [ ] O filtro de evoluções busca todos os resultados correspondentes, inclusive além da primeira página, sem perder isolamento por unidade.
 * [ ] O resumo de sinais vitais não afirma ausência com base apenas em uma página parcial; definir e testar a origem dos dados apresentados.
-* [ ] As duas ações de confirmação da aba Medicamentos respeitam a janela e continuam tratando a resposta autoritativa da API, inclusive PRN/SOS e doses atrasadas.
+* [x] As duas ações de confirmação da aba Medicamentos respeitam a janela e continuam tratando a resposta autoritativa da API, inclusive PRN/SOS e doses atrasadas. (recorte 2)
 * [ ] A apresentação das categorias de histórico segue decisão explícita e não transforma texto livre em fato clínico sem indicação.
 * [ ] Testes cobrem permissões, isolamento entre unidades, auditoria dos fluxos de dados clínicos afetados, falhas e concorrência de respostas. Validar os cenários pertinentes no navegador.
 * [ ] Executar os testes e verificações aplicáveis aos recortes aprovados, registrando resultados e limites.
