@@ -60,7 +60,9 @@ async function loadAllMedications(): Promise<Medication[]> {
 }
 
 export const useMedicationsModuleStore = defineStore("medicationsModule", () => {
-  const schedules = ref<MedicationSchedule[]>([]);
+  // O dia inteiro, sempre sem filtro de status: os cards de totais dependem
+  // dele e não podem mudar quando o usuário filtra a lista.
+  const daySchedules = ref<MedicationSchedule[]>([]);
   const medications = ref<Medication[]>([]);
   const storageLocations = ref<StorageLocation[]>([]);
   const stockAlerts = ref<MedicationStockAlert[]>([]);
@@ -71,20 +73,27 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
   const error = ref<string | null>(null);
   const pendingScheduleIds = ref<number[]>([]);
 
+  // A lista mostrada: o dia filtrado pelo status escolhido.
+  const schedules = computed(() =>
+    filterStatus.value === "all"
+      ? daySchedules.value
+      : daySchedules.value.filter((s) => s.status === filterStatus.value),
+  );
+
   const pendingSchedules = computed(() =>
-    schedules.value.filter((s) => s.status === "pending" || s.status === "late"),
+    daySchedules.value.filter((s) => s.status === "pending" || s.status === "late"),
   );
 
   const lateSchedules = computed(() =>
-    schedules.value.filter((s) => s.status === "late"),
+    daySchedules.value.filter((s) => s.status === "late"),
   );
 
   const administeredSchedules = computed(() =>
-    schedules.value.filter((s) => s.status === "administered"),
+    daySchedules.value.filter((s) => s.status === "administered"),
   );
 
   const administrationRate = computed(() => {
-    const total = schedules.value.length;
+    const total = daySchedules.value.length;
     if (total === 0) return 0;
     return Math.round((administeredSchedules.value.length / total) * 100);
   });
@@ -123,11 +132,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     loading.value = true;
     error.value = null;
     try {
-      const params =
-        filterStatus.value === "all"
-          ? { date: selectedDate.value }
-          : { date: selectedDate.value, status: filterStatus.value };
-      schedules.value = await listSchedules(params);
+      daySchedules.value = await listSchedules({ date: selectedDate.value });
     } catch (e) {
       error.value = extractApiErrorLocalized(translator, e, "medications.messages.loadScheduleError");
     } finally {
@@ -142,9 +147,9 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     error.value = null;
     try {
       const updated = await apiConfirmSchedule(scheduleId);
-      const index = schedules.value.findIndex((s) => s.id === scheduleId);
+      const index = daySchedules.value.findIndex((s) => s.id === scheduleId);
       if (index !== -1) {
-        schedules.value[index] = updated;
+        daySchedules.value[index] = updated;
       }
       return updated;
     } catch (e) {
@@ -168,9 +173,9 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     error.value = null;
     try {
       const updated = await apiCancelSchedule(scheduleId, notes);
-      const index = schedules.value.findIndex((s) => s.id === scheduleId);
+      const index = daySchedules.value.findIndex((s) => s.id === scheduleId);
       if (index !== -1) {
-        schedules.value[index] = updated;
+        daySchedules.value[index] = updated;
       }
       return updated;
     } catch (e) {
@@ -210,13 +215,14 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     }
   };
 
+  // Só muda o que a lista mostra: o dia já está carregado por inteiro.
   const setFilterStatus = (status: string) => {
     filterStatus.value = status;
-    void loadDaySchedules();
   };
 
   return {
     schedules,
+    daySchedules,
     medications,
     storageLocations,
     activeStorageLocations,

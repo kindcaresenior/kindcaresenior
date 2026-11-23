@@ -288,7 +288,8 @@ describe("MedicationsView", () => {
 
     const today = new Date();
     const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
-    expect(listSchedules).toHaveBeenCalledWith({ date: localToday, status: "pending" });
+    expect(listSchedules).toHaveBeenCalledWith({ date: localToday });
+    expect(wrapper.findAll("[data-test='schedule-item']")).toHaveLength(1);
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   });
 
@@ -315,6 +316,37 @@ describe("MedicationsView", () => {
     const { wrapper } = await mountWithUser(["nurse"]);
 
     expect(wrapper.text()).toContain("abaixo do estoque mínimo");
+  });
+
+  it("the 'Atrasadas' filter lists only late doses and keeps the totals of the whole day", async () => {
+    listSchedules.mockResolvedValue([
+      schedule({ id: 10, status: "late" }),
+      schedule({ id: 11, status: "late", resident: { ...resident, name: "Ana" } }),
+      schedule({ id: 12, status: "pending" }),
+      schedule({ id: 13, status: "administered", administered_at: "2024-01-15T11:05:00Z", administered_by: 1 }),
+    ]);
+    listMedications.mockResolvedValue([medication]);
+    listStockAlerts.mockResolvedValue([]);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    const labels = wrapper.findAll("button").map((b) => b.text());
+    expect(labels).toEqual(expect.arrayContaining(["Todas", "Pendentes", "Atrasadas", "Administradas"]));
+    const totals = () => ({
+      pending: wrapper.find("[data-test='stat-pending']").text(),
+      administered: wrapper.find("[data-test='stat-administered']").text(),
+      late: wrapper.find("[data-test='stat-late']").text(),
+    });
+    const before = totals();
+
+    listSchedules.mockClear();
+    await wrapper.findAll("button").find((b) => b.text() === "Atrasadas")!.trigger("click");
+    await flushPromises();
+
+    expect(listSchedules).not.toHaveBeenCalled();
+    expect(wrapper.findAll("[data-test='schedule-item']")).toHaveLength(2);
+    expect(totals()).toEqual(before);
+    expect(totals().late).toContain("2");
   });
 
   describe("actions menu and dose cancellation", () => {

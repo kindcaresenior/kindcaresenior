@@ -143,7 +143,7 @@ describe("useMedicationsModuleStore", () => {
 
   it.each([422, 409])("preserva o erro %s de cancelamento após recarga bem-sucedida", async (status) => {
     const store = useMedicationsModuleStore();
-    store.schedules = [schedule()];
+    store.daySchedules = [schedule()];
     const message = status === 422 ? "This status change is not allowed for the current schedule status." : "The medication data changed. Reload and try again.";
     const error = { response: { status, data: status === 422 ? { errors: { status: [message] } } : { message } } };
     cancelSchedule.mockRejectedValue(error);
@@ -169,22 +169,46 @@ describe("useMedicationsModuleStore", () => {
     expect(store.loading).toBe(false);
   });
 
-  it("loadDaySchedules passes status filter when set", async () => {
+  it("loadDaySchedules always loads the whole day, whatever the status filter", async () => {
     const store = useMedicationsModuleStore();
     listSchedules.mockResolvedValue([]);
 
     store.filterStatus = "pending";
     await store.loadDaySchedules("2024-01-15");
 
-    expect(listSchedules).toHaveBeenCalledWith({
-      date: "2024-01-15",
-      status: "pending",
-    });
+    expect(listSchedules).toHaveBeenCalledWith({ date: "2024-01-15" });
+  });
+
+  it("the filter only changes the list, never the day totals", async () => {
+    const store = useMedicationsModuleStore();
+    listSchedules.mockResolvedValue([
+      schedule({ id: 1, status: "pending" }),
+      schedule({ id: 2, status: "late" }),
+      schedule({ id: 3, status: "late" }),
+      schedule({ id: 4, status: "administered" }),
+      schedule({ id: 5, status: "cancelled" }),
+    ]);
+    await store.loadDaySchedules("2024-01-15");
+    listSchedules.mockClear();
+
+    for (const [filter, ids] of [
+      ["all", [1, 2, 3, 4, 5]],
+      ["pending", [1]],
+      ["late", [2, 3]],
+      ["administered", [4]],
+    ] as const) {
+      store.setFilterStatus(filter);
+      expect(store.schedules.map((s) => s.id)).toEqual(ids);
+      expect(store.lateSchedules).toHaveLength(2);
+      expect(store.pendingSchedules).toHaveLength(3);
+      expect(store.administeredSchedules).toHaveLength(1);
+    }
+    expect(listSchedules).not.toHaveBeenCalled();
   });
 
   it("confirmSchedule marks schedule as administered in state", async () => {
     const store = useMedicationsModuleStore();
-    store.schedules = [schedule()];
+    store.daySchedules = [schedule()];
     confirmSchedule.mockResolvedValue(
       schedule({
         status: "administered",
@@ -202,7 +226,7 @@ describe("useMedicationsModuleStore", () => {
 
   it("cancelSchedule updates status to cancelled", async () => {
     const store = useMedicationsModuleStore();
-    store.schedules = [schedule()];
+    store.daySchedules = [schedule()];
     cancelSchedule.mockResolvedValue(
       schedule({
         status: "cancelled",
