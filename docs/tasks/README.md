@@ -107,6 +107,9 @@ TASK-505
 | [TASK-104](completed/TASK-104-allergy.md) | Alergias | Concluída |
 | [TASK-105](completed/TASK-105-health-record.md) | Prontuários de Saúde | Concluída |
 | [TASK-106](completed/TASK-106-nursing-note.md) | Notas de Enfermagem | Concluída |
+| [TASK-720](TASK-720-vital-signs-api.md) | Sinais vitais estruturados (API): tabela `vital_signs`, gravação junto da evolução, leitura e importação das notas antigas | Pendente |
+| [TASK-721](TASK-721-vital-signs-web.md) | Sinais vitais estruturados (frontend): formulário, lista da nota e card da ficha | Pendente (depende da TASK-720) |
+| [TASK-719](TASK-719-daily-nursing-evolution.md) | Evolução Diária dos Residentes: painel do dia com pendentes e registro rápido pelo celular | Pendente (depende da ISSUE-011 e das TASK-720/721) |
 
 ### Módulo de Medicações (Medicações)
 

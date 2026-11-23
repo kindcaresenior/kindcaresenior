@@ -1,6 +1,6 @@
 # ISSUE-011 — Revisar segurança e usabilidade da ficha do residente
 
-**Status:** Em andamento — recortes 1 e 2 concluídos e mergeados na `develop` (2026-11-23); recortes 3 e 4 pendentes. Implementação por outro agente, **review pelo revisor (Claude)**
+**Status:** Concluída na parte de código — recortes 1 a 4 mergeados na `develop` (2026-11-23); os sinais vitais estruturados seguem nas TASK-720 e 721. Implementação por outro agente, **review pelo revisor (Claude)**
 **Tipo:** possíveis bugs de frontend e comportamento clínico; riscos de segurança e usabilidade
 **Relacionada:** ISSUE-008 (janela de administração de medicamentos)
 **Encontrada em:** 2026-11-23, em revisão estática da ficha `/residentes/:id`
@@ -117,8 +117,8 @@ Cada recorte é uma tarefa/PR própria, na ordem abaixo. Nenhum depende de alter
 |---|---|---|
 | 1 — Isolamento por residente (achados 1, 2, A, B) | **Concluído** e mergeado | `90452ea` |
 | 2 — Janela de aplicação e status/frequência do SOS (achado 4 e sugestão) | **Concluído** e mergeado | `7b84082` (merge `0250217`) |
-| 3 — Evoluções e sinais vitais completos (achado 3) | Pendente (API + front; decidir a fonte dos sinais vitais) | — |
-| 4 — Categorias do histórico (achado 5) | Pendente (decisão de produto) | — |
+| 3 — Evoluções e sinais vitais completos (achado 3) | **Em andamento, em duas partes:** (a) filtro de evoluções por data no servidor, **concluído** (`3a423d9`, mergeado na `develop`); (b) sinais vitais, **decidido: tabela estruturada**, desdobrada nas TASK-720 (API), TASK-721 (frontend) | (a) `3a423d9`; (b) tarefas escritas |
+| 4 — Categorias do histórico (achado 5) | Decidido: campo estruturado `category` (`diagnosis`, `surgery_hospitalization`, `exam`, `other`), permissões da `HealthRecordPolicy` atual; sem backfill por texto (registros antigos = `other`). Implementado e revisado (API + ficha + card de diagnósticos da visão geral); mergeado na `develop` | `536072e` |
 
 ### Recorte 1 — o que foi entregue e revisado
 
@@ -133,6 +133,15 @@ Cada recorte é uma tarefa/PR própria, na ordem abaixo. Nenhum depende de alter
 * 422 `dose_too_early` mostra o horário de abertura (pt-BR e en), com recarga; a função foi movida para `medications/dose-errors.ts`.
 * SOS mostra **frequência e status separados**; texto "Se dor (SOS)" trocado por "Quando necessário (SOS)" (decisão de texto a confirmar com o produto); chave `status.conditional` removida.
 * Revisão: os testes novos falham sem a correção (seção original e store sem a mensagem). Suíte web 1394 testes, lint e `vue-tsc` limpos.
+
+### Decisão sobre os sinais vitais (recorte 3, parte b)
+
+Decidido em 2026-11-23: os sinais vitais passam a ser gravados em **tabela própria** (`vital_signs`), para permitir relatórios, gráficos de evolução e dashboard. Hoje eles são texto entre tags (`[SINAIS_VITAIS]`) dentro de `nursing_notes.note`, lidos com regex no frontend: sem validação, sem consulta por período e, no card da ficha, limitados à primeira página de evoluções (o achado 3).
+
+* **TASK-720 (API):** tabela, gravação na mesma transação da evolução, leitura (`/vital-signs`, `/vital-signs/latest`), auditoria e comando de importação das notas antigas.
+* **TASK-721 (frontend):** formulário e lista da nota usando o contrato estruturado (com FR e Glicemia), card da visão geral lendo `/latest` com estados distintos de carregamento, falha e "sem registros", e rótulo de atividade para `VitalSign`.
+* A **TASK-719** (Evolução Diária) passa a depender de ambas e foi reescrita para enviar `vital_signs` estruturado.
+* Fora do escopo agora: séries, gráficos, relatórios, card no dashboard e faixas clínicas de alerta (tarefas futuras sobre `vital_signs`).
 
 ### Limites e pendências conhecidas
 
