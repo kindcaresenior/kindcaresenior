@@ -273,6 +273,25 @@ describe("MedicationsView", () => {
     expect(wrapper.find("[data-test='stat-late']").exists()).toBe(true);
   });
 
+  it("'Ver Agendamentos' shows today's pending doses and scrolls to the list", async () => {
+    listSchedules.mockResolvedValue([schedule()]);
+    listMedications.mockResolvedValue([medication]);
+    listStockAlerts.mockResolvedValue([]);
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+    listSchedules.mockClear();
+
+    await wrapper.find("[data-test='view-schedules-btn']").trigger("click");
+    await flushPromises();
+
+    const today = new Date();
+    const localToday = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    expect(listSchedules).toHaveBeenCalledWith({ date: localToday, status: "pending" });
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+  });
+
   describe("actions menu and dose cancellation", () => {
     const setup = async (roles: string[], list = [schedule()]) => {
       listSchedules.mockResolvedValue(list);
