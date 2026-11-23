@@ -13,6 +13,8 @@ use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
+    // These tests assume UTC wall-clock times; time zone behavior has its own tests.
+    SystemSetting::create(['key' => 'default_timezone', 'value' => 'UTC']);
     $this->seed(PermissionSeeder::class);
 
     $this->facilityA = Facility::factory()->create();

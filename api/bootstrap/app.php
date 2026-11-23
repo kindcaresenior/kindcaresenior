@@ -11,6 +11,7 @@ use App\Exceptions\ScheduleTransitionNotAllowed;
 use App\Exceptions\StockUnitChangeBlocked;
 use App\Exceptions\StockUnitChanged;
 use App\Jobs\MarkOverdueMedicationSchedulesJob;
+use App\Services\SystemSettingsService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -53,6 +54,15 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {
-        $schedule->command('medications:generate-schedule')->dailyAt('00:00');
+        // Midnight of the SYSTEM time zone (not UTC): "today" is the calendar day
+        // in that zone, and dose times are wall-clock times in it. Re-evaluated on
+        // every `schedule:run`, so a changed setting applies without a restart.
+        try {
+            $zone = app(SystemSettingsService::class)->timezone();
+        } catch (Throwable) {
+            $zone = 'UTC'; // e.g. the settings table does not exist yet (fresh install).
+        }
+
+        $schedule->command('medications:generate-schedule')->dailyAt('00:00')->timezone($zone);
         $schedule->job(new MarkOverdueMedicationSchedulesJob)->everyFiveMinutes();
     })->create();

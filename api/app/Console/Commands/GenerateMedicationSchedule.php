@@ -25,7 +25,8 @@ class GenerateMedicationSchedule extends Command
                 return self::FAILURE;
             }
         } else {
-            $date = Carbon::today();
+            // "Today" is the calendar day in the system time zone, not in UTC.
+            $date = $generator->dayOf(now());
         }
 
         $count = $generator->generateForDate($date);

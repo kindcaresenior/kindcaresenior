@@ -14,6 +14,7 @@ import {
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
+import { toIsoDateInput } from "@/shared/utils";
 
 // Store não pode chamar `useTranslator()` (exige componente ativo); a instância
 // global do vue-i18n é a mesma que `useI18n()` devolve dentro do componente, então
@@ -63,7 +64,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
   const medications = ref<Medication[]>([]);
   const storageLocations = ref<StorageLocation[]>([]);
   const stockAlerts = ref<MedicationStockAlert[]>([]);
-  const selectedDate = ref(new Date().toISOString().slice(0, 10));
+  const selectedDate = ref(toIsoDateInput(new Date()));
   const filterStatus = ref<string>("all");
   const searchQuery = ref("");
   const loading = ref(false);

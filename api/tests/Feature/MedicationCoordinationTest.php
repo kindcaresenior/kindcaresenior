@@ -10,16 +10,20 @@ use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\MedicationAdministrationService;
 use App\Services\MedicationLockCoordinator;
 use App\Services\MedicationScheduleGenerator;
 use App\Services\PrescriptionWriteService;
+use App\Services\SystemSettingsService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
+    // These tests assume UTC wall-clock times; time zone behavior has its own tests.
+    SystemSetting::create(['key' => 'default_timezone', 'value' => 'UTC']);
     $this->seed(PermissionSeeder::class);
     $this->travelTo(now()->setTime(10, 0, 0));
 
@@ -226,7 +230,7 @@ it('review error is a domain exception when the service is called directly', fun
 // --- One transaction: a sync failure undoes the write ---
 
 it('undoes the prescription write when the schedule sync fails', function () {
-    $this->app->instance(MedicationScheduleGenerator::class, new class(app(MedicationLockCoordinator::class)) extends MedicationScheduleGenerator
+    $this->app->instance(MedicationScheduleGenerator::class, new class(app(MedicationLockCoordinator::class), app(SystemSettingsService::class)) extends MedicationScheduleGenerator
     {
         public function syncForPrescription(Prescription $prescription, ?Carbon\Carbon $now = null, ?int $userId = null): array
         {
@@ -249,7 +253,7 @@ it('undoes the prescription write when the schedule sync fails', function () {
 });
 
 it('undoes the medication update when the schedule sync fails', function () {
-    $this->app->instance(MedicationScheduleGenerator::class, new class(app(MedicationLockCoordinator::class)) extends MedicationScheduleGenerator
+    $this->app->instance(MedicationScheduleGenerator::class, new class(app(MedicationLockCoordinator::class), app(SystemSettingsService::class)) extends MedicationScheduleGenerator
     {
         public function syncForMedication(Medication $medication, ?Carbon\Carbon $now = null, ?int $userId = null): void
         {
@@ -378,7 +382,7 @@ it('lets the daily generation re-check the prescription under lock', function ()
     };
     $coordinator->afterCandidates = fn () => $p->update(['status' => 'suspended']);
 
-    $created = (new MedicationScheduleGenerator($coordinator))->generateForDate(now());
+    $created = (new MedicationScheduleGenerator($coordinator, app(SystemSettingsService::class)))->generateForDate(now());
 
     expect($created)->toBe(0)
         ->and(MedicationSchedule::count())->toBe(0);
@@ -403,7 +407,7 @@ it('creates the daily doses with the quantity read under lock', function () {
     };
     $coordinator->afterCandidates = fn () => $p->update(['dose_quantity' => '40.00']);
 
-    (new MedicationScheduleGenerator($coordinator))->generateForDate(now());
+    (new MedicationScheduleGenerator($coordinator, app(SystemSettingsService::class)))->generateForDate(now());
 
     expect(MedicationSchedule::where('prescription_id', $p->id)->first()->dose_quantity)->toBe('40.00');
 });

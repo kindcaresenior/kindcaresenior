@@ -10,6 +10,7 @@ use App\Http\Resources\MedicationScheduleResource;
 use App\Models\MedicationSchedule;
 use App\Policies\MedicationSchedulePolicy;
 use App\Services\MedicationAdministrationService;
+use App\Services\SystemSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,12 +33,13 @@ class MedicationScheduleController extends Controller
             'resident_id' => ['nullable', 'integer', 'exists:residents,id'],
         ]);
 
-        $date = $request->query('date')
-            ? Carbon::parse($request->query('date'))->toDateString()
-            : Carbon::today()->toDateString();
+        // The day is a calendar day in the system time zone; schedules are stored in UTC.
+        $zone = app(SystemSettingsService::class)->timezone();
+        $day = Carbon::parse($request->query('date') ?: now()->setTimezone($zone)->toDateString(), $zone)->startOfDay();
 
         $query = MedicationSchedule::with(['resident', 'medication', 'prescription'])
-            ->whereDate('scheduled_at', $date)
+            ->where('scheduled_at', '>=', $day->copy()->utc())
+            ->where('scheduled_at', '<=', $day->copy()->endOfDay()->utc())
             ->whereHas('resident', function ($q) use ($user) {
                 $q->where('facility_id', $user->facility_id);
             });

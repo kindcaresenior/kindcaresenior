@@ -9,6 +9,7 @@ use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\MedicationScheduleGenerator;
 use Database\Seeders\PermissionSeeder;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 beforeEach(function () {
+    // These tests assume UTC wall-clock times; time zone behavior has its own tests.
+    SystemSetting::create(['key' => 'default_timezone', 'value' => 'UTC']);
     $this->seed(PermissionSeeder::class);
 
     // Fixed "now" so past/future doses are unambiguous.
