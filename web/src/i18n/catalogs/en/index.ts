@@ -17,6 +17,7 @@ import { en as residents } from "@/modules/residentes/messages";
 import { en as staffSchedule } from "@/modules/staff-schedule/messages";
 import { en as users } from "@/modules/users/messages";
 import { en as wings } from "@/modules/wings/messages";
+import { en as settings } from "@/modules/settings/messages";
 import common from "./common";
 import errors from "./errors";
 
@@ -25,6 +26,7 @@ import errors from "./errors";
 // `messages.ts` dele e espalhe aqui, espelhando a chave no outro idioma.
 export const messages = {
   ...common,
+  ...settings,
   ...errors,
   ...allergies,
   ...auth,

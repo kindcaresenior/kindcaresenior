@@ -50,6 +50,9 @@ export default {
     // módulo, porque `shared/errors.ts` precisa nomear o campo de qualquer
     // endpoint: é o vocabulário da API, não de uma tela.
     fields: {
+      default_timezone: "Fuso horário padrão",
+      medication_early_minutes: "Antecedência para aplicação",
+      medication_late_minutes: "Tolerância de atraso",
       access_enabled: "Acesso ao sistema",
       action: "Ação",
       active_ingredient: "Princípio ativo",

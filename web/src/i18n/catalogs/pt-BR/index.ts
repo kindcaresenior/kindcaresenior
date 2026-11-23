@@ -21,6 +21,7 @@ import { ptBR as residents } from "@/modules/residentes/messages";
 import { ptBR as staffSchedule } from "@/modules/staff-schedule/messages";
 import { ptBR as users } from "@/modules/users/messages";
 import { ptBR as wings } from "@/modules/wings/messages";
+import { ptBR as settings } from "@/modules/settings/messages";
 import common from "./common";
 import errors from "./errors";
 
@@ -29,6 +30,7 @@ import errors from "./errors";
 // `messages.ts` dele e espalhe aqui, espelhando a chave no outro idioma.
 export const messages = {
   ...common,
+  ...settings,
   ...errors,
   ...allergies,
   ...auth,

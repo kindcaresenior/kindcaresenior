@@ -59,6 +59,10 @@ vi.mock("@/modules/nutrition/views/CaregiverMobileView.vue", () => ({
   default: { template: "<div>nutrition-caregiver</div>" },
 }));
 
+vi.mock("@/modules/settings/SettingsView.vue", () => ({
+  default: { template: "<div>settings</div>" },
+}));
+
 import router from "../index";
 
 function loginAs(roles: string[]) {
@@ -103,6 +107,26 @@ describe("router navigation guards", () => {
     loginAs([role]);
     await router.push(path);
     expect(router.currentRoute.value.name).toBe(name);
+  });
+
+  it("redireciona não autenticado de /configuracoes para /login", async () => {
+    await router.push("/configuracoes");
+    expect(router.currentRoute.value.name).toBe("login");
+  });
+
+  it.each(["nurse", "head_nurse", "caregiver", "doctor"])(
+    "redireciona %s de /configuracoes para /dashboard (rota restrita a admin)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/configuracoes");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
+
+  it("permite admin em /configuracoes", async () => {
+    loginAs(["admin"]);
+    await router.push("/configuracoes");
+    expect(router.currentRoute.value.name).toBe("settings");
   });
 
   it("renderiza LandingView em / para usuário não autenticado, sem redirecionamento", async () => {

@@ -1,6 +1,6 @@
 # ISSUE-009 — Não existe armazenamento nem tela de "Configurações" do sistema
 
-**Status:** Aberta
+**Status:** Corrigida (2026-11-22)
 **Tipo:** funcionalidade nova (API e frontend); pré-requisito da ISSUE-008 e do fuso horário das unidades
 **Registrada em:** 2026-11-20
 
@@ -37,14 +37,22 @@ A tela é extensível: novos parâmetros entram sem nova tela.
 2. **Janela:** configurar só a antecedência, ou também a tolerância de atraso (proposta: as duas, na mesma seção)?
 3. **Fuso das unidades:** deslocamento fixo (ex.: `-03:00`) ou fuso IANA (`America/Sao_Paulo`). Está pendente na tarefa de fuso horário (outro agente); esta issue deve seguir a decisão dela.
 
+## Decisões da implementação (2026-11-22)
+
+* Configurações valem para o sistema inteiro (sem override por unidade). A janela inclui antecedência **e** tolerância de atraso.
+* Antecedência sem valor salvo: **30 min** (ver ISSUE-008); tolerância de atraso: 30 min; fuso: `America/Sao_Paulo`. O fuso agora é usado para interpretar os horários das doses: `first_dose_time`/`frequency_times` são hora de parede nesse fuso e `scheduled_at` é gravado em UTC; "hoje" e o filtro por dia da agenda seguem o dia nesse fuso, e o agendador gera as doses de hora em hora (idempotente). Doses geradas antes dessa correção ficam deslocadas até serem ressincronizadas (editar a prescrição ressincroniza as doses de hoje).
+* **Auditoria (versão mínima):** um `RecordModified` por configuração que **mudou**, com o id da linha. Salvar sem mudanças não gera evento. Registrar valor antigo e novo exigiria coluna `changes` em `audit_logs` e campo no evento; fica como melhoria futura.
+* A tela mostra erro de validação **por campo**, traduzido; falhas que não são 422 usam o aviso geral.
+* Fora do que foi feito: cache de leitura (cada leitura vai ao banco, o que garante "vale imediatamente") e `PUT` parcial (as 3 chaves são obrigatórias).
+
 ## Critérios de aceite
 
-* [ ] Só `admin` lê e altera as configurações; os demais papéis recebem 403.
-* [ ] Valores inválidos são recusados com 422 e mensagem traduzida na tela.
-* [ ] Sem valor salvo, o comportamento atual é preservado (padrões de `config/*.php`).
-* [ ] Toda alteração gera registro de auditoria com o usuário.
-* [ ] A mudança da janela de aplicação vale imediatamente na API e na agenda, sem reiniciar serviços.
-* [ ] Testes de Policy, validação, auditoria e isolamento; `docker compose exec api php artisan test`, `./vendor/bin/pint --test`, `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam.
+* [x] Só `admin` lê e altera as configurações; os demais papéis recebem 403.
+* [x] Valores inválidos são recusados com 422 e mensagem traduzida na tela.
+* [x] Sem valor salvo, o comportamento atual é preservado (padrões de `config/*.php`).
+* [x] Toda alteração gera registro de auditoria com o usuário.
+* [x] A mudança da janela de aplicação vale imediatamente na API e na agenda, sem reiniciar serviços.
+* [x] Testes de Policy, validação, auditoria e isolamento; `docker compose exec api php artisan test`, `./vendor/bin/pint --test`, `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam.
 
 ## Fora do escopo
 

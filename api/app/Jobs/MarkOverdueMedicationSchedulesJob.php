@@ -6,6 +6,7 @@ use App\Enums\MedicationScheduleStatus;
 use App\Events\MedicationScheduleOverdue;
 use App\Events\RecordModified;
 use App\Models\MedicationSchedule;
+use App\Services\SystemSettingsService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -20,7 +21,7 @@ class MarkOverdueMedicationSchedulesJob implements ShouldQueue
 
     public function handle(): void
     {
-        $cutoff = now()->subMinutes(config('medications.late_tolerance_minutes'));
+        $cutoff = now()->subMinutes(app(SystemSettingsService::class)->all()['medication_late_minutes']);
 
         MedicationSchedule::query()
             ->where('status', MedicationScheduleStatus::Pending)
