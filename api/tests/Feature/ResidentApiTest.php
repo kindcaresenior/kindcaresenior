@@ -567,3 +567,19 @@ it('includes February 29 only when it occurs in the selected calendar period', f
     $ordinaryWeek = $this->actingAs($this->adminA)->getJson('/api/residents?birthday_period=week')->assertOk();
     expect(collect($ordinaryWeek->json('data'))->pluck('id'))->not->toContain($this->residentA->id);
 });
+
+it('allows nurses and caregivers to list residents of every status within their facility', function (string $role) {
+    $user = $role === 'nurse' ? $this->nurseA : $this->caregiverA;
+    $local = Resident::factory()->create(['facility_id' => $this->facilityA->id, 'status' => 'hospitalized']);
+    $foreign = Resident::factory()->create(['facility_id' => $this->facilityB->id, 'status' => 'hospitalized']);
+
+    $response = $this->actingAs($user)->getJson('/api/residents?status=hospitalized')->assertOk();
+    expect(collect($response->json('data'))->pluck('id'))->toContain($local->id)->not->toContain($foreign->id);
+    $this->actingAs($user)->getJson('/api/residents')->assertOk()->assertJsonFragment(['id' => $local->id]);
+})->with(['nurse', 'caregiver']);
+
+it('keeps the active-only list restriction for nutritionists', function () {
+    $resident = Resident::factory()->create(['facility_id' => $this->facilityA->id, 'status' => 'hospitalized']);
+    $this->actingAs($this->nutritionistA)->getJson('/api/residents?status=hospitalized')
+        ->assertOk()->assertJsonMissing(['id' => $resident->id]);
+});

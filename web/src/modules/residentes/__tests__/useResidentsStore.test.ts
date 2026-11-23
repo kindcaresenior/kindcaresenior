@@ -104,6 +104,16 @@ describe("useResidentsStore", () => {
     expect(store.loading).toBe(false);
   });
 
+  it("reloads the last valid page when concurrent deletions empty the requested page", async () => {
+    listResidents.mockResolvedValueOnce({ data: [], total: 19, per_page: 20, last_page: 1, current_page: 2 });
+    listResidents.mockResolvedValueOnce({ data: [sampleApiResident], total: 19, per_page: 20, last_page: 1, current_page: 1 });
+    const store = useResidentsStore();
+    await store.loadAll(2, "João", { status: "active" });
+    expect(listResidents).toHaveBeenLastCalledWith(1, { search: "João", status: "active" });
+    expect(store.pagination.page).toBe(1);
+    expect(store.residents).toHaveLength(1);
+  });
+
   it("create adds the resident to the list", async () => {
     const createdApiResident = { ...sampleApiResident, id: 2, name: "Maria" };
     createResident.mockResolvedValue(createdApiResident);

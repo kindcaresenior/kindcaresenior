@@ -91,6 +91,9 @@ export const ptBR = {
 
     // ---- Componente: estado vazio da listagem ----
     emptyState: {
+      noResults: "Nenhum residente encontrado",
+      noResultsDescription: "Nenhum residente corresponde à busca ou aos filtros selecionados.",
+      clearSearch: "Limpar busca e filtros",
       title: "Nenhum residente cadastrado",
       description:
         "Comece adicionando seu primeiro residente para gerenciar prontuários, medicamentos e cuidados de forma eficiente e humanizada.",
@@ -558,6 +561,9 @@ export const en: typeof ptBR = {
     },
 
     emptyState: {
+      noResults: "No residents found",
+      noResultsDescription: "No residents match the search or selected filters.",
+      clearSearch: "Clear search and filters",
       title: "No residents registered",
       description:
         "Start by adding your first resident to manage records, medications and care efficiently and humanely.",

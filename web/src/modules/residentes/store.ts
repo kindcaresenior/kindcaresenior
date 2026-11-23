@@ -60,8 +60,13 @@ export const useResidentsStore = defineStore("residents", () => {
     loading.value = true;
     error.value = null;
     try {
-      const result = await listResidents(page, { search, ...filters });
+      let result = await listResidents(page, { search, ...filters });
       if (request !== latestListRequest) return;
+      const lastPage = Math.max(1, result.last_page || 1);
+      if (result.data.length === 0 && page > lastPage) {
+        result = await listResidents(lastPage, { search, ...filters });
+        if (request !== latestListRequest) return;
+      }
       residents.value = result.data.map(fromApiResident);
       pagination.value = {
         page: result.current_page ?? page,

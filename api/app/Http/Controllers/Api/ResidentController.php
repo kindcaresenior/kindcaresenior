@@ -9,6 +9,7 @@ use App\Http\Requests\StoreResidentRequest;
 use App\Http\Requests\UpdateResidentRequest;
 use App\Http\Resources\ResidentResource;
 use App\Models\Resident;
+use App\Policies\ResidentPolicy;
 use App\Services\ResidentService;
 use App\Services\SystemSettingsService;
 use Carbon\Carbon;
@@ -45,7 +46,7 @@ class ResidentController extends Controller
             ->when($request->boolean('withTrashed'), function ($q) {
                 $q->withTrashed();
             })
-            ->when(! $user->hasRole('admin'), function ($query) {
+            ->when(! app(ResidentPolicy::class)->viewInactive($user), function ($query) {
                 $query->where('status', ResidentStatus::Active->value);
             })
             ->when($request->filled('status'), function ($q) use ($request) {

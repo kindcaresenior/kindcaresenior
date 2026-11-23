@@ -7,21 +7,21 @@
     </div>
 
     <h3 class="text-xl sm:text-2xl font-bold text-on-surface mb-2">
-      {{ t("residents.emptyState.title") }}
+      {{ t(filtered ? "residents.emptyState.noResults" : "residents.emptyState.title") }}
     </h3>
 
     <p class="text-on-surface-variant text-sm sm:text-base max-w-md mb-8 leading-relaxed">
-      {{ t("residents.emptyState.description") }}
+      {{ t(filtered ? "residents.emptyState.noResultsDescription" : "residents.emptyState.description") }}
     </p>
 
     <button
-      v-if="canCreate"
+      v-if="filtered || canCreate"
       type="button"
       class="btn-secondary"
-      @click="emit('add')"
+      @click="filtered ? emit('clear') : emit('add')"
     >
-      <span class="material-symbols-outlined text-xl">add</span>
-      {{ t("residents.emptyState.addFirst") }}
+      <span class="material-symbols-outlined text-xl">{{ filtered ? "filter_alt_off" : "add" }}</span>
+      {{ t(filtered ? "residents.emptyState.clearSearch" : "residents.emptyState.addFirst") }}
     </button>
   </div>
 </template>
@@ -30,8 +30,11 @@
 import { usePermission } from "@/shared/composables/usePermission"
 import { useTranslator } from "@/i18n"
 
+withDefaults(defineProps<{ filtered?: boolean }>(), { filtered: false })
+
 const emit = defineEmits<{
   (e: "add"): void
+  (e: "clear"): void
 }>()
 
 const { t } = useTranslator()

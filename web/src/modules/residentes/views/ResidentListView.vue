@@ -59,10 +59,17 @@ const activeFiltersCount = computed(() => {
   return count;
 });
 
+const hasActiveSearch = computed(() => Boolean(searchTerm.value) || activeFiltersCount.value > 0);
+
 const clearFilters = () => {
   statusFilter.value = "";
   careStatusFilter.value = "";
   birthdayPeriodFilter.value = "";
+};
+
+const clearSearchAndFilters = () => {
+  searchTerm.value = "";
+  clearFilters();
 };
 
 const applyFilters = (page = 1) => {
@@ -96,6 +103,14 @@ watch(searchTerm, () => {
 watch(() => route?.query?.birthday_period, (period) => {
   birthdayPeriodFilter.value = period === "today" || period === "week" || period === "month" ? period : "";
   if (birthdayPeriodFilter.value) showFilters.value = true;
+});
+
+watch(birthdayPeriodFilter, (period) => {
+  if (!router || !route || (route.query.birthday_period ?? "") === period) return;
+  const query = { ...route.query };
+  if (period) query.birthday_period = period;
+  else delete query.birthday_period;
+  void router.replace({ query });
 });
 
 watch([statusFilter, careStatusFilter, birthdayPeriodFilter], () => {
@@ -311,6 +326,8 @@ watch([statusFilter, careStatusFilter, birthdayPeriodFilter], () => {
 
     <ResidentEmptyState
       v-else-if="!loading && residents.length === 0"
+      :filtered="hasActiveSearch"
+      @clear="clearSearchAndFilters"
       @add="router.push({ name: 'resident-new' })"
     />
 

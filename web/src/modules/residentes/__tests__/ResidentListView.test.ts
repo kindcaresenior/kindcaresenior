@@ -184,6 +184,16 @@ describe("ResidentListView", () => {
     await flushPromises();
     expect(listResidents).toHaveBeenCalledWith(1, expect.objectContaining({ birthday_period: "week" }));
     expect((wrapper.get("[data-test=filter-birthday]").element as HTMLSelectElement).value).toBe("week");
+    await wrapper.get("[data-test=filter-birthday]").setValue("month");
+    await flushPromises();
+    expect(router.currentRoute.value.query.birthday_period).toBe("month");
+    await wrapper.findAll("button").find((button) => button.text().includes("Limpar filtros"))!.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.birthday_period).toBeUndefined();
+    await router.push({ query: { birthday_period: "today" } });
+    await flushPromises();
+    expect((wrapper.get("[data-test=filter-birthday]").element as HTMLSelectElement).value).toBe("today");
+    expect(listResidents).toHaveBeenLastCalledWith(1, expect.objectContaining({ birthday_period: "today" }));
   });
 
 });

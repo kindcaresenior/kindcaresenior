@@ -47,4 +47,13 @@ describe("ResidentEmptyState", () => {
     const wrapper = mountComponent();
     expect(wrapper.find("button").exists()).toBe(false);
   });
+
+  it("shows a clear action for filtered results without offering creation", async () => {
+    const wrapper = mount(ResidentEmptyState, { props: { filtered: true } });
+    expect(wrapper.text()).toContain("Nenhum residente encontrado");
+    expect(wrapper.text()).not.toContain("Adicionar Primeiro Residente");
+    await wrapper.get("button").trigger("click");
+    expect(wrapper.emitted("clear")).toHaveLength(1);
+  });
+
 });
