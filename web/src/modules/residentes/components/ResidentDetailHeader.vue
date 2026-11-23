@@ -31,6 +31,8 @@ const props = withDefaults(
     resident: ResidentHeader;
     variant?: "default" | "compact";
     showEditButton?: boolean;
+    allergyLoading?: boolean;
+    allergyError?: boolean;
   }>(),
   {
     variant: "default",
@@ -208,8 +210,14 @@ const initials = computed(() => {
       </div>
 
       <!-- Alergias -->
+      <div v-if="allergyError" role="alert" class="rounded-xl border border-error/30 bg-error-container/60 px-3 py-2 text-error body-sm" data-test="allergy-header-error">
+        {{ t("residents.detail.header.allergiesError") }}
+      </div>
+      <div v-else-if="allergyLoading" role="status" class="rounded-xl bg-surface-container px-3 py-2 text-on-surface-variant body-sm" data-test="allergy-header-loading">
+        {{ t("residents.detail.header.allergiesLoading") }}
+      </div>
       <div
-        v-if="hasAllergies"
+        v-else-if="hasAllergies"
         class="flex min-w-0 items-center gap-2 rounded-xl border border-error/30 bg-error-container/60 px-3 py-2 text-xs font-bold text-error md:text-sm"
       >
         <span

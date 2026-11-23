@@ -35,6 +35,7 @@ const mockSchedules = ref<{ id: number; prescription_id: number; resident_id: nu
 const mockMedications = ref<never[]>([]);
 const mockPendingAdministrationIds = ref<number[]>([]);
 const mockPendingSosIds = ref<number[]>([]);
+let mockPrescriptionResidentId = 1;
 
 vi.mock("@/modules/allergies", () => ({
   useAllergiesStore: () => ({
@@ -81,6 +82,7 @@ vi.mock("@/modules/health-records", () => ({
 
 vi.mock("@/modules/prescriptions", () => ({
   usePrescriptionsStore: () => ({
+    residentId: mockPrescriptionResidentId,
     prescriptions: mockPrescriptions,
     schedules: mockSchedules,
     medicationsCatalog: mockMedications,
@@ -674,4 +676,13 @@ describe("ResidentMedicationsSection", () => {
     expect(left + 224).toBeLessThanOrEqual(800 - 12 + 1);
     expect(left).toBeLessThanOrEqual(800 - 224 - 12);
   });
+
+  it("does not offer administration when medication data belongs to another resident", async () => {
+    mockPrescriptionResidentId = 2;
+    mockSchedules.value = [{ id: 50, prescription_id: 3, resident_id: 1, medication_id: 1, scheduled_at: "2024-01-15T08:00:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+    const { wrapper } = await mountSection(ResidentMedicationsSection);
+    expect(wrapper.find("[data-test=btn-confirm-administration]").exists()).toBe(false);
+    expect(mockConfirmSchedule).not.toHaveBeenCalled();
+  });
+
 });

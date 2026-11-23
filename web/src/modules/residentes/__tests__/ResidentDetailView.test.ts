@@ -52,12 +52,14 @@ vi.mock("../store", () => ({
     currentResident: ref(mockCurrentResident),
     loading: false,
     error: null,
+    setResident: vi.fn(),
     loadOne: vi.fn().mockResolvedValue(undefined),
   }),
 }));
 
 vi.mock("@/modules/allergies", () => ({
   useAllergiesStore: () => ({
+    setResident: vi.fn(),
     allergies: mockAllergies,
     loading: false,
     error: mockAllergiesError,
@@ -67,6 +69,9 @@ vi.mock("@/modules/allergies", () => ({
     remove: vi.fn(),
   }),
   useResidentAllergies: () => ({
+    loadedResidentId: ref(1),
+    readLoading: ref(false),
+    readError: mockAllergiesError,
     allergies: mockAllergies,
     loading: false,
     error: mockAllergiesError,
@@ -75,6 +80,7 @@ vi.mock("@/modules/allergies", () => ({
 
 vi.mock("@/modules/health-records", () => ({
   useHealthRecordsStore: () => ({
+    setResident: vi.fn(),
     records: mockHealthRecords,
     loading: false,
     error: mockHealthRecordsError,
@@ -90,6 +96,7 @@ vi.mock("@/modules/health-records", () => ({
 
 vi.mock("@/modules/nursing-notes", () => ({
   useNursingNotesStore: () => ({
+    setResident: vi.fn(),
     notes: mockNursingNotes,
     loading: false,
     loadingMore: false,
@@ -108,6 +115,8 @@ vi.mock("@/modules/nursing-notes", () => ({
 
 vi.mock("@/modules/prescriptions", () => ({
   usePrescriptionsStore: () => ({
+    setResident: vi.fn(),
+    residentId: 1,
     prescriptions: mockPrescriptions,
     schedules: mockSchedules,
     medicationsCatalog: mockMedications,

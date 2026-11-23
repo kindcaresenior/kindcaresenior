@@ -38,6 +38,8 @@ describe("usePrescriptionsStore", () => {
 
   it("evita dois registros SOS simultâneos", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     let resolve!: (value: unknown) => void;
     administerPrn.mockReturnValue(new Promise((done) => { resolve = done; }));
     const first = store.registerSosDose(1, 2);
@@ -52,8 +54,11 @@ describe("usePrescriptionsStore", () => {
 
   it("impede duas administrações simultâneas da mesma dose", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     let resolve!: (value: unknown) => void;
     updateMedicationSchedule.mockReturnValue(new Promise((done) => { resolve = done; }));
+    store.schedules = [{ id: 10, resident_id: 1, prescription_id: 2, medication_id: 3, dose_quantity: null, scheduled_at: "2026-01-01", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
     const first = store.confirmSchedule(10);
     expect(store.loading).toBe(false);
     expect(store.pendingAdministrationIds).toEqual([10]);
@@ -65,6 +70,8 @@ describe("usePrescriptionsStore", () => {
 
   it.each([422, 409])("recarrega após %s ao administrar e preserva o erro se a recarga falhar", async (status) => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     store.schedules = [{ id: 10, resident_id: 1, prescription_id: 2, medication_id: 3, dose_quantity: null, scheduled_at: "2026-01-01", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
     const message = status === 422 ? "This status change is not allowed for the current schedule status." : "The medication data changed. Reload and try again.";
     const error = { response: { status, data: status === 422 ? { errors: { status: [message] } } : { message } } };
@@ -78,6 +85,8 @@ describe("usePrescriptionsStore", () => {
 
   it.each([422, 409])("preserva o erro %s de administração após recarga bem-sucedida", async (status) => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     store.schedules = [{ id: 10, resident_id: 1, prescription_id: 2, medication_id: 3, dose_quantity: null, scheduled_at: "2026-01-01", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
     const message = status === 422 ? "This status change is not allowed for the current schedule status." : "The medication data changed. Reload and try again.";
     const error = { response: { status, data: status === 422 ? { errors: { status: [message] } } : { message } } };
@@ -93,6 +102,8 @@ describe("usePrescriptionsStore", () => {
 
   it("preserva o erro SOS se a recarga falhar", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     const error = { response: { status: 409, data: { message: "A PRN dose for this prescription was already registered at this time." } } };
     administerPrn.mockRejectedValue(error);
     listPrescriptions.mockRejectedValue(new Error("reload failed"));
@@ -103,6 +114,8 @@ describe("usePrescriptionsStore", () => {
 
   it("loadAll populates prescriptions, schedules and medications catalog", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     listPrescriptions.mockResolvedValue([
       {
         id: 1,
@@ -167,6 +180,8 @@ describe("usePrescriptionsStore", () => {
 
   it("loadAll sets localized error on failure", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     listPrescriptions.mockRejectedValue({
       response: { data: { message: "This operation is not authorized." } },
     });
@@ -180,6 +195,8 @@ describe("usePrescriptionsStore", () => {
 
   it("confirmSchedule marks schedule as administered in state", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     store.schedules = [
       {
         id: 10,
@@ -217,6 +234,8 @@ describe("usePrescriptionsStore", () => {
 
   it("suspendPrescription updates status to suspended", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     store.prescriptions = [
       {
         id: 1,
@@ -267,6 +286,8 @@ describe("usePrescriptionsStore", () => {
 
   it("registerSosDose calls administer-prn API", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     administerPrn.mockResolvedValue({
       id: 20,
       prescription_id: 2,
@@ -289,6 +310,8 @@ describe("usePrescriptionsStore", () => {
 
   it("loadAll uses the local calendar date for today's schedules", async () => {
     const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
     listPrescriptions.mockResolvedValue([]);
     listMedicationSchedules.mockResolvedValue([]);
     listMedications.mockResolvedValue([]);

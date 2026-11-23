@@ -599,8 +599,8 @@ const { t, d } = useLocale();
 const store = usePrescriptionsStore();
 const { prescriptions, schedules, medicationsCatalog, loading, error, pendingAdministrationIds, pendingSosIds } = storeToRefs(store);
 
-const canManage = computed(() => hasRole(["admin", "nurse"]));
-const canConfirm = computed(() => hasRole(["admin", "nurse", "caregiver"]));
+const canManage = computed(() => hasRole(["admin", "nurse"]) && store.residentId === props.residentId);
+const canConfirm = computed(() => hasRole(["admin", "nurse", "caregiver"]) && store.residentId === props.residentId);
 
 const filterOpen = ref(false);
 const openMenuId = ref<number | null>(null);
@@ -914,7 +914,7 @@ const nextDose = computed<NextDoseInfo | null>(() => {
 });
 
 const confirmNextDose = async () => {
-  if (!nextDose.value) return;
+  if (!nextDose.value || store.residentId !== props.residentId) return;
   closeActionMenu();
   try {
     await store.confirmSchedule(nextDose.value.scheduleId);
@@ -924,6 +924,7 @@ const confirmNextDose = async () => {
 };
 
 const confirmFromMenu = async (prescription: Prescription) => {
+  if (store.residentId !== props.residentId) return;
   closeActionMenu();
   if (prescription.frequency_type === "sos") {
     try {

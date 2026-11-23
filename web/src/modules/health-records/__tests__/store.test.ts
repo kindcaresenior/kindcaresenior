@@ -67,6 +67,7 @@ describe("useHealthRecordsStore", () => {
 
   it("update replaces record in state", async () => {
     const store = useHealthRecordsStore();
+    store.setResident(1);
     store.records = [
       { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Antiga", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
     ];
@@ -89,6 +90,7 @@ describe("useHealthRecordsStore", () => {
 
   it("remove filters out the record", async () => {
     const store = useHealthRecordsStore();
+    store.setResident(1);
     store.records = [
       { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Controlada", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
     ];

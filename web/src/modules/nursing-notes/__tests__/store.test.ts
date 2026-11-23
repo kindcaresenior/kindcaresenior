@@ -127,6 +127,7 @@ describe("useNursingNotesStore", () => {
 
   it("update replaces note in state", async () => {
     const store = useNursingNotesStore();
+    store.setResident(1);
     store.notes = [
       { id: 1, resident_id: 1, author_id: 1, note: "Antiga", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", created_at: "", updated_at: "" },
     ];
@@ -147,6 +148,7 @@ describe("useNursingNotesStore", () => {
 
   it("remove filters out the note", async () => {
     const store = useNursingNotesStore();
+    store.setResident(1);
     store.notes = [
       { id: 1, resident_id: 1, author_id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", created_at: "", updated_at: "" },
     ];

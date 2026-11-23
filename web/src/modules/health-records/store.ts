@@ -10,6 +10,7 @@ import {
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
+import { createRequestScope } from "@/shared/request-scope";
 
 const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
@@ -18,30 +19,49 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
   const loading = ref(false);
   const error = ref<string | null>(null);
 
+  const scope = createRequestScope();
+  const setResident = (id: number) => {
+    if (!scope.activate(id)) return;
+    records.value = [];
+    error.value = null;
+    loading.value = true;
+  };
+
   const loadAll = async (residentId: number) => {
+    setResident(residentId);
+    const current = scope.beginRead();
     loading.value = true;
     error.value = null;
     try {
-      records.value = await listHealthRecords(residentId);
+      const result = await listHealthRecords(residentId);
+      if (current()) records.value = result;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.loadError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.loadError");
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
+  const operation = (id: number) => {
+    if (scope.entityId.value === null) setResident(id);
+    const snapshot = scope.snapshot();
+    return () => snapshot() && scope.entityId.value === id;
+  };
+
   const create = async (residentId: number, payload: HealthRecordPayload) => {
+    const current = operation(residentId);
+    if (!current()) throw new Error("Resident changed");
     loading.value = true;
     error.value = null;
     try {
       const record = await createHealthRecord(residentId, payload);
-      records.value.unshift(record);
+      if (current()) records.value.unshift(record);
       return record;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.createError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.createError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
@@ -50,20 +70,22 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
     recordId: number,
     payload: HealthRecordPayload,
   ) => {
+    const current = operation(residentId);
+    if (!current()) throw new Error("Resident changed");
     loading.value = true;
     error.value = null;
     try {
       const record = await updateHealthRecord(residentId, recordId, payload);
       const index = records.value.findIndex((r) => r.id === recordId);
-      if (index !== -1) {
+      if (current() && index !== -1) {
         records.value[index] = record;
       }
       return record;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.updateError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.updateError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
@@ -72,18 +94,20 @@ export const useHealthRecordsStore = defineStore("healthRecords", () => {
   };
 
   const remove = async (residentId: number, recordId: number) => {
+    const current = operation(residentId);
+    if (!current()) throw new Error("Resident changed");
     loading.value = true;
     error.value = null;
     try {
       await deleteHealthRecord(residentId, recordId);
-      records.value = records.value.filter((r) => r.id !== recordId);
+      if (current()) records.value = records.value.filter((r) => r.id !== recordId);
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.deleteError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "healthRecords.messages.deleteError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
-  return { records, loading, error, loadAll, clearError, create, update, remove };
+  return { records, loading, error, residentId: scope.entityId, setResident, loadAll, clearError, create, update, remove };
 });

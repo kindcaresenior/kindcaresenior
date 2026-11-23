@@ -12,6 +12,7 @@ import { fromApiResident } from "./mappers/resident.mapper";
 import type { ResidentModel } from "./domain";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
+import { createRequestScope } from "@/shared/request-scope";
 
 // O store não pode chamar `useTranslator()` (exige um componente ativo), mas a
 // instância global do vue-i18n é a MESMA que `useI18n()` devolve dentro de um
@@ -83,19 +84,30 @@ export const useResidentsStore = defineStore("residents", () => {
     }
   };
 
+  const detailScope = createRequestScope();
+  const setResident = (id: number) => {
+    if (detailScope.activate(id)) {
+      currentResident.value = null;
+      error.value = null;
+      loading.value = true;
+    }
+  };
+
   const loadOne = async (id: number) => {
+    setResident(id);
+    const current = detailScope.beginRead();
     loading.value = true;
     error.value = null;
     try {
       const apiResident = await getResident(id);
       const resident = fromApiResident(apiResident);
-      currentResident.value = resident;
+      if (current()) currentResident.value = resident;
       return resident;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "residents.messages.loadOneError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "residents.messages.loadOneError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
@@ -116,6 +128,7 @@ export const useResidentsStore = defineStore("residents", () => {
   };
 
   const update = async (id: number, payload: ResidentPayload) => {
+    const current = detailScope.snapshot();
     loading.value = true;
     error.value = null;
     try {
@@ -125,18 +138,20 @@ export const useResidentsStore = defineStore("residents", () => {
       if (index !== -1) {
         residents.value[index] = resident;
       }
-      currentResident.value = resident;
+      if (current() && detailScope.entityId.value === id) currentResident.value = resident;
       return resident;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "residents.messages.updateError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "residents.messages.updateError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
   const clearCurrent = () => {
+    detailScope.clear();
     currentResident.value = null;
+    loading.value = false;
   };
 
   const patchPhotoUrl = (id: number, photoUrl: string | null) => {
@@ -178,6 +193,7 @@ export const useResidentsStore = defineStore("residents", () => {
     fetchActiveCount,
     loadAll,
     loadOne,
+    setResident,
     create,
     update,
     remove,

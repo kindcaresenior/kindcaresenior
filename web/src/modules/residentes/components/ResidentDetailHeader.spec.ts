@@ -100,4 +100,14 @@ describe("ResidentDetailHeader", () => {
 
     expect(wrapper.text()).not.toContain("Alergias:");
   });
+
+  it("shows loading and errors instead of an unverified allergy list", async () => {
+    const wrapper = mount(ResidentDetailHeader, { props: { resident: defaultResident, allergyLoading: true } });
+    expect(wrapper.get("[data-test=allergy-header-loading]").text()).toContain("Verificando alergias");
+    expect(wrapper.text()).not.toContain("Alergias: Penicilina");
+    await wrapper.setProps({ allergyLoading: false, allergyError: true });
+    expect(wrapper.get("[data-test=allergy-header-error]").text()).toContain("Não foi possível verificar as alergias");
+    expect(wrapper.text()).not.toContain("Alergias: Penicilina");
+  });
+
 });

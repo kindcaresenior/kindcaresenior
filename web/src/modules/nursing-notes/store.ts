@@ -10,6 +10,7 @@ import {
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
+import { createRequestScope } from "@/shared/request-scope";
 
 const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
@@ -21,39 +22,56 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
   const page = ref(1);
   const lastPage = ref(1);
   const total = ref(0);
-  const residentId = ref<number | null>(null);
+  const scope = createRequestScope();
+  const residentId = scope.entityId;
+  const setResident = (id: number) => {
+    if (!scope.activate(id)) return;
+    notes.value = [];
+    page.value = 1;
+    lastPage.value = 1;
+    total.value = 0;
+    loadingMore.value = false;
+    error.value = null;
+    loading.value = true;
+  };
 
   const loadAll = async (id: number) => {
-    residentId.value = id;
+    setResident(id);
+    const current = scope.beginRead();
+    loadingMore.value = false;
     loading.value = true;
     error.value = null;
     try {
       const result = await listNursingNotes(id, 1);
+      if (!current()) return;
       notes.value = result.items;
       page.value = result.meta.currentPage;
       lastPage.value = result.meta.lastPage;
       total.value = result.meta.total;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.loadError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.loadError");
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
   const loadMore = async () => {
     if (residentId.value === null) return;
     if (loading.value || loadingMore.value || page.value >= lastPage.value) return;
+    const current = scope.beginRead();
+    const id = residentId.value;
     loadingMore.value = true;
     try {
-      const result = await listNursingNotes(residentId.value, page.value + 1);
+      const result = await listNursingNotes(id, page.value + 1);
+      if (!current()) return;
       notes.value = [...notes.value, ...result.items];
       page.value = result.meta.currentPage;
       lastPage.value = result.meta.lastPage;
       total.value = result.meta.total;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.loadError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.loadError");
     } finally {
-      loadingMore.value = false;
+      if (current()) loadingMore.value = false;
     }
   };
 
@@ -61,52 +79,68 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     error.value = null;
   };
 
+  const operation = (id: number) => {
+    if (residentId.value === null) setResident(id);
+    const snapshot = scope.snapshot();
+    return () => snapshot() && residentId.value === id;
+  };
+
   const create = async (id: number, payload: NursingNotePayload) => {
+    const current = operation(id);
+    if (!current()) throw new Error("Resident changed");
     loading.value = true;
     error.value = null;
     try {
       const note = await createNursingNote(id, payload);
-      notes.value.unshift(note);
-      total.value += 1;
+      if (current()) {
+        notes.value.unshift(note);
+        total.value += 1;
+      }
       return note;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.createError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.createError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
   const update = async (id: number, noteId: number, payload: NursingNotePayload) => {
+    const current = operation(id);
+    if (!current()) throw new Error("Resident changed");
     loading.value = true;
     error.value = null;
     try {
       const note = await updateNursingNote(id, noteId, payload);
       const index = notes.value.findIndex((n) => n.id === noteId);
-      if (index !== -1) {
+      if (current() && index !== -1) {
         notes.value[index] = note;
       }
       return note;
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.updateError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.updateError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
   const remove = async (id: number, noteId: number) => {
+    const current = operation(id);
+    if (!current()) throw new Error("Resident changed");
     loading.value = true;
     error.value = null;
     try {
       await deleteNursingNote(id, noteId);
-      notes.value = notes.value.filter((n) => n.id !== noteId);
-      total.value = Math.max(0, total.value - 1);
+      if (current()) {
+        notes.value = notes.value.filter((n) => n.id !== noteId);
+        total.value = Math.max(0, total.value - 1);
+      }
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.deleteError");
+      if (current()) error.value = extractApiErrorLocalized(translator, e, "nursingNotes.messages.deleteError");
       throw e;
     } finally {
-      loading.value = false;
+      if (current()) loading.value = false;
     }
   };
 
@@ -118,6 +152,8 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     page,
     lastPage,
     total,
+    residentId,
+    setResident,
     loadAll,
     loadMore,
     clearError,

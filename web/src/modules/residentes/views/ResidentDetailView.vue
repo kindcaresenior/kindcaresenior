@@ -3,7 +3,10 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { useResidentsStore } from "../store";
-import { useResidentAllergies } from "@/modules/allergies";
+import { useResidentAllergies, useAllergiesStore } from "@/modules/allergies";
+import { useHealthRecordsStore } from "@/modules/health-records";
+import { useNursingNotesStore } from "@/modules/nursing-notes";
+import { usePrescriptionsStore } from "@/modules/prescriptions";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useLocale } from "@/i18n";
 import { parseDate } from "@/shared/utils";
@@ -30,7 +33,19 @@ const {
 } = storeToRefs(residentsStore);
 
 const residentId = computed(() => Number(route.params.id));
-const { allergies } = useResidentAllergies(residentId);
+const allergiesStore = useAllergiesStore();
+const healthStore = useHealthRecordsStore();
+const notesStore = useNursingNotesStore();
+const prescriptionsStore = usePrescriptionsStore();
+watch(residentId, (id) => {
+  if (!Number.isFinite(id) || id <= 0) return;
+  residentsStore.setResident(id);
+  allergiesStore.setResident(id);
+  healthStore.setResident(id);
+  notesStore.setResident(id);
+  prescriptionsStore.setResident(id);
+}, { immediate: true, flush: "sync" });
+const { allergies, readLoading: allergiesLoading, readError: allergiesError, loadedResidentId } = useResidentAllergies(residentId);
 const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
 // A admissão chega como data crua do mapper; formatar aqui (e não no mapper)
@@ -41,7 +56,7 @@ const formatAdmissionDate = (value: string) => {
 };
 
 const headerResident = computed<ResidentHeader | null>(() => {
-  if (!currentResident.value) return null;
+  if (!currentResident.value || currentResident.value.id !== residentId.value) return null;
   const r = currentResident.value;
   return {
     id: r.id,
@@ -57,7 +72,7 @@ const headerResident = computed<ResidentHeader | null>(() => {
     statusLabel: t(r.getFullStatusKey()),
     careStatus: r.care_status.value,
     careStatusLabel: t(r.getCareStatusKey()),
-    allergies: allergies.value.map((a) => a.name) ?? [],
+    allergies: !allergiesLoading.value && !allergiesError.value && loadedResidentId.value === residentId.value ? allergies.value.map((a) => a.name) : [],
   };
 });
 
@@ -137,12 +152,14 @@ const goToEdit = () => {
     </section>
 
     <!-- State: ContentLoaded -->
-    <template v-else>
+    <template v-else-if="headerResident">
       <!-- Cabeçalho do Residente -->
       <ResidentDetailHeader
         v-if="headerResident"
         :resident="headerResident"
         :show-edit-button="canEdit"
+        :allergy-loading="allergiesLoading || loadedResidentId !== residentId"
+        :allergy-error="Boolean(allergiesError)"
         class="mb-4 md:mb-6"
         @edit="goToEdit"
       />
