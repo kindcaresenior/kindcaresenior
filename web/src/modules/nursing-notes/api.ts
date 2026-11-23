@@ -45,10 +45,11 @@ export interface NursingNotesPage {
 export async function listNursingNotes(
   residentId: number,
   page = 1,
+  date?: string,
 ): Promise<NursingNotesPage> {
   const { data } = await api.get<PaginatedResponse<NursingNote>>(
     `/residents/${residentId}/nursing-notes`,
-    { params: { page } },
+    { params: date ? { page, date } : { page } },
   );
   return {
     items: data.data,
