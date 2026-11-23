@@ -214,3 +214,39 @@ it('does not generate records for a soft-deleted medication', function () {
 
     expect($this->generator->generateForDate(Carbon::today()))->toBe(0);
 });
+
+it('skips slots earlier than notBefore, so a mid-day restart creates no retroactive doses', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $this->medication->id,
+        'frequency_times' => ['06:00', '12:00', '18:00'],
+        'start_date' => now()->subDays(5)->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $date = Carbon::today();
+    $count = $this->generator->generateForDate($date, $date->copy()->setTime(10, 0));
+
+    expect($count)->toBe(2);
+    expect(MedicationSchedule::where('prescription_id', $prescription->id)->orderBy('scheduled_at')->get()
+        ->map(fn ($s) => $s->scheduled_at->format('H:i'))->all())->toBe(['12:00', '18:00']);
+});
+
+it('the command with --upcoming-only skips slots that already passed', function () {
+    $this->travelTo(Carbon::today()->setTime(10, 0));
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $this->medication->id,
+        'frequency_times' => ['06:00', '12:00'],
+        'start_date' => now()->subDays(5)->toDateString(),
+        'status' => 'active',
+    ]);
+
+    $this->artisan('medications:generate-schedule', ['--upcoming-only' => true])->assertSuccessful();
+
+    expect(MedicationSchedule::where('prescription_id', $prescription->id)->count())->toBe(1);
+
+    $this->artisan('medications:generate-schedule')->assertSuccessful();
+
+    expect(MedicationSchedule::where('prescription_id', $prescription->id)->count())->toBe(2);
+});

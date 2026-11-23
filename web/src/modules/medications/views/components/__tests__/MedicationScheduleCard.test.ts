@@ -89,6 +89,24 @@ describe("MedicationScheduleCard", () => {
     expect(wrapper.emitted("confirm")?.[0]?.[0]).toMatchObject({ id: 2 });
   });
 
+  it("separates the medication name from the prescription dosage", () => {
+    const dose = {
+      ...schedules[0]!,
+      prescription: { id: 1, dosage: "2 comprimidos", route: "oral" },
+    } as unknown as MedicationSchedule;
+    const wrapper = mount(MedicationScheduleCard, {
+      props: { schedules: [dose], canConfirm: true },
+      global: { stubs: { RouterLink: true } },
+    });
+
+    const dosage = wrapper
+      .findAll("span")
+      .filter((span) => span.text() === "2 comprimidos");
+    // desktop table and mobile list both render the dosage with a left gap
+    expect(dosage.length).toBeGreaterThanOrEqual(2);
+    expect(dosage.every((span) => span.classes().includes("ml-1"))).toBe(true);
+  });
+
   describe("administration window", () => {
     const mountDose = (administrable_at?: string) => {
       const dose = { ...schedules[0]!, administrable_at } as MedicationSchedule;

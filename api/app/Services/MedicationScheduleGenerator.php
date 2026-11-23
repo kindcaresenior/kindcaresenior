@@ -33,7 +33,12 @@ class MedicationScheduleGenerator
         return Carbon::parse($now->copy()->setTimezone($this->settings->timezone())->toDateString(), $this->settings->timezone());
     }
 
-    public function generateForDate(Carbon $date): int
+    /**
+     * Create the day's missing doses. With $notBefore, slots earlier than it
+     * are skipped: used on a mid-day restart so a prescription created or
+     * edited today does not get retroactive doses that would instantly be late.
+     */
+    public function generateForDate(Carbon $date, ?Carbon $notBefore = null): int
     {
         $dateString = $date->toDateString();
 
@@ -57,11 +62,11 @@ class MedicationScheduleGenerator
             $created += $this->locks->withPrescription(
                 $candidate->id,
                 [],
-                function (Prescription $prescription) use ($date) {
+                function (Prescription $prescription) use ($date, $notBefore) {
                     $prescription->load('medication');
 
                     return $this->appliesOn($prescription, $date)
-                        ? $this->createMissingSchedules($prescription, $date)
+                        ? $this->createMissingSchedules($prescription, $date, $notBefore)
                         : 0;
                 }
             );
