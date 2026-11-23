@@ -12,6 +12,7 @@ class HealthRecordResource extends JsonResource
             'id' => $this->id,
             'resident_id' => $this->resident_id,
             'author_id' => $this->author_id,
+            'category' => $this->category?->value,
             'condition' => $this->condition,
             'description' => $this->description,
             'diagnosed_at' => $this->diagnosed_at?->toISO8601String(),

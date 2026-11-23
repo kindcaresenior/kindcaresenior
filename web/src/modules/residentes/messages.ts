@@ -200,6 +200,8 @@ export const ptBR = {
         title: "Diagnósticos Principais",
         activeCount: "{count} Ativo | {count} Ativos",
         empty: "Nenhum diagnóstico registrado.",
+        otherRecords:
+          "{count} outro registro ativo no histórico de saúde | {count} outros registros ativos no histórico de saúde",
       },
       allergies: {
         title: "Alergias",
@@ -255,10 +257,10 @@ export const ptBR = {
       subtitle:
         "Condições clínicas, diagnósticos, procedimentos e antecedentes do residente.",
       groups: {
-        activeDiagnoses: "Diagnósticos Ativos ({count})",
-        surgeries: "Cirurgias e Procedimentos ({count})",
-        familyHistory: "Antecedentes Familiares ({count})",
-        otherConditions: "Outras Condições e Histórico Pregresso ({count})",
+        diagnoses: "Diagnósticos ({count})",
+        surgeriesHospitalizations: "Cirurgias e Internações ({count})",
+        exams: "Exames ({count})",
+        otherConditions: "Outros registros ({count})",
       },
       status: {
         active: "Ativo",
@@ -276,10 +278,10 @@ export const ptBR = {
         diagnosedOn: "Diagnosticado em {date}",
         recordedOn: "Registrado em: {date}",
         categoryOptions: {
-          activeDiagnosis: "Diagnóstico Ativo",
-          surgery: "Cirurgia / Procedimento",
-          familyHistory: "Antecedente Familiar",
-          preexisting: "Condição Pré-existente",
+          diagnosis: "Diagnóstico",
+          surgery_hospitalization: "Cirurgia / Internação",
+          exam: "Exame",
+          other: "Outros",
         },
         statusOptions: {
           active: "Ativo / Em tratamento",
@@ -306,7 +308,7 @@ export const ptBR = {
         title: "Nenhum registro de saúde cadastrado",
         description:
           "Insira diagnósticos ativos, cirurgias, procedimentos prévios ou antecedentes médicos do residente.",
-        familyHistoryFallback: "Histórico familiar registrado.",
+        examFallback: "Exame registrado.",
       },
       messages: {
         confirmRemove: "Excluir este registro de saúde?",
@@ -668,6 +670,8 @@ export const en: typeof ptBR = {
         title: "Main diagnoses",
         activeCount: "{count} Active | {count} Active",
         empty: "No diagnoses recorded.",
+        otherRecords:
+          "{count} other active record in the health history | {count} other active records in the health history",
       },
       allergies: {
         title: "Allergies",
@@ -721,10 +725,10 @@ export const en: typeof ptBR = {
       subtitle:
         "Clinical conditions, diagnoses, procedures and the resident's background.",
       groups: {
-        activeDiagnoses: "Active diagnoses ({count})",
-        surgeries: "Surgeries and procedures ({count})",
-        familyHistory: "Family history ({count})",
-        otherConditions: "Other conditions and past history ({count})",
+        diagnoses: "Diagnoses ({count})",
+        surgeriesHospitalizations: "Surgeries and hospitalizations ({count})",
+        exams: "Exams ({count})",
+        otherConditions: "Other records ({count})",
       },
       status: {
         active: "Active",
@@ -742,10 +746,10 @@ export const en: typeof ptBR = {
         diagnosedOn: "Diagnosed on {date}",
         recordedOn: "Recorded on: {date}",
         categoryOptions: {
-          activeDiagnosis: "Active diagnosis",
-          surgery: "Surgery / procedure",
-          familyHistory: "Family history",
-          preexisting: "Pre-existing condition",
+          diagnosis: "Diagnosis",
+          surgery_hospitalization: "Surgery / hospitalization",
+          exam: "Exam",
+          other: "Other",
         },
         statusOptions: {
           active: "Active / under treatment",
@@ -771,7 +775,7 @@ export const en: typeof ptBR = {
         title: "No health records registered",
         description:
           "Enter active diagnoses, surgeries, past procedures or the resident's medical history.",
-        familyHistoryFallback: "Family history recorded.",
+        examFallback: "Exam recorded.",
       },
       messages: {
         confirmRemove: "Delete this health record?",

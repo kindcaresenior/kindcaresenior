@@ -2,7 +2,7 @@
 import { computed, onMounted, reactive, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useHealthRecordsStore } from "@/modules/health-records";
-import type { HealthRecord } from "@/modules/health-records";
+import type { HealthRecord, HealthRecordCategory } from "@/modules/health-records";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useLocale } from "@/i18n";
 import { parseDate } from "@/shared/utils";
@@ -20,7 +20,7 @@ const editing = ref(false);
 const editingId = ref<number | null>(null);
 
 const form = reactive({
-  category: "diagnostico",
+  category: "diagnosis" as HealthRecordCategory,
   condition: "",
   description: "",
   diagnosed_at: "",
@@ -32,53 +32,24 @@ onMounted(() => {
   store.loadAll(props.residentId);
 });
 
-// Categorização dos registros
-const detectCategory = (
-  record: HealthRecord
-): "diagnostico" | "cirurgia" | "antecedente" | "preexistente" => {
-  const text = `${record.condition} ${record.description || ""}`.toLowerCase();
-  if (
-    text.includes("cirurgia") ||
-    text.includes("procedimento") ||
-    text.includes("colecistectomia") ||
-    text.includes("artroplastia") ||
-    text.includes("apendicectomia")
-  ) {
-    return "cirurgia";
-  }
-  if (
-    text.includes("antecedente") ||
-    text.includes("familiar") ||
-    text.includes("pai") ||
-    text.includes("mãe") ||
-    text.includes("irmão")
-  ) {
-    return "antecedente";
-  }
-  if (
-    record.status === "resolved" ||
-    record.status === "in_monitoring" ||
-    text.includes("pré-existente")
-  ) {
-    return "preexistente";
-  }
-  return "diagnostico";
-};
+// Agrupamento pelo campo estruturado `category` (nunca inferido do texto)
+const byCategory = (category: HealthRecordCategory) =>
+  records.value.filter((r) => (r.category ?? "other") === category);
 
 const activeDiagnoses = computed(() => {
-  return records.value.filter((r) => detectCategory(r) === "diagnostico");
+  return byCategory("diagnosis");
 });
 
 const surgeries = computed(() => {
-  return records.value.filter((r) => detectCategory(r) === "cirurgia");
+  return byCategory("surgery_hospitalization");
 });
 
-const familyHistory = computed(() => {
-  return records.value.filter((r) => detectCategory(r) === "antecedente");
+const exams = computed(() => {
+  return byCategory("exam");
 });
 
 const otherRecords = computed(() => {
-  return records.value.filter((r) => detectCategory(r) === "preexistente");
+  return byCategory("other");
 });
 
 // Helper de ícones de diagnósticos
@@ -155,7 +126,7 @@ const extractDoctor = (description: string | null | undefined): string => {
 const openCreate = () => {
   editingId.value = null;
   store.clearError();
-  form.category = "diagnostico";
+  form.category = "diagnosis";
   form.condition = "";
   form.description = "";
   form.diagnosed_at = "";
@@ -167,7 +138,7 @@ const openCreate = () => {
 const openEdit = (record: HealthRecord) => {
   editingId.value = record.id;
   store.clearError();
-  form.category = detectCategory(record);
+  form.category = record.category ?? "other";
   form.condition = record.condition;
   form.doctor = extractDoctor(record.description);
   form.description = stripDoctorLine(record.description ?? "");
@@ -191,6 +162,7 @@ const onSubmit = async () => {
   }
 
   const payload = {
+    category: form.category,
     condition: form.condition,
     description: combinedDescription || null,
     diagnosed_at: form.diagnosed_at || null,
@@ -295,7 +267,7 @@ const onRemove = async (recordId: number) => {
         <div v-if="activeDiagnoses.length" class="flex flex-col gap-3">
           <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
             {{
-              t("residents.healthRecords.groups.activeDiagnoses", {
+              t("residents.healthRecords.groups.diagnoses", {
                 count: activeDiagnoses.length,
               })
             }}
@@ -366,7 +338,7 @@ const onRemove = async (recordId: number) => {
         <!-- GRUPO 2: Cirurgias e Procedimentos -->
         <div v-if="surgeries.length" class="flex flex-col gap-3">
           <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
-            {{ t("residents.healthRecords.groups.surgeries", { count: surgeries.length }) }}
+            {{ t("residents.healthRecords.groups.surgeriesHospitalizations", { count: surgeries.length }) }}
           </h3>
           <div
             class="bg-surface-container-low border border-surface-variant rounded-xl overflow-hidden divide-y divide-surface-variant shadow-sm"
@@ -425,18 +397,18 @@ const onRemove = async (recordId: number) => {
           </div>
         </div>
 
-        <!-- GRUPO 3: Antecedentes Familiares -->
-        <div v-if="familyHistory.length" class="flex flex-col gap-3">
+        <!-- GRUPO 3: Exames -->
+        <div v-if="exams.length" class="flex flex-col gap-3">
           <h3 class="label-md font-bold text-on-surface-variant uppercase tracking-wider">
             {{
-              t("residents.healthRecords.groups.familyHistory", {
-                count: familyHistory.length,
+              t("residents.healthRecords.groups.exams", {
+                count: exams.length,
               })
             }}
           </h3>
           <div class="space-y-3">
             <div
-              v-for="record in familyHistory"
+              v-for="record in exams"
               :key="record.id"
               class="bg-surface-container-low border border-surface-variant rounded-xl p-4 flex items-start justify-between gap-4 shadow-sm"
               data-test="health-record-item"
@@ -445,7 +417,7 @@ const onRemove = async (recordId: number) => {
                 <div
                   class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center text-on-surface-variant shrink-0"
                 >
-                  <span class="material-symbols-outlined text-[20px]">family_restroom</span>
+                  <span class="material-symbols-outlined text-[20px]">biotech</span>
                 </div>
                 <div>
                   <h4 class="font-bold body-md text-on-surface mb-0.5">
@@ -453,7 +425,7 @@ const onRemove = async (recordId: number) => {
                   </h4>
                   <p class="body-md text-on-surface/90 leading-relaxed">
                     {{
-                      record.description || t("residents.healthRecords.empty.familyHistoryFallback")
+                      record.description || t("residents.healthRecords.empty.examFallback")
                     }}
                   </p>
                   <span
@@ -620,17 +592,17 @@ const onRemove = async (recordId: number) => {
                 v-model="form.category"
                 class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
               >
-                <option value="diagnostico">
-                  {{ t("residents.healthRecords.fields.categoryOptions.activeDiagnosis") }}
+                <option value="diagnosis">
+                  {{ t("residents.healthRecords.fields.categoryOptions.diagnosis") }}
                 </option>
-                <option value="cirurgia">
-                  {{ t("residents.healthRecords.fields.categoryOptions.surgery") }}
+                <option value="surgery_hospitalization">
+                  {{ t("residents.healthRecords.fields.categoryOptions.surgery_hospitalization") }}
                 </option>
-                <option value="antecedente">
-                  {{ t("residents.healthRecords.fields.categoryOptions.familyHistory") }}
+                <option value="exam">
+                  {{ t("residents.healthRecords.fields.categoryOptions.exam") }}
                 </option>
-                <option value="preexistente">
-                  {{ t("residents.healthRecords.fields.categoryOptions.preexisting") }}
+                <option value="other">
+                  {{ t("residents.healthRecords.fields.categoryOptions.other") }}
                 </option>
               </select>
             </div>

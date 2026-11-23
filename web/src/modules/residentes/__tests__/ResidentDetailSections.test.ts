@@ -28,7 +28,7 @@ const mockNotesLoading = ref(false);
 const mockLoadingMore = ref(false);
 const mockPage = ref(1);
 const mockLastPage = ref(1);
-const mockHealthRecords = ref<{ id: number; resident_id: number; author_id: number; condition: string; description: string | null; diagnosed_at: string | null; status: string; created_at: string; updated_at: string }[]>([]);
+const mockHealthRecords = ref<{ category?: string; id: number; resident_id: number; author_id: number; condition: string; description: string | null; diagnosed_at: string | null; status: string; created_at: string; updated_at: string }[]>([]);
 const mockHealthError = ref<string | null>(null);
 const mockHealthLoading = ref(false);
 const mockPrescriptions = ref<never[]>([]);
@@ -76,7 +76,7 @@ vi.mock("@/modules/health-records", () => ({
     error: mockHealthError,
     loadAll: mockLoadAll,
     clearError: mockClearError,
-    create: vi.fn(),
+    create: mockCreate,
     update: vi.fn(),
     remove: vi.fn(),
   }),
@@ -215,6 +215,43 @@ describe("AllergiesSection", () => {
 });
 
 describe("NursingNotesSection", () => {
+  it("groups records by the structured category, never by the text", async () => {
+    const base = { resident_id: 1, author_id: 1, description: null, diagnosed_at: null, status: "active", created_at: "", updated_at: "" };
+    mockHealthRecords.value = [
+      { ...base, id: 1, category: "other", condition: "Sem cirurgia prévia" },
+      { ...base, id: 2, category: "surgery_hospitalization", condition: "Colecistectomia" },
+      { ...base, id: 3, category: "exam", condition: "Hemograma" },
+      { ...base, id: 4, category: "diagnosis", condition: "Hipertensão" },
+    ];
+    const { wrapper } = await mountSection(HealthRecordsSection);
+    const headings = wrapper.findAll("h3").map((h) => h.text());
+    expect(headings.some((h) => h.startsWith("Diagnósticos (1)"))).toBe(true);
+    expect(headings.some((h) => h.startsWith("Cirurgias e Internações (1)"))).toBe(true);
+    expect(headings.some((h) => h.startsWith("Exames (1)"))).toBe(true);
+    expect(headings.some((h) => h.startsWith("Outros registros (1)"))).toBe(true);
+  });
+
+  it("offers the four categories and sends the chosen one", async () => {
+    mockCreate.mockResolvedValue({});
+    const { wrapper } = await mountSection(HealthRecordsSection);
+    await wrapper.find("[data-test='btn-add-health-record']").trigger("click");
+    await flushPromises();
+
+    const select = wrapper.find("select");
+    expect(select.findAll("option").map((o) => o.attributes("value"))).toEqual([
+      "diagnosis",
+      "surgery_hospitalization",
+      "exam",
+      "other",
+    ]);
+    await select.setValue("exam");
+    await wrapper.find("#health-condition").setValue("Hemograma");
+    await wrapper.find("[data-test='health-form']").trigger("submit");
+    await flushPromises();
+
+    expect(mockCreate).toHaveBeenCalledWith(1, expect.objectContaining({ category: "exam", condition: "Hemograma" }));
+  });
+
   it("shows save error inside the modal and keeps it open", async () => {
     const { wrapper } = await mountSection(NursingNotesSection);
     await wrapper.find("[data-test='btn-add-nursing-note']").trigger("click");

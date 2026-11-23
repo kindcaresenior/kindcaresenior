@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\HealthRecordCategory;
 use App\Enums\HealthRecordStatus;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
@@ -43,6 +44,7 @@ class HealthRecordController extends Controller
 
         $record = $resident->healthRecords()->create([
             'author_id' => $request->user()->id,
+            'category' => $validated['category'] ?? HealthRecordCategory::Other->value,
             'condition' => $validated['condition'],
             'description' => $validated['description'] ?? null,
             'diagnosed_at' => $validated['diagnosed_at'] ?? null,
