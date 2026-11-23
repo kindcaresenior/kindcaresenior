@@ -43,6 +43,7 @@ const { t } = useTranslator();
 const statusFilterOptions = [
   { value: "all", labelKey: "medications.landing.filterAll" },
   { value: "pending", labelKey: "medications.landing.filterPending" },
+  { value: "late", labelKey: "medications.landing.filterLate" },
   { value: "administered", labelKey: "medications.landing.filterAdministered" },
 ];
 
