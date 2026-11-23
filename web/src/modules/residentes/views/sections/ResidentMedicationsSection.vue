@@ -68,7 +68,7 @@
                 v-if="canConfirm"
                 class="w-full mt-6 bg-surface-container-lowest text-primary font-semibold py-2 rounded-md hover:bg-surface-container transition-colors flex justify-center items-center gap-2"
                 data-test="btn-confirm-administration"
-                :disabled="pendingAdministrationIds.includes(nextDose.scheduleId)"
+                :disabled="pendingAdministrationIds.includes(nextDose.scheduleId) || doseTooEarly(nextDose.scheduleId)"
                 @click="confirmNextDose"
               >
                 <span class="material-symbols-outlined">check_circle</span>
@@ -255,7 +255,7 @@
                         </button>
                         <button
                           v-if="canConfirm"
-                          :disabled="isAdministrationPending(prescription)"
+                          :disabled="isAdministrationPending(prescription) || prescriptionTooEarly(prescription)"
                           class="w-full px-4 py-2 body-sm font-semibold text-primary hover:bg-primary/10 flex items-center gap-3 transition-colors"
                           @click="confirmFromMenu(prescription)"
                         >
@@ -378,7 +378,7 @@
                           </button>
                           <button
                             v-if="canConfirm"
-                            :disabled="isAdministrationPending(prescription)"
+                            :disabled="isAdministrationPending(prescription) || prescriptionTooEarly(prescription)"
                             class="w-full px-4 py-2 body-sm font-semibold text-primary hover:bg-primary/10 flex items-center gap-3 transition-colors"
                             @click="confirmFromMenu(prescription)"
                           >
@@ -582,7 +582,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { storeToRefs } from "pinia";
 import { usePrescriptionsStore } from "@/modules/prescriptions";
@@ -806,7 +806,6 @@ const frequencyLabel = (prescription: Prescription): string => {
 const isSos = (prescription: Prescription): boolean => prescription.frequency_type === "sos";
 
 const statusLabel = (prescription: Prescription): string => {
-  if (isSos(prescription)) return t("residents.medications.status.conditional");
   switch (prescription.status) {
     case "active":
       return t("residents.medications.status.active");
@@ -820,7 +819,6 @@ const statusLabel = (prescription: Prescription): string => {
 };
 
 const statusBadgeClass = (prescription: Prescription): string => {
-  if (isSos(prescription)) return "bg-tertiary/10 text-tertiary";
   switch (prescription.status) {
     case "active":
       return "bg-primary/10 text-primary";
@@ -868,6 +866,43 @@ const applyFilters = () => {
   filterOpen.value = false;
 };
 
+// A single timer follows the next opening and is refreshed when the tab becomes visible.
+const nowMs = ref(Date.now());
+let windowTimer: number | undefined;
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+const openingTime = (value?: string | null): number => value ? Date.parse(value) : Number.NaN;
+const doseTooEarly = (id: number): boolean => {
+  const opensAt = openingTime(schedules.value.find((schedule) => schedule.id === id)?.administrable_at);
+  return Number.isFinite(opensAt) && opensAt > nowMs.value;
+};
+const prescriptionTooEarly = (prescription: Prescription): boolean => {
+  if (isSos(prescription)) return false;
+  const id = firstPendingScheduleId(prescription.id);
+  return id !== null && doseTooEarly(id);
+};
+function scheduleNextWindow() {
+  window.clearTimeout(windowTimer);
+  windowTimer = undefined;
+  const now = Date.now();
+  nowMs.value = now;
+  const next = schedules.value
+    .filter((dose) => dose.status === "pending" || dose.status === "late")
+    .map((dose) => openingTime(dose.administrable_at))
+    .filter((time) => Number.isFinite(time) && time > now);
+  if (next.length) {
+    windowTimer = window.setTimeout(scheduleNextWindow, Math.min(Math.min(...next) - now + 250, MAX_TIMEOUT_MS));
+  }
+}
+function onVisibilityChange() {
+  if (document.visibilityState === "visible") scheduleNextWindow();
+}
+watch(schedules, scheduleNextWindow, { immediate: true, deep: true });
+document.addEventListener("visibilitychange", onVisibilityChange);
+onBeforeUnmount(() => {
+  window.clearTimeout(windowTimer);
+  document.removeEventListener("visibilitychange", onVisibilityChange);
+});
+
 // Widget "Próximo Medicamento"
 interface NextDoseInfo {
   time: string;
@@ -914,7 +949,7 @@ const nextDose = computed<NextDoseInfo | null>(() => {
 });
 
 const confirmNextDose = async () => {
-  if (!nextDose.value || store.residentId !== props.residentId) return;
+  if (!nextDose.value || store.residentId !== props.residentId || doseTooEarly(nextDose.value.scheduleId)) return;
   closeActionMenu();
   try {
     await store.confirmSchedule(nextDose.value.scheduleId);
@@ -924,7 +959,7 @@ const confirmNextDose = async () => {
 };
 
 const confirmFromMenu = async (prescription: Prescription) => {
-  if (store.residentId !== props.residentId) return;
+  if (store.residentId !== props.residentId || prescriptionTooEarly(prescription)) return;
   closeActionMenu();
   if (prescription.frequency_type === "sos") {
     try {

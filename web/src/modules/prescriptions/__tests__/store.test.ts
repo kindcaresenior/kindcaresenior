@@ -20,6 +20,7 @@ vi.mock("../api", () => ({
 }));
 
 import { usePrescriptionsStore } from "../store";
+import { i18n } from "@/i18n";
 
 describe("usePrescriptionsStore", () => {
   beforeEach(() => {
@@ -98,6 +99,40 @@ describe("usePrescriptionsStore", () => {
     expect(store.schedules).toEqual([]);
     expect(store.error).toContain(status === 422 ? "Esta dose não pode" : "Os dados do medicamento mudaram");
     expect(store.loading).toBe(false);
+  });
+
+  it("shows the opening time for a dose_too_early response after reload", async () => {
+    const store = usePrescriptionsStore();
+    store.setResident(1);
+    store.loading = false;
+    store.schedules = [{ id: 10, resident_id: 1, prescription_id: 2, medication_id: 3, dose_quantity: null, scheduled_at: "2026-11-22T12:00:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+    const failure = { response: { status: 422, data: { code: "dose_too_early", message: "This dose cannot be administered before its scheduled time.", administrable_at: "2026-11-22T11:45:00Z", early_minutes: 15 } } };
+    updateMedicationSchedule.mockRejectedValue(failure);
+    listPrescriptions.mockResolvedValue([]);
+    listMedicationSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([]);
+    await expect(store.confirmSchedule(10)).rejects.toEqual(failure);
+    expect(store.error).toMatch(/a partir das \d{2}:\d{2} \(15 min antes do horário\)/);
+  });
+
+  it("localizes the early-dose opening time in English", async () => {
+    const previousLocale = i18n.global.locale.value;
+    i18n.global.locale.value = "en";
+    try {
+      const store = usePrescriptionsStore();
+      store.setResident(1);
+      store.loading = false;
+      store.schedules = [{ id: 10, resident_id: 1, prescription_id: 2, medication_id: 3, dose_quantity: null, scheduled_at: "2026-11-22T12:00:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+      const failure = { response: { status: 422, data: { code: "dose_too_early", administrable_at: "2026-11-22T11:45:00Z", early_minutes: 15 } } };
+      updateMedicationSchedule.mockRejectedValue(failure);
+      listPrescriptions.mockResolvedValue([]);
+      listMedicationSchedules.mockResolvedValue([]);
+      listMedications.mockResolvedValue([]);
+      await expect(store.confirmSchedule(10)).rejects.toEqual(failure);
+      expect(store.error).toContain("15 min before the scheduled time");
+    } finally {
+      i18n.global.locale.value = previousLocale;
+    }
   });
 
   it("preserva o erro SOS se a recarga falhar", async () => {
