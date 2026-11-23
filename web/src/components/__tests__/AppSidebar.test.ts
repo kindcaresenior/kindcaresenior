@@ -691,6 +691,17 @@ describe("AppSidebar", () => {
       expect(wrapper.find("a[href='/alas']").exists()).toBe(visible);
     });
 
+    it.each([
+      [["admin"], true],
+      [["nurse"], false],
+      [["caregiver"], false],
+    ])("item Configurações para %j: %s", async (roles, visible) => {
+      setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles });
+      const { wrapper } = await mountSidebar();
+
+      expect(wrapper.find("a[href='/configuracoes']").exists()).toBe(visible);
+    });
+
     it.each(["nutritionist", "kitchen", "familiar"])("oculta o grupo Cadastros vazio para %s", async (role) => {
       asRole(role);
       const { wrapper } = await mountSidebar();

@@ -42,6 +42,9 @@ export default {
     // API field labels — the key is the snake_case field name sent by the
     // API (mirror of `../pt-BR/common.ts`).
     fields: {
+      default_timezone: "Default time zone",
+      medication_early_minutes: "Early administration window",
+      medication_late_minutes: "Late tolerance",
       access_enabled: "System access",
       action: "Action",
       active_ingredient: "Active ingredient",

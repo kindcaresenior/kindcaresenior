@@ -5,11 +5,14 @@ use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\MedicationScheduleGenerator;
 use Carbon\Carbon;
 
 beforeEach(function () {
+    // These tests assume UTC wall-clock times; time zone behavior has its own tests.
+    SystemSetting::create(['key' => 'default_timezone', 'value' => 'UTC']);
     $this->facility = Facility::factory()->create();
 
     $this->user = User::factory()->create(['facility_id' => $this->facility->id]);

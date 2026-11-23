@@ -6,6 +6,7 @@ use App\Enums\MedicationScheduleStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionStatus;
 use App\Events\RecordModified;
+use App\Exceptions\DoseTooEarly;
 use App\Exceptions\DuplicatePrnDose;
 use App\Exceptions\MedicationDataChanged;
 use App\Exceptions\PrnNotAllowed;
@@ -66,6 +67,15 @@ class MedicationAdministrationService
             // regardless of the notes.
             if (! $this->canTransition($schedule->status, $to)) {
                 throw new ScheduleTransitionNotAllowed;
+            }
+
+            if ($to === MedicationScheduleStatus::Administered) {
+                $earlyMinutes = (int) app(SystemSettingsService::class)->all()['medication_early_minutes'];
+                $administrableAt = $schedule->scheduled_at->copy()->subMinutes($earlyMinutes);
+
+                if (now()->lt($administrableAt)) {
+                    throw new DoseTooEarly($schedule->scheduled_at, $administrableAt, $earlyMinutes);
+                }
             }
 
             if ($to === MedicationScheduleStatus::Cancelled && empty($data['notes'] ?? null)) {

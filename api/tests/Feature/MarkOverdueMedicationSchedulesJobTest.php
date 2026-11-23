@@ -9,6 +9,7 @@ use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 
@@ -133,4 +134,16 @@ it('skips schedules whose resident was removed without crashing', function () {
 
     Event::assertDispatchedTimes(MedicationScheduleOverdue::class, 1);
     Event::assertDispatchedTimes(RecordModified::class, 1);
+});
+
+it('uses a changed saved late tolerance without restarting the job', function () {
+    $setting = SystemSetting::create(['key' => 'medication_late_minutes', 'value' => 30]);
+    $schedule = createSchedule(now()->subMinutes(10));
+    $job = new MarkOverdueMedicationSchedulesJob;
+    $job->handle();
+    expect($schedule->fresh()->status)->toBe(MedicationScheduleStatus::Pending);
+
+    $setting->update(['value' => 5]);
+    $job->handle();
+    expect($schedule->fresh()->status)->toBe(MedicationScheduleStatus::Late);
 });

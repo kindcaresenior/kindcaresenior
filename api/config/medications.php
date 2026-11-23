@@ -11,5 +11,7 @@ return [
     |
     */
 
+    'early_tolerance_minutes' => (int) env('MEDICATION_EARLY_TOLERANCE_MINUTES', 30),
+
     'late_tolerance_minutes' => (int) env('MEDICATION_LATE_TOLERANCE_MINUTES', 30),
 ];

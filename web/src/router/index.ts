@@ -6,6 +6,7 @@ import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 
 const routes = [
+  { path: "/configuracoes", name: "settings", component: () => import("@/modules/settings/SettingsView.vue"), meta: { requiresAuth: true, roles: ["admin"] } },
   {
     path: "/",
     name: "landing",

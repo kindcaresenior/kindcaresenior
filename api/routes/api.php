@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\ResidentPhotoController;
 use App\Http\Controllers\Api\SeniorNutriDashboardController;
 use App\Http\Controllers\Api\StaffShiftController;
 use App\Http\Controllers\Api\StorageLocationController;
+use App\Http\Controllers\Api\SystemSettingsController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\WingController;
@@ -48,6 +49,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/me', 'me')->name('me');
         Route::post('/logout', 'destroy')->name('logout');
     });
+
+    Route::get('/settings', [SystemSettingsController::class, 'index']);
+    Route::put('/settings', [SystemSettingsController::class, 'update']);
 
     // Core resources
     Route::get('facilities/wing-options', [FacilityController::class, 'wingOptions']);

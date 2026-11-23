@@ -19,7 +19,19 @@ class MedicationScheduleGenerator
 {
     private const ALTERNATE_DAY_INTERVAL_HOURS = 48;
 
-    public function __construct(private readonly MedicationLockCoordinator $locks) {}
+    public function __construct(
+        private readonly MedicationLockCoordinator $locks,
+        private readonly SystemSettingsService $settings,
+    ) {}
+
+    /**
+     * The calendar day (midnight in the system time zone) that contains $now.
+     * Dose times are wall-clock times in that zone and are stored in UTC.
+     */
+    public function dayOf(Carbon $now): Carbon
+    {
+        return Carbon::parse($now->copy()->setTimezone($this->settings->timezone())->toDateString(), $this->settings->timezone());
+    }
 
     public function generateForDate(Carbon $date): int
     {
@@ -81,7 +93,7 @@ class MedicationScheduleGenerator
     public function syncForPrescription(Prescription $prescription, ?Carbon $now = null, ?int $userId = null): array
     {
         $now ??= now();
-        $date = $now->copy()->startOfDay();
+        $date = $this->dayOf($now);
 
         return DB::transaction(function () use ($prescription, $now, $date, $userId) {
             $applies = $this->appliesOn($prescription, $date);
@@ -94,7 +106,8 @@ class MedicationScheduleGenerator
 
             $candidates = MedicationSchedule::where('prescription_id', $prescription->id)
                 ->where('status', MedicationScheduleStatus::Pending->value)
-                ->whereDate('scheduled_at', $date->toDateString())
+                ->where('scheduled_at', '>=', $date->copy()->startOfDay()->utc())
+                ->where('scheduled_at', '<=', $date->copy()->endOfDay()->utc())
                 ->where('scheduled_at', '>', $now)
                 ->get();
 
@@ -268,8 +281,11 @@ class MedicationScheduleGenerator
 
         $dateString = $date->toDateString();
 
-        // Times are stored as HH:MM.
-        return array_map(fn (string $time) => Carbon::parse($dateString.' '.$time), $times);
+        // Times are stored as HH:MM wall-clock in the system time zone; the
+        // dose instant is stored in UTC.
+        $zone = $this->settings->timezone();
+
+        return array_map(fn (string $time) => Carbon::parse($dateString.' '.$time, $zone)->utc(), $times);
     }
 
     /**
@@ -286,14 +302,16 @@ class MedicationScheduleGenerator
             return false;
         }
 
-        $day = $date->copy()->startOfDay();
+        // Calendar-day comparison: start/end are date-only values, and $date is
+        // a day in the system time zone, so instants cannot be compared.
+        $day = $date->toDateString();
 
-        if ($prescription->start_date->copy()->startOfDay()->gt($day)) {
+        if ($prescription->start_date->toDateString() > $day) {
             return false;
         }
 
         return $prescription->end_date === null
-            || $prescription->end_date->copy()->startOfDay()->gte($day);
+            || $prescription->end_date->toDateString() >= $day;
     }
 
     /**
@@ -302,7 +320,8 @@ class MedicationScheduleGenerator
      */
     private function isAlternateDay(Carbon $startDate, Carbon $date): bool
     {
-        $daysSinceStart = $startDate->copy()->startOfDay()->diffInDays($date->copy()->startOfDay());
+        $daysSinceStart = Carbon::parse($startDate->toDateString(), 'UTC')
+            ->diffInDays(Carbon::parse($date->toDateString(), 'UTC'));
 
         return $daysSinceStart % 2 === 0;
     }

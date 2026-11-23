@@ -5,6 +5,7 @@ import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useTranslator } from "@/i18n";
+import { toIsoDateInput } from "@/shared/utils";
 import MedicationStatsCards from "./components/MedicationStatsCards.vue";
 import AppModal from "@/shared/components/AppModal.vue";
 import MedicationScheduleCard from "./components/MedicationScheduleCard.vue";
@@ -26,13 +27,13 @@ const {
 const canManage = computed(() => hasRole(["admin", "nurse"]));
 const canConfirm = computed(() => hasRole(["admin", "nurse", "caregiver"]));
 
-const todayStr = computed(() => new Date().toISOString().slice(0, 10));
+const todayStr = computed(() => toIsoDateInput(new Date()));
 const isToday = computed(() => selectedDate.value === todayStr.value);
 
 const shiftDate = (delta: number) => {
   const d = new Date(`${selectedDate.value}T12:00:00`);
   d.setDate(d.getDate() + delta);
-  store.loadDaySchedules(d.toISOString().slice(0, 10));
+  store.loadDaySchedules(toIsoDateInput(d));
 };
 
 const { t } = useTranslator();

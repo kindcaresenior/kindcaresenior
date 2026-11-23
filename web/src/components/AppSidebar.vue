@@ -137,7 +137,7 @@ const adminNav: NavItem[] = [
       },
     ],
   },
-  { labelKey: "common.nav.settings", icon: "settings", to: null },
+  { labelKey: "common.nav.settings", icon: "settings", to: "/configuracoes", roles: ["admin"] },
 ];
 
 async function handleLogout() {
