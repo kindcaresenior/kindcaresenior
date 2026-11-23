@@ -17,6 +17,7 @@ const mockUpdate = vi.fn();
 const mockRemove = vi.fn();
 const mockAddAllergy = vi.fn();
 const mockConfirmSchedule = vi.fn();
+const mockRegisterSosDose = vi.fn();
 
 const mockAllergies = ref<{ id: number; name: string; severity: string; notes: string | null; identified_at: string | null }[]>([]);
 const mockAllergiesError = ref<string | null>(null);
@@ -31,7 +32,7 @@ const mockHealthRecords = ref<{ id: number; resident_id: number; author_id: numb
 const mockHealthError = ref<string | null>(null);
 const mockHealthLoading = ref(false);
 const mockPrescriptions = ref<never[]>([]);
-const mockSchedules = ref<{ id: number; prescription_id: number; resident_id: number; medication_id: number; scheduled_at: string; status: string; administered_at: string | null; administered_by: number | null; notes: string | null; created_at: string; updated_at: string }[]>([]);
+const mockSchedules = ref<{ id: number; prescription_id: number; resident_id: number; medication_id: number; scheduled_at: string; administrable_at?: string | null; status: string; administered_at: string | null; administered_by: number | null; notes: string | null; created_at: string; updated_at: string }[]>([]);
 const mockMedications = ref<never[]>([]);
 const mockPendingAdministrationIds = ref<number[]>([]);
 const mockPendingSosIds = ref<number[]>([]);
@@ -93,7 +94,7 @@ vi.mock("@/modules/prescriptions", () => ({
     loadAll: mockLoadAll,
     confirmSchedule: mockConfirmSchedule,
     suspendPrescription: vi.fn(),
-    registerSosDose: vi.fn(),
+    registerSosDose: mockRegisterSosDose,
   }),
 }));
 
@@ -158,6 +159,7 @@ beforeEach(() => {
   mockCreate.mockClear();
   mockAddAllergy.mockClear();
   mockConfirmSchedule.mockClear();
+  mockRegisterSosDose.mockClear();
   mockAllergies.value = [];
   mockAllergiesError.value = null;
   mockAllergiesLoading.value = false;
@@ -442,6 +444,79 @@ describe("ResidentMedicationsSection", () => {
       name: "medication-schedule-edit",
       params: { residentId: 1, id: 7 },
     });
+  });
+
+  it("blocks both confirmation actions before the window and enables them when it opens", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-11-22T10:00:00Z"));
+      mockPrescriptions.value = [{ id: 3, resident_id: 1, medication_id: 1, dosage: "50mg", route: "oral", frequency_type: "fixed", status: "active", end_date: null }] as never[];
+      mockSchedules.value = [{ id: 50, prescription_id: 3, resident_id: 1, medication_id: 1, scheduled_at: "2026-11-22T10:30:00Z", administrable_at: "2026-11-22T10:10:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+      const { wrapper } = await mountSection(ResidentMedicationsSection);
+      expect((wrapper.get("[data-test=btn-confirm-administration]").element as HTMLButtonElement).disabled).toBe(true);
+      await wrapper.get("[data-test=btn-medication-menu-3]").trigger("click");
+      const menu = wrapper.get("[data-test=medication-actions-menu]");
+      const confirm = menu.findAll("button").find((button) => button.text().includes("Confirmar Administração"))!;
+      expect((confirm.element as HTMLButtonElement).disabled).toBe(true);
+      expect(mockConfirmSchedule).not.toHaveBeenCalled();
+      vi.setSystemTime(new Date("2026-11-22T10:10:01Z"));
+      document.dispatchEvent(new Event("visibilitychange"));
+      await nextTick();
+      expect((wrapper.get("[data-test=btn-confirm-administration]").element as HTMLButtonElement).disabled).toBe(false);
+      expect((confirm.element as HTMLButtonElement).disabled).toBe(false);
+      wrapper.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("opens the dose window with one timer and leaves SOS unaffected", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-11-22T10:00:00Z"));
+      mockPrescriptions.value = [
+        { id: 3, resident_id: 1, medication_id: 1, dosage: "50mg", route: "oral", frequency_type: "fixed", status: "active", end_date: null },
+        { id: 4, resident_id: 1, medication_id: 1, dosage: "SOS", route: "oral", frequency_type: "sos", status: "active", end_date: null },
+      ] as never[];
+      mockSchedules.value = [{ id: 50, prescription_id: 3, resident_id: 1, medication_id: 1, scheduled_at: "2026-11-22T10:30:00Z", administrable_at: "2026-11-22T10:05:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+      await nextTick();
+      const pinia = createPinia();
+      setActivePinia(pinia);
+      setUser({ id: 1, name: "Ana", email: "ana@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+      const timer = vi.spyOn(window, "setTimeout");
+      const wrapper = mount(ResidentMedicationsSection, { props: { residentId: 1 }, global: { plugins: [pinia, createRouterWithMedRoutes()], stubs: { teleport: true } } });
+      expect((wrapper.get("[data-test=btn-confirm-administration]").element as HTMLButtonElement).disabled).toBe(true);
+      expect(timer.mock.calls.filter((call) => call[1] === 300250)).toHaveLength(1);
+      await wrapper.get("[data-test=btn-medication-menu-4]").trigger("click");
+      const sos = wrapper.get("[data-test=medication-actions-menu]").findAll("button").find((button) => button.text().includes("Confirmar Administração"))!;
+      expect((sos.element as HTMLButtonElement).disabled).toBe(false);
+      await sos.trigger("click");
+      expect(mockRegisterSosDose).toHaveBeenCalledWith(1, 4);
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000 + 250);
+      expect((wrapper.get("[data-test=btn-confirm-administration]").element as HTMLButtonElement).disabled).toBe(false);
+      expect(timer.mock.calls.filter((call) => call[1] === 300250)).toHaveLength(1);
+      wrapper.unmount();
+      timer.mockRestore();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("allows the API to decide when the opening time is missing", async () => {
+    mockPrescriptions.value = [{ id: 3, resident_id: 1, medication_id: 1, dosage: "50mg", route: "oral", frequency_type: "fixed", status: "active", end_date: null }] as never[];
+    mockSchedules.value = [{ id: 50, prescription_id: 3, resident_id: 1, medication_id: 1, scheduled_at: "2999-01-01T08:00:00Z", status: "pending", administered_at: null, administered_by: null, notes: null, created_at: "", updated_at: "" }];
+    const { wrapper } = await mountSection(ResidentMedicationsSection);
+    expect((wrapper.get("[data-test=btn-confirm-administration]").element as HTMLButtonElement).disabled).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("shows SOS frequency and the actual suspended status independently", async () => {
+    mockPrescriptions.value = [{ id: 3, resident_id: 1, medication_id: 1, dosage: "50mg", route: "oral", frequency_type: "sos", status: "suspended", end_date: null }] as never[];
+    const { wrapper } = await mountSection(ResidentMedicationsSection);
+    expect(wrapper.text()).toContain("Quando necessário (SOS)");
+    expect(wrapper.text()).toContain("Suspenso");
+    expect(wrapper.text()).not.toContain("Condicional");
+    wrapper.unmount();
   });
 
   it("confirms a late dose from the prescription menu", async () => {

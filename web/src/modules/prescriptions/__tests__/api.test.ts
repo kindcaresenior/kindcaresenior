@@ -16,6 +16,12 @@ it("normaliza quantidades decimais de prescrições e agendamentos", async () =>
   expect((await listMedicationSchedules("2026-11-20")).map((item) => item.dose_quantity)).toEqual([15, null]);
 });
 
+it("preserves the API administration opening time", async () => {
+  get.mockReset();
+  get.mockResolvedValueOnce({ data: { data: [{ dose_quantity: "1.00", administrable_at: "2026-11-22T10:00:00Z" }] } });
+  expect((await listMedicationSchedules("2026-11-22", 1))[0].administrable_at).toBe("2026-11-22T10:00:00Z");
+});
+
 describe("listMedications", () => {
   beforeEach(() => {
     get.mockReset();

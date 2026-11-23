@@ -14,6 +14,7 @@ import {
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
 import { createRequestScope } from "@/shared/request-scope";
+import { doseTooEarlyMessage } from "@/modules/medications/dose-errors";
 
 const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
 
@@ -88,7 +89,7 @@ export const usePrescriptionsStore = defineStore("prescriptions", () => {
       }
       return updated;
     } catch (e) {
-      const message = extractApiErrorLocalized(translator, e, "prescriptions.messages.confirmError");
+      const message = doseTooEarlyMessage(e) ?? extractApiErrorLocalized(translator, e, "prescriptions.messages.confirmError");
       const status = (e as { response?: { status?: number } }).response?.status;
       const residentId = schedules.value.find((s) => s.id === scheduleId)?.resident_id;
       if (current() && (status === 422 || status === 409) && residentId != null) await loadAll(residentId);

@@ -13,7 +13,8 @@ import {
   type StorageLocation,
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
-import { i18n, withClock } from "@/i18n";
+import { i18n } from "@/i18n";
+import { doseTooEarlyMessage } from "./dose-errors";
 import { toIsoDateInput } from "@/shared/utils";
 
 // Store não pode chamar `useTranslator()` (exige componente ativo); a instância
@@ -25,21 +26,6 @@ const translator: Translator = {
   t: (key, named) => i18n.global.t(key, named ?? {}),
   te: (key) => i18n.global.te(key),
 };
-
-/**
- * `dose_too_early` (422) carries the exact opening time; show it in the user's
- * locale instead of the generic message.
- */
-function doseTooEarlyMessage(e: unknown): string | null {
-  const data = (e as { response?: { data?: Record<string, unknown> } }).response?.data;
-  if (data?.code !== "dose_too_early" || typeof data.administrable_at !== "string") return null;
-  const opensAt = new Date(data.administrable_at);
-  if (Number.isNaN(opensAt.getTime())) return null;
-  return i18n.global.t("errors.api.doseTooEarlyAt", {
-    time: i18n.global.d(opensAt, withClock(i18n.global.locale.value, { hour: "2-digit", minute: "2-digit" })),
-    minutes: Number(data.early_minutes ?? 0),
-  });
-}
 
 /** Hard stop for the page walk, so a misbehaving API can never loop forever. */
 const MAX_CATALOG_PAGES = 200;

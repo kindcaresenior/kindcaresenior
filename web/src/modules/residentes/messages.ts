@@ -453,10 +453,9 @@ export const ptBR = {
         active: "Ativo",
         suspended: "Suspenso",
         closed: "Concluído",
-        conditional: "Condicional",
       },
       frequency: {
-        sos: "Se dor (SOS)",
+        sos: "Quando necessário (SOS)",
         interval: "{interval}/{interval}h",
         notAvailable: "—",
       },
@@ -917,10 +916,9 @@ export const en: typeof ptBR = {
         active: "Active",
         suspended: "Suspended",
         closed: "Completed",
-        conditional: "Conditional",
       },
       frequency: {
-        sos: "If pain (PRN)",
+        sos: "As needed (PRN)",
         interval: "{interval}/{interval}h",
         notAvailable: "—",
       },
