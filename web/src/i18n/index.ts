@@ -122,18 +122,37 @@ export function installI18n(app: App, instance: I18nInstance = i18n): void {
 }
 
 /**
+ * Em pt-BR a hora é sempre 24h (23:30). Sem `hourCycle` explícito, alguns
+ * navegadores aplicam a preferência de 12h do sistema operacional e mostram
+ * "11:30 PM". Só mexe nas opções que formatam hora e que não decidiram o ciclo.
+ */
+export function withClock<T>(locale: string, options: T): T {
+  if (locale !== "pt-BR" || typeof options !== "object" || options === null) return options;
+  const o = options as Record<string, unknown>;
+  const formatsTime = "hour" in o || "timeStyle" in o;
+  if (!formatsTime || "hourCycle" in o || "hour12" in o) return options;
+  return { ...o, hourCycle: "h23" } as T;
+}
+
+/**
  * Atalho para componentes: `t`/`locale` reativos + troca de idioma.
  * Precisa ser chamado dentro de `<script setup>` (usa `useI18n`).
  */
 export function useLocale() {
   const composer = useI18n();
+  const d = ((value: unknown, first?: unknown, ...rest: unknown[]) =>
+    (composer.d as (...args: unknown[]) => string)(
+      value,
+      withClock(composer.locale.value, first),
+      ...rest,
+    )) as typeof composer.d;
   return {
     t: composer.t,
     // `te` (tradução existente?) e `d`/`n` (data/número no idioma ativo) vêm
     // junto porque são o resto da API do vue-i18n que o app usa — e porque a
     // regra da TASK-600 é "formate com o composer, nunca com Intl fixo".
     te: composer.te,
-    d: composer.d,
+    d,
     n: composer.n,
     locale: composer.locale,
     locales: SUPPORTED_LOCALES,

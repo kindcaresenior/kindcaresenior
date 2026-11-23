@@ -39,6 +39,10 @@ const dashboardStore = reactive({
   activityError: null as string | null,
   loadAttention: vi.fn(),
   loadAlerts: vi.fn(),
+  summary: null as Record<string, number | string> | null,
+  summaryLoading: false,
+  summaryError: null as string | null,
+  loadSummary: vi.fn(),
   loadActivity: vi.fn(),
 });
 
@@ -81,6 +85,9 @@ describe("Dashboard (HomeView)", () => {
       activity: [],
       activityLoading: false,
       activityError: null,
+      summary: null,
+      summaryLoading: false,
+      summaryError: null,
     });
     Object.assign(residentsStore, {
       activeCount: null,
@@ -224,6 +231,41 @@ describe("Dashboard (HomeView)", () => {
     expect(wrapper.text()).toContain("Maria Silva");
   });
 
+  it("mostra 'Sistema' como autor das atividades sem usuário", () => {
+    dashboardStore.activity = [
+      {
+        id: 7,
+        action: "update",
+        model_type: "App\\Models\\MedicationSchedule",
+        user: null,
+        resident: { id: 2, name: "João Pereira" },
+        created_at: "2026-09-25T14:32:00.000000Z",
+      },
+    ];
+
+    const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+
+    expect(wrapper.find("[data-test=activity-system]").text()).toContain("Sistema");
+  });
+
+  it("rotula a alteração de configurações do sistema em vez de mostrar o nome da classe", () => {
+    dashboardStore.activity = [
+      {
+        id: 8,
+        action: "update",
+        model_type: "App\\Models\\SystemSetting",
+        user: { id: 1, name: "Administrador", role: "admin" },
+        resident: null,
+        created_at: "2026-09-25T14:32:00.000000Z",
+      },
+    ];
+
+    const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+
+    expect(wrapper.text()).toContain("Atualização de Configuração do sistema");
+    expect(wrapper.text()).not.toContain("App\\Models");
+  });
+
   it("exibe mensagem de erro quando o feed de atividade falha", () => {
     dashboardStore.activity = [];
     dashboardStore.activityError = "Erro ao carregar atividade recente";
@@ -266,6 +308,90 @@ describe("Dashboard (HomeView)", () => {
     });
     await wrapper.find("[data-test=history-btn]").trigger("click");
     expect(push).toHaveBeenCalledWith({ name: "dashboard-history" });
+  });
+
+  describe("resumo do dia", () => {
+    const summary = {
+      date: "2026-11-23",
+      pending_doses: 5,
+      late_doses: 3,
+      administered_doses: 2,
+      low_stock_medications: 1,
+      birthdays_today: 4,
+    };
+
+    it("carrega o resumo ao abrir e mostra um número por card", () => {
+      dashboardStore.summary = summary;
+
+      const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+
+      expect(dashboardStore.loadSummary).toHaveBeenCalled();
+      expect(wrapper.find("[data-test=late-doses-count]").text()).toBe("3");
+      expect(wrapper.find("[data-test=pending-doses-count]").text()).toBe("5");
+      expect(wrapper.find("[data-test=low-stock-count]").text()).toBe("1");
+      expect(wrapper.find("[data-test=birthdays-count]").text()).toBe("4");
+    });
+
+    it("explica o que cada card conta", () => {
+      dashboardStore.summary = summary;
+
+      const text = mount(HomeView, { global: { plugins: [pinia] } }).text();
+
+      expect(text).toContain("Doses atrasadas");
+      expect(text).toContain("Doses pendentes");
+      expect(text).toContain("Estoque baixo");
+      expect(text).toContain("Aniversariantes de hoje");
+      // Os cards antigos agora dizem a composição, não só "Pendências".
+      expect(text).toContain("Aniversários de hoje + doses atrasadas");
+      expect(text).toContain("Alertas de estoque ativos");
+    });
+
+    it("mostra '—' e tentar novamente quando o resumo falha", async () => {
+      dashboardStore.summaryError = "Erro ao carregar o resumo do dia";
+
+      const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+
+      expect(wrapper.find("[data-test=late-doses-count]").text()).toBe("—");
+      expect(wrapper.findAll("[data-test$=-retry]").length).toBeGreaterThanOrEqual(4);
+
+      dashboardStore.loadSummary.mockClear();
+      await wrapper.find("[data-test=late-doses-retry]").trigger("click");
+      expect(dashboardStore.loadSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ["late-doses", "medications-schedule"],
+      ["pending-doses", "medications-schedule"],
+      ["low-stock", "medications-pharmacy"],
+      ["birthdays", "resident-list"],
+    ])("o card %s abre %s", async (card, route) => {
+      dashboardStore.summary = summary;
+      hasRoute.mockReturnValue(true);
+
+      const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+      await wrapper.find(`[data-test=${card}-link]`).trigger("click");
+
+      expect(push).toHaveBeenCalledWith({ name: route });
+    });
+
+    it("não navega para rota que não existe", async () => {
+      dashboardStore.summary = summary;
+      hasRoute.mockReturnValue(false);
+
+      const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+      await wrapper.find("[data-test=late-doses-link]").trigger("click");
+
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it("não mostra o resumo nem o carrega para o médico (só contatos)", () => {
+      setUser({ ...authedUser, roles: ["doctor"] });
+
+      const wrapper = mount(HomeView, { global: { plugins: [pinia], stubs: { RouterLink: true } } });
+
+      expect(wrapper.find("[data-test=summary-section]").exists()).toBe(false);
+      expect(dashboardStore.loadSummary).not.toHaveBeenCalled();
+    });
   });
 
   it.each([

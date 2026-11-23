@@ -99,7 +99,7 @@ it('returns at most 10 activity items', function () {
             'resident_id' => null,
             'model_type' => User::class,
             'model_id' => $this->adminA->id,
-            'action' => 'view',
+            'action' => 'update',
         ]);
     }
 
@@ -345,4 +345,50 @@ it('history rejects an invalid model_type (422)', function () {
         ->getJson('/api/dashboard/history?model_type='.urlencode(NursingNote::class))
         ->assertStatus(422)
         ->assertJsonValidationErrors('model_type');
+});
+
+it('the feed leaves out view (access) events', function () {
+    AuditLog::create([
+        'user_id' => $this->adminA->id,
+        'resident_id' => $this->residentA->id,
+        'model_type' => Medication::class,
+        'model_id' => 1,
+        'action' => 'view',
+    ]);
+
+    $actions = collect($this->actingAs($this->adminA)->getJson('/api/dashboard/activity')->assertOk()->json('data'))->pluck('action');
+
+    expect($actions->all())->toBe(['create']);
+});
+
+it('the history leaves out view events unless action=view is requested', function () {
+    AuditLog::create([
+        'user_id' => $this->adminA->id,
+        'resident_id' => $this->residentA->id,
+        'model_type' => Medication::class,
+        'model_id' => 1,
+        'action' => 'view',
+    ]);
+
+    $default = $this->actingAs($this->adminA)->getJson('/api/dashboard/history')->assertOk();
+    expect(collect($default->json('data'))->pluck('action')->unique()->all())->toBe(['create']);
+
+    $views = $this->actingAs($this->adminA)->getJson('/api/dashboard/history?action=view')->assertOk();
+    expect($views->json('meta.total'))->toBe(1)->and($views->json('data.0.action'))->toBe('view');
+});
+
+it('the feed leaves out system events (no user) but the history keeps them', function () {
+    $system = AuditLog::create([
+        'user_id' => null,
+        'resident_id' => $this->residentA->id,
+        'model_type' => Medication::class,
+        'model_id' => 1,
+        'action' => 'update',
+    ]);
+
+    $feed = collect($this->actingAs($this->adminA)->getJson('/api/dashboard/activity')->assertOk()->json('data'))->pluck('id');
+    expect($feed->all())->toBe([$this->logA->id]);
+
+    $history = collect($this->actingAs($this->adminA)->getJson('/api/dashboard/history')->assertOk()->json('data'))->pluck('id');
+    expect($history->contains($system->id))->toBeTrue();
 });

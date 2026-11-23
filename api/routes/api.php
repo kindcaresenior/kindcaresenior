@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AllergyController;
 use App\Http\Controllers\Api\AuditLogController;
+use App\Http\Controllers\Api\DashboardSummaryController;
 use App\Http\Controllers\Api\EmergencyContactController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\Api\EmployeePhotoController;
@@ -129,6 +130,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/nutrition/dashboard', [SeniorNutriDashboardController::class, 'index']);
 
     // Dashboard feed (read-only)
+    Route::get('/dashboard/summary', [DashboardSummaryController::class, 'index']);
     Route::get('/dashboard/activity', [AuditLogController::class, 'index']);
     Route::get('/dashboard/history', [AuditLogController::class, 'history'])->name('dashboard-history');
 

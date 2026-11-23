@@ -5,12 +5,14 @@ const fetchActiveStockAlerts = vi.fn();
 const fetchBirthdayCount = vi.fn();
 const fetchDashboardActivity = vi.fn();
 const fetchLateMedicationDoses = vi.fn();
+const fetchDashboardSummary = vi.fn();
 
 vi.mock("@/modules/home/api", () => ({
   fetchActiveStockAlerts: (...args: unknown[]) => fetchActiveStockAlerts(...args),
   fetchBirthdayCount: (...args: unknown[]) => fetchBirthdayCount(...args),
   fetchDashboardActivity: (...args: unknown[]) => fetchDashboardActivity(...args),
   fetchLateMedicationDoses: (...args: unknown[]) => fetchLateMedicationDoses(...args),
+  fetchDashboardSummary: (...args: unknown[]) => fetchDashboardSummary(...args),
   toLocalDate: () => "2026-09-25",
   toMonthDay: () => "09-25",
 }));
@@ -91,5 +93,35 @@ describe("useDashboardStore", () => {
     expect(store.activity).toEqual([]);
     expect(store.activityError).toBe("Erro ao carregar atividade recente");
     expect(store.activityLoading).toBe(false);
+  });
+
+  it("carrega o resumo do dia", async () => {
+    const summary = {
+      date: "2026-09-25",
+      pending_doses: 5,
+      late_doses: 3,
+      administered_doses: 1,
+      low_stock_medications: 0,
+      birthdays_today: 2,
+    };
+    fetchDashboardSummary.mockResolvedValue(summary);
+
+    const store = useDashboardStore();
+    await store.loadSummary();
+
+    expect(store.summary).toEqual(summary);
+    expect(store.summaryLoading).toBe(false);
+    expect(store.summaryError).toBeNull();
+  });
+
+  it("define erro e limpa o resumo quando a carga falha", async () => {
+    fetchDashboardSummary.mockRejectedValue(new Error("boom"));
+
+    const store = useDashboardStore();
+    await store.loadSummary();
+
+    expect(store.summary).toBeNull();
+    expect(store.summaryError).toBeTruthy();
+    expect(store.summaryLoading).toBe(false);
   });
 });

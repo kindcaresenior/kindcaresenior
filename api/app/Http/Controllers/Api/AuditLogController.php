@@ -22,7 +22,12 @@ class AuditLogController extends Controller
             abort(403);
         }
 
+        // The dashboard feed shows what people did. Reads ("view") are access
+        // noise and system events (no user, e.g. the overdue sweep) are
+        // automatic; both stay available in the full history.
         $logs = $this->facilityScopedQuery($user)
+            ->where('action', '!=', 'view')
+            ->whereNotNull('user_id')
             ->latest('created_at')
             ->limit(10)
             ->get();
@@ -40,8 +45,12 @@ class AuditLogController extends Controller
 
         $query = $this->facilityScopedQuery($user);
 
+        // Without an explicit action, reads ("view") are left out; ask for
+        // action=view to audit who accessed what.
         if ($request->filled('action')) {
             $query->where('action', $request->input('action'));
+        } else {
+            $query->where('action', '!=', 'view');
         }
 
         if ($request->filled('model_type')) {

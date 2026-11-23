@@ -5,6 +5,7 @@ import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useResidentsStore } from "@/modules/residentes";
 import { useDashboardStore } from "@/modules/home";
+import DashboardStatCard from "../components/DashboardStatCard.vue";
 import { useTranslator, useLocale } from "@/i18n";
 import {
   activityTitle,
@@ -46,6 +47,7 @@ onMounted(() => {
   residentsStore.fetchActiveCount();
   dashboardStore.loadAttention();
   dashboardStore.loadAlerts();
+  dashboardStore.loadSummary();
   dashboardStore.loadActivity();
 });
 
@@ -61,6 +63,17 @@ function goToMedications() {
   if (router.hasRoute("medications-hub")) {
     router.push({ name: "medications-hub" });
   }
+}
+
+function goTo(name: string) {
+  if (router.hasRoute(name)) router.push({ name });
+}
+
+const summaryValue = (key: "late_doses" | "pending_doses" | "low_stock_medications" | "birthdays_today") =>
+  dashboardStore.summary?.[key] ?? null;
+
+function retrySummary() {
+  dashboardStore.loadSummary();
 }
 
 function viewAllHistory() {
@@ -225,6 +238,9 @@ function retryResidents() {
             <p class="body-md text-on-surface-variant font-medium">
               {{ t("home.dashboard.medicationAlerts") }}
             </p>
+            <p v-if="!dashboardStore.alertError" class="body-sm text-outline mt-1">
+              {{ t("home.dashboard.medicationAlertsHint") }}
+            </p>
             <p v-if="dashboardStore.alertError" class="body-sm text-error mt-1 flex items-center gap-2">
               <span
                 class="material-symbols-outlined text-[16px]"
@@ -253,6 +269,69 @@ function retryResidents() {
           </div>
         </div>
       </div>
+
+      <!-- Resumo do dia: um número por card, sem misturar tipos -->
+      <section v-if="!emergencyOnly" class="mb-8" data-test="summary-section" :aria-label="t('home.dashboard.summaryTitle')">
+        <h2 class="headline-md text-on-surface mb-4">{{ t("home.dashboard.summaryTitle") }}</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
+          <DashboardStatCard
+            test-id="late-doses"
+            :label="t('home.dashboard.lateDoses')"
+            :hint="t('home.dashboard.lateDosesHint')"
+            icon="alarm"
+            border-class="border-error"
+            icon-class="bg-error/10 text-error"
+            :value="summaryValue('late_doses')"
+            :loading="dashboardStore.summaryLoading"
+            :error="dashboardStore.summaryError"
+            :link-label="t('home.dashboard.viewAgenda')"
+            @retry="retrySummary"
+            @open="goTo('medications-schedule')"
+          />
+          <DashboardStatCard
+            test-id="pending-doses"
+            :label="t('home.dashboard.pendingDoses')"
+            :hint="t('home.dashboard.pendingDosesHint')"
+            icon="pending_actions"
+            border-class="border-primary"
+            icon-class="bg-primary-container/20 text-primary"
+            :value="summaryValue('pending_doses')"
+            :loading="dashboardStore.summaryLoading"
+            :error="dashboardStore.summaryError"
+            :link-label="t('home.dashboard.viewAgenda')"
+            @retry="retrySummary"
+            @open="goTo('medications-schedule')"
+          />
+          <DashboardStatCard
+            test-id="low-stock"
+            :label="t('home.dashboard.lowStock')"
+            :hint="t('home.dashboard.lowStockHint')"
+            icon="inventory_2"
+            border-class="border-secondary"
+            icon-class="bg-secondary/20 text-secondary"
+            :value="summaryValue('low_stock_medications')"
+            :loading="dashboardStore.summaryLoading"
+            :error="dashboardStore.summaryError"
+            :link-label="t('home.dashboard.viewPharmacy')"
+            @retry="retrySummary"
+            @open="goTo('medications-pharmacy')"
+          />
+          <DashboardStatCard
+            test-id="birthdays"
+            :label="t('home.dashboard.birthdaysToday')"
+            :hint="t('home.dashboard.birthdaysHint')"
+            icon="cake"
+            border-class="border-tertiary-container"
+            icon-class="bg-tertiary-container/20 text-tertiary-container"
+            :value="summaryValue('birthdays_today')"
+            :loading="dashboardStore.summaryLoading"
+            :error="dashboardStore.summaryError"
+            :link-label="t('home.dashboard.viewResidents')"
+            @retry="retrySummary"
+            @open="goTo('resident-list')"
+          />
+        </div>
+      </section>
 
       <!-- Atividade Recente (dado real) -->
       <section
@@ -327,6 +406,10 @@ function retryResidents() {
                       · {{ roleLabel(activity.user.role) }}
                     </template>
                   </span>
+                </div>
+                <div v-else class="flex items-center gap-1.5 text-on-surface-variant" data-test="activity-system">
+                  <span class="material-symbols-outlined text-[15px] text-outline">settings</span>
+                  <span>{{ t("home.activity.system") }}</span>
                 </div>
               </div>
             </li>

@@ -13,7 +13,7 @@ import {
   type StorageLocation,
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
-import { i18n } from "@/i18n";
+import { i18n, withClock } from "@/i18n";
 import { toIsoDateInput } from "@/shared/utils";
 
 // Store não pode chamar `useTranslator()` (exige componente ativo); a instância
@@ -36,7 +36,7 @@ function doseTooEarlyMessage(e: unknown): string | null {
   const opensAt = new Date(data.administrable_at);
   if (Number.isNaN(opensAt.getTime())) return null;
   return i18n.global.t("errors.api.doseTooEarlyAt", {
-    time: i18n.global.d(opensAt, { hour: "2-digit", minute: "2-digit" }),
+    time: i18n.global.d(opensAt, withClock(i18n.global.locale.value, { hour: "2-digit", minute: "2-digit" })),
     minutes: Number(data.early_minutes ?? 0),
   });
 }

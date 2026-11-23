@@ -11,6 +11,7 @@ import {
   isSupportedLocale,
   setLocale,
   useLocale,
+  withClock,
 } from "@/i18n";
 
 afterEach(() => {
@@ -129,5 +130,43 @@ describe("useLocale em componente", () => {
 
     expect(host.textContent).toBe("Users");
     expect(instance.global.locale.value).toBe("en");
+  });
+});
+
+describe("hora em 24h no pt-BR", () => {
+  it("withClock força hourCycle h23 só em pt-BR e só quando há hora", () => {
+    expect(withClock("pt-BR", { hour: "2-digit", minute: "2-digit" })).toEqual({
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    expect(withClock("pt-BR", { timeStyle: "short" })).toMatchObject({ hourCycle: "h23" });
+    expect(withClock("pt-BR", { day: "2-digit", month: "short" })).toEqual({ day: "2-digit", month: "short" });
+    expect(withClock("en", { hour: "2-digit" })).toEqual({ hour: "2-digit" });
+    expect(withClock("pt-BR", { hour: "2-digit", hour12: true })).toEqual({ hour: "2-digit", hour12: true });
+    expect(withClock("pt-BR", { hour: "2-digit", hourCycle: "h12" })).toEqual({ hour: "2-digit", hourCycle: "h12" });
+    expect(withClock("pt-BR", "short")).toBe("short");
+  });
+
+  it("d() mostra 23:30 em pt-BR e 11:30 PM em inglês", async () => {
+    const instance = createI18nInstance("pt-BR");
+    let out: { d: ReturnType<typeof useLocale>["d"]; setLocale: (code: "pt-BR" | "en") => void } | undefined;
+    const Probe = defineComponent({
+      setup() {
+        const { d, setLocale: set } = useLocale();
+        out = { d, setLocale: set };
+        return () => h("span");
+      },
+    });
+    const app = createApp(Probe);
+    installI18n(app, instance);
+    app.mount(document.createElement("div"));
+
+    const night = new Date(2026, 10, 22, 23, 30);
+    expect(out!.d(night, { hour: "2-digit", minute: "2-digit" })).toBe("23:30");
+
+    out!.setLocale("en");
+    await nextTick();
+    expect(out!.d(night, { hour: "2-digit", minute: "2-digit" })).toMatch(/11:30\s?PM/);
   });
 });

@@ -130,6 +130,24 @@ describe("HistoryView", () => {
     await flushPromises();
 
     expect(fetchHistory).toHaveBeenLastCalledWith(1, 10, { action: "update" });
+
+    await wrapper.find("[data-test=history-filter-access]").trigger("click");
+    await flushPromises();
+
+    expect(fetchHistory).toHaveBeenLastCalledWith(1, 10, { action: "view" });
+    expect(wrapper.text()).toContain("Acessos");
+  });
+
+  it("mostra 'Sistema' como autor quando o registro não tem usuário", async () => {
+    fetchHistory.mockResolvedValue(
+      pageResponse([{ ...baseItem(1), user: null, action: "update", model_type: "App\\Models\\MedicationSchedule" }], 1),
+    );
+
+    const wrapper = mount(HistoryView, { global: { plugins: [pinia] } });
+    await flushPromises();
+
+    expect(wrapper.find("[data-test=activity-system]").text()).toContain("Sistema");
+    expect(wrapper.text()).not.toContain("Maria Silva");
   });
 
   it("exibe estado de carregamento e depois os itens", async () => {
