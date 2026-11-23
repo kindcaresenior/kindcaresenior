@@ -8,7 +8,8 @@ use Illuminate\Console\Command;
 
 class GenerateMedicationSchedule extends Command
 {
-    protected $signature = 'medications:generate-schedule {--date= : Date in Y-m-d format, defaults to today}';
+    protected $signature = 'medications:generate-schedule {--date= : Date in Y-m-d format, defaults to today}
+        {--upcoming-only : Skip slots that already passed (used on a mid-day restart)}';
 
     protected $description = 'Generate medication schedules for a given date based on active prescriptions';
 
@@ -29,7 +30,7 @@ class GenerateMedicationSchedule extends Command
             $date = $generator->dayOf(now());
         }
 
-        $count = $generator->generateForDate($date);
+        $count = $generator->generateForDate($date, $this->option('upcoming-only') ? now() : null);
 
         $this->info("Generated {$count} medication schedule(s) for {$date->toDateString()}.");
 

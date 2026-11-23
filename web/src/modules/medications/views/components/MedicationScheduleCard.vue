@@ -342,7 +342,7 @@ const initials = (name?: string | null): string =>
                 }}</template>
               <span
                 v-if="sched.prescription && (sched.prescription as any)?.dosage"
-                class="font-medium text-primary"
+                class="font-medium text-primary ml-1"
                 >{{ (sched.prescription as any).dosage }}</span
               >
               <span
@@ -455,7 +455,7 @@ const initials = (name?: string | null): string =>
                 }}</span>
                 <span
                   v-if="sched.prescription && (sched.prescription as any)?.dosage"
-                  class="text-on-surface-variant text-sm"
+                  class="text-on-surface-variant text-sm ml-1"
                 >
                   {{ (sched.prescription as any).dosage }}
                 </span>

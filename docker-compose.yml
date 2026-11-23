@@ -49,15 +49,16 @@ services:
         condition: service_started
 
   # Runs Laravel's scheduler (daily medication schedule generation and the
-  # overdue sweep). Generates today's schedules on boot so a mid-day restart
-  # still leaves the caregiver/kitchen screens populated.
+  # overdue sweep). Generates today's UPCOMING schedules on boot so a mid-day
+  # restart still leaves the caregiver/kitchen screens populated, without
+  # creating retroactive (instantly late) doses for slots that already passed.
   scheduler:
     <<: *api-base
     container_name: repouso_care_scheduler
     command:
       - sh
       - -c
-      - php artisan medications:generate-schedule && exec php artisan schedule:work
+      - php artisan medications:generate-schedule --upcoming-only && exec php artisan schedule:work
     depends_on:
       api:
         condition: service_healthy
