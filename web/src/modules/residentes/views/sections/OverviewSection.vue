@@ -40,8 +40,20 @@ onMounted(() => {
 const healthStatusLabel = (status: string | null): string =>
   t(`residents.healthRecords.status.${status ?? "active"}`);
 
+// Only records explicitly categorized as diagnosis are shown as diagnoses.
+// Uncategorized (legacy "other") records are not hidden: they are counted
+// below the list so the user knows to review them in the health history.
 const activeDiagnoses = computed(() =>
-  records.value.filter((r) => r.status !== "resolved"),
+  records.value.filter(
+    (r) => r.category === "diagnosis" && r.status !== "resolved",
+  ),
+);
+
+const otherActiveCount = computed(
+  () =>
+    records.value.filter(
+      (r) => (r.category ?? "other") === "other" && r.status !== "resolved",
+    ).length,
 );
 
 const diagnosisCount = computed(() => activeDiagnoses.value.length);
@@ -144,6 +156,14 @@ const waHref = (phone: string): string => {
           >
         </div>
       </div>
+
+      <p
+        v-if="!healthError && !healthLoading && otherActiveCount > 0"
+        class="pt-3 text-xs font-medium text-on-surface-variant"
+        data-test="overview-other-records"
+      >
+        {{ t("residents.overview.diagnoses.otherRecords", { count: otherActiveCount }) }}
+      </p>
     </div>
 
     <!-- Alergias Resumo -->

@@ -1,9 +1,16 @@
 import api from "@/shared/http";
 
+export type HealthRecordCategory =
+  | "diagnosis"
+  | "surgery_hospitalization"
+  | "exam"
+  | "other";
+
 export interface HealthRecord {
   id: number;
   resident_id: number;
   author_id: number;
+  category: HealthRecordCategory;
   condition: string;
   description: string | null;
   diagnosed_at: string | null;
@@ -13,6 +20,7 @@ export interface HealthRecord {
 }
 
 export type HealthRecordPayload = {
+  category?: HealthRecordCategory;
   condition: string;
   description?: string | null;
   diagnosed_at?: string | null;

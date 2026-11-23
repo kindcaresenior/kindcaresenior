@@ -217,3 +217,56 @@ it('supports PATCH in addition to PUT', function () {
         ->assertStatus(200)
         ->assertJsonPath('data.condition', 'Atualizado via PATCH');
 });
+
+it('stores and returns the structured category', function () {
+    $create = $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/health-records", [
+            'condition' => 'Colecistectomia',
+            'category' => 'surgery_hospitalization',
+        ]);
+    $create->assertStatus(201)->assertJsonPath('data.category', 'surgery_hospitalization');
+
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/health-records/{$create->json('data.id')}", [
+            'category' => 'exam',
+        ])
+        ->assertStatus(200)
+        ->assertJsonPath('data.category', 'exam');
+
+    $this->assertDatabaseHas('health_records', ['id' => $create->json('data.id'), 'category' => 'exam']);
+});
+
+it('defaults the category to other and never infers it from the text', function () {
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/health-records", [
+            'condition' => 'Sem cirurgia prévia',
+        ])
+        ->assertStatus(201)
+        ->assertJsonPath('data.category', 'other');
+});
+
+it('rejects an invalid category and a null category on update', function () {
+    $this->actingAs($this->nurseA)
+        ->postJson("/api/residents/{$this->residentA->id}/health-records", [
+            'condition' => 'X',
+            'category' => 'surgery',
+        ])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('category');
+
+    $record = HealthRecord::factory()->create(['resident_id' => $this->residentA->id]);
+
+    $this->actingAs($this->nurseA)
+        ->putJson("/api/residents/{$this->residentA->id}/health-records/{$record->id}", ['category' => null])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('category');
+});
+
+it('does not let a caregiver set the category', function () {
+    $this->actingAs($this->caregiverA)
+        ->postJson("/api/residents/{$this->residentA->id}/health-records", [
+            'condition' => 'X',
+            'category' => 'exam',
+        ])
+        ->assertStatus(403);
+});

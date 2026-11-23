@@ -1,2 +1,2 @@
 export { useHealthRecordsStore } from "./store";
-export type { HealthRecord, HealthRecordPayload } from "./api";
+export type { HealthRecord, HealthRecordCategory, HealthRecordPayload } from "./api";

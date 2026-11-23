@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\HealthRecordCategory;
 use App\Enums\HealthRecordStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ class HealthRecord extends Model
     protected $fillable = [
         'resident_id',
         'author_id',
+        'category',
         'condition',
         'description',
         'diagnosed_at',
@@ -25,6 +27,7 @@ class HealthRecord extends Model
     {
         return [
             'diagnosed_at' => 'date',
+            'category' => HealthRecordCategory::class,
             'status' => HealthRecordStatus::class,
         ];
     }

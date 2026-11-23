@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\HealthRecordCategory;
 use App\Enums\HealthRecordStatus;
 use App\Models\HealthRecord;
 use App\Models\Resident;
@@ -17,6 +18,7 @@ class HealthRecordFactory extends Factory
         return [
             'resident_id' => Resident::factory(),
             'author_id' => User::factory(),
+            'category' => HealthRecordCategory::Diagnosis->value,
             'condition' => fake()->randomElement([
                 'Hipertensão',
                 'Diabetes tipo 2',

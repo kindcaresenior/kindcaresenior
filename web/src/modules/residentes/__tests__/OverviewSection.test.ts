@@ -110,6 +110,7 @@ describe("OverviewSection", () => {
         id: 1,
         resident_id: 1,
         author_id: 1,
+        category: "diagnosis",
         condition: "Pressão alta",
         description: null,
         diagnosed_at: null,
@@ -139,6 +140,27 @@ describe("OverviewSection", () => {
     // Plural real: 1 diagnóstico ativo é "1 Ativo" (antes era "1 Ativos",
     // porque o rótulo era texto fixo sem pluralização).
     expect(wrapper.text()).toContain("1 Ativo");
+  });
+
+  it("does not show exams or surgeries as diagnoses and flags uncategorized records", async () => {
+    const base = { resident_id: 1, author_id: 1, description: null, diagnosed_at: null, status: "active", created_at: "", updated_at: "" };
+    mockRecords.value = [
+      { ...base, id: 1, category: "exam", condition: "Hemograma" },
+      { ...base, id: 2, category: "surgery_hospitalization", condition: "Colecistectomia" },
+      { ...base, id: 3, category: "other", condition: "Registro antigo" },
+      { ...base, id: 4, category: "diagnosis", condition: "Hipertensão" },
+    ];
+    const wrapper = mountSection();
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Hipertensão");
+    expect(wrapper.text()).not.toContain("Hemograma");
+    expect(wrapper.text()).not.toContain("Colecistectomia");
+    expect(wrapper.text()).not.toContain("Registro antigo");
+    expect(wrapper.text()).toContain("1 Ativo");
+    expect(wrapper.get("[data-test='overview-other-records']").text()).toContain(
+      "1 outro registro ativo no histórico de saúde",
+    );
   });
 
   it("shows empty state when there are no diagnoses", async () => {
