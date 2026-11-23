@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
 import { useMedicationsModuleStore } from "../store";
@@ -47,6 +47,16 @@ const statusFilterOptions = [
 
 const changeStatusFilter = (value: string) => {
   store.setFilterStatus(value);
+};
+
+// "Próximas Horas" → "Ver Agendamentos": mostra as doses pendentes de hoje e
+// rola até a lista, que fica abaixo das métricas (longe, no celular).
+const scheduleListEl = ref<HTMLElement | null>(null);
+const viewSchedules = async () => {
+  store.filterStatus = "pending";
+  await store.loadDaySchedules(todayStr.value);
+  await nextTick();
+  scheduleListEl.value?.scrollIntoView?.({ behavior: "smooth", block: "start" });
 };
 
 const handleConfirm = async (schedule: MedicationSchedule) => {
@@ -281,7 +291,9 @@ const newScheduleNavigation = () => {
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <!-- Tabela de Agendamentos -->
     <div
-      class="lg:col-span-2 bg-surface-container-lowest rounded-xl shadow-[0_4px_24px_rgba(13,148,136,0.06)] overflow-hidden flex flex-col h-full border border-surface-variant"
+      ref="scheduleListEl"
+      class="lg:col-span-2 bg-surface-container-lowest rounded-xl shadow-[0_4px_24px_rgba(13,148,136,0.06)] overflow-hidden flex flex-col h-full border border-surface-variant scroll-mt-24"
+      data-test="schedule-list-section"
     >
       <div v-if="loading" class="space-y-3 p-4 sm:p-6" data-test="schedules-loading">
         <div
@@ -384,6 +396,8 @@ const newScheduleNavigation = () => {
         <button
           type="button"
           class="w-full mt-6 py-2 rounded-lg border border-outline-variant text-primary label-md hover:bg-surface-variant/50 transition-colors"
+          data-test="view-schedules-btn"
+          @click="viewSchedules"
         >
 {{ t('medications.landing.viewSchedules') }}
         </button>
