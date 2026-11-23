@@ -84,3 +84,17 @@ export async function fetchDashboardHistory(
   });
   return data;
 }
+
+export interface DashboardSummary {
+  date: string;
+  pending_doses: number;
+  late_doses: number;
+  administered_doses: number;
+  low_stock_medications: number;
+  birthdays_today: number;
+}
+
+export async function fetchDashboardSummary(): Promise<DashboardSummary> {
+  const { data } = await api.get<{ data: DashboardSummary }>("/dashboard/summary");
+  return data.data;
+}

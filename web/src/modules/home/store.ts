@@ -4,10 +4,12 @@ import {
   fetchActiveStockAlerts,
   fetchBirthdayCount,
   fetchDashboardActivity,
+  fetchDashboardSummary,
   fetchLateMedicationDoses,
   toLocalDate,
   toMonthDay,
   type DashboardActivity,
+  type DashboardSummary,
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
@@ -26,6 +28,23 @@ export const useDashboardStore = defineStore("dashboard", () => {
   const activity = ref<DashboardActivity[]>([]);
   const activityLoading = ref(false);
   const activityError = ref<string | null>(null);
+
+  const summary = ref<DashboardSummary | null>(null);
+  const summaryLoading = ref(false);
+  const summaryError = ref<string | null>(null);
+
+  const loadSummary = async (): Promise<void> => {
+    summaryLoading.value = true;
+    summaryError.value = null;
+    try {
+      summary.value = await fetchDashboardSummary();
+    } catch (e) {
+      summary.value = null;
+      summaryError.value = extractApiErrorLocalized(translator, e, "home.messages.summaryError");
+    } finally {
+      summaryLoading.value = false;
+    }
+  };
 
   const loadAttention = async (): Promise<void> => {
     attentionLoading.value = true;
@@ -80,6 +99,10 @@ export const useDashboardStore = defineStore("dashboard", () => {
     activity,
     activityLoading,
     activityError,
+    summary,
+    summaryLoading,
+    summaryError,
+    loadSummary,
     loadAttention,
     loadAlerts,
     loadActivity,

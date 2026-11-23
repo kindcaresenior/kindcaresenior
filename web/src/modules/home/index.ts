@@ -1,6 +1,6 @@
 export { useDashboardStore } from "./store";
-export { fetchDashboardActivity, fetchDashboardHistory } from "./api";
-export type { DashboardActivity, PaginatedResponse, HistoryFilters } from "./api";
+export { fetchDashboardActivity, fetchDashboardHistory, fetchDashboardSummary } from "./api";
+export type { DashboardActivity, DashboardSummary, PaginatedResponse, HistoryFilters } from "./api";
 export {
   userRoleLabelKey,
   activityCategoryKey,
