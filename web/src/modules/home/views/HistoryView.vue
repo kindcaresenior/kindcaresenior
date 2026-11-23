@@ -256,6 +256,10 @@ onMounted(() => {
                       </template>
                     </span>
                   </div>
+                  <div v-else class="flex items-center gap-1.5 text-on-surface-variant" data-test="activity-system">
+                    <span class="material-symbols-outlined text-[15px] text-outline">settings</span>
+                    <span>{{ t("home.activity.system") }}</span>
+                  </div>
                 </div>
               </article>
             </div>

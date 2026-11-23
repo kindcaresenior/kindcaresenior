@@ -79,6 +79,7 @@ export const HISTORY_FILTER_OPTIONS: HistoryFilterOption[] = [
   { key: "all" },
   { key: "evolutions", modelType: ["App\\Models\\NursingNote"] },
   { key: "updates", action: "update" },
+  { key: "access", action: "view" },
   { key: "medications", modelType: [
     "App\\Models\\Medication",
     "App\\Models\\MedicationSchedule",

@@ -292,6 +292,31 @@ describe("MedicationsView", () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   });
 
+  it("'Baixo Estoque' ignores discontinued medications", async () => {
+    listSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([
+      { ...medication, id: 1, stock_quantity: 0, minimum_stock_threshold: 20, status: "discontinued" },
+    ]);
+    listStockAlerts.mockResolvedValue([]);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(wrapper.text()).not.toContain("abaixo do estoque mínimo");
+    expect(wrapper.find("[data-test='next-hours-alerts']").exists()).toBe(false);
+  });
+
+  it("'Baixo Estoque' counts an active medication below the minimum", async () => {
+    listSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([
+      { ...medication, id: 1, stock_quantity: 5, minimum_stock_threshold: 20, status: "active" },
+    ]);
+    listStockAlerts.mockResolvedValue([]);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(wrapper.text()).toContain("abaixo do estoque mínimo");
+  });
+
   describe("actions menu and dose cancellation", () => {
     const setup = async (roles: string[], list = [schedule()]) => {
       listSchedules.mockResolvedValue(list);

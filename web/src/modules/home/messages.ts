@@ -46,6 +46,7 @@ const ptBR = {
         all: "Todos",
         evolutions: "Evoluções",
         updates: "Atualizações",
+        access: "Acessos",
         medications: "Medicamentos",
       },
     },
@@ -57,6 +58,7 @@ const ptBR = {
       update: "Atualização de {model}",
       delete: "Remoção de {model}",
       view: "Acesso a {model}",
+      system: "Sistema",
       export: "Exportação de {model}",
       unknown: "{model} ({action})",
 
@@ -77,6 +79,7 @@ const ptBR = {
         "App\\Models\\NutritionalPrescription": "Prescrição nutricional",
         "App\\Models\\HydrationLog": "Registro de hidratação",
         "App\\Models\\MealIngestionLog": "Registro de ingestão",
+        "App\\Models\\SystemSetting": "Configuração do sistema",
         report: "Relatório",
       },
 
@@ -140,6 +143,7 @@ const en: HomeMessages = {
         all: "All",
         evolutions: "Evolutions",
         updates: "Updates",
+        access: "Access",
         medications: "Medications",
       },
     },
@@ -149,6 +153,7 @@ const en: HomeMessages = {
       update: "Update of {model}",
       delete: "Removal of {model}",
       view: "Access to {model}",
+      system: "System",
       export: "Export of {model}",
       unknown: "{model} ({action})",
 
@@ -168,6 +173,7 @@ const en: HomeMessages = {
         "App\\Models\\NutritionalPrescription": "Nutritional prescription",
         "App\\Models\\HydrationLog": "Hydration log",
         "App\\Models\\MealIngestionLog": "Meal ingestion log",
+        "App\\Models\\SystemSetting": "System setting",
         report: "Report",
       },
 

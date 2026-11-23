@@ -10,6 +10,7 @@ import MedicationStatsCards from "./components/MedicationStatsCards.vue";
 import AppModal from "@/shared/components/AppModal.vue";
 import MedicationScheduleCard from "./components/MedicationScheduleCard.vue";
 import type { MedicationSchedule } from "../api";
+import { isActiveMedication } from "../domain";
 
 const store = useMedicationsModuleStore();
 const router = useRouter();
@@ -116,7 +117,8 @@ const lowStockAlerts = computed(() => {
   for (const m of medications.value) {
     if (m.stock_quantity <= m.minimum_stock_threshold) ids.add(m.id);
   }
-  return medications.value.filter((m) => ids.has(m.id));
+  // Medicamento descontinuado não conta: não é prescrito nem reposto.
+  return medications.value.filter((m) => isActiveMedication(m) && ids.has(m.id));
 });
 
 const nextHourPending = computed(() => {

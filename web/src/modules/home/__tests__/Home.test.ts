@@ -224,6 +224,41 @@ describe("Dashboard (HomeView)", () => {
     expect(wrapper.text()).toContain("Maria Silva");
   });
 
+  it("mostra 'Sistema' como autor das atividades sem usuário", () => {
+    dashboardStore.activity = [
+      {
+        id: 7,
+        action: "update",
+        model_type: "App\\Models\\MedicationSchedule",
+        user: null,
+        resident: { id: 2, name: "João Pereira" },
+        created_at: "2026-09-25T14:32:00.000000Z",
+      },
+    ];
+
+    const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+
+    expect(wrapper.find("[data-test=activity-system]").text()).toContain("Sistema");
+  });
+
+  it("rotula a alteração de configurações do sistema em vez de mostrar o nome da classe", () => {
+    dashboardStore.activity = [
+      {
+        id: 8,
+        action: "update",
+        model_type: "App\\Models\\SystemSetting",
+        user: { id: 1, name: "Administrador", role: "admin" },
+        resident: null,
+        created_at: "2026-09-25T14:32:00.000000Z",
+      },
+    ];
+
+    const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+
+    expect(wrapper.text()).toContain("Atualização de Configuração do sistema");
+    expect(wrapper.text()).not.toContain("App\\Models");
+  });
+
   it("exibe mensagem de erro quando o feed de atividade falha", () => {
     dashboardStore.activity = [];
     dashboardStore.activityError = "Erro ao carregar atividade recente";
