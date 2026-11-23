@@ -25,6 +25,21 @@ const translator: Translator = {
   te: (key) => i18n.global.te(key),
 };
 
+/**
+ * `dose_too_early` (422) carries the exact opening time; show it in the user's
+ * locale instead of the generic message.
+ */
+function doseTooEarlyMessage(e: unknown): string | null {
+  const data = (e as { response?: { data?: Record<string, unknown> } }).response?.data;
+  if (data?.code !== "dose_too_early" || typeof data.administrable_at !== "string") return null;
+  const opensAt = new Date(data.administrable_at);
+  if (Number.isNaN(opensAt.getTime())) return null;
+  return i18n.global.t("errors.api.doseTooEarlyAt", {
+    time: i18n.global.d(opensAt, { hour: "2-digit", minute: "2-digit" }),
+    minutes: Number(data.early_minutes ?? 0),
+  });
+}
+
 /** Hard stop for the page walk, so a misbehaving API can never loop forever. */
 const MAX_CATALOG_PAGES = 200;
 
@@ -132,7 +147,9 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
       }
       return updated;
     } catch (e) {
-      const message = extractApiErrorLocalized(translator, e, "medications.messages.confirmScheduleError");
+      const message =
+        doseTooEarlyMessage(e) ??
+        extractApiErrorLocalized(translator, e, "medications.messages.confirmScheduleError");
       const status = (e as { response?: { status?: number } }).response?.status;
       if (status === 422 || status === 409) await loadDaySchedules();
       error.value = message;

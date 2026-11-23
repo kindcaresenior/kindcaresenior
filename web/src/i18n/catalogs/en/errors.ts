@@ -3,6 +3,8 @@
 export default {
   errors: {
     api: {
+      doseTooEarly: "This dose cannot be administered yet.",
+      doseTooEarlyAt: "This dose can only be administered from {time} ({minutes} min before the scheduled time).",
       scheduleTransition: "This dose cannot change to that status; it may already be administered or cancelled.",
       cancellationNotes: "Enter the reason for cancellation.",
       stockUnitLocked: "The stock unit cannot change while prescriptions or open doses have a dose quantity.",

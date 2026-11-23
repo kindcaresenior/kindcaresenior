@@ -86,6 +86,39 @@ describe("useMedicationsModuleStore", () => {
     expect(store.pendingScheduleIds).toEqual([]);
   });
 
+  it("mostra o horário em que a janela abre quando a dose ainda é cedo demais", async () => {
+    const store = useMedicationsModuleStore();
+    const message = "This dose cannot be administered before its scheduled time.";
+    const error = {
+      response: {
+        status: 422,
+        data: {
+          message,
+          errors: { status: [message] },
+          code: "dose_too_early",
+          scheduled_at: "2026-11-22T12:00:00Z",
+          administrable_at: "2026-11-22T11:45:00Z",
+          early_minutes: 15,
+        },
+      },
+    };
+    confirmSchedule.mockRejectedValue(error);
+    listSchedules.mockResolvedValue([]);
+    await expect(store.confirmSchedule(10)).rejects.toEqual(error);
+    expect(store.error).toMatch(/a partir das \d{2}:\d{2} \(15 min antes do horário\)/);
+  });
+
+  it("usa a mensagem genérica quando dose_too_early vem sem o horário", async () => {
+    const store = useMedicationsModuleStore();
+    const message = "This dose cannot be administered before its scheduled time.";
+    confirmSchedule.mockRejectedValue({
+      response: { status: 422, data: { message, errors: { status: [message] }, code: "dose_too_early" } },
+    });
+    listSchedules.mockResolvedValue([]);
+    await expect(store.confirmSchedule(10)).rejects.toBeTruthy();
+    expect(store.error).toBe("A dose ainda não pode ser administrada.");
+  });
+
   it("preserva o erro de transição quando a recarga também falha", async () => {
     const store = useMedicationsModuleStore();
     const error = { response: { status: 422, data: { errors: { status: ["This status change is not allowed for the current schedule status."] } } } };

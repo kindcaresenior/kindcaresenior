@@ -7,6 +7,7 @@ use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\Prescription;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Event;
@@ -129,7 +130,7 @@ it('PATCH administered fills administered_at and administered_by', function () {
         'prescription_id' => $this->prescriptionA->id,
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
-        'scheduled_at' => now()->setTime(8, 0)->toDateTimeString(),
+        'scheduled_at' => now()->subHour()->toDateTimeString(),
         'status' => 'pending',
     ]);
 
@@ -220,7 +221,7 @@ it('familiar cannot PATCH (403)', function () {
         'prescription_id' => $this->prescriptionA->id,
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
-        'scheduled_at' => now()->setTime(8, 0)->toDateTimeString(),
+        'scheduled_at' => now()->subHour()->toDateTimeString(),
         'status' => 'pending',
     ]);
 
@@ -243,7 +244,7 @@ it('PATCH on schedule from another facility returns 403', function () {
         'prescription_id' => $prescriptionB->id,
         'resident_id' => $this->residentB->id,
         'medication_id' => $medicationB->id,
-        'scheduled_at' => now()->setTime(8, 0)->toDateTimeString(),
+        'scheduled_at' => now()->subHour()->toDateTimeString(),
         'status' => 'pending',
     ]);
 
@@ -278,7 +279,7 @@ it('dispatches RecordModified on update', function () {
         'prescription_id' => $this->prescriptionA->id,
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
-        'scheduled_at' => now()->setTime(8, 0)->toDateTimeString(),
+        'scheduled_at' => now()->subHour()->toDateTimeString(),
         'status' => 'pending',
     ]);
 

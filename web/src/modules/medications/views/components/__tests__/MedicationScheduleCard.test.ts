@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import MedicationScheduleCard from "../MedicationScheduleCard.vue";
 import type { MedicationSchedule } from "../../../api";
@@ -17,6 +17,7 @@ function schedule(
     medication_id: 1,
     dose_quantity: 1,
     scheduled_at: `2026-11-21T${localTime}:00`,
+    administrable_at: "2000-01-01T00:00:00Z",
     status,
     administered_at: null,
     administered_by: null,
@@ -86,5 +87,69 @@ describe("MedicationScheduleCard", () => {
     const wrapper = mountCard();
     await wrapper.find("[data-test='btn-confirm-schedule-2']").trigger("click");
     expect(wrapper.emitted("confirm")?.[0]?.[0]).toMatchObject({ id: 2 });
+  });
+
+  describe("administration window", () => {
+    const mountDose = (administrable_at?: string) => {
+      const dose = { ...schedules[0]!, administrable_at } as MedicationSchedule;
+      return mount(MedicationScheduleCard, {
+        props: { schedules: [dose], canConfirm: true },
+        global: { stubs: { RouterLink: true } },
+      });
+    };
+
+    it("only disables the button, with no message, before the window opens", () => {
+      const wrapper = mountDose("2999-01-01T00:00:00Z");
+      const buttons = wrapper.findAll("[data-test='btn-confirm-schedule-1']");
+      expect(buttons).toHaveLength(2);
+      expect(buttons.every((b) => b.attributes("disabled") !== undefined)).toBe(true);
+      expect(wrapper.text()).not.toContain("janela de aplicação");
+    });
+
+    it("does not block the button when administrable_at is missing", () => {
+      const wrapper = mountDose(undefined);
+      const buttons = wrapper.findAll("[data-test='btn-confirm-schedule-1']");
+      expect(buttons.every((b) => b.attributes("disabled") === undefined)).toBe(true);
+    });
+
+    it("enables confirmation exactly when the window opens, without polling", async () => {
+      vi.useFakeTimers();
+      try {
+        vi.setSystemTime(new Date("2026-11-22T10:00:00Z"));
+        const wrapper = mountDose("2026-11-22T10:05:00Z");
+        const button = () => wrapper.get("[data-test='btn-confirm-schedule-1']");
+        expect(button().attributes("disabled")).toBeDefined();
+        expect(vi.getTimerCount()).toBe(1);
+
+        await vi.advanceTimersByTimeAsync(4 * 60 * 1000);
+        expect(button().attributes("disabled")).toBeDefined();
+
+        await vi.advanceTimersByTimeAsync(60 * 1000 + 300);
+        expect(button().attributes("disabled")).toBeUndefined();
+        expect(vi.getTimerCount()).toBe(0);
+        wrapper.unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("re-reads the clock when the tab becomes visible again", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        vi.setSystemTime(new Date("2026-11-22T10:00:00Z"));
+        const wrapper = mountDose("2026-11-22T10:05:00Z");
+        const button = () => wrapper.get("[data-test='btn-confirm-schedule-1']");
+        expect(button().attributes("disabled")).toBeDefined();
+
+        // Background tab: the timer never fired, but time moved on.
+        vi.setSystemTime(new Date("2026-11-22T10:10:00Z"));
+        document.dispatchEvent(new Event("visibilitychange"));
+        await wrapper.vm.$nextTick();
+        expect(button().attributes("disabled")).toBeUndefined();
+        wrapper.unmount();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 });

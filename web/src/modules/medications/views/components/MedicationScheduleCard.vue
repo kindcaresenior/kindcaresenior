@@ -46,6 +46,47 @@ const menu = ref<{ schedule: MedicationSchedule; top: number; right: number } | 
 const menuEl = ref<HTMLElement | null>(null);
 let menuOpener: HTMLElement | null = null;
 
+// Doses whose window has not opened are disabled. One timeout fires when the
+// next window opens (no polling), and the clock is re-read when the tab becomes
+// visible again, because browsers throttle timers in background tabs. A missing
+// `administrable_at` never blocks the button: the API is the authority (422).
+const nowMs = ref(Date.now());
+let windowTimer: number | undefined;
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+const administrableMs = (s: MedicationSchedule): number =>
+  s.administrable_at ? Date.parse(s.administrable_at) : Number.NaN;
+
+const tooEarly = (s: MedicationSchedule): boolean => {
+  const opensAt = administrableMs(s);
+  return Number.isFinite(opensAt) && opensAt > nowMs.value;
+};
+
+function scheduleNextWindow() {
+  window.clearTimeout(windowTimer);
+  windowTimer = undefined;
+  const now = Date.now();
+  nowMs.value = now;
+  const upcoming = props.schedules
+    .filter((s) => s.status === "pending" || s.status === "late")
+    .map(administrableMs)
+    .filter((opensAt) => Number.isFinite(opensAt) && opensAt > now);
+  if (upcoming.length === 0) return;
+  const delay = Math.min(Math.min(...upcoming) - now + 250, MAX_TIMEOUT_MS);
+  windowTimer = window.setTimeout(scheduleNextWindow, delay);
+}
+
+function onVisibilityChange() {
+  if (document.visibilityState === "visible") scheduleNextWindow();
+}
+
+watch(() => props.schedules, scheduleNextWindow, { immediate: true });
+document.addEventListener("visibilitychange", onVisibilityChange);
+onBeforeUnmount(() => {
+  window.clearTimeout(windowTimer);
+  document.removeEventListener("visibilitychange", onVisibilityChange);
+});
+
 const isOpenDose = (s: MedicationSchedule): boolean =>
   s.status === "pending" || s.status === "late";
 
@@ -317,9 +358,9 @@ const initials = (name?: string | null): string =>
           <button
             v-if="canConfirm && (sched.status === 'pending' || sched.status === 'late')"
             type="button"
-            class="flex-1 h-10 px-3 rounded-lg bg-primary text-on-primary label-sm flex items-center justify-center gap-1 transition-colors"
+            class="flex-1 h-10 px-3 rounded-lg bg-primary text-on-primary label-sm flex items-center justify-center gap-1 transition-colors disabled:bg-surface-container-high disabled:text-on-surface-variant/50 disabled:cursor-not-allowed"
             :data-test="`btn-confirm-schedule-${sched.id}`"
-            :disabled="pendingIds?.includes(sched.id)"
+            :disabled="pendingIds?.includes(sched.id) || tooEarly(sched)"
 :title="t('medications.card.checkTitle')"
             @click="emit('confirm', sched)"
           >
@@ -447,14 +488,14 @@ const initials = (name?: string | null): string =>
             </td>
             <td class="px-6 py-5 text-right">
               <div
-                class="flex justify-end gap-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                class="flex justify-end gap-1"
               >
                 <button
                   v-if="canConfirm && (sched.status === 'pending' || sched.status === 'late')"
                   type="button"
-                  class="p-2 rounded-full text-primary hover:bg-primary-container/10 transition-colors"
+                  class="p-2 rounded-full text-primary hover:bg-primary-container/10 transition-colors disabled:text-on-surface-variant/40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
                   :data-test="`btn-confirm-schedule-${sched.id}`"
-                  :disabled="pendingIds?.includes(sched.id)"
+                  :disabled="pendingIds?.includes(sched.id) || tooEarly(sched)"
 :title="t('medications.card.confirmTitle')"
                   @click="emit('confirm', sched)"
                 >

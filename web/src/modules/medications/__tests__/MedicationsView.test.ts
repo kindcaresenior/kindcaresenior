@@ -46,6 +46,7 @@ const schedule = (overrides: Record<string, unknown> = {}) => ({
   resident_id: 1,
   medication_id: 1,
   scheduled_at: "2024-01-15T11:00:00Z",
+  administrable_at: "2024-01-15T11:00:00Z",
   status: "pending",
   administered_at: null,
   administered_by: null,

@@ -33,6 +33,7 @@ export interface Translator {
 // ---------------------------------------------------------------------------
 
 const API_MESSAGE_KEYS: Record<string, string> = {
+  "This dose cannot be administered before its scheduled time.": "errors.api.doseTooEarly",
   "This status change is not allowed for the current schedule status.": "errors.api.scheduleTransition",
   "The notes field is required when status is cancelled.": "errors.api.cancellationNotes",
   "The stock unit cannot change while prescriptions or open doses of this medication have a dose quantity.": "errors.api.stockUnitLocked",

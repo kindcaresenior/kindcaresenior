@@ -14,6 +14,8 @@ export default {
     // Mensagens de resposta da API (401/403/404/409/422) e mensagens
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
+      doseTooEarly: "A dose ainda não pode ser administrada.",
+      doseTooEarlyAt: "Esta dose só pode ser administrada a partir das {time} ({minutes} min antes do horário).",
       scheduleTransition: "Esta dose não pode mudar para esse status; ela pode já ter sido administrada ou cancelada.",
       cancellationNotes: "Informe o motivo do cancelamento.",
       stockUnitLocked: "A unidade de estoque não pode mudar enquanto houver prescrições ou doses abertas com quantidade definida.",

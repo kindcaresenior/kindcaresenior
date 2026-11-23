@@ -69,6 +69,7 @@ export interface MedicationSchedule {
   medication_id: number;
   dose_quantity: number | null;
   scheduled_at: string;
+  administrable_at?: string;
   status: MedicationScheduleStatus;
   administered_at: string | null;
   administered_by: number | null;

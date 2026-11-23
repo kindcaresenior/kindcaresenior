@@ -1,6 +1,6 @@
 # ISSUE-008 — Dose pode ser administrada (e baixar estoque) antes do horário agendado
 
-**Status:** Aberta
+**Status:** Corrigida (2026-11-22)
 **Tipo:** bug de regra de negócio (API e frontend); risco clínico
 **Relacionada:** ISSUE-009 (configurações do sistema), ISSUE-004 (dose atrasada sem botão)
 **Encontrada em:** 2026-11-20, em teste manual da TASK-716
@@ -61,16 +61,23 @@ Uma dose `pending` ou `late` só pode ser **administrada** dentro da janela de a
 5. Não exibir o botão de confirmar (ou exibi-lo desabilitado, com o motivo) para dose cuja janela ainda não abriu; precisa conhecer a antecedência configurada (devolvida pela API de configurações).
 6. Traduzir a nova mensagem em `shared/errors.ts` (pt-BR e en) e tratar o 422 como as demais (mensagem traduzida e recarga da lista).
 
+## Decisões da implementação (2026-11-22)
+
+* **Padrão da antecedência: 30 minutos** (`config/medications.php`, `MEDICATION_EARLY_TOLERANCE_MINUTES`), simétrico à tolerância de atraso. Antes isso era 0 (nada de antecipar); o administrador ajusta em Configurações.
+* **Erro 422 estruturado** (`DoseTooEarly`): mantém `message` e `errors.status` em inglês e acrescenta `code: dose_too_early`, `scheduled_at`, `administrable_at` e `early_minutes`. A tela mostra "a partir das HH:mm (N min antes do horário)" no idioma do usuário.
+* **Interface:** a API envia `administrable_at` em cada dose. A tela desabilita o botão até a janela abrir, com **um único `setTimeout`** até a próxima abertura (sem polling) e releitura do relógio quando a aba volta a ficar visível. Se `administrable_at` faltar, o botão **não** trava: a API é a autoridade.
+* Com o app fechado nada precisa rodar: ao abrir, a agenda carrega os dados do servidor. Aviso com o app fechado exigiria notificação push (fora do escopo).
+
 ## Dados já afetados
 
 No banco de desenvolvimento as doses #4, #5 e #6 estão administradas antes da hora e o estoque dos medicamentos 46 e 54 foi baixado. Para reverter em desenvolvimento: voltar as doses para `pending`, limpar `administered_at` e `administered_by`, e repor o estoque. Em produção, identificar registros com `administered_at < scheduled_at` e decidir caso a caso, sem alteração automática.
 
 ## Critérios de aceite
 
-* [ ] A API recusa administrar uma dose antes da janela (422) sem alterar estado, estoque ou auditoria.
-* [ ] A administração dentro da janela e após o horário continua funcionando, incluindo dose `late`.
-* [ ] A interface não permite confirmar dose fora da janela e mostra o motivo.
-* [ ] Testes de API e de frontend; `docker compose exec api php artisan test`, `./vendor/bin/pint --test`, `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam.
+* [x] A API recusa administrar uma dose antes da janela (422) sem alterar estado, estoque ou auditoria.
+* [x] A administração dentro da janela e após o horário continua funcionando, incluindo dose `late`.
+* [x] A interface não permite confirmar dose fora da janela e mostra o motivo.
+* [x] Testes de API e de frontend; `docker compose exec api php artisan test`, `./vendor/bin/pint --test`, `npm run test`, `npm run lint` e `npx vue-tsc --noEmit` passam.
 
 ## Fora do escopo
 

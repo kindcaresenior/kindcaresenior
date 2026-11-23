@@ -8,6 +8,7 @@ use App\Models\MedicationSchedule;
 use App\Models\MedicationStockAlert;
 use App\Models\Prescription;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\MedicationScheduleGenerator;
 use App\Services\MedicationStockService;
@@ -578,4 +579,53 @@ it('exposes dose_quantity on the schedule resource', function () {
         ->getJson('/api/medication-schedules?date='.$schedule->scheduled_at->toDateString())
         ->assertStatus(200)
         ->assertJsonPath('data.0.dose_quantity', '15.00');
+});
+
+it('rejects an early administration without changing stock, status or audit and accepts the exact configured boundary', function () {
+    $this->travelTo(now()->startOfSecond());
+    SystemSetting::create(['key' => 'medication_early_minutes', 'value' => 15]);
+    $schedule = ($this->makeSchedule)('pending', '15.00', ['scheduled_at' => now()->addMinutes(15)->addSecond()]);
+    Event::fake([RecordModified::class]);
+
+    ($this->patchStatus)($schedule, 'administered')
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('status')
+        ->assertJsonPath('code', 'dose_too_early')
+        ->assertJsonPath('early_minutes', 15)
+        ->assertJsonPath('scheduled_at', $schedule->scheduled_at->toISO8601String())
+        ->assertJsonPath('administrable_at', $schedule->scheduled_at->copy()->subMinutes(15)->toISO8601String());
+    expect($schedule->fresh()->status->value)->toBe('pending');
+    expect(($this->stock)())->toBe('500.00');
+    Event::assertNotDispatched(RecordModified::class);
+
+    $this->travel(1)->seconds();
+    ($this->patchStatus)($schedule, 'administered')->assertOk();
+    expect(($this->stock)())->toBe('485.00');
+});
+
+it('allows cancellation of a future dose', function () {
+    $schedule = ($this->makeSchedule)('pending', '15.00', ['scheduled_at' => now()->addDay()]);
+    ($this->patchStatus)($schedule, 'cancelled', ['notes' => 'Cancelled'])->assertOk();
+    expect(($this->stock)())->toBe('500.00');
+});
+
+it('uses a changed administration window on the next request', function () {
+    $this->travelTo(now()->startOfSecond());
+    $setting = SystemSetting::create(['key' => 'medication_early_minutes', 'value' => 5]);
+    $schedule = ($this->makeSchedule)('pending', '15.00', ['scheduled_at' => now()->addMinutes(10)]);
+
+    ($this->patchStatus)($schedule, 'administered')->assertUnprocessable();
+    $setting->update(['value' => 10]);
+    ($this->patchStatus)($schedule, 'administered')->assertOk();
+    expect(($this->stock)())->toBe('485.00');
+});
+
+it('refuses an early administration by default when no setting is saved', function () {
+    $this->travelTo(now()->startOfSecond());
+    $schedule = ($this->makeSchedule)('pending', '15.00', ['scheduled_at' => now()->addMinutes(31)]);
+
+    ($this->patchStatus)($schedule, 'administered')->assertUnprocessable()->assertJsonPath('early_minutes', 30);
+
+    $this->travel(1)->minutes();
+    ($this->patchStatus)($schedule, 'administered')->assertOk();
 });

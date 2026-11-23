@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\DoseQuantityReviewRequired;
+use App\Exceptions\DoseTooEarly;
 use App\Exceptions\DuplicatePrnDose;
 use App\Exceptions\MedicationDataChanged;
 use App\Exceptions\MedicationNotEligible;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // they render themselves and must not flood the error log.
         $exceptions->dontReport([
             DoseQuantityReviewRequired::class,
+            DoseTooEarly::class,
             DuplicatePrnDose::class,
             MedicationDataChanged::class,
             MedicationNotEligible::class,
