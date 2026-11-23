@@ -363,7 +363,6 @@ describe("Dashboard (HomeView)", () => {
       ["late-doses", "medications-schedule"],
       ["pending-doses", "medications-schedule"],
       ["low-stock", "medications-pharmacy"],
-      ["birthdays", "resident-list"],
     ])("o card %s abre %s", async (card, route) => {
       dashboardStore.summary = summary;
       hasRoute.mockReturnValue(true);
@@ -372,6 +371,14 @@ describe("Dashboard (HomeView)", () => {
       await wrapper.find(`[data-test=${card}-link]`).trigger("click");
 
       expect(push).toHaveBeenCalledWith({ name: route });
+    });
+
+    it("abre os aniversariantes dos próximos sete dias", async () => {
+      dashboardStore.summary = summary;
+      hasRoute.mockReturnValue(true);
+      const wrapper = mount(HomeView, { global: { plugins: [pinia] } });
+      await wrapper.find("[data-test=birthdays-link]").trigger("click");
+      expect(push).toHaveBeenCalledWith({ name: "resident-list", query: { birthday_period: "week" } });
     });
 
     it("não navega para rota que não existe", async () => {

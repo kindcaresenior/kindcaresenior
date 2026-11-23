@@ -64,6 +64,7 @@ export async function listResidents(
     care_status?: string;
     search?: string;
     birthday?: string;
+    birthday_period?: "today" | "week" | "month";
   },
 ): Promise<{
   data: Resident[];
@@ -84,6 +85,10 @@ export async function listResidents(
   }
   if (options?.birthday) {
     params.append("birthday", options.birthday);
+  }
+
+  if (options?.birthday_period) {
+    params.append("birthday_period", options.birthday_period);
   }
 
   const { data } = await api.get<ResidentListResponse>(

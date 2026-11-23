@@ -3,6 +3,7 @@
 use App\Models\Facility;
 use App\Models\Resident;
 use App\Models\User;
+use Carbon\Carbon;
 use Database\Seeders\PermissionSeeder;
 
 beforeEach(function () {
@@ -514,4 +515,55 @@ it('returns 422 for an invalid birthday format', function () {
     $response = $this->actingAs($this->adminA)->getJson('/api/residents?birthday=2025-05-20');
 
     $response->assertStatus(422);
+});
+
+it('paginates residents in a stable order within the authenticated facility', function () {
+    $this->residentA->update(['admission_date' => '2026-01-01']);
+    $residents = Resident::factory()->count(21)->create([
+        'facility_id' => $this->facilityA->id,
+        'admission_date' => '2026-01-01',
+        'status' => 'active',
+    ]);
+
+    $first = $this->actingAs($this->adminA)->getJson('/api/residents?page=1')->assertOk();
+    $second = $this->actingAs($this->adminA)->getJson('/api/residents?page=2')->assertOk();
+    $first->assertJsonPath('meta.total', 22)->assertJsonPath('meta.last_page', 2);
+    $firstIds = collect($first->json('data'))->pluck('id');
+    $secondIds = collect($second->json('data'))->pluck('id');
+    expect($firstIds)->toHaveCount(20)
+        ->and($secondIds)->toHaveCount(2)
+        ->and($firstIds->intersect($secondIds))->toBeEmpty()
+        ->and($firstIds->first())->toBe($residents->last()->id)
+        ->and($secondIds)->not->toContain($this->residentB->id);
+});
+
+it('filters birthday periods in the system timezone across the year boundary', function () {
+    $this->travelTo(Carbon::parse('2026-12-29 02:00:00', 'UTC'));
+    config(['app.on_call_timezone' => 'America/Sao_Paulo']);
+    $this->residentA->update(['birth_date' => '1980-12-28']);
+    $lastDay = Resident::factory()->create(['facility_id' => $this->facilityA->id, 'birth_date' => '1980-01-03']);
+    $outside = Resident::factory()->create(['facility_id' => $this->facilityA->id, 'birth_date' => '1980-01-04']);
+    $earlierMonth = Resident::factory()->create(['facility_id' => $this->facilityA->id, 'birth_date' => '1980-12-01']);
+    $this->residentB->update(['birth_date' => '1980-12-28']);
+
+    $today = $this->actingAs($this->adminA)->getJson('/api/residents?birthday_period=today')->assertOk()->json('data');
+    $week = $this->actingAs($this->adminA)->getJson('/api/residents?birthday_period=week')->assertOk()->json('data');
+    $month = $this->actingAs($this->adminA)->getJson('/api/residents?birthday_period=month')->assertOk()->json('data');
+    expect(collect($today)->pluck('id')->all())->toBe([$this->residentA->id]);
+    expect(collect($week)->pluck('id'))->toContain($this->residentA->id, $lastDay->id)->not->toContain($outside->id, $this->residentB->id);
+    expect(collect($month)->pluck('id'))->toContain($this->residentA->id, $earlierMonth->id)->not->toContain($lastDay->id, $this->residentB->id);
+    $this->actingAs($this->adminA)->getJson('/api/residents?birthday_period=invalid')->assertUnprocessable();
+});
+
+it('includes February 29 only when it occurs in the selected calendar period', function () {
+    config(['app.on_call_timezone' => 'UTC']);
+    $this->residentA->update(['birth_date' => '1980-02-29']);
+
+    $this->travelTo(Carbon::parse('2028-02-28 12:00:00', 'UTC'));
+    $leapWeek = $this->actingAs($this->adminA)->getJson('/api/residents?birthday_period=week')->assertOk();
+    expect(collect($leapWeek->json('data'))->pluck('id'))->toContain($this->residentA->id);
+
+    $this->travelTo(Carbon::parse('2027-02-28 12:00:00', 'UTC'));
+    $ordinaryWeek = $this->actingAs($this->adminA)->getJson('/api/residents?birthday_period=week')->assertOk();
+    expect(collect($ordinaryWeek->json('data'))->pluck('id'))->not->toContain($this->residentA->id);
 });

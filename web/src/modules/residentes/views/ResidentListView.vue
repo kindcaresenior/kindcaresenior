@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useResidentsStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
 import ResidentCard from "../components/ResidentCard.vue";
@@ -9,6 +9,7 @@ import ResidentEmptyState from "../components/ResidentEmptyState.vue";
 import { useTranslator } from "@/i18n";
 
 const router = useRouter();
+const route = useRoute();
 const { t } = useTranslator();
 const { hasRole } = usePermission();
 const store = useResidentsStore();
@@ -17,8 +18,14 @@ const { residents, pagination, loading, error } = storeToRefs(store);
 const searchTerm = ref("");
 const statusFilter = ref("");
 const careStatusFilter = ref("");
-const showFilters = ref(false);
+const initialBirthdayPeriod = route?.query?.birthday_period;
+const birthdayPeriodFilter = ref<"" | "today" | "week" | "month">(
+  initialBirthdayPeriod === "today" || initialBirthdayPeriod === "week" || initialBirthdayPeriod === "month"
+    ? initialBirthdayPeriod : "",
+);
+const showFilters = ref(birthdayPeriodFilter.value !== "");
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
+const searchPending = ref(false);
 
 const hasTopbarTarget = ref(false);
 const hasTopbarMobileTarget = ref(false);
@@ -48,24 +55,32 @@ const activeFiltersCount = computed(() => {
   let count = 0;
   if (statusFilter.value) count++;
   if (careStatusFilter.value) count++;
+  if (birthdayPeriodFilter.value) count++;
   return count;
 });
 
 const clearFilters = () => {
   statusFilter.value = "";
   careStatusFilter.value = "";
+  birthdayPeriodFilter.value = "";
 };
 
 const applyFilters = (page = 1) => {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+    searchTimer = null;
+  }
+  searchPending.value = false;
   store.loadAll(page, searchTerm.value || undefined, {
     status: statusFilter.value || undefined,
     care_status: careStatusFilter.value || undefined,
+    birthday_period: birthdayPeriodFilter.value || undefined,
   });
 };
 
 onMounted(() => {
   checkTopbarTargets();
-  store.loadAll();
+  applyFilters();
 });
 
 onUnmounted(() => {
@@ -73,11 +88,17 @@ onUnmounted(() => {
 });
 
 watch(searchTerm, () => {
+  searchPending.value = true;
   if (searchTimer) clearTimeout(searchTimer);
   searchTimer = setTimeout(() => applyFilters(), 400);
 });
 
-watch([statusFilter, careStatusFilter], () => {
+watch(() => route?.query?.birthday_period, (period) => {
+  birthdayPeriodFilter.value = period === "today" || period === "week" || period === "month" ? period : "";
+  if (birthdayPeriodFilter.value) showFilters.value = true;
+});
+
+watch([statusFilter, careStatusFilter, birthdayPeriodFilter], () => {
   applyFilters();
 });
 </script>
@@ -207,6 +228,16 @@ watch([statusFilter, careStatusFilter], () => {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
           <div class="form-group">
+            <label class="field-label" for="filter-birthday">{{ t("residents.list.filtersBy.birthdayLabel") }}</label>
+            <select id="filter-birthday" v-model="birthdayPeriodFilter" class="field appearance-none" data-test="filter-birthday">
+              <option value="">{{ t("residents.list.filtersBy.allBirthdays") }}</option>
+              <option value="today">{{ t("residents.list.filtersBy.birthdayToday") }}</option>
+              <option value="week">{{ t("residents.list.filtersBy.birthdayWeek") }}</option>
+              <option value="month">{{ t("residents.list.filtersBy.birthdayMonth") }}</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label class="field-label" for="filter-status">{{ t("residents.list.filtersBy.statusLabel") }}</label>
             <select
               id="filter-status"
@@ -287,11 +318,19 @@ watch([statusFilter, careStatusFilter], () => {
       <ResidentCard v-for="resident in residents" :key="resident.id" :resident="resident" />
     </div>
 
-    <div
-      v-if="!loading && !error && pagination.total > pagination.per_page"
-      class="body-sm text-on-surface-variant text-center mt-8"
+    <nav
+      v-if="!error && pagination.last_page > 1"
+      class="flex flex-wrap items-center justify-center gap-4 mt-8 body-sm text-on-surface-variant"
+      :aria-label="t('residents.list.paginationNavigation')"
+      data-test="pagination"
     >
-      {{ t("residents.list.pagination", { page: pagination.page, total: pagination.last_page }) }}
-    </div>
+      <button type="button" class="btn-secondary" :disabled="loading || searchPending || pagination.page <= 1" data-test="previous-page" @click="applyFilters(pagination.page - 1)">
+        {{ t("residents.list.previousPage") }}
+      </button>
+      <span aria-live="polite">{{ t("residents.list.pagination", { page: pagination.page, total: pagination.last_page }) }}</span>
+      <button type="button" class="btn-secondary" :disabled="loading || searchPending || pagination.page >= pagination.last_page" data-test="next-page" @click="applyFilters(pagination.page + 1)">
+        {{ t("residents.list.nextPage") }}
+      </button>
+    </nav>
   </section>
 </template>

@@ -65,6 +65,12 @@ function goToMedications() {
   }
 }
 
+function openUpcomingBirthdays() {
+  if (router.hasRoute("resident-list")) {
+    router.push({ name: "resident-list", query: { birthday_period: "week" } });
+  }
+}
+
 function goTo(name: string) {
   if (router.hasRoute(name)) router.push({ name });
 }
@@ -328,7 +334,7 @@ function retryResidents() {
             :error="dashboardStore.summaryError"
             :link-label="t('home.dashboard.viewResidents')"
             @retry="retrySummary"
-            @open="goTo('resident-list')"
+            @open="openUpcomingBirthdays"
           />
         </div>
       </section>

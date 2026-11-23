@@ -49,15 +49,19 @@ export const useResidentsStore = defineStore("residents", () => {
     }
   };
 
+  let latestListRequest = 0;
+
   const loadAll = async (
     page: number = 1,
     search?: string,
-    filters?: { status?: string; care_status?: string },
+    filters?: { status?: string; care_status?: string; birthday_period?: "today" | "week" | "month" },
   ) => {
+    const request = ++latestListRequest;
     loading.value = true;
     error.value = null;
     try {
       const result = await listResidents(page, { search, ...filters });
+      if (request !== latestListRequest) return;
       residents.value = result.data.map(fromApiResident);
       pagination.value = {
         page: result.current_page ?? page,
@@ -66,9 +70,11 @@ export const useResidentsStore = defineStore("residents", () => {
         last_page: result.last_page || 1,
       };
     } catch (e) {
-      error.value = extractApiErrorLocalized(translator, e, "residents.messages.loadError");
+      if (request === latestListRequest) {
+        error.value = extractApiErrorLocalized(translator, e, "residents.messages.loadError");
+      }
     } finally {
-      loading.value = false;
+      if (request === latestListRequest) loading.value = false;
     }
   };
 

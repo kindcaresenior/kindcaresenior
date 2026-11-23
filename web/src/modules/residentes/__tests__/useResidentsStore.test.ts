@@ -90,6 +90,20 @@ describe("useResidentsStore", () => {
     expect(store.loading).toBe(false);
   });
 
+  it("ignores an older response that arrives after the latest search", async () => {
+    let resolveOld!: (value: unknown) => void;
+    listResidents.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }));
+    listResidents.mockResolvedValueOnce({ data: [{ ...sampleApiResident, id: 2 }], total: 1, per_page: 20, last_page: 1, current_page: 1 });
+    const store = useResidentsStore();
+    const oldRequest = store.loadAll(2);
+    await store.loadAll(1, "Maria");
+    resolveOld({ data: [sampleApiResident], total: 21, per_page: 20, last_page: 2, current_page: 2 });
+    await oldRequest;
+    expect(store.residents[0].id).toBe(2);
+    expect(store.pagination.page).toBe(1);
+    expect(store.loading).toBe(false);
+  });
+
   it("create adds the resident to the list", async () => {
     const createdApiResident = { ...sampleApiResident, id: 2, name: "Maria" };
     createResident.mockResolvedValue(createdApiResident);

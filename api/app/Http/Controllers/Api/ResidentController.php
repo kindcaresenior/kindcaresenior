@@ -10,6 +10,8 @@ use App\Http\Requests\UpdateResidentRequest;
 use App\Http\Resources\ResidentResource;
 use App\Models\Resident;
 use App\Services\ResidentService;
+use App\Services\SystemSettingsService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -30,6 +32,7 @@ class ResidentController extends Controller
             'care_status' => ['sometimes', 'string', 'in:'.implode(',', ResidentCareStatus::values())],
             'search' => ['sometimes', 'nullable', 'string', 'max:255'],
             'birthday' => ['sometimes', 'nullable', 'date_format:m-d'],
+            'birthday_period' => ['sometimes', 'nullable', Rule::in(['today', 'week', 'month'])],
             // Query strings arrive as strings, so accept the textual boolean
             // forms understood by Request::boolean() ("true"/"false"/"1"/"0"),
             // not just the numeric ones the `boolean` rule allows.
@@ -61,7 +64,27 @@ class ResidentController extends Controller
                 $q->whereMonth('birth_date', (int) $birthMonth)
                     ->whereDay('birth_date', (int) $birthDay);
             })
-            ->latest('admission_date');
+            ->when($request->filled('birthday_period'), function ($query) use ($request) {
+                $today = Carbon::now(app(SystemSettingsService::class)->timezone())->startOfDay();
+                if ($request->input('birthday_period') === 'month') {
+                    $query->whereMonth('birth_date', $today->month);
+
+                    return;
+                }
+
+                $days = $request->input('birthday_period') === 'week' ? 7 : 1;
+                $query->where(function ($dates) use ($today, $days) {
+                    for ($offset = 0; $offset < $days; $offset++) {
+                        $date = $today->copy()->addDays($offset);
+                        $dates->orWhere(function ($day) use ($date) {
+                            $day->whereMonth('birth_date', $date->month)
+                                ->whereDay('birth_date', $date->day);
+                        });
+                    }
+                });
+            })
+            ->latest('admission_date')
+            ->latest('id');
 
         $residents = $query->paginate(20);
 
