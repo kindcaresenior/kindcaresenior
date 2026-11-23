@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexNursingNoteRequest;
 use App\Http\Requests\StoreNursingNoteRequest;
 use App\Http\Requests\UpdateNursingNoteRequest;
 use App\Http\Resources\NursingNoteResource;
@@ -12,18 +13,24 @@ use App\Models\NursingNote;
 use App\Models\Resident;
 use App\Models\User;
 use App\Policies\NursingNotePolicy;
+use App\Services\SystemSettingsService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 
 class NursingNoteController extends Controller
 {
-    public function index(Resident $resident): JsonResponse
+    public function index(IndexNursingNoteRequest $request, Resident $resident, SystemSettingsService $settings): JsonResponse
     {
         $this->authorizeResident('view', $resident, auth()->user());
 
-        $notes = $resident->nursingNotes()
-            ->with('author')
-            ->latest('recorded_at')
-            ->paginate(15);
+        $query = $resident->nursingNotes()->with('author');
+        if ($request->filled('date')) {
+            $start = Carbon::createFromFormat('!Y-m-d', $request->validated('date'), $settings->timezone());
+            $end = $start->copy()->addDay();
+            $query->where('recorded_at', '>=', $start->utc())
+                ->where('recorded_at', '<', $end->utc());
+        }
+        $notes = $query->latest('recorded_at')->latest('id')->paginate(15);
 
         RecordAccessed::dispatch(
             NursingNote::class,

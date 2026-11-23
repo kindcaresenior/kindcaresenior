@@ -52,6 +52,7 @@ vi.mock("@/modules/allergies", () => ({
 
 vi.mock("@/modules/nursing-notes", () => ({
   useNursingNotesStore: () => ({
+    residentId: 1,
     notes: mockNotes,
     loading: mockNotesLoading,
     loadingMore: mockLoadingMore,
@@ -299,42 +300,32 @@ describe("NursingNotesSection", () => {
     expect(wrapper.text()).toContain("Maria Enfermeira");
   });
 
-  it("filters notes by local calendar day", async () => {
-    const localNoon = new Date();
-    localNoon.setHours(23, 30, 0, 0);
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const localDay = `${localNoon.getFullYear()}-${pad(localNoon.getMonth() + 1)}-${pad(localNoon.getDate())}`;
-
-    mockNotes.value = [
-      {
-        id: 1,
-        resident_id: 1,
-        author_id: 1,
-        note: "Nota da noite local",
-        shift: "night",
-        recorded_at: localNoon.toISOString(),
-        created_at: "",
-        updated_at: "",
-      },
-      {
-        id: 2,
-        resident_id: 1,
-        author_id: 1,
-        note: "Nota antiga",
-        shift: "morning",
-        recorded_at: "2020-06-01T08:00:00Z",
-        created_at: "",
-        updated_at: "",
-      },
-    ];
-    const { wrapper } = await mountSection(NursingNotesSection);
-    const filter = wrapper.find("[data-test='date-filter']");
-    await filter.setValue(localDay);
-    await wrapper.vm.$nextTick();
-
-    expect(wrapper.text()).toContain("Nota da noite local");
-    expect(wrapper.text()).not.toContain("Nota antiga");
+  it("reloads the selected day after removing an evolution", async () => {
+    mockNotes.value = [{ id: 1, resident_id: 1, author_id: 1, note: "Nota", shift: "morning", recorded_at: "2026-06-10T12:00:00Z", created_at: "", updated_at: "" }];
+    mockRemove.mockResolvedValueOnce(undefined);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      const { wrapper } = await mountSection(NursingNotesSection);
+      await wrapper.get("[data-test=date-filter]").setValue("2026-06-10");
+      mockLoadAll.mockClear();
+      await wrapper.get("[data-test=btn-remove-note]").trigger("click");
+      await flushPromises();
+      expect(mockRemove).toHaveBeenCalledWith(1, 1);
+      expect(mockLoadAll).toHaveBeenCalledWith(1, "2026-06-10");
+      wrapper.unmount();
+    } finally {
+      confirm.mockRestore();
+    }
   });
+
+  it("requests the selected date from the server and clears the filter", async () => {
+    const { wrapper } = await mountSection(NursingNotesSection);
+    await wrapper.get("[data-test=date-filter]").setValue("2026-06-10");
+    expect(mockLoadAll).toHaveBeenLastCalledWith(1, "2026-06-10");
+    await wrapper.get("[data-test=btn-clear-filter]").trigger("click");
+    expect(mockLoadAll).toHaveBeenLastCalledWith(1, undefined);
+  });
+
 });
 
 describe("HealthRecordsSection", () => {

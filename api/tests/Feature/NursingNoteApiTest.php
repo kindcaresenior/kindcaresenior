@@ -344,3 +344,67 @@ it('denies deletion of a note from another facility', function () {
 
     $this->assertEquals(1, NursingNote::query()->count());
 });
+
+it('filters the entire paginated history by system-local date with audit and facility isolation', function () {
+    config(['app.on_call_timezone' => 'America/Sao_Paulo']);
+    Event::fake([RecordAccessed::class]);
+    $inDay = NursingNote::factory()->count(16)->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+        'recorded_at' => '2026-06-10 03:00:00',
+    ]);
+    $last = NursingNote::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+        'recorded_at' => '2026-06-11 02:59:59',
+    ]);
+    $outside = NursingNote::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+        'recorded_at' => '2026-06-11 03:00:00',
+    ]);
+    NursingNote::factory()->create([
+        'resident_id' => $this->residentB->id,
+        'author_id' => $this->nurseB->id,
+        'recorded_at' => '2026-06-10 12:00:00',
+    ]);
+
+    $url = "/api/residents/{$this->residentA->id}/nursing-notes?date=2026-06-10";
+    $first = $this->actingAs($this->caregiverA)->getJson($url)->assertOk()->assertJsonPath('meta.total', 17)->assertJsonPath('meta.last_page', 2);
+    $second = $this->actingAs($this->caregiverA)->getJson($url.'&page=2')->assertOk();
+    $ids = collect($first->json('data'))->merge($second->json('data'))->pluck('id');
+    expect($ids)->toHaveCount(17)->toContain($last->id, $inDay->first()->id)->not->toContain($outside->id);
+    Event::assertDispatched(RecordAccessed::class, fn ($event) => $event->modelClass === NursingNote::class && $event->residentId === (string) $this->residentA->id && $event->userId === (string) $this->caregiverA->id);
+    $this->actingAs($this->nurseB)->getJson($url)->assertForbidden();
+    $this->actingAs($this->familiarA)->getJson($url)->assertForbidden();
+    $this->actingAs($this->nurseA)->getJson("/api/residents/{$this->residentA->id}/nursing-notes?date=2026-02-30")->assertUnprocessable()->assertJsonValidationErrors('date');
+});
+
+it('uses the configured local day across a daylight-saving transition', function () {
+    config(['app.on_call_timezone' => 'America/New_York']);
+    $inside = NursingNote::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+        'recorded_at' => '2026-03-09 03:59:59',
+    ]);
+    $outside = NursingNote::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+        'recorded_at' => '2026-03-09 04:00:00',
+    ]);
+
+    $response = $this->actingAs($this->nurseA)->getJson("/api/residents/{$this->residentA->id}/nursing-notes?date=2026-03-08")->assertOk();
+    expect(collect($response->json('data'))->pluck('id'))->toContain($inside->id)->not->toContain($outside->id);
+});
+
+it('ignores an empty date filter and still lists the notes', function () {
+    NursingNote::factory()->count(2)->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+    ]);
+
+    $this->actingAs($this->nurseA)
+        ->getJson("/api/residents/{$this->residentA->id}/nursing-notes?date=")
+        ->assertOk()
+        ->assertJsonPath('meta.total', 2);
+});

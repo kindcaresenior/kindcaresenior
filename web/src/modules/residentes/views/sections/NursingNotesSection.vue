@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useNursingNotesStore } from "@/modules/nursing-notes";
 import type { NursingNote } from "@/modules/nursing-notes";
@@ -82,18 +82,6 @@ const categoryLabel = (category: string) => {
   }
 };
 
-const filteredNotes = computed(() => {
-  if (!dateFilter.value) return notes.value;
-  const [year, month, day] = dateFilter.value.split("-").map(Number);
-  return notes.value.filter((note) => {
-    const noteDate = new Date(note.recorded_at);
-    return (
-      noteDate.getFullYear() === year &&
-      noteDate.getMonth() === month - 1 &&
-      noteDate.getDate() === day
-    );
-  });
-});
 
 const authorDisplay = (note: NursingNote): string =>
   note.author?.name ||
@@ -338,6 +326,9 @@ const onSubmit = async () => {
       await store.create(props.residentId, payload);
     }
     closeModal();
+    if (dateFilter.value && store.residentId === props.residentId) {
+      await store.loadAll(props.residentId, dateFilter.value);
+    }
   } catch {
     // error reflected in store error and displayed inside the modal
   }
@@ -347,6 +338,9 @@ const onRemove = async (noteId: number) => {
   if (!window.confirm(t("residents.nursingNotes.messages.confirmDelete"))) return;
   try {
     await store.remove(props.residentId, noteId);
+    if (dateFilter.value && store.residentId === props.residentId) {
+      await store.loadAll(props.residentId, dateFilter.value);
+    }
   } catch {
     // error reflected in store error
   }
@@ -354,6 +348,10 @@ const onRemove = async (noteId: number) => {
 
 onMounted(() => {
   store.loadAll(props.residentId);
+});
+
+watch(dateFilter, (date) => {
+  store.loadAll(props.residentId, date || undefined);
 });
 </script>
 
@@ -447,7 +445,7 @@ onMounted(() => {
     <template v-else>
       <div class="space-y-4">
         <div
-          v-for="note in filteredNotes"
+          v-for="note in notes"
           :key="note.id"
           class="bg-surface-container-lowest rounded-2xl shadow-sm p-4 md:p-5 border border-outline-variant/30 hover:border-primary/40 transition-all space-y-3.5"
           data-test="nursing-note-item"
@@ -563,7 +561,7 @@ onMounted(() => {
       </div>
 
       <div
-        v-if="!filteredNotes.length && !loading"
+        v-if="!notes.length && !loading"
         class="flex flex-col items-center justify-center py-12 text-center"
       >
         <span class="material-symbols-outlined text-[56px] text-outline mb-3">clinical_notes</span>

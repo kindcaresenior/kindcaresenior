@@ -94,6 +94,49 @@ describe("useNursingNotesStore", () => {
     expect(listNursingNotes).toHaveBeenCalledWith(1, 2);
   });
 
+  it("keeps the selected date on additional pages and resets it on a new filter", async () => {
+    const store = useNursingNotesStore();
+    listNursingNotes.mockResolvedValueOnce({ items: [], meta: { currentPage: 1, lastPage: 2, total: 16 } });
+    listNursingNotes.mockResolvedValueOnce({ items: [], meta: { currentPage: 2, lastPage: 2, total: 16 } });
+    await store.loadAll(1, "2026-06-10");
+    await store.loadMore();
+    expect(listNursingNotes).toHaveBeenNthCalledWith(1, 1, 1, "2026-06-10");
+    expect(listNursingNotes).toHaveBeenNthCalledWith(2, 1, 2, "2026-06-10");
+    listNursingNotes.mockResolvedValueOnce({ items: [], meta: { currentPage: 1, lastPage: 1, total: 0 } });
+    await store.loadAll(1, "2026-06-11");
+    expect(store.page).toBe(1);
+    expect(store.selectedDate).toBe("2026-06-11");
+  });
+
+  it("discards a stale response from the previous date", async () => {
+    const store = useNursingNotesStore();
+    let resolveOld!: (value: unknown) => void;
+    listNursingNotes.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }));
+    listNursingNotes.mockResolvedValueOnce({ items: [{ id: 2 }], meta: { currentPage: 1, lastPage: 1, total: 1 } });
+    const old = store.loadAll(1, "2026-06-10");
+    await store.loadAll(1, "2026-06-11");
+    resolveOld({ items: [{ id: 1 }], meta: { currentPage: 1, lastPage: 1, total: 1 } });
+    await old;
+    expect(store.notes.map((note) => note.id)).toEqual([2]);
+    expect(store.selectedDate).toBe("2026-06-11");
+  });
+
+  it("discards an earlier date's pending next page after changing the date", async () => {
+    const store = useNursingNotesStore();
+    listNursingNotes.mockResolvedValueOnce({ items: [{ id: 1 }], meta: { currentPage: 1, lastPage: 2, total: 16 } });
+    await store.loadAll(1, "2026-06-10");
+    let resolvePage!: (value: unknown) => void;
+    listNursingNotes.mockImplementationOnce(() => new Promise((resolve) => { resolvePage = resolve; }));
+    listNursingNotes.mockResolvedValueOnce({ items: [{ id: 2 }], meta: { currentPage: 1, lastPage: 1, total: 1 } });
+    const oldPage = store.loadMore();
+    await store.loadAll(1, "2026-06-11");
+    resolvePage({ items: [{ id: 3 }], meta: { currentPage: 2, lastPage: 2, total: 16 } });
+    await oldPage;
+    expect(store.notes.map((note) => note.id)).toEqual([2]);
+    expect(store.loadingMore).toBe(false);
+    expect(store.selectedDate).toBe("2026-06-11");
+  });
+
   it("loadMore is a no-op when already on the last page", async () => {
     const store = useNursingNotesStore();
     listNursingNotes.mockResolvedValue({

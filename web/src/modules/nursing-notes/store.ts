@@ -22,11 +22,13 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
   const page = ref(1);
   const lastPage = ref(1);
   const total = ref(0);
+  const selectedDate = ref<string | undefined>(undefined);
   const scope = createRequestScope();
   const residentId = scope.entityId;
   const setResident = (id: number) => {
     if (!scope.activate(id)) return;
     notes.value = [];
+    selectedDate.value = undefined;
     page.value = 1;
     lastPage.value = 1;
     total.value = 0;
@@ -35,14 +37,15 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     loading.value = true;
   };
 
-  const loadAll = async (id: number) => {
+  const loadAll = async (id: number, date?: string) => {
     setResident(id);
+    selectedDate.value = date;
     const current = scope.beginRead();
     loadingMore.value = false;
     loading.value = true;
     error.value = null;
     try {
-      const result = await listNursingNotes(id, 1);
+      const result = date ? await listNursingNotes(id, 1, date) : await listNursingNotes(id, 1);
       if (!current()) return;
       notes.value = result.items;
       page.value = result.meta.currentPage;
@@ -62,7 +65,9 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     const id = residentId.value;
     loadingMore.value = true;
     try {
-      const result = await listNursingNotes(id, page.value + 1);
+      const result = selectedDate.value
+        ? await listNursingNotes(id, page.value + 1, selectedDate.value)
+        : await listNursingNotes(id, page.value + 1);
       if (!current()) return;
       notes.value = [...notes.value, ...result.items];
       page.value = result.meta.currentPage;
@@ -153,6 +158,7 @@ export const useNursingNotesStore = defineStore("nursingNotes", () => {
     lastPage,
     total,
     residentId,
+    selectedDate,
     setResident,
     loadAll,
     loadMore,
