@@ -6,6 +6,7 @@ import { roleLabelKey, usePermission } from "@/shared/composables/usePermission"
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 import { useLocale } from "@/i18n";
 import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
+import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
 
 const route = useRoute();
 const router = useRouter();
@@ -230,9 +231,9 @@ async function handleLogout() {
             <span>{{ t("common.nav.facility") }}</span>
           </button>
 
-          <!-- Relatórios: só admin/nurse/nutritionist (ReportPolicy::viewAny) -->
+          <!-- Relatórios: papéis de ReportPolicy::viewAny -->
           <button
-            v-if="hasRole(['admin', 'nurse', 'nutritionist'])"
+            v-if="hasRole(REPORTS_HUB_ROLES)"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'reports' }"

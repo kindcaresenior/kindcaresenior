@@ -16,6 +16,7 @@ function buildRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: "/dashboard", name: "dashboard", component: stub },
+      { path: "/reports", name: "reports", component: stub },
       { path: "/residentes", name: "resident-list", component: stub },
       { path: "/evolucoes", name: "daily-evolution", component: stub },
       { path: "/medicamentos", name: "medications-hub", component: stub },

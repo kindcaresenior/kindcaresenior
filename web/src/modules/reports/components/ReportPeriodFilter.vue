@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useLocale } from "@/i18n";
 import { QUICK_PERIOD_DAYS, quickPeriodLabelKey } from "../constants";
 import { toIsoDateInput } from "@/shared/utils";
+import { facilityDate } from "@/modules/emergency/domain";
 
 /**
  * Filtro de período comum às quatro telas de relatório (TASK-312).
@@ -14,13 +15,40 @@ const props = defineProps<{
   from: string;
   to: string;
   loading?: boolean;
+  quickFirst?: boolean;
+  /**
+   * Borderless look for a screen that already wraps the filter in its own
+   * card (nursing evolutions): no fieldset frame, filled inputs and the quick
+   * periods as a segmented control.
+   */
+  plain?: boolean;
+  /**
+   * Time zone whose current day anchors the quick periods (7/30/90 days).
+   * Read on every click, so a screen left open past midnight moves on to the
+   * new day. Without it, the browser's day is used.
+   */
+  timeZone?: string;
+  /**
+   * Keeps the quick periods off while the screen does not know its time zone
+   * yet, so they never count back from the browser's day instead.
+   */
+  quickDisabled?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: "apply", period: { from: string; to: string }): void;
 }>();
 
-const { t } = useLocale();
+const { t, d } = useLocale();
+
+// In the plain variant the custom dates collapse on phones behind a
+// "Period: from to to" button; the quick periods stay visible.
+const datesOpen = ref(false);
+const periodSummary = computed(() => {
+  if (!props.from || !props.to) return t("reports.period.title");
+  const format = (iso: string) => d(new Date(`${iso}T12:00:00`), { day: "2-digit", month: "2-digit" });
+  return t("reports.period.summary", { from: format(props.from), to: format(props.to) });
+});
 
 const localFrom = ref(props.from);
 const localTo = ref(props.to);
@@ -39,8 +67,12 @@ function apply() {
   emit("apply", { from: localFrom.value, to: localTo.value });
 }
 
+function currentDay(): Date {
+  return props.timeZone ? new Date(`${facilityDate(new Date(), props.timeZone)}T12:00:00`) : new Date();
+}
+
 function applyQuick(days: number) {
-  const today = new Date();
+  const today = currentDay();
   const from = new Date(today);
   from.setDate(today.getDate() - (days - 1));
 
@@ -52,7 +84,7 @@ function applyQuick(days: number) {
 
 function isQuickActive(days: number): boolean {
   if (!localFrom.value || !localTo.value) return false;
-  const today = new Date();
+  const today = currentDay();
   const expected = new Date(today);
   expected.setDate(today.getDate() - (days - 1));
   return (
@@ -64,41 +96,67 @@ function isQuickActive(days: number): boolean {
 
 <template>
   <fieldset
-    class="bg-surface-container-lowest rounded-2xl border border-surface-variant p-4"
+    :class="plain ? 'min-w-0' : 'bg-surface-container-lowest rounded-2xl border border-surface-variant p-4'"
     data-test="report-period-filter"
   >
-    <legend class="label-md text-on-surface px-1">
+    <legend :class="plain ? 'sr-only' : 'label-md text-on-surface px-1'">
       {{ t("reports.period.title") }}
     </legend>
 
     <div class="flex flex-wrap items-end gap-3">
-      <label class="flex flex-col gap-1">
+      <button
+        v-if="plain"
+        type="button"
+        class="md:hidden w-full flex items-center justify-between gap-2 px-3 min-h-11 rounded-xl bg-surface-container-low text-on-surface body-md"
+        :class="quickFirst ? 'order-2' : ''"
+        :aria-expanded="datesOpen"
+        data-test="period-toggle"
+        @click="datesOpen = !datesOpen"
+      >
+        <span class="flex items-center gap-1.5">
+          <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">calendar_month</span>
+          {{ periodSummary }}
+        </span>
+        <span class="material-symbols-outlined text-[18px] text-outline" aria-hidden="true">edit_calendar</span>
+      </button>
+      <label
+        class="flex-col gap-1"
+        :class="[quickFirst ? 'order-2 lg:order-none' : '', plain && !datesOpen ? 'hidden md:flex' : 'flex']"
+      >
         <span class="label-sm text-on-surface-variant">{{
           t("reports.period.from")
         }}</span>
         <input
           v-model="localFrom"
           type="date"
-          class="border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+          :class="plain ? 'rounded-xl px-3 py-2 min-h-11 body-md text-on-surface bg-surface-container-low focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary' : 'border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface focus-visible:outline-2 focus-visible:outline-primary'"
           data-test="period-from"
         />
       </label>
 
-      <label class="flex flex-col gap-1">
+      <label
+        class="flex-col gap-1"
+        :class="[quickFirst ? 'order-2 lg:order-none' : '', plain && !datesOpen ? 'hidden md:flex' : 'flex']"
+      >
         <span class="label-sm text-on-surface-variant">{{
           t("reports.period.to")
         }}</span>
         <input
           v-model="localTo"
           type="date"
-          class="border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+          :class="plain ? 'rounded-xl px-3 py-2 min-h-11 body-md text-on-surface bg-surface-container-low focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary' : 'border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface focus-visible:outline-2 focus-visible:outline-primary'"
           data-test="period-to"
         />
       </label>
 
       <button
         type="button"
-        class="inline-flex items-center gap-2 bg-primary text-on-primary label-md px-4 py-2 rounded-lg hover:bg-primary-container transition-all disabled:opacity-60"
+        class="items-center gap-2 bg-primary text-on-primary label-md px-4 py-2 hover:bg-primary-container transition-all disabled:opacity-60"
+        :class="[
+          quickFirst ? 'order-3 lg:order-none min-h-11' : '',
+          plain ? 'rounded-xl min-h-11 shadow-sm' : 'rounded-lg',
+          plain && !datesOpen ? 'hidden md:inline-flex' : 'inline-flex',
+        ]"
         :disabled="loading"
         data-test="period-apply"
         @click="apply"
@@ -107,17 +165,30 @@ function isQuickActive(days: number): boolean {
         {{ t("reports.actions.apply") }}
       </button>
 
-      <div class="flex items-center gap-2 ml-auto" role="group">
+      <div
+        class="flex items-center ml-auto"
+        :class="[
+          quickFirst ? 'order-1 lg:order-none w-full lg:w-auto lg:ml-auto' : '',
+          plain ? 'gap-1 bg-surface-container-low p-1 rounded-xl' : 'gap-2',
+        ]"
+        role="group"
+      >
         <button
           v-for="days in QUICK_PERIOD_DAYS"
           :key="days"
           type="button"
-          class="label-sm px-3 py-2 rounded-lg border transition-all"
+          class="label-sm px-3 py-2 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           :class="
-            isQuickActive(days)
-              ? 'border-primary bg-primary/10 text-primary'
-              : 'border-surface-variant text-on-surface-variant hover:bg-surface-container-low'
+            plain
+              ? isQuickActive(days)
+                ? 'flex-1 lg:flex-none bg-surface text-primary font-semibold shadow-sm'
+                : 'flex-1 lg:flex-none text-on-surface-variant hover:text-on-surface'
+              : isQuickActive(days)
+                ? 'border border-primary bg-primary/10 text-primary'
+                : 'border border-surface-variant text-on-surface-variant hover:bg-surface-container-low'
           "
+          :aria-pressed="isQuickActive(days)"
+          :disabled="quickDisabled"
           :data-test="`period-quick-${days}`"
           @click="applyQuick(days)"
         >

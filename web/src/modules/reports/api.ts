@@ -252,12 +252,14 @@ export async function fetchNutritionReport(
 
 /** Slugs canônicos: batem com o `modelId` do evento `RecordAccessed`. */
 export type ReportSlug =
+  | "nursing-evolutions"
   | "occupancy"
   | "medication-adherence"
   | "stock"
   | "nutrition";
 
 const EXPORT_PATHS: Record<ReportSlug, string> = {
+  "nursing-evolutions": "/reports/nursing-evolutions/export",
   occupancy: "/reports/occupancy/export",
   "medication-adherence": "/reports/medication-adherence/export",
   stock: "/reports/stock/export",

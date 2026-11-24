@@ -1,15 +1,15 @@
 # TASK-722b — Relatório de Evoluções de Enfermagem (frontend)
 
-**Status:** Planejada (depende da TASK-722a)  
+**Status:** Concluída (branch `feature/TASK-722b-nursing-evolution-report-web`; o E2E `npm run test:e2e` não foi executado porque exige `migrate:fresh --seed`)  
 **Branch:** `feature/TASK-722b-nursing-evolution-report-web`  
-**Referências:** [TASK-722a — API do relatório](completed/TASK-722a-nursing-evolution-report-api.md), [Módulo de Relatórios](../modules/reports.md), [TASK-719 — Evolução Diária](completed/TASK-719-daily-nursing-evolution.md), [TASK-721 — Sinais vitais no frontend](completed/TASK-721-vital-signs-web.md).  
+**Referências:** [TASK-722a — API do relatório](TASK-722a-nursing-evolution-report-api.md), [Módulo de Relatórios](../../modules/reports.md), [TASK-719 — Evolução Diária](TASK-719-daily-nursing-evolution.md), [TASK-721 — Sinais vitais no frontend](TASK-721-vital-signs-web.md).  
 **Em paralelo:** os ajustes de interface da ISSUE-013 não dependem desta task.
 
 ## Objetivo
 
 No hub **Relatórios**, o card **Evoluções de Enfermagem** abre uma lista paginada com resumo, filtros, leitura do registro e exportação CSV da listagem, consumindo os endpoints da TASK-722a. A task também libera o hub para o papel `caregiver`, que até agora não tinha acesso a nenhum relatório.
 
-**Reutilizar** os componentes de `web/src/modules/reports/` (`ReportPeriodFilter`, `ReportKpiCard`, `ReportTable`, `ReportPagination`, `ReportExportButton`) e, da ficha do residente, `parseNoteText` (`web/src/modules/nursing-notes/domain/note-format.ts`) e `resolveNoteVitals` (`web/src/modules/nursing-notes/domain/vitals.ts`).
+**Reutilizar** os componentes de `web/src/modules/reports/` (`ReportPeriodFilter` e `ReportPagination`) e, da ficha do residente, `parseNoteText` (`web/src/modules/nursing-notes/domain/note-format.ts`) e `resolveNoteVitals` (`web/src/modules/nursing-notes/domain/vitals.ts`).
 
 ## Rotas e navegação
 
@@ -25,8 +25,9 @@ No hub **Relatórios**, o card **Evoluções de Enfermagem** abre uma lista pagi
 
 ### Filtros
 
-- Período com `ReportPeriodFilter` e atalhos de 7, 30 e 90 dias.
-- **Primeira carga sem `from`/`to`:** a tela adota o `data.period` devolvido pela API. Os atalhos seguintes partem do `to` efetivo do período, não do relógio do navegador, que pode estar em outro fuso.
+- Período com `ReportPeriodFilter` (variante `plain`, sem moldura, com os atalhos num grupo segmentado) e atalhos de 7, 30 e 90 dias.
+- **Primeira carga sem `from`/`to`:** a tela adota o `data.period` devolvido pela API.
+- **Atalhos:** contam a partir do dia corrente no fuso do sistema (`data.period.timezone`), calculado a cada clique. Ficam desativados enquanto a tela ainda não recebeu o fuso (primeira carga ou falha inicial), para nunca usar o dia do navegador. Assim não ficam presos a um período histórico aplicado antes, nem ao dia em que a tela foi aberta quando ela fica aberta depois da meia-noite.
 - Residente: busca pelo `GET /residents?search=` paginado, alcançando registros além da primeira página e incluindo residentes inativos e desligados (o `caregiver` já pode vê-los pela `ResidentPolicy::viewInactive`). Não derivar as opções das linhas do relatório, como faz hoje a tela de adesão.
 - Turno: valores do enum (`morning`, `afternoon`, `night`) enviados como estão e traduzidos só no rótulo.
 - Ao aplicar ou mudar um filtro, voltar à página 1 e **descartar respostas atrasadas** de consultas anteriores (contador de requisição ou `AbortController`).
@@ -35,16 +36,19 @@ No hub **Relatórios**, o card **Evoluções de Enfermagem** abre uma lista pagi
 ### Resumo e lista
 
 - Cartões **Evoluções registradas** (`total_notes`) e **Residentes com registro** (`residents_with_notes`).
-- Colunas: data e hora, residente, turno e autor. Horário formatado com `d()` **no fuso `data.period.timezone`**, não no fuso do navegador. O `recorded_at` já chega com offset; usar a opção `timeZone` do formato.
+- Colunas: data e hora, residente, turno e autor. Cada registro é um `article` rotulado pelo nome do residente, e data, turno e autor ficam numa `dl` com rótulos `sr-only`, já que o cabeçalho visual das colunas é `aria-hidden`.
+- Enquanto carrega uma consulta com outros filtros, os indicadores, a contagem, a lista e a paginação anteriores ficam ocultos (`aria-busy`); só a troca de página mantém o resultado anterior na tela. Horário formatado com `d()` **no fuso `data.period.timezone`**, não no fuso do navegador. O `recorded_at` já chega com offset; usar a opção `timeZone` do formato.
 - Autor `null` mostra um rótulo traduzido ("Autor indisponível"). É só um fallback defensivo: pelo schema, a nota sempre tem autor.
 - **Paginação no servidor.** **Não usar `useReportPagination`**: ele pagina localmente (`total = rows.length` e `slice`), então trataria as 25 linhas recebidas como o conjunto inteiro. Reaproveitar só o componente `ReportPagination`, alimentado por `data.pagination` (`current_page`, `last_page`, `total`, `per_page`), e fazer uma nova consulta com `page` ao mudar de página, mantendo os filtros. A mesma regra de descartar respostas atrasadas vale para a troca de página.
-- **Linha expandível.** O `ReportTable` só oferece slots `cell-<key>`. Acrescentar a ele um slot opcional de detalhe por linha (por exemplo `row-detail`), com o botão de expandir usando `aria-expanded`/`aria-controls`, alcançável por Tab e acionado por Enter/Espaço, sem mudar o comportamento das tabelas dos outros relatórios. Testar isso no `ReportTable.test.ts`.
-- O detalhe mostra a descrição, a avaliação e os sinais vitais com `parseNoteText` + `resolveNoteVitals` e os mesmos rótulos da ficha do residente: notas antigas com sinais no texto, sinais estruturados e sinais removidos (`removed` continua removido, sem cair no texto antigo). A descrição é renderizada como texto (sem `v-html`).
+- **Lista própria, sem `ReportTable`.** O visual aprovado (templates `nursing-evolutions.html` e `nursing-evolutions.mobile.html` do Google Stitch) usa colunas no desktop e cards no celular, com o detalhe dentro do registro. A tela monta essa lista diretamente, e o `ReportTable` dos outros relatórios não muda.
+- **Linha expandível.** Botão de expandir com `aria-expanded` e `aria-controls` (ligado só com o painel aberto), alcançável por Tab e acionado por Enter/Espaço.
+- O detalhe mostra a descrição, a avaliação e os sinais vitais com `parseNoteText` + `resolveNoteVitals` e os mesmos rótulos da ficha do residente: notas antigas com sinais no texto, sinais estruturados e sinais removidos (`removed` continua removido, sem cair no texto antigo; o bloco em texto aparece só como "Registro original em texto", com todos os blocos e linhas como foram gravados (não só os campos que o parser legado reconhece), separado da aferição ativa e fora do resumo da linha fechada, como na ficha). A descrição é renderizada como texto (sem `v-html`).
 
 ### Estados e exportação
 
 - Carregamento, erro com **Tentar novamente** e mensagem de ausência de resultados.
-- **Exportar listagem CSV** com `ReportExportButton`, enviando os filtros aplicados (o período efetivo, o residente e o turno).
+- **Exportar CSV** no cabeçalho, enviando os filtros aplicados (o período efetivo, o residente e o turno).
+- **+ Nova evolução** no cabeçalho leva ao painel `/evolucoes` (TASK-719), e o detalhe tem **Ver ficha do residente**. As duas rotas aceitam os mesmos papéis do relatório.
 - Todos os textos, estados, rótulos e o formato de data em pt-BR e en, nos catálogos do módulo (`reports/messages.ts`), mantendo a paridade de chaves.
 
 ## Testes
@@ -77,3 +81,4 @@ No hub **Relatórios**, o card **Evoluções de Enfermagem** abre uma lista pagi
 
 - Qualquer mudança na API (TASK-722a).
 - Editar evoluções, pendências históricas por dia, taxa de cumprimento, gráficos clínicos, PDF/XLSX.
+- **Elementos dos templates sem dado na API, fora deste relatório neste momento:** o filtro "Tipo de registro", os cards de intercorrências e de cobertura COFEN, leito, prontuário e idade do residente, COREN do autor, a classificação clínica dos sinais vitais, a assinatura ICP-Brasil, o selo "auditado" e o botão "Imprimir". O Google Stitch acrescenta dados de exemplo aos templates; a tela segue a aparência deles só com os dados que a API da TASK-722a devolve.

@@ -17,6 +17,7 @@ vi.mock("@/modules/funcionarios/views/EmployeeDetailView.vue", () => ({
 vi.mock("@/modules/nursing-notes/views/DailyEvolutionView.vue", () => ({
   default: { template: "<div>daily-evolution</div>" },
 }));
+vi.mock("@/modules/reports/views/NursingEvolutionReportView.vue", () => ({ default: { template: "<div />" } }));
 
 // Evita carregar o componente real (com store/api) na navegação ao /medicamentos
 vi.mock("@/modules/medications/views/MedicationsHubView.vue", () => ({
@@ -86,6 +87,18 @@ describe("router navigation guards", () => {
     setActivePinia(createPinia());
     logout();
     await router.push("/login");
+  });
+
+  it("permite ao cuidador o hub e evoluções e restringe os demais relatórios", async () => {
+    loginAs(["caregiver"]);
+    await router.push("/reports");
+    expect(router.currentRoute.value.name).toBe("reports");
+    await router.push("/reports/nursing-evolutions");
+    expect(router.currentRoute.value.name).toBe("reports-nursing-evolutions");
+    for (const path of ["occupancy", "stock", "nutrition", "medication-adherence"]) {
+      await router.push(`/reports/${path}`);
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    }
   });
 
   it("redireciona usuário não autenticado de /instituicoes para /login (rota de admin protegida)", async () => {

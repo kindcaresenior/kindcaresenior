@@ -11,6 +11,7 @@ const createTestRouter = () =>
     routes: [
       { path: "/", name: "root", component: { template: "<div />" } },
       { path: "/reports", name: "reports", component: { template: "<div />" } },
+      { path: "/reports/nursing-evolutions", name: "reports-nursing-evolutions", component: { template: "<div />" } },
       {
         path: "/reports/occupancy",
         name: "reports-occupancy",
@@ -112,8 +113,9 @@ describe("ReportsHubView", () => {
     expect(wrapper.find("[data-test='report-card-nutrition']").exists()).toBe(true);
   });
 
-  it("cuidador não vê nenhum card de relatório", async () => {
+  it("cuidador vê o relatório de evoluções", async () => {
     const { wrapper } = await mountWithUser(["caregiver"]);
+    expect(wrapper.find("[data-test='report-card-nursing-evolutions']").exists()).toBe(true);
 
     expect(wrapper.find("[data-test='report-card-occupancy']").exists()).toBe(false);
     expect(
