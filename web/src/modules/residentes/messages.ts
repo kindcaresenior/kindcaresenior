@@ -366,7 +366,7 @@ export const ptBR = {
         recordedAt: "Data e Hora da Evolução",
         shift: "Turno",
         vitalsTitle: "Sinais Vitais Aferidos",
-        category: "Tipo / Categoria de Registro",
+        category: "Categoria de Registro",
         consciousness: "Nível de Consciência / Humor",
         note: "Descrição da Evolução Clínica",
         professional: "Profissional Responsável",
