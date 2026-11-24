@@ -387,6 +387,17 @@ describe("HealthRecordsSection", () => {
     expect(wrapper.find("#health-diagnosed").attributes("type")).toBe("date");
   });
 
+  it("diagnosed_at field shows only the native calendar indicator (ISSUE-012)", async () => {
+    const { wrapper } = await mountSection(HealthRecordsSection);
+    await wrapper.find("[data-test='btn-add-health-record']").trigger("click");
+    await flushPromises();
+
+    const container = wrapper.find("#health-diagnosed").element.parentElement!;
+    const icons = Array.from(container.querySelectorAll(".material-symbols-outlined")).map((e) => e.textContent?.trim());
+    expect(icons).not.toContain("calendar_today");
+    expect(icons).not.toContain("calendar_month");
+  });
+
   it("normalizes ISO diagnosed_at and extracts Profissional line on edit", async () => {
     mockHealthRecords.value = [
       {

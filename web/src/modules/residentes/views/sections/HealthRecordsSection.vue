@@ -659,19 +659,12 @@ const onRemove = async (recordId: number) => {
               <label class="label-md font-bold text-on-surface" for="health-diagnosed">
                 {{ t("residents.healthRecords.fields.diagnosedAt") }}
               </label>
-              <div class="relative">
-                <input
-                  id="health-diagnosed"
-                  v-model="form.diagnosed_at"
-                  type="date"
-                  class="w-full bg-surface-container-low border border-surface-variant rounded-lg pl-3 pr-10 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
-                />
-                <span
-                  class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none"
-                >
-                  calendar_today
-                </span>
-              </div>
+              <input
+                id="health-diagnosed"
+                v-model="form.diagnosed_at"
+                type="date"
+                class="w-full bg-surface-container-low border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface focus:ring-2 focus:ring-primary focus:border-primary transition-all"
+              />
             </div>
 
             <!-- Profissional Responsável -->

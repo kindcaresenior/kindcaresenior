@@ -365,20 +365,14 @@ onMounted(() => {
           <label for="stock-manufactured" class="text-sm font-semibold text-on-surface">
             {{ t("medications.stockEntry.manufacturedAtLabel") }}
           </label>
-          <div class="relative">
-            <input
-              id="stock-manufactured"
-              v-model="form.manufactured_at"
-              type="date"
-              disabled
-              data-test="field-manufactured"
-              class="w-full bg-surface-container-low text-on-surface text-sm pl-4 pr-11 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
-            />
-            <span
-              class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none"
-              >calendar_month</span
-            >
-          </div>
+          <input
+            id="stock-manufactured"
+            v-model="form.manufactured_at"
+            type="date"
+            disabled
+            data-test="field-manufactured"
+            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
+          />
           <p class="text-xs text-on-surface-variant" data-test="field-unavailable-hint">{{ t("medications.stockEntry.unavailableFieldHint") }}</p>
         </div>
         <div class="flex flex-col gap-1.5">
@@ -386,20 +380,14 @@ onMounted(() => {
             {{ t("medications.stockEntry.expirationDateLabel") }}
             <span class="text-error">*</span>
           </label>
-          <div class="relative">
-            <input
-              id="stock-expiration"
-              v-model="form.expiration_date"
-              type="date"
-              required
-              data-test="field-expiration"
-              class="w-full bg-surface-container-low text-on-surface text-sm pl-4 pr-11 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
-            />
-            <span
-              class="material-symbols-outlined absolute right-4 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none"
-              >calendar_month</span
-            >
-          </div>
+          <input
+            id="stock-expiration"
+            v-model="form.expiration_date"
+            type="date"
+            required
+            data-test="field-expiration"
+            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
+          />
           <p v-if="errors.expiration_date" class="text-xs text-error">
             {{ errors.expiration_date }}
           </p>

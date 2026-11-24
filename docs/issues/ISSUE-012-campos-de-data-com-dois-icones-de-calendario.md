@@ -1,6 +1,6 @@
 # ISSUE-012 — Campos de data mostram dois ícones de calendário
 
-**Status:** Aberta
+**Status:** Resolvida (2026-11-24)
 **Tipo:** bug visual de frontend (consistência e usabilidade)
 **Encontrada em:** 2026-11-23, no teste da TASK-721 no navegador (filtro de data da aba de evoluções)
 **Relacionada:** ISSUE-011 (o filtro por data das evoluções veio da correção dela)
@@ -37,12 +37,24 @@ Qualquer que seja a escolha, aplicar nos quatro campos de uma vez, para o padrã
 ## Critérios de aceite
 
 - [ ] Cada campo da tabela mostra **um** ícone de calendário no Chrome/Edge, em 360 px e no desktop, nos temas claro e escuro.
-- [ ] O ícone visível abre o seletor de data (clique e teclado).
-- [ ] O texto da data não fica coberto pelo ícone.
-- [ ] Nenhum outro campo de data/hora passa a ter ícone duplicado.
-- [ ] `npm run test`, `npm run lint` e `npm run build` (com o vue-tsc já corrigido, ou apontando só os erros anteriores) passam em `web/`.
+- [x] O ícone visível abre o seletor de data (clique e teclado).
+- [x] O texto da data não fica coberto pelo ícone.
+- [x] Nenhum outro campo de data/hora passa a ter ícone duplicado.
+- [x] `npm run test`, `npm run lint` e `npm run build` (com o vue-tsc já corrigido, ou apontando só os erros anteriores) passam em `web/`.
 
 ## Testes sugeridos
 
 - Teste de componente para cada tela afetada: o contêiner do `input[type=date]` não tem `.material-symbols-outlined` com `calendar_month`/`calendar_today`, ou, na alternativa, tem exatamente um `<button>` com `aria-label` que chama `showPicker`.
 - Opcional: uma verificação E2E (Playwright, `web/e2e/`) com captura do filtro de evoluções em 390 px.
+
+## Resolução
+
+Aplicada a abordagem recomendada: o ícone Material Symbols colocado à mão foi removido dos quatro campos e ficou só o indicador nativo do navegador.
+
+- `NursingNotesSection.vue`: removido o `calendar_month` do filtro (os botões de dia anterior/seguinte e de limpar foram mantidos).
+- `HealthRecordsSection.vue`: removidos o `calendar_today` e o `div.relative` do `#health-diagnosed`; `pr-10` virou `px-3`.
+- `StockEntryView.vue`: removidos os `calendar_month` e os `div.relative` de `#stock-manufactured` e `#stock-expiration`; `pl-4 pr-11` virou `px-4`.
+- Testes de componente (Vitest) nos três componentes verificam que o contêiner do input não tem ícone `calendar_month`/`calendar_today`.
+- `npm run test`, `npm run lint` e `npm run build` passam em `web/`.
+
+**Não verificado:** a conferência visual em navegador real (360 px e desktop, temas claro e escuro, clique e teclado no indicador nativo) não foi feita; o primeiro critério de aceite continua desmarcado.

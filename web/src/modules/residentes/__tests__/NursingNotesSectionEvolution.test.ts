@@ -167,3 +167,15 @@ describe("note tags in the notes tab", () => {
     expect(mockUpdate.mock.calls[0][2].note).toBe(note.replace("good", "compromised"));
   });
 });
+
+describe("date filter (ISSUE-012)", () => {
+  it("has no custom calendar icon next to the native date input", async () => {
+    const w = await mountSection();
+    const container = w.get("[data-test='date-filter']").element.parentElement!;
+    const icons = Array.from(container.querySelectorAll(".material-symbols-outlined")).map((e) => e.textContent?.trim());
+    expect(icons).not.toContain("calendar_month");
+    expect(icons).not.toContain("calendar_today");
+    expect(w.find("[data-test='btn-prev-day']").exists()).toBe(true);
+    expect(w.find("[data-test='date-filter']").exists()).toBe(true);
+  });
+});

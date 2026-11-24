@@ -140,6 +140,20 @@ describe("StockEntryView", () => {
     createStockEntry.mockReset();
   });
 
+  it("date fields have no custom calendar icon (ISSUE-012)", async () => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    for (const id of ["#stock-manufactured", "#stock-expiration"]) {
+      const container = wrapper.get(id).element.parentElement!;
+      const icons = Array.from(container.querySelectorAll(".material-symbols-outlined")).map((e) => e.textContent?.trim());
+      expect(icons).not.toContain("calendar_month");
+      expect(icons).not.toContain("calendar_today");
+    }
+  });
+
   it("renderiza título, subtítulo, breadcrumb e todos os 9 campos", async () => {
     listMedications.mockResolvedValue(medications);
     listStorageLocations.mockResolvedValue(storageLocations);

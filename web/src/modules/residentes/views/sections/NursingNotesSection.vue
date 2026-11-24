@@ -537,11 +537,6 @@ watch(dateFilter, (date) => {
           >
             <span class="material-symbols-outlined text-base">close</span>
           </button>
-          <span
-            v-else
-            class="material-symbols-outlined text-base text-outline pointer-events-none shrink-0 pr-2"
-            >calendar_month</span
-          >
           <button
             :aria-label="t('residents.nursingNotes.actions.nextDay')"
             :title="t('residents.nursingNotes.actions.nextDay')"
