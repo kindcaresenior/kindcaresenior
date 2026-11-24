@@ -162,3 +162,17 @@ it('job implements ShouldQueue', function () {
     $job = new CheckMedicationStockJob($this->medicationA->id);
     expect($job instanceof ShouldQueue)->toBeTrue();
 });
+
+it('opens and resolves a new alert on every low-stock cycle of the same medication', function () {
+    foreach ([1, 2, 3] as $cycle) {
+        $this->medicationA->update(['stock_quantity' => 5]);
+        $this->medicationA->update(['stock_quantity' => 50]);
+    }
+
+    expect(MedicationStockAlert::where('medication_id', $this->medicationA->id)->where('status', 'resolved')->count())->toBe(3);
+    expect(MedicationStockAlert::where('medication_id', $this->medicationA->id)->where('status', 'active')->count())->toBe(0);
+
+    $this->medicationA->update(['stock_quantity' => 5]);
+
+    expect(MedicationStockAlert::where('medication_id', $this->medicationA->id)->where('status', 'active')->count())->toBe(1);
+});
