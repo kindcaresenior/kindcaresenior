@@ -110,6 +110,8 @@ TASK-505
 | [TASK-720](TASK-720-vital-signs-api.md) | Sinais vitais estruturados (API): tabela `vital_signs`, gravação junto da evolução, leitura e importação das notas antigas | Pendente |
 | [TASK-721](TASK-721-vital-signs-web.md) | Sinais vitais estruturados (frontend): formulário, lista da nota e card da ficha | Pendente (depende da TASK-720) |
 | [TASK-719](TASK-719-daily-nursing-evolution.md) | Evolução Diária dos Residentes: painel do dia com pendentes e registro rápido pelo celular | Pendente (depende da ISSUE-011 e das TASK-720/721) |
+| [TASK-722a](TASK-722a-nursing-evolution-report-api.md) | Relatório de Evoluções de Enfermagem (API): listagem por período no fuso do sistema, resumo, CSV do índice com proteção contra fórmulas, policy e auditoria | Planejada (reutiliza TASK-312 e TASK-720) |
+| [TASK-722b](TASK-722b-nursing-evolution-report-web.md) | Relatório de Evoluções de Enfermagem (frontend): tela com filtros e linha expandível, e acesso do `caregiver` ao hub | Planejada (depende da TASK-722a) |
 
 ### Módulo de Medicações (Medicações)
 
