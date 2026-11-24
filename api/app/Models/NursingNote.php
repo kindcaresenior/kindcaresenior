@@ -43,4 +43,11 @@ class NursingNote extends Model
     {
         return $this->hasOne(VitalSign::class);
     }
+
+    public function vitalSignsStatus(): string
+    {
+        $vital = $this->vitalSign;
+
+        return $vital === null ? 'none' : ($vital->trashed() ? 'removed' : 'recorded');
+    }
 }

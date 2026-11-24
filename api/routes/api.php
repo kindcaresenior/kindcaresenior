@@ -22,6 +22,7 @@ use App\Http\Controllers\Api\NutritionalPrescriptionController;
 use App\Http\Controllers\Api\OnCallShiftController;
 use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\Reports\MedicationAdherenceReportController;
+use App\Http\Controllers\Api\Reports\NursingEvolutionReportController;
 use App\Http\Controllers\Api\Reports\NutritionReportController;
 use App\Http\Controllers\Api\Reports\OccupancyReportController;
 use App\Http\Controllers\Api\Reports\StockReportController;
@@ -139,6 +140,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Reports (read-only). Authorization lives in ReportPolicy via each
     // FormRequest; export reuses the same ability as its JSON endpoint.
     Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('nursing-evolutions', [NursingEvolutionReportController::class, 'index'])->name('nursing-evolutions');
+        Route::get('nursing-evolutions/export', [NursingEvolutionReportController::class, 'export'])->name('nursing-evolutions.export');
         Route::get('occupancy', [OccupancyReportController::class, 'index'])->name('occupancy');
         Route::get('occupancy/export', [OccupancyReportController::class, 'export'])->name('occupancy.export');
         Route::get('medication-adherence', [MedicationAdherenceReportController::class, 'index'])->name('medication-adherence');

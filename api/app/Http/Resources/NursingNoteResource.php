@@ -29,7 +29,7 @@ class NursingNoteResource extends JsonResource
             'updated_at' => $this->updated_at,
             'deleted_at' => $this->deleted_at,
             'vital_signs' => $this->when($loaded, fn () => $active ? new VitalSignResource($vital) : null),
-            'vital_signs_status' => $this->when($loaded, fn () => $vital === null ? 'none' : ($active ? 'recorded' : 'removed')),
+            'vital_signs_status' => $this->when($loaded, fn () => $this->resource->vitalSignsStatus()),
         ];
     }
 }

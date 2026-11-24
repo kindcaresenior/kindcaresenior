@@ -19,7 +19,13 @@ class ReportPolicy extends BasePolicy
     public function viewAny(User $user): bool
     {
         return $this->hasFacility($user)
-            && $this->hasRole($user, ['admin', 'nurse', 'nutritionist']);
+            && $this->hasRole($user, ['admin', 'nurse', 'nutritionist', 'caregiver']);
+    }
+
+    public function viewNursingEvolutions(User $user): bool
+    {
+        return $this->hasFacility($user)
+            && $this->hasRole($user, ['admin', 'nurse', 'caregiver']);
     }
 
     public function viewOccupancy(User $user): bool
