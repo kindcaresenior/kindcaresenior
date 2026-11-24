@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteLocationNormalized, type Rout
 import HomeView from "@/modules/home/views/Home.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
+import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 
@@ -154,13 +155,19 @@ const routes = [
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
   // Relatórios (TASK-312). Somente leitura; os `roles` espelham a
-  // `ReportPolicy` do backend. O hub exige viewAny (admin/nurse/nutritionist);
+  // `ReportPolicy` do backend. O hub exige viewAny;
   // cada relatório tem a sua própria capacidade.
   {
     path: "/reports",
     name: "reports",
     component: () => import("@/modules/reports/views/ReportsHubView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "nurse", "nutritionist"] },
+    meta: { requiresAuth: true, roles: REPORTS_HUB_ROLES },
+  },
+  {
+    path: "/reports/nursing-evolutions",
+    name: "reports-nursing-evolutions",
+    component: () => import("@/modules/reports/views/NursingEvolutionReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
   },
   {
     path: "/reports/occupancy",

@@ -111,7 +111,7 @@ TASK-505
 | [TASK-721](completed/TASK-721-vital-signs-web.md) | Sinais vitais estruturados (frontend): formulário, lista da nota e card da ficha | **Concluída** (mergeada na `develop`, `2c24759`) | `feature/TASK-721-vital-signs-web` |
 | [TASK-719](completed/TASK-719-daily-nursing-evolution.md) | Evolução Diária dos Residentes: painel do dia com pendentes e registro rápido pelo celular | **Concluída** (mergeada na `develop`, `d51980b`) | `feature/TASK-719-daily-nursing-evolution` |
 | [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) | Relatório de Evoluções de Enfermagem (API): listagem por período no fuso do sistema, resumo, CSV do índice com proteção contra fórmulas, policy e auditoria | **Concluída** (mergeada na `develop`, `3f643f4`) | `feature/TASK-722a-nursing-evolution-report-api` |
-| [TASK-722b](TASK-722b-nursing-evolution-report-web.md) | Relatório de Evoluções de Enfermagem (frontend): tela com filtros e linha expandível, e acesso do `caregiver` ao hub | Planejada (depende da TASK-722a) |
+| [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md) | Relatório de Evoluções de Enfermagem (frontend): tela com filtros e linha expandível, e acesso do `caregiver` ao hub | **Concluída** (E2E pendente) | `feature/TASK-722b-nursing-evolution-report-web` |
 
 ### Módulo de Medicações (Medicações)
 

@@ -17,12 +17,13 @@ export interface ReportCard {
 }
 
 /** Papéis que enxergam o hub (`ReportPolicy::viewAny`). */
-export const REPORTS_HUB_ROLES = ["admin", "nurse", "nutritionist"];
+export const REPORTS_HUB_ROLES = ["admin", "nurse", "nutritionist", "caregiver"];
 
 /** Papéis aceitos pela `AuditLogPolicy` para o link de histórico do hub. */
 export const HISTORY_ROLES = ["admin", "nurse", "caregiver"];
 
 export const REPORT_CARDS: ReportCard[] = [
+  { slug: "nursing-evolutions", routeName: "reports-nursing-evolutions", icon: "clinical_notes", roles: ["admin", "nurse", "caregiver"] },
   {
     slug: "occupancy",
     routeName: "reports-occupancy",

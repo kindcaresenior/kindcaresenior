@@ -82,6 +82,12 @@ describe("AppSidebar", () => {
     return { wrapper, router };
   }
 
+  it("mostra Relatórios para cuidador", async () => {
+    setUser({ id: 3, name: "Cuidador", email: "c@test.com", facility_id: 1, status: "active", roles: ["caregiver"] });
+    const { wrapper } = await mountSidebar();
+    expect(wrapper.find("a[href='/reports']").exists()).toBe(true);
+  });
+
   // Tooltip e flyout são renderizados via `<Teleport to="body">` (para
   // escapar do `overflow-y-auto` do `#sidebar-menu`), portanto não fazem
   // parte da árvore do `wrapper`.

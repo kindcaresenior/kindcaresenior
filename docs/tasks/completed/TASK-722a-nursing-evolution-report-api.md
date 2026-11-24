@@ -3,7 +3,7 @@
 **Status:** Concluída (mergeada na `develop`, `3f643f4`)  
 **Branch:** `feature/TASK-722a-nursing-evolution-report-api`  
 **Referências:** [Módulo de Relatórios](../../modules/reports.md), [TASK-312 — Relatórios](TASK-312-reports-module.md), [TASK-719 — Evolução Diária](TASK-719-daily-nursing-evolution.md), [TASK-720 — Sinais vitais na API](TASK-720-vital-signs-api.md).  
-**Continuação:** [TASK-722b — tela do relatório](../TASK-722b-nursing-evolution-report-web.md), que depende desta task.
+**Continuação:** [TASK-722b — tela do relatório](TASK-722b-nursing-evolution-report-web.md), que depende desta task.
 
 ## Objetivo
 

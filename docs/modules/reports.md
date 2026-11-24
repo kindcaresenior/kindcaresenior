@@ -1,8 +1,8 @@
 # Relatórios — Módulo de Indicadores (TASK-312)
 
-> Documentação técnica do módulo de Relatórios: quatro relatórios de só
-> leitura (Ocupação, Adesão à Medicação, Estoque e Nutrição), com exportação
-> CSV auditada e UI em hub + quatro telas.
+> Documentação técnica do módulo de Relatórios: cinco relatórios de só
+> leitura (Ocupação, Adesão à Medicação, Estoque, Nutrição e Evoluções de
+> Enfermagem), com exportação CSV auditada e UI em hub + cinco telas.
 
 O módulo consolida indicadores operacionais da ILPI a partir de dados que já
 existem (residentes, medicações/schedules, estoque e registros de
@@ -19,6 +19,7 @@ isolado por `facility_id` e auditado no export.
 | Adesão à Medicação | `medication-adherence` | Doses agendadas no período × administradas/atradas/pendentes/canceladas. |
 | Estoque | `stock` | Posição atual do estoque de medicamentos (ruptura, mínimo, validade). |
 | Nutrição | `nutrition` | Aceitação de refeições, recusas, intercorrências e hidratação vs. meta. |
+| Evoluções de Enfermagem | `nursing-evolutions` | Evoluções registradas no período, com resumo, leitura do registro e CSV do índice (TASK-722a/722b). |
 
 ### Fora de escopo (limitações conhecidas)
 
@@ -28,6 +29,13 @@ isolado por `facility_id` e auditado no export.
 - **Sem tabela de movimentação de estoque** — não há histórico de entradas e
   saídas; o estoque é um *snapshot* do momento.
 - **Sem paginação** — os relatórios devolvem o conjunto completo do período.
+  Exceção: Evoluções de Enfermagem pagina no servidor (25 por página).
+- **Evoluções de Enfermagem, neste momento:** sem filtro "Tipo de registro",
+  sem cards de intercorrências e de cobertura COFEN, sem leito, prontuário e
+  idade do residente, sem COREN do autor, sem classificação clínica dos sinais
+  vitais, sem assinatura ICP-Brasil, sem selo "auditado" e sem "Imprimir". Os
+  templates do Google Stitch mostram esses elementos com dados de exemplo; a
+  API não os fornece.
 
 ---
 
@@ -62,7 +70,8 @@ Rotas (todas com `requiresAuth` e `roles` em inglês, espelhando a policy):
 
 | Path | Name | Roles |
 |---|---|---|
-| `/reports` | `reports` | admin, nurse, nutritionist |
+| `/reports` | `reports` | admin, nurse, nutritionist, caregiver (`REPORTS_HUB_ROLES`) |
+| `/reports/nursing-evolutions` | `reports-nursing-evolutions` | admin, nurse, caregiver |
 | `/reports/occupancy` | `reports-occupancy` | admin, nurse |
 | `/reports/medication-adherence` | `reports-medication-adherence` | admin, nurse |
 | `/reports/stock` | `reports-stock` | admin, nurse |
@@ -213,6 +222,10 @@ Mesmos filtros do relatório correspondente. Resposta:
 - `Content-Disposition: attachment; filename="<slug>-<to>.csv"`
 - Delimitador `;`, BOM UTF-8, linhas separadas por `\n`.
 - Cabeçalhos em inglês, datas ISO, decimais com ponto.
+- Proteção contra fórmulas (TASK-722a): uma célula de texto que começa com
+  tab, CR ou LF, ou cujo primeiro caractere depois de espaços e controles é
+  `=`, `+`, `-` ou `@`, recebe `'` na frente. Números, datas e booleanos não
+  mudam.
 
 ---
 
@@ -234,7 +247,8 @@ Mesmos filtros do relatório correspondente. Resposta:
 
 | Capacidade | Papéis |
 |---|---|
-| `viewAny` (hub) | admin, nurse, nutritionist |
+| `viewAny` (hub) | admin, nurse, nutritionist, caregiver |
+| `viewNursingEvolutions` | admin, nurse, caregiver |
 | `viewOccupancy` | admin, nurse |
 | `viewMedicationAdherence` | admin, nurse |
 | `viewStock` | admin, nurse |
@@ -242,7 +256,8 @@ Mesmos filtros do relatório correspondente. Resposta:
 
 - Todas as capacidades exigem `facility_id` não nulo (senão 403).
 - Exportação reusa a capacidade do relatório correspondente.
-- `caregiver`, `kitchen` e `familiar` não acessam nenhum relatório.
+- `caregiver` acessa o hub e só o relatório de Evoluções de Enfermagem;
+  `kitchen` e `familiar` não acessam nenhum relatório.
 - **`facility_id` sempre derivado do usuário autenticado** — nunca do payload.
 - No frontend, o hub e a sidebar filtram itens por papel
   (`usePermission().hasRole`) — conveniência de UX, não segurança.
@@ -263,6 +278,10 @@ new RecordAccessed(
     action: 'export',
 );
 ```
+
+Evoluções de Enfermagem (TASK-722a) audita consulta e exportação com
+`modelClass: 'report.nursing-evolutions'`, `modelId: null` e ação `view` ou
+`export`.
 
 O listener existente (TASK-107) persiste em `audit_logs`. **Nenhuma classe de
 evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por

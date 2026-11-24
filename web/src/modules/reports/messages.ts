@@ -15,6 +15,7 @@ export const ptBR = {
   // Envelope `reports`: o catálogo raiz espalha este arquivo inteiro, então o
   // namespace precisa ser a CHAVE de topo.
   reports: {
+    evolution: { newEvolution: "Nova evolução", total: "Evoluções registradas", residents: "Residentes com registro", author: "Autor", date: "Data e hora", shift: "Turno", unavailable: "Autor indisponível", search: "Buscar residente", more: "Carregar mais", details: "Ver evolução", hide: "Ocultar evolução", retry: "Tentar novamente", searchError: "Não foi possível buscar residentes.", eyebrow: "Prontuário eletrônico • Enfermagem", subtitle: "Consulte e filtre os registros de evolução, a avaliação e os sinais vitais de cada turno.", searchPlaceholder: "Nome do residente...", action: "Ação", vitalsTitle: "Sinais vitais registrados", descriptionTitle: "Descrição da evolução", noText: "Sem descrição em texto.", viewResident: "Ver ficha do residente", listTitle: "Registros do período", filteredCount: "Filtrado ({count})" },
     terms: {
       unknownValue: "—",
       notAvailable: "—",
@@ -54,6 +55,7 @@ export const ptBR = {
 
     period: {
       title: "Período",
+      summary: "Período: {from} a {to}",
       from: "De",
       to: "Até",
       quick7: "7 dias",
@@ -91,6 +93,7 @@ export const ptBR = {
       historyHint:
         "Precisa consultar quem acessou ou alterou um registro? Veja o histórico de atividades.",
       cards: {
+        "nursing-evolutions": { title: "Evoluções de Enfermagem", description: "Registros de enfermagem por período e residente." },
         occupancy: {
           title: "Ocupação",
           description:
@@ -298,6 +301,7 @@ export const ptBR = {
 
 export const en: typeof ptBR = {
   reports: {
+    evolution: { newEvolution: "New evolution", total: "Recorded evolutions", residents: "Residents with records", author: "Author", date: "Date and time", shift: "Shift", unavailable: "Author unavailable", search: "Search residents", more: "Load more", details: "View evolution", hide: "Hide evolution", retry: "Try again", searchError: "Could not search residents.", eyebrow: "Electronic record • Nursing", subtitle: "Review and filter the evolution records, the assessment and the vital signs of each shift.", searchPlaceholder: "Resident name...", action: "Action", vitalsTitle: "Recorded vital signs", descriptionTitle: "Evolution description", noText: "No text description.", viewResident: "View resident record", listTitle: "Records in the period", filteredCount: "Filtered ({count})" },
     terms: {
       unknownValue: "—",
       notAvailable: "—",
@@ -335,6 +339,7 @@ export const en: typeof ptBR = {
 
     period: {
       title: "Period",
+      summary: "Period: {from} to {to}",
       from: "From",
       to: "To",
       quick7: "7 days",
@@ -372,6 +377,7 @@ export const en: typeof ptBR = {
       historyHint:
         "Need to check who viewed or changed a record? See the activity history.",
       cards: {
+        "nursing-evolutions": { title: "Nursing Evolutions", description: "Nursing records by period and resident." },
         occupancy: {
           title: "Occupancy",
           description:

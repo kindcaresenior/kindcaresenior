@@ -5,6 +5,7 @@ import { useAuthStore } from "@/shared/stores/auth";
 import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
 import { useLocale } from "@/i18n";
 import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
+import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
 import SidebarNavItem, { type NavItem } from "./SidebarNavItem.vue";
 
 const router = useRouter();
@@ -96,7 +97,7 @@ const nav: NavItem[] = [
     labelKey: "common.nav.reports",
     icon: "assessment",
     to: { name: "reports" },
-    roles: ["admin", "nurse", "nutritionist"],
+    roles: REPORTS_HUB_ROLES,
   },
 ];
 
