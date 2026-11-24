@@ -1,31 +1,146 @@
-export interface VitalSign {
-  key: "pa" | "fc" | "temp" | "spo2";
-  label: string;
-  unit: string;
-  value: string;
+// Leitura LEGADA dos sinais vitais gravados como texto dentro de `note`
+// (`[SINAIS_VITAIS]...[/SINAIS_VITAIS]`) e a regra única de "o que esta nota
+// exibe". Depois da TASK-720 a aferição é estruturada (`vital_signs`); o bloco
+// em texto é histórico e NUNCA é removido do `note`.
+//
+// Esta é a ÚNICA implementação da regex do bloco legado.
+
+import {
+  VITAL_SIGN_DISPLAY_ORDER,
+  emptyVitalSignsValues,
+  type VitalSignDisplayKey,
+  type VitalSignsValues,
+} from "@/modules/vital-signs/domain/fields";
+import { checkVitalSignValue } from "@/modules/vital-signs/domain/ranges";
+
+export interface LegacyVitalItem {
+  key: VitalSignDisplayKey;
+  /** Texto como foi gravado ("120/80 mmHg"), sem tradução nem correção. */
+  raw: string;
 }
 
-const VITAL_META: Record<VitalSign["key"], { label: string; unit: string; pattern: RegExp }> = {
-  pa: { label: "Pressão Arterial", unit: "mmHg", pattern: /PA:\s*(.+)/ },
-  fc: { label: "Frequência Cardíaca", unit: "bpm", pattern: /FC:\s*(.+)/ },
-  temp: { label: "Temperatura", unit: "°C", pattern: /Temp:\s*(.+)/ },
-  spo2: { label: "Saturação O2", unit: "%", pattern: /SpO2:\s*(.+)/ },
+/** Cada bloco legado, byte a byte, na ordem em que aparece no texto. */
+const BLOCK = /\[SINAIS_VITAIS\][\s\S]*?\[\/SINAIS_VITAIS\]/g;
+const BLOCK_CONTENT = /\[SINAIS_VITAIS\]([\s\S]*?)\[\/SINAIS_VITAIS\]/;
+
+// Os nomes legados (PA, FC, Temp, SpO2, FR, Glicemia) só existem aqui.
+// `[ \t]*(\S.*)` não atravessa a quebra de linha: "PA:\nFC: 72" não vira PA = "FC: 72".
+const LEGACY_PATTERNS: Record<VitalSignDisplayKey, RegExp> = {
+  blood_pressure: /\bPA:[ \t]*(\S.*)/,
+  heart_rate: /\bFC:[ \t]*(\S.*)/,
+  temperature: /\bTemp:[ \t]*(\S.*)/,
+  oxygen_saturation: /\bSpO2:[ \t]*(\S.*)/,
+  respiratory_rate: /\bFR:[ \t]*(\S.*)/,
+  blood_glucose: /\bGlicemia:[ \t]*(\S.*)/,
 };
 
-export function parseVitalSignsFromNote(noteText: string): VitalSign[] {
-  const match = noteText.match(/\[SINAIS_VITAIS\]([\s\S]*?)\[\/SINAIS_VITAIS\]/);
+/** Blocos legados do texto (exatamente como estão), para reinserir ao salvar. */
+export function extractLegacyBlocks(noteText: string): string[] {
+  return noteText.match(BLOCK) ?? [];
+}
+
+export function hasLegacyBlock(noteText: string): boolean {
+  return extractLegacyBlocks(noteText).length > 0;
+}
+
+export function parseVitalSignsFromNote(noteText: string): LegacyVitalItem[] {
+  const match = noteText.match(BLOCK_CONTENT);
   if (!match) return [];
 
   const content = match[1];
-  const signs: VitalSign[] = [];
+  const items: LegacyVitalItem[] = [];
+  for (const key of VITAL_SIGN_DISPLAY_ORDER) {
+    const valueMatch = content.match(LEGACY_PATTERNS[key]);
+    if (valueMatch) items.push({ key, raw: valueMatch[1].trim() });
+  }
+  return items;
+}
 
-  (Object.keys(VITAL_META) as VitalSign["key"][]).forEach((key) => {
-    const { label, unit, pattern } = VITAL_META[key];
-    const valueMatch = content.match(pattern);
-    if (valueMatch) {
-      signs.push({ key, label, unit, value: valueMatch[1].trim() });
+export interface LegacyConversion {
+  values: VitalSignsValues;
+  failures: LegacyVitalItem[];
+}
+
+const PRESSURE = /^(\d+)\s*[/xX]\s*(\d+)(?:\s*[^\d/xX\s].*)?$/;
+const SINGLE_NUMBER = /^(\d+(?:[.,]\d+)?)\s*[^\d\s/.,].*$|^(\d+(?:[.,]\d+)?)$/;
+
+function toNumber(text: string): number {
+  return Number(text.replace(",", "."));
+}
+
+/**
+ * Converte o bloco legado em valores estruturados. Valor que não vira número
+ * ou que fica fora das faixas entra em `failures`. NUNCA corrige
+ * automaticamente (não multiplica por 10, não troca cmHg por mmHg).
+ */
+export function legacyToStructured(noteText: string): LegacyConversion {
+  const values = emptyVitalSignsValues();
+  const failures: LegacyVitalItem[] = [];
+
+  for (const item of parseVitalSignsFromNote(noteText)) {
+    if (item.key === "blood_pressure") {
+      const match = PRESSURE.exec(item.raw);
+      if (!match) {
+        failures.push(item);
+        continue;
+      }
+      const systolic = Number(match[1]);
+      const diastolic = Number(match[2]);
+      const valid =
+        checkVitalSignValue("systolic_pressure", systolic) === null &&
+        checkVitalSignValue("diastolic_pressure", diastolic) === null &&
+        diastolic < systolic;
+      if (!valid) {
+        failures.push(item);
+        continue;
+      }
+      values.systolic_pressure = systolic;
+      values.diastolic_pressure = diastolic;
+      continue;
     }
-  });
 
-  return signs;
+    const match = SINGLE_NUMBER.exec(item.raw);
+    const number = match ? toNumber(match[1] ?? match[2]) : Number.NaN;
+    if (!match || checkVitalSignValue(item.key, number) !== null) {
+      failures.push(item);
+      continue;
+    }
+    values[item.key] = number;
+  }
+
+  return { values, failures };
+}
+
+export type NoteVitals =
+  | { kind: "structured"; values: VitalSignsValues }
+  | { kind: "legacy"; items: LegacyVitalItem[] }
+  | { kind: "none"; legacyHistory?: LegacyVitalItem[] };
+
+export interface NoteVitalsSource {
+  note: string;
+  vital_signs?: (VitalSignsValues & { measured_at?: string }) | null;
+  vital_signs_status?: "recorded" | "removed" | "none";
+}
+
+/**
+ * Única regra de o que uma nota exibe como aferição:
+ * - `recorded`: `vital_signs`;
+ * - `removed`: nenhuma (o bloco legado vira só histórico em texto);
+ * - `none` (ou ausente): o bloco legado, se houver.
+ */
+export function resolveNoteVitals(note: NoteVitalsSource): NoteVitals {
+  const status = note.vital_signs_status ?? "none";
+  const legacy = parseVitalSignsFromNote(note.note);
+
+  if (status === "recorded" && note.vital_signs) {
+    const values = emptyVitalSignsValues();
+    for (const field of Object.keys(values) as (keyof VitalSignsValues)[]) {
+      values[field] = note.vital_signs[field] ?? null;
+    }
+    return { kind: "structured", values };
+  }
+  if (status === "removed") {
+    return legacy.length ? { kind: "none", legacyHistory: legacy } : { kind: "none" };
+  }
+  return legacy.length ? { kind: "legacy", items: legacy } : { kind: "none" };
 }

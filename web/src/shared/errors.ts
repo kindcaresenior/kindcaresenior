@@ -123,6 +123,21 @@ const VALIDATION_PATTERNS: ValidationPattern[] = [
     params: (m) => ({ min: m[2] }),
   },
   {
+    key: "errors.validation.between",
+    pattern: /^The (.+) field must be between ([\d.]+) and ([\d.]+)\.$/,
+    params: (m) => ({ min: m[2], max: m[3] }),
+  },
+  {
+    key: "errors.validation.lessThan",
+    pattern: /^The (.+) field must be less than ([\d.]+)\.$/,
+    params: (m) => ({ value: m[2] }),
+  },
+  {
+    key: "errors.validation.decimalPlaces",
+    pattern: /^The (.+) field must have ([\d-]+) decimal places\.$/,
+    params: (m) => ({ decimals: m[2] }),
+  },
+  {
     key: "errors.validation.size",
     pattern: /^The (.+) field must be (\d+) characters\.$/,
     params: (m) => ({ size: m[2] }),

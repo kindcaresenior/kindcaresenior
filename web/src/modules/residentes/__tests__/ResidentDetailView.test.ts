@@ -110,7 +110,18 @@ vi.mock("@/modules/nursing-notes", () => ({
     update: vi.fn(),
     remove: vi.fn(),
   }),
-  parseVitalSignsFromNote: () => [],
+}));
+
+const mockVitalLatest = ref<unknown>(null);
+vi.mock("@/modules/vital-signs", () => ({
+  useVitalSignsStore: () => ({
+    setResident: vi.fn(),
+    load: vi.fn().mockImplementation(async () => {}),
+    refresh: vi.fn().mockImplementation(async () => {}),
+    latest: mockVitalLatest,
+    status: ref("ready"),
+    residentId: ref(1),
+  }),
 }));
 
 vi.mock("@/modules/prescriptions", () => ({
@@ -186,7 +197,7 @@ describe("ResidentDetailView", () => {
       { id: 1, name: "Dipirona", category: "medication", severity: "mild", notes: null, identified_at: null },
     ];
     mockHealthRecords.value = [
-      { id: 1, condition: "Hipertensão", status: "active", diagnosed_at: "2023-01-15", description: null, resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
+      { id: 1, category: "diagnosis", condition: "Hipertensão", status: "active", diagnosed_at: "2023-01-15", description: null, resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
     ];
     mockNursingNotes.value = [
       { id: 1, note: "Paciente estável", shift: "morning", recorded_at: "2024-01-15T08:00:00Z", resident_id: 1, author_id: 1, created_at: "", updated_at: "" },
@@ -242,6 +253,16 @@ describe("ResidentDetailView", () => {
     expect(wrapper2.find("[data-test='btn-edit-note']").exists()).toBe(false);
     expect(wrapper2.find("[data-test='btn-remove-note']").exists()).toBe(false);
     expect(wrapper2.find("[data-test='btn-add-nursing-note']").exists()).toBe(true);
+  });
+
+  it("the overview card's link to the evolutions opens the notes tab", async () => {
+    mockVitalLatest.value = null;
+    const { wrapper } = mountWithRouter(["admin"]);
+    await flushPromises();
+
+    await wrapper.find("[data-test='overview-vitals-notes-link']").trigger("click");
+    expect(wrapper.find("[data-test='section-notes']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='section-overview']").exists()).toBe(false);
   });
 
   it("each section handles loading/error independently", async () => {

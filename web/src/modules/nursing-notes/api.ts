@@ -1,4 +1,5 @@
 import api from "@/shared/http";
+import type { VitalSignsValues } from "@/modules/vital-signs/domain/fields";
 
 export interface NursingNoteAuthor {
   id: number;
@@ -13,6 +14,10 @@ export interface NursingNote {
   note: string;
   shift: string;
   recorded_at: string;
+  /** Aferição estruturada ativa (TASK-720); `null` quando não há ou foi removida. */
+  vital_signs?: (VitalSignsValues & { measured_at: string }) | null;
+  /** `none`: a nota nunca teve aferição estruturada (o bloco legado pode valer). */
+  vital_signs_status?: "recorded" | "removed" | "none";
   created_at: string;
   updated_at: string;
 }
@@ -21,6 +26,8 @@ export type NursingNotePayload = {
   note: string;
   shift: string;
   recorded_at: string;
+  /** Criação: omitir sem sinais. Edição: objeto completo, ou `null` para remover. */
+  vital_signs?: VitalSignsValues | null;
 };
 
 interface PaginatedResponse<T> {

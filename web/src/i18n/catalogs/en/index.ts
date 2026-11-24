@@ -16,6 +16,7 @@ import { en as reports } from "@/modules/reports/messages";
 import { en as residents } from "@/modules/residentes/messages";
 import { en as staffSchedule } from "@/modules/staff-schedule/messages";
 import { en as users } from "@/modules/users/messages";
+import { en as vitalSigns } from "@/modules/vital-signs/messages";
 import { en as wings } from "@/modules/wings/messages";
 import { en as settings } from "@/modules/settings/messages";
 import common from "./common";
@@ -44,5 +45,6 @@ export const messages = {
   ...residents,
   ...staffSchedule,
   ...users,
+  ...vitalSigns,
   ...wings,
 };

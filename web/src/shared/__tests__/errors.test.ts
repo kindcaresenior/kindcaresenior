@@ -186,3 +186,75 @@ describe("extractApiErrorLocalized", () => {
     );
   });
 });
+
+describe("TASK-721 vital signs messages (real 422 text from TASK-720)", () => {
+  const cases: [string, string, string, string][] = [
+    [
+      "vital_signs.systolic_pressure",
+      "The vital signs.systolic pressure field must be between 40 and 300.",
+      "O campo Pressão sistólica deve estar entre 40 e 300.",
+      "The Systolic pressure field must be between 40 and 300.",
+    ],
+    [
+      "vital_signs.heart_rate",
+      "The vital signs.heart rate field must be between 20 and 250.",
+      "O campo Frequência cardíaca deve estar entre 20 e 250.",
+      "The Heart rate field must be between 20 and 250.",
+    ],
+    [
+      "vital_signs.diastolic_pressure",
+      "The vital signs.diastolic pressure field must be less than 120.",
+      "O campo Pressão diastólica deve ser menor que 120.",
+      "The Diastolic pressure field must be less than 120.",
+    ],
+    [
+      "vital_signs.temperature",
+      "The vital signs.temperature field must have 0-1 decimal places.",
+      "O campo Temperatura deve ter 0-1 casas decimais.",
+      "The Temperature field must have 0-1 decimal places.",
+    ],
+    [
+      "vital_signs.heart_rate",
+      "The vital signs.heart rate field must be an integer.",
+      "O campo Frequência cardíaca deve ser um número inteiro.",
+      "The Heart rate field must be an integer.",
+    ],
+    [
+      "vital_signs.temperature",
+      "The vital signs.temperature field must be a number.",
+      "O campo Temperatura deve ser um número.",
+      "The Temperature field must be a number.",
+    ],
+    [
+      "vital_signs.diastolic_pressure",
+      "The vital signs.diastolic pressure field is required when vital signs.systolic pressure is present.",
+      "O campo Pressão diastólica é obrigatório nesta situação.",
+      "The Diastolic pressure field is required in this case.",
+    ],
+  ];
+
+  it.each(cases)("%s: %s", (field, message, ptText, enText) => {
+    expect(translateValidationMessage(pt, field, message)).toBe(ptText);
+    expect(translateValidationMessage(en, field, message)).toBe(enText);
+    expect(translateValidationMessage(pt, field, message)).not.toContain("vital signs.");
+  });
+
+  it("covers the generic shapes with any field", () => {
+    expect(translateValidationMessage(pt, "x", "The x field must be between 1 and 2.5.")).toContain("1 e 2.5");
+    expect(translateValidationMessage(pt, "x", "The x field must be less than 7.")).toContain("menor que 7");
+    expect(translateValidationMessage(pt, "x", "The x field must have 2 decimal places.")).toContain("2 casas");
+  });
+
+  it("extractApiErrorLocalized never lets the English text through", () => {
+    const error = {
+      response: {
+        data: {
+          errors: { "vital_signs.heart_rate": ["The vital signs.heart rate field must be between 20 and 250."] },
+        },
+      },
+    };
+    expect(extractApiErrorLocalized(pt, error, "errors.api.unknown")).toBe(
+      "O campo Frequência cardíaca deve estar entre 20 e 250.",
+    );
+  });
+});

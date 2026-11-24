@@ -42,6 +42,16 @@ export default {
     // API field labels — the key is the snake_case field name sent by the
     // API (mirror of `../pt-BR/common.ts`).
     fields: {
+      // `vital_signs.<campo>`: a API aninha os erros do objeto `vital_signs`
+      vital_signs: {
+        systolic_pressure: "Systolic pressure",
+        diastolic_pressure: "Diastolic pressure",
+        heart_rate: "Heart rate",
+        temperature: "Temperature",
+        oxygen_saturation: "Oxygen saturation",
+        respiratory_rate: "Respiratory rate",
+        blood_glucose: "Blood glucose",
+      },
       default_timezone: "Default time zone",
       medication_early_minutes: "Early administration window",
       medication_late_minutes: "Late tolerance",

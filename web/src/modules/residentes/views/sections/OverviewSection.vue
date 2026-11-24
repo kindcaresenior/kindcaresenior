@@ -2,21 +2,28 @@
 import { computed, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useHealthRecordsStore } from "@/modules/health-records";
-import { useNursingNotesStore, parseVitalSignsFromNote } from "@/modules/nursing-notes";
+import { useVitalSignsStore } from "@/modules/vital-signs";
+import VitalSignsList from "@/modules/vital-signs/components/VitalSignsList.vue";
+import { valuesToDisplayItems } from "@/modules/vital-signs/domain/display";
 import { useResidentAllergies } from "@/modules/allergies";
 import { useResidentsStore } from "../../store";
 import { useLocale } from "@/i18n";
 import { parseDate } from "@/shared/utils";
 
 const props = defineProps<{ residentId: number }>();
+const emit = defineEmits<{ "go-notes": [] }>();
 
-const { t, d } = useLocale();
+const { t, d, n } = useLocale();
 
 const healthStore = useHealthRecordsStore();
-const notesStore = useNursingNotesStore();
+const vitalSignsStore = useVitalSignsStore();
 const residentsStore = useResidentsStore();
 const { records, loading: healthLoading, error: healthError } = storeToRefs(healthStore);
-const { notes, loading: notesLoading, error: notesError } = storeToRefs(notesStore);
+const {
+  latest: latestVitalSigns,
+  status: vitalStatus,
+  residentId: vitalResidentId,
+} = storeToRefs(vitalSignsStore);
 const { allergies, loading: allergiesLoading, error: allergiesError } =
   useResidentAllergies(computed(() => props.residentId));
 
@@ -32,9 +39,11 @@ const contactPhone = computed(() =>
     : null,
 );
 
+const loadVitalSigns = () => vitalSignsStore.load(props.residentId);
+
 onMounted(() => {
   healthStore.loadAll(props.residentId);
-  notesStore.loadAll(props.residentId);
+  loadVitalSigns();
 });
 
 const healthStatusLabel = (status: string | null): string =>
@@ -58,18 +67,19 @@ const otherActiveCount = computed(
 
 const diagnosisCount = computed(() => activeDiagnoses.value.length);
 
-const latestVitals = computed(() => {
-  for (const note of notes.value) {
-    const vitals = parseVitalSignsFromNote(note.note);
-    if (vitals.length > 0) {
-      return {
-        recordedAt: note.recorded_at,
-        signs: vitals,
-      };
-    }
-  }
-  return null;
+// Dados de outro residente (ou ainda não pedidos) nunca contam como "sem registro".
+const vitalState = computed<"loading" | "error" | "data" | "empty">(() => {
+  if (vitalResidentId.value !== props.residentId) return "loading";
+  if (vitalStatus.value === "error") return "error";
+  if (vitalStatus.value !== "ready") return "loading";
+  return latestVitalSigns.value ? "data" : "empty";
 });
+
+const vitalItems = computed(() =>
+  latestVitalSigns.value
+    ? valuesToDisplayItems(latestVitalSigns.value, (value) => n(value, { useGrouping: false }))
+    : [],
+);
 
 const formatVitalTime = (value: string): string => {
   const date = parseDate(value);
@@ -243,61 +253,67 @@ const waHref = (phone: string): string => {
           </h2>
         </div>
         <span
-          v-if="latestVitals"
+          v-if="vitalState === 'data' && latestVitalSigns"
           class="text-[10px] md:text-xs font-semibold text-on-surface-variant"
-          >{{ formatVitalTime(latestVitals.recordedAt) }}</span
+          data-test="overview-vitals-time"
+          >{{ formatVitalTime(latestVitalSigns.measured_at) }}</span
         >
       </div>
 
       <div
-        v-if="notesError"
-        class="rounded-xl p-3 bg-error-container text-on-error-container body-sm"
+        v-if="vitalState === 'error'"
+        class="rounded-xl p-3 bg-error-container text-on-error-container body-sm flex flex-wrap items-center justify-between gap-2"
         role="alert"
-        data-test="overview-notes-error"
+        data-test="overview-vitals-error"
       >
-        {{ notesError }}
+        <span>{{ t("vitalSigns.overview.loadError") }}</span>
+        <button
+          type="button"
+          class="px-3 py-1 rounded-lg border border-on-error-container/40 font-semibold hover:bg-on-error-container/10 transition-colors"
+          data-test="overview-vitals-retry"
+          @click="loadVitalSigns"
+        >
+          {{ t("vitalSigns.overview.retry") }}
+        </button>
       </div>
 
       <div
-        v-else-if="notesLoading"
+        v-else-if="vitalState === 'loading'"
         class="grid grid-cols-2 md:grid-cols-4 gap-2.5"
         aria-busy="true"
+        data-test="overview-vitals-loading"
       >
         <div
-          v-for="n in 4"
-          :key="n"
+          v-for="i in 4"
+          :key="i"
           class="h-24 bg-surface-container-high rounded-xl animate-pulse"
         />
       </div>
 
-      <div
-        v-else-if="latestVitals"
-        class="grid grid-cols-2 md:grid-cols-4 gap-2.5"
-      >
-        <div
-          v-for="sign in latestVitals.signs"
-          :key="sign.key"
-          class="bg-surface-container-low/60 border border-outline-variant/20 rounded-xl p-3 flex flex-col items-center justify-center text-center"
-        >
-          <span
-            class="text-[11px] md:text-sm font-semibold text-on-surface-variant mb-1"
-            >{{ sign.label }}</span
-          >
-          <span class="text-lg font-black text-primary tracking-tight">{{
-            sign.value
-          }}</span>
-          <span class="text-[10px] md:text-xs text-outline font-medium">{{
-            sign.unit
-          }}</span>
-        </div>
-      </div>
+      <VitalSignsList
+        v-else-if="vitalState === 'data'"
+        :items="vitalItems"
+        layout="tiles"
+      />
 
-      <p
+      <div
         v-else
-        class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant"
+        class="p-3.5 rounded-xl bg-surface-container-low/60 border border-dashed border-outline-variant/60 text-xs font-medium text-on-surface-variant space-y-1"
+        data-test="overview-vitals-empty"
       >
-        {{ t("residents.overview.vitals.empty") }}
-      </p>
+        <p>{{ t("vitalSigns.overview.noStructured") }}</p>
+        <p class="font-normal">
+          {{ t("vitalSigns.overview.legacyHint") }}
+          <button
+            type="button"
+            class="font-semibold text-primary underline underline-offset-2"
+            data-test="overview-vitals-notes-link"
+            @click="emit('go-notes')"
+          >
+            {{ t("vitalSigns.overview.legacyLink") }}
+          </button>
+        </p>
+      </div>
     </div>
 
     <!-- Contato de Emergência -->

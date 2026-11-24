@@ -1,18 +1,48 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { storeToRefs } from "pinia";
 import { useNursingNotesStore } from "@/modules/nursing-notes";
-import type { NursingNote } from "@/modules/nursing-notes";
+import type { NursingNote, NursingNotePayload } from "@/modules/nursing-notes";
+import {
+  extractLegacyBlocks,
+  legacyToStructured,
+  parseVitalSignsFromNote,
+  resolveNoteVitals,
+  type LegacyVitalItem,
+} from "@/modules/nursing-notes/domain/vitals";
+import { useVitalSignsStore } from "@/modules/vital-signs";
+import VitalSignsFields from "@/modules/vital-signs/components/VitalSignsFields.vue";
+import VitalSignsList from "@/modules/vital-signs/components/VitalSignsList.vue";
+import {
+  VITAL_SIGN_FIELDS,
+  emptyVitalSignsForm,
+  type VitalSignField,
+  type VitalSignsForm,
+} from "@/modules/vital-signs/domain/fields";
+import { vitalSignErrorParams } from "@/modules/vital-signs/domain/ranges";
+import {
+  fromVitalSigns,
+  hasAnyVitalSigns,
+  toVitalSignsPayload,
+  validateVitalSignsForm,
+} from "@/modules/vital-signs/domain/payload";
+import { vitalSignsFieldErrorsFromApi } from "@/modules/vital-signs/domain/api-errors";
+import {
+  valuesToDisplayItems,
+  type VitalSignDisplayItem,
+} from "@/modules/vital-signs/domain/display";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useAuthStore } from "@/shared/stores/auth";
-import { useLocale } from "@/i18n";
+import { useLocale, useTranslator } from "@/i18n";
 import { parseDate } from "@/shared/utils";
 
 const props = defineProps<{ residentId: number }>();
 
 const { hasRole } = usePermission();
-const { t, d } = useLocale();
+const { t, d, n } = useLocale();
+const translator = useTranslator();
 const store = useNursingNotesStore();
+const vitalSignsStore = useVitalSignsStore();
 const { notes, loading, loadingMore, error, page, lastPage } = storeToRefs(store);
 const authStore = useAuthStore();
 
@@ -31,13 +61,32 @@ const form = reactive({
   recorded_at: "",
   category: "routine",
   consciousness: "lucid",
-  vitals: {
-    pa: "",
-    fc: "",
-    temp: "",
-    spo2: "",
-  },
+  vitals: emptyVitalSignsForm() as VitalSignsForm,
 });
+
+// Mensagens (já traduzidas) de erro por campo de sinal vital: do cliente ou
+// de um 422 `vital_signs.<campo>` da API.
+const vitalErrors = ref<Partial<Record<VitalSignField, string>>>({});
+const vitalFieldsRef = ref<InstanceType<typeof VitalSignsFields> | null>(null);
+
+type LegacyNotice =
+  | { kind: "prefilled" }
+  | { kind: "notConverted"; values: string }
+  | null;
+const legacyNotice = ref<LegacyNotice>(null);
+
+// Contexto da nota em edição. O bloco legado `[SINAIS_VITAIS]` nunca sai do
+// texto: o campo de texto não o mostra, mas ele é devolvido byte a byte ao `note`.
+interface EditContext {
+  status: "recorded" | "removed" | "none";
+  originalNote: string;
+  legacyBlocks: string[];
+  initialText: string;
+  initialCategory: string;
+  initialConsciousness: string;
+}
+const editContext = ref<EditContext | null>(null);
+const hasLegacyBlocks = computed(() => (editContext.value?.legacyBlocks.length ?? 0) > 0);
 
 const userName = computed(
   () => authStore.user?.name ?? t("residents.nursingNotes.defaults.professional"),
@@ -96,38 +145,30 @@ const formatNoteDateTime = (value: string): string => {
   return `${datePart} - ${timePart}`;
 };
 
-const parseVitalSignsFromNote = (noteText: string) => {
-  const vitalsMatch = noteText.match(/\[SINAIS_VITAIS\](.*?)\[\/SINAIS_VITAIS\]/s);
-  if (!vitalsMatch) return null;
-  const content = vitalsMatch[1].trim();
-  const signs: { label: string; value: string }[] = [];
-  const paMatch = content.match(/PA:\s*(.+)/);
-  const fcMatch = content.match(/FC:\s*(.+)/);
-  const tempMatch = content.match(/Temp:\s*(.+)/);
-  const spo2Match = content.match(/SpO2:\s*(.+)/);
-  if (paMatch) signs.push({ label: "PA", value: paMatch[1].trim() });
-  if (fcMatch) signs.push({ label: "FC", value: fcMatch[1].trim() });
-  if (tempMatch) signs.push({ label: "Temp", value: tempMatch[1].trim() });
-  if (spo2Match) signs.push({ label: "SpO2", value: spo2Match[1].trim() });
-  return signs.length ? signs : null;
+const numberFormat = (value: number): string => n(value, { useGrouping: false });
+
+// A lista e o detalhe exibem o que `resolveNoteVitals` decide: aferição
+// estruturada, registro legado (rotulado) ou nada.
+const noteVitals = (note: NursingNote): { items: VitalSignDisplayItem[]; legacy: boolean } => {
+  const resolved = resolveNoteVitals(note);
+  if (resolved.kind === "structured") {
+    return { items: valuesToDisplayItems(resolved.values, numberFormat), legacy: false };
+  }
+  if (resolved.kind === "legacy") {
+    return { items: legacyItemsToDisplay(resolved.items), legacy: true };
+  }
+  return { items: [], legacy: false };
 };
 
-const parseVitalSigns = (noteText: string): { label: string; value: string }[] => {
-  return parseVitalSignsFromNote(noteText) ?? [];
-};
+const legacyItemsToDisplay = (items: LegacyVitalItem[]): VitalSignDisplayItem[] =>
+  items.map((item) => ({ key: item.key, value: item.raw, raw: true }));
 
-const vitalSignIcons: Record<string, string> = {
-  PA: "ecg_heart",
-  FC: "vital_signs",
-  Temp: "device_thermostat",
-  SpO2: "air",
-};
-
-const vitalSignIcon = (label: string): string =>
-  vitalSignIcons[label] ?? "monitor_heart";
-
-const hasVitalSigns = (noteText: string): boolean => {
-  return parseVitalSignsFromNote(noteText) !== null;
+// Detalhe de uma nota com aferição removida: o bloco em texto aparece só como histórico.
+const noteLegacyHistory = (note: NursingNote): VitalSignDisplayItem[] => {
+  const resolved = resolveNoteVitals(note);
+  return resolved.kind === "none" && resolved.legacyHistory
+    ? legacyItemsToDisplay(resolved.legacyHistory)
+    : [];
 };
 
 const extractCategory = (noteText: string): string | null => {
@@ -187,35 +228,39 @@ const toIso = (value: string): string => {
   return new Date(value).toISOString();
 };
 
-const buildNotePayload = (): string => {
-  let payload = "";
+// Monta o `note`. Sem mudar texto, categoria nem consciência, devolve o `note`
+// original intacto; senão reinsere o(s) bloco(s) legado(s) byte a byte. Nunca
+// devolve texto vazio para uma nota que já existia.
+const buildNote = (): string => {
+  const ctx = editContext.value;
+  if (
+    ctx &&
+    form.note === ctx.initialText &&
+    form.category === ctx.initialCategory &&
+    form.consciousness === ctx.initialConsciousness
+  ) {
+    return ctx.originalNote;
+  }
+  let text = "";
   if (form.category) {
-    payload += `[CATEGORIA]${form.category}[/CATEGORIA]\n`;
+    text += `[CATEGORIA]${form.category}[/CATEGORIA]\n`;
   }
   if (form.consciousness) {
-    payload += `[CONSCIENCIA]${form.consciousness}[/CONSCIENCIA]\n`;
+    text += `[CONSCIENCIA]${form.consciousness}[/CONSCIENCIA]\n`;
   }
-  const hasVitals = form.vitals.pa || form.vitals.fc || form.vitals.temp || form.vitals.spo2;
-  if (hasVitals) {
-    payload += "[SINAIS_VITAIS]\n";
-    if (form.vitals.pa) payload += `PA: ${form.vitals.pa}\n`;
-    if (form.vitals.fc) payload += `FC: ${form.vitals.fc}\n`;
-    if (form.vitals.temp) payload += `Temp: ${form.vitals.temp}\n`;
-    if (form.vitals.spo2) payload += `SpO2: ${form.vitals.spo2}\n`;
-    payload += "[/SINAIS_VITAIS]\n";
+  if (ctx?.legacyBlocks.length) {
+    text += `${ctx.legacyBlocks.join("\n")}\n`;
   }
-  payload += form.note;
-  return payload;
+  text += form.note;
+  return ctx && text.trim() === "" ? ctx.originalNote : text;
 };
 
 const extractFormFromNote = (noteText: string) => {
   const categoryMatch = noteText.match(/\[CATEGORIA\](.*?)\[\/CATEGORIA\]/s);
   const consciousnessMatch = noteText.match(/\[CONSCIENCIA\](.*?)\[\/CONSCIENCIA\]/s);
-  const vitalsSection = noteText.match(/\[SINAIS_VITAIS\]([\s\S]*?)\[\/SINAIS_VITAIS\]/);
 
   let category = "routine";
   let consciousness = "lucid";
-  const vitals = { pa: "", fc: "", temp: "", spo2: "" };
 
   if (categoryMatch) {
     const val = categoryMatch[1].trim();
@@ -231,48 +276,94 @@ const extractFormFromNote = (noteText: string) => {
     }
   }
 
-  if (vitalsSection) {
-    const content = vitalsSection[1];
-    const paMatch = content.match(/PA:\s*(.+)/);
-    const fcMatch = content.match(/FC:\s*(.+)/);
-    const tempMatch = content.match(/Temp:\s*(.+)/);
-    const spo2Match = content.match(/SpO2:\s*(.+)/);
-    if (paMatch) vitals.pa = paMatch[1].trim();
-    if (fcMatch) vitals.fc = fcMatch[1].trim();
-    if (tempMatch) vitals.temp = tempMatch[1].trim();
-    if (spo2Match) vitals.spo2 = spo2Match[1].trim();
-  }
+  return { category, consciousness };
+};
 
-  return { category, consciousness, vitals };
+// Valores iniciais dos campos de sinais vitais ao abrir uma nota existente.
+const initialVitalsFor = (note: NursingNote): { vitals: VitalSignsForm; notice: LegacyNotice } => {
+  const status = note.vital_signs_status ?? "none";
+  if (status === "recorded" && note.vital_signs) {
+    return { vitals: fromVitalSigns(note.vital_signs), notice: null };
+  }
+  // `removed`: a aferição foi removida de propósito, o bloco legado não volta.
+  if (status !== "none" || parseVitalSignsFromNote(note.note).length === 0) {
+    return { vitals: emptyVitalSignsForm(), notice: null };
+  }
+  // Tudo ou nada: se algum valor legado não converter, nada é preenchido.
+  const { values, failures } = legacyToStructured(note.note);
+  if (failures.length > 0) {
+    return {
+      vitals: emptyVitalSignsForm(),
+      notice: {
+        kind: "notConverted",
+        values: failures.map((f) => `${t(`vitalSigns.abbreviations.${f.key}`)} ${f.raw}`).join(", "),
+      },
+    };
+  }
+  const vitals = fromVitalSigns(values);
+  return { vitals, notice: hasAnyVitalSigns(vitals) ? { kind: "prefilled" } : null };
+};
+
+const resetVitalFeedback = () => {
+  vitalErrors.value = {};
+  legacyNotice.value = null;
+};
+
+const onVitalsUpdate = (value: VitalSignsForm) => {
+  // Limpa o erro dos campos alterados; o resto continua visível.
+  for (const field of VITAL_SIGN_FIELDS) {
+    if (value[field] !== form.vitals[field] && vitalErrors.value[field]) {
+      const rest = { ...vitalErrors.value };
+      delete rest[field];
+      vitalErrors.value = rest;
+    }
+  }
+  form.vitals = value;
 };
 
 const openCreate = () => {
   editingId.value = null;
   viewing.value = false;
   viewingId.value = null;
+  editContext.value = null;
+  resetVitalFeedback();
   store.clearError();
   form.note = "";
   form.shift = "morning";
   form.recorded_at = nowLocal();
   form.category = "routine";
   form.consciousness = "lucid";
-  form.vitals = { pa: "", fc: "", temp: "", spo2: "" };
+  form.vitals = emptyVitalSignsForm();
   showModal.value = true;
+};
+
+const loadNoteIntoForm = (note: NursingNote) => {
+  form.recorded_at = toLocalDateTime(note.recorded_at);
+  form.shift = note.shift;
+  const extracted = extractFormFromNote(note.note);
+  form.category = extracted.category;
+  form.consciousness = extracted.consciousness;
+  form.note = cleanNoteText(note.note);
 };
 
 const openEdit = (note: NursingNote) => {
   editingId.value = note.id;
   viewing.value = false;
   viewingId.value = null;
+  resetVitalFeedback();
   store.clearError();
-  form.recorded_at = toLocalDateTime(note.recorded_at);
-  form.shift = note.shift;
-
-  const extracted = extractFormFromNote(note.note);
-  form.category = extracted.category;
-  form.consciousness = extracted.consciousness;
-  form.vitals = extracted.vitals;
-  form.note = cleanNoteText(note.note);
+  loadNoteIntoForm(note);
+  const initial = initialVitalsFor(note);
+  form.vitals = initial.vitals;
+  legacyNotice.value = initial.notice;
+  editContext.value = {
+    status: note.vital_signs_status ?? "none",
+    originalNote: note.note,
+    legacyBlocks: extractLegacyBlocks(note.note),
+    initialText: form.note,
+    initialCategory: form.category,
+    initialConsciousness: form.consciousness,
+  };
   showModal.value = true;
 };
 
@@ -280,17 +371,24 @@ const viewNote = (note: NursingNote) => {
   editingId.value = null;
   viewing.value = true;
   viewingId.value = note.id;
+  editContext.value = null;
+  resetVitalFeedback();
   store.clearError();
-  form.recorded_at = toLocalDateTime(note.recorded_at);
-  form.shift = note.shift;
-
-  const extracted = extractFormFromNote(note.note);
-  form.category = extracted.category;
-  form.consciousness = extracted.consciousness;
-  form.vitals = extracted.vitals;
-  form.note = cleanNoteText(note.note);
+  loadNoteIntoForm(note);
+  form.vitals = emptyVitalSignsForm();
   showModal.value = true;
 };
+
+const viewedNote = computed(() =>
+  viewing.value ? (notes.value.find((n) => n.id === viewingId.value) ?? null) : null,
+);
+
+const viewedVitals = computed(() =>
+  viewedNote.value ? noteVitals(viewedNote.value) : { items: [], legacy: false },
+);
+const viewedHistory = computed(() =>
+  viewedNote.value ? noteLegacyHistory(viewedNote.value) : [],
+);
 
 const editFromView = () => {
   const note = notes.value.find((n) => n.id === viewingId.value);
@@ -302,6 +400,8 @@ const closeModal = () => {
   editingId.value = null;
   viewing.value = false;
   viewingId.value = null;
+  editContext.value = null;
+  resetVitalFeedback();
   store.clearError();
 };
 
@@ -312,13 +412,48 @@ const modalTitle = computed(() => {
     : t("residents.nursingNotes.modal.titleCreate");
 });
 
+const focusVitalField = async (field: VitalSignField | undefined) => {
+  if (!field) return;
+  await nextTick();
+  vitalFieldsRef.value?.focusField(field);
+};
+
+const firstVitalField = (errors: Partial<Record<VitalSignField, unknown>>) =>
+  VITAL_SIGN_FIELDS.find((field) => errors[field]);
+
 const onSubmit = async () => {
   if (viewing.value) return;
-  const payload = {
-    note: buildNotePayload(),
+
+  const clientErrors = validateVitalSignsForm(form.vitals);
+  const invalid = firstVitalField(clientErrors);
+  if (invalid) {
+    vitalErrors.value = Object.fromEntries(
+      VITAL_SIGN_FIELDS.filter((field) => clientErrors[field]).map((field) => [
+        field,
+        t(clientErrors[field]!, vitalSignErrorParams(field)),
+      ]),
+    );
+    await focusVitalField(invalid);
+    return;
+  }
+  vitalErrors.value = {};
+
+  // Criação: omite `vital_signs` sem sinais. Edição: a API substitui a aferição
+  // inteira, então envia o objeto completo, ou `null` ao esvaziar uma nota que
+  // já tinha aferição ativa. Esvaziar uma nota sem aferição não cria um
+  // "removed" artificial: a chave é omitida.
+  const vitalSigns = toVitalSignsPayload(form.vitals);
+  const payload: NursingNotePayload = {
+    note: buildNote(),
     shift: form.shift,
     recorded_at: toIso(form.recorded_at),
   };
+  if (vitalSigns) {
+    payload.vital_signs = vitalSigns;
+  } else if (editingId.value && editContext.value?.status === "recorded") {
+    payload.vital_signs = null;
+  }
+
   try {
     if (editingId.value) {
       await store.update(props.residentId, editingId.value, payload);
@@ -326,11 +461,20 @@ const onSubmit = async () => {
       await store.create(props.residentId, payload);
     }
     closeModal();
+    void vitalSignsStore.refresh();
     if (dateFilter.value && store.residentId === props.residentId) {
       await store.loadAll(props.residentId, dateFilter.value);
     }
-  } catch {
-    // error reflected in store error and displayed inside the modal
+  } catch (e) {
+    // O erro geral aparece no modal (store). Os 422 de `vital_signs.<campo>`
+    // vão para o input correspondente, e o que foi digitado é mantido.
+    const api = vitalSignsFieldErrorsFromApi(translator, e);
+    const field = firstVitalField(api.fields);
+    if (field) {
+      vitalErrors.value = api.fields;
+      if (!api.hasOther) store.clearError();
+      await focusVitalField(field);
+    }
   }
 };
 
@@ -338,6 +482,7 @@ const onRemove = async (noteId: number) => {
   if (!window.confirm(t("residents.nursingNotes.messages.confirmDelete"))) return;
   try {
     await store.remove(props.residentId, noteId);
+    void vitalSignsStore.refresh();
     if (dateFilter.value && store.residentId === props.residentId) {
       await store.loadAll(props.residentId, dateFilter.value);
     }
@@ -522,24 +667,15 @@ watch(dateFilter, (date) => {
               {{ noteBody(note.note) }}
             </p>
           </div>
-          <div
-            v-if="hasVitalSigns(note.note)"
-            class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1"
-            data-purpose="vital-signs-group"
-          >
-            <div
-              v-for="sign in parseVitalSigns(note.note)"
-              :key="sign.label"
-              class="flex items-center gap-1.5 bg-primary/10 border border-primary/20 px-2.5 py-1.5 rounded-full text-on-primary-fixed min-w-0"
+          <div v-if="noteVitals(note).items.length" class="space-y-1 pt-1">
+            <p
+              v-if="noteVitals(note).legacy"
+              class="text-[11px] font-semibold text-on-surface-variant"
+              data-test="note-vitals-legacy-label"
             >
-              <span
-                class="material-symbols-outlined text-primary text-base shrink-0"
-                >{{ vitalSignIcon(sign.label) }}</span
-              >
-              <span class="text-xs font-bold truncate min-w-0">
-                {{ sign.label }}: {{ sign.value }}
-              </span>
-            </div>
+              {{ t("vitalSigns.legacy.label") }}
+            </p>
+            <VitalSignsList :items="noteVitals(note).items" />
           </div>
         </div>
       </div>
@@ -676,7 +812,9 @@ watch(dateFilter, (date) => {
             </div>
 
             <div
+              v-if="!viewing || viewedVitals.items.length || viewedHistory.length"
               class="bg-surface-container-low/60 rounded-xl p-3 border border-outline-variant/30"
+              data-test="vitals-box"
             >
               <div class="flex items-center gap-1.5 mb-2.5">
                 <span class="material-symbols-outlined text-primary text-sm">vital_signs</span>
@@ -684,72 +822,52 @@ watch(dateFilter, (date) => {
                   {{ t("residents.nursingNotes.fields.vitalsTitle") }}
                 </span>
               </div>
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
-                <div>
-                  <label
-                    class="block text-xs text-on-surface-variant mb-1 font-medium"
-                    for="vital-pa"
+
+              <template v-if="viewing">
+                <template v-if="viewedVitals.items.length">
+                  <p
+                    v-if="viewedVitals.legacy"
+                    class="text-[11px] font-semibold text-on-surface-variant mb-1.5"
                   >
-                    {{ t("residents.nursingNotes.fields.vitalPa") }}
-                  </label>
-                  <input
-                    id="vital-pa"
-                    v-model="form.vitals.pa"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    :placeholder="t('residents.nursingNotes.placeholders.vitalPa')"
-                    type="text"
-                    :disabled="viewing"
-                  />
-                </div>
-                <div>
-                  <label
-                    class="block text-xs text-on-surface-variant mb-1 font-medium"
-                    for="vital-fc"
+                    {{ t("vitalSigns.legacy.label") }}
+                  </p>
+                  <VitalSignsList :items="viewedVitals.items" />
+                </template>
+                <template v-else>
+                  <p
+                    class="text-[11px] font-semibold text-on-surface-variant mb-1.5"
+                    data-test="vitals-history-label"
                   >
-                    {{ t("residents.nursingNotes.fields.vitalFc") }}
-                  </label>
-                  <input
-                    id="vital-fc"
-                    v-model="form.vitals.fc"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    :placeholder="t('residents.nursingNotes.placeholders.vitalFc')"
-                    type="text"
-                    :disabled="viewing"
-                  />
-                </div>
-                <div>
-                  <label
-                    class="block text-xs text-on-surface-variant mb-1 font-medium"
-                    for="vital-temp"
-                  >
-                    {{ t("residents.nursingNotes.fields.vitalTemp") }}
-                  </label>
-                  <input
-                    id="vital-temp"
-                    v-model="form.vitals.temp"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    :placeholder="t('residents.nursingNotes.placeholders.vitalTemp')"
-                    type="text"
-                    :disabled="viewing"
-                  />
-                </div>
-                <div>
-                  <label
-                    class="block text-xs text-on-surface-variant mb-1 font-medium"
-                    for="vital-spo2"
-                  >
-                    {{ t("residents.nursingNotes.fields.vitalSpo2") }}
-                  </label>
-                  <input
-                    id="vital-spo2"
-                    v-model="form.vitals.spo2"
-                    class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2.5 py-1.5 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                    :placeholder="t('residents.nursingNotes.placeholders.vitalSpo2')"
-                    type="text"
-                    :disabled="viewing"
-                  />
-                </div>
-              </div>
+                    {{ t("vitalSigns.legacy.history") }}
+                  </p>
+                  <VitalSignsList :items="viewedHistory" />
+                </template>
+              </template>
+
+              <template v-else>
+                <p
+                  v-if="legacyNotice?.kind === 'prefilled'"
+                  class="mb-2.5 rounded-lg bg-primary/10 text-on-primary-fixed text-xs font-medium p-2.5"
+                  role="status"
+                  data-test="legacy-prefilled"
+                >
+                  {{ t("vitalSigns.legacy.prefilled") }}
+                </p>
+                <p
+                  v-else-if="legacyNotice?.kind === 'notConverted'"
+                  class="mb-2.5 rounded-lg bg-error-container text-on-error-container text-xs font-medium p-2.5"
+                  role="status"
+                  data-test="legacy-not-converted"
+                >
+                  {{ t("vitalSigns.legacy.notConverted", { values: legacyNotice.values }) }}
+                </p>
+                <VitalSignsFields
+                  ref="vitalFieldsRef"
+                  :model-value="form.vitals"
+                  :errors="vitalErrors"
+                  @update:model-value="onVitalsUpdate"
+                />
+              </template>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -819,7 +937,7 @@ watch(dateFilter, (date) => {
                 :placeholder="t('residents.nursingNotes.placeholders.note')"
                 rows="4"
                 :disabled="viewing"
-                required
+                :required="!hasLegacyBlocks"
               />
             </div>
 

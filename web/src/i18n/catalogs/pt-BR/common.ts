@@ -50,6 +50,16 @@ export default {
     // módulo, porque `shared/errors.ts` precisa nomear o campo de qualquer
     // endpoint: é o vocabulário da API, não de uma tela.
     fields: {
+      // `vital_signs.<campo>`: a API aninha os erros do objeto `vital_signs`
+      vital_signs: {
+        systolic_pressure: "Pressão sistólica",
+        diastolic_pressure: "Pressão diastólica",
+        heart_rate: "Frequência cardíaca",
+        temperature: "Temperatura",
+        oxygen_saturation: "Saturação de oxigênio",
+        respiratory_rate: "Frequência respiratória",
+        blood_glucose: "Glicemia",
+      },
       default_timezone: "Fuso horário padrão",
       medication_early_minutes: "Antecedência para aplicação",
       medication_late_minutes: "Tolerância de atraso",

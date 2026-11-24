@@ -3,7 +3,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { ref } from "vue";
 import type { HealthRecord } from "@/modules/health-records";
-import type { NursingNote } from "@/modules/nursing-notes";
+import type { VitalSigns } from "@/modules/vital-signs";
 import type { Allergy } from "@/modules/allergies";
 
 const mockRecords = ref<HealthRecord[]>([]);
@@ -11,10 +11,11 @@ const mockRecordsLoading = ref(false);
 const mockRecordsError = ref<string | null>(null);
 const mockLoadHealth = vi.fn().mockResolvedValue(undefined);
 
-const mockNotes = ref<NursingNote[]>([]);
-const mockNotesLoading = ref(false);
-const mockNotesError = ref<string | null>(null);
-const mockLoadNotes = vi.fn().mockResolvedValue(undefined);
+const mockVitalLatest = ref<VitalSigns | null>(null);
+const mockVitalStatus = ref<"idle" | "loading" | "error" | "ready">("ready");
+const mockVitalResidentId = ref<number | null>(1);
+const mockLoadVitals = vi.fn().mockResolvedValue(undefined);
+const mockNotesStoreAccess = vi.fn();
 
 const mockAllergies = ref<Allergy[]>([]);
 const mockAllergiesLoading = ref(false);
@@ -35,27 +36,25 @@ vi.mock("@/modules/health-records", () => ({
   }),
 }));
 
-vi.mock("@/modules/nursing-notes", () => ({
-  useNursingNotesStore: () => ({
-    notes: mockNotes,
-    loading: mockNotesLoading,
-    error: mockNotesError,
-    loadAll: mockLoadNotes,
+vi.mock("@/modules/vital-signs", () => ({
+  useVitalSignsStore: () => ({
+    latest: mockVitalLatest,
+    status: mockVitalStatus,
+    residentId: mockVitalResidentId,
+    load: mockLoadVitals,
   }),
-  parseVitalSignsFromNote: (noteText: string) => {
-    const match = noteText.match(/\[SINAIS_VITAIS\]([\s\S]*?)\[\/SINAIS_VITAIS\]/);
-    if (!match) return [];
-    const content = match[1];
-    const signs: { key: string; label: string; unit: string; value: string }[] = [];
-    const pa = content.match(/PA:\s*(.+)/);
-    const fc = content.match(/FC:\s*(.+)/);
-    const temp = content.match(/Temp:\s*(.+)/);
-    const spo2 = content.match(/SpO2:\s*(.+)/);
-    if (pa) signs.push({ key: "pa", label: "Pressão Arterial", unit: "mmHg", value: pa[1].trim() });
-    if (fc) signs.push({ key: "fc", label: "Frequência Cardíaca", unit: "bpm", value: fc[1].trim() });
-    if (temp) signs.push({ key: "temp", label: "Temperatura", unit: "°C", value: temp[1].trim() });
-    if (spo2) signs.push({ key: "spo2", label: "Saturação O2", unit: "%", value: spo2[1].trim() });
-    return signs;
+}));
+
+// The overview card must never read the evolutions store.
+vi.mock("@/modules/nursing-notes", () => ({
+  useNursingNotesStore: () => {
+    mockNotesStoreAccess();
+    return {
+      notes: ref([{ id: 1, note: "[SINAIS_VITAIS]\nPA: 120/80\n[/SINAIS_VITAIS]\nTexto" }]),
+      loading: ref(false),
+      error: ref(null),
+      loadAll: vi.fn(),
+    };
   },
 }));
 
@@ -83,25 +82,27 @@ describe("OverviewSection", () => {
     mockRecords.value = [];
     mockRecordsLoading.value = false;
     mockRecordsError.value = null;
-    mockNotes.value = [];
-    mockNotesLoading.value = false;
-    mockNotesError.value = null;
+    mockVitalLatest.value = null;
+    mockVitalStatus.value = "ready";
+    mockVitalResidentId.value = 1;
+    mockNotesStoreAccess.mockClear();
     mockAllergies.value = [];
     mockAllergiesLoading.value = false;
     mockAllergiesError.value = null;
     mockCurrentResident.value = null;
     mockLoadHealth.mockClear();
-    mockLoadNotes.mockClear();
+    mockLoadVitals.mockClear();
   });
 
   const mountSection = (residentId = 1) =>
     mount(OverviewSection, { props: { residentId } });
 
-  it("loads health records and nursing notes on mount", async () => {
+  it("loads health records and the latest vital signs on mount, not the evolutions", async () => {
     mountSection(2);
     await flushPromises();
     expect(mockLoadHealth).toHaveBeenCalledWith(2);
-    expect(mockLoadNotes).toHaveBeenCalledWith(2);
+    expect(mockLoadVitals).toHaveBeenCalledWith(2);
+    expect(mockNotesStoreAccess).not.toHaveBeenCalled();
   });
 
   it("renders diagnoses from the health records store", async () => {
@@ -122,6 +123,7 @@ describe("OverviewSection", () => {
         id: 2,
         resident_id: 1,
         author_id: 1,
+        category: "other",
         condition: "Catarata",
         description: null,
         diagnosed_at: null,
@@ -169,6 +171,7 @@ describe("OverviewSection", () => {
         id: 1,
         resident_id: 1,
         author_id: 1,
+        category: "other",
         condition: "Catarata",
         description: null,
         diagnosed_at: null,
@@ -191,57 +194,111 @@ describe("OverviewSection", () => {
     expect(wrapper.text()).toContain("Erro ao carregar histórico de saúde");
   });
 
-  it("renders latest vitals from nursing notes", async () => {
-    mockNotes.value = [
-      {
-        id: 1,
-        resident_id: 1,
-        author_id: 1,
-        note: "Sem sinais vitais.",
-        shift: "morning",
-        recorded_at: "2024-01-15T08:00:00Z",
-        created_at: "",
-        updated_at: "",
-      },
-      {
-        id: 2,
-        resident_id: 1,
-        author_id: 1,
-        note: "[SINAIS_VITAIS]\nPA: 120/80\nFC: 72\nTemp: 36.5\nSpO2: 98\n[/SINAIS_VITAIS]\nOK",
-        shift: "morning",
-        recorded_at: "2024-01-14T08:00:00Z",
-        created_at: "",
-        updated_at: "",
-      },
-    ];
+  describe("vital signs card (decision table)", () => {
+    const latest = (patch: Partial<VitalSigns> = {}): VitalSigns => ({
+      nursing_note_id: 7,
+      measured_at: "2024-01-14T08:30:00",
+      systolic_pressure: 120,
+      diastolic_pressure: 80,
+      heart_rate: 72,
+      temperature: 36.5,
+      oxygen_saturation: 98,
+      respiratory_rate: 16,
+      blood_glucose: 95,
+      recorded_by: { id: 1, name: "Ana" },
+      ...patch,
+    });
 
-    const wrapper = mountSection();
-    await flushPromises();
+    it("loading: shows the skeleton, no message about missing records", async () => {
+      mockVitalStatus.value = "loading";
+      const wrapper = mountSection();
+      await flushPromises();
+      expect(wrapper.find("[data-test='overview-vitals-loading']").exists()).toBe(true);
+      expect(wrapper.text()).not.toContain("Nenhuma aferição");
+      expect(wrapper.find("[data-test='overview-vitals-error']").exists()).toBe(false);
+    });
 
-    expect(wrapper.text()).toContain("Pressão Arterial");
-    expect(wrapper.text()).toContain("120/80");
-    expect(wrapper.text()).toContain("72");
-    expect(wrapper.text()).toContain("36.5");
-    expect(wrapper.text()).toContain("98");
-    expect(wrapper.text()).toContain("Aferido em");
-  });
+    it("idle (not requested yet) is treated as loading, never as empty", async () => {
+      mockVitalStatus.value = "idle";
+      const wrapper = mountSection();
+      await flushPromises();
+      expect(wrapper.find("[data-test='overview-vitals-loading']").exists()).toBe(true);
+      expect(wrapper.text()).not.toContain("Nenhuma aferição");
+    });
 
-  it("shows empty vitals state when no note has vitals", async () => {
-    mockNotes.value = [
-      {
-        id: 1,
-        resident_id: 1,
-        author_id: 1,
-        note: "Paciente estável.",
-        shift: "morning",
-        recorded_at: "2024-01-15T08:00:00Z",
-        created_at: "",
-        updated_at: "",
-      },
-    ];
-    const wrapper = mountSection();
-    await flushPromises();
-    expect(wrapper.text()).toContain("Nenhum sinal vital registrado nas evoluções.");
+    it("data of another resident is treated as loading", async () => {
+      mockVitalResidentId.value = 99;
+      mockVitalLatest.value = latest();
+      const wrapper = mountSection(1);
+      await flushPromises();
+      expect(wrapper.find("[data-test='overview-vitals-loading']").exists()).toBe(true);
+      expect(wrapper.text()).not.toContain("120/80");
+    });
+
+    it("error: shows the failure with retry and never claims there are no records", async () => {
+      mockVitalStatus.value = "error";
+      const wrapper = mountSection(1);
+      await flushPromises();
+      expect(wrapper.get("[data-test='overview-vitals-error']").text()).toContain(
+        "Não foi possível carregar os sinais vitais.",
+      );
+      expect(wrapper.text()).not.toContain("Nenhuma aferição");
+      mockLoadVitals.mockClear();
+      await wrapper.get("[data-test='overview-vitals-retry']").trigger("click");
+      expect(mockLoadVitals).toHaveBeenCalledWith(1);
+    });
+
+    it("object: shows the structured measurement with the time and units", async () => {
+      mockVitalLatest.value = latest();
+      const wrapper = mountSection();
+      await flushPromises();
+      const text = wrapper.text();
+      expect(text).toContain("Pressão arterial");
+      expect(text).toContain("120/80");
+      expect(text).toContain("mmHg");
+      expect(text).toContain("72");
+      expect(text).toContain("36,5");
+      expect(text).toContain("Frequência respiratória");
+      expect(text).toContain("Glicemia");
+      expect(text).toContain("mg/dL");
+      expect(wrapper.get("[data-test='overview-vitals-time']").text()).toContain("Aferido em 14/01/2024 às 08:30");
+    });
+
+    it("object: shows only the present signs", async () => {
+      mockVitalLatest.value = latest({
+        systolic_pressure: null,
+        diastolic_pressure: null,
+        temperature: null,
+        oxygen_saturation: null,
+        respiratory_rate: null,
+        blood_glucose: null,
+      });
+      const wrapper = mountSection();
+      await flushPromises();
+      expect(wrapper.find("[data-test='vital-item-heart_rate']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='vital-item-blood_pressure']").exists()).toBe(false);
+      expect(wrapper.find("[data-test='vital-item-blood_glucose']").exists()).toBe(false);
+    });
+
+    it("null: says there is no structured measurement, with a fixed hint and a link to the evolutions", async () => {
+      mockVitalLatest.value = null;
+      const wrapper = mountSection();
+      await flushPromises();
+      const empty = wrapper.get("[data-test='overview-vitals-empty']");
+      expect(empty.text()).toContain("Nenhuma aferição de sinais vitais registrada");
+      expect(empty.text()).toContain("Registros antigos em texto podem estar nas evoluções.");
+      await wrapper.get("[data-test='overview-vitals-notes-link']").trigger("click");
+      expect(wrapper.emitted("go-notes")).toHaveLength(1);
+    });
+
+    it("null with legacy text in the loaded evolutions: still no fallback to the evolutions", async () => {
+      mockVitalLatest.value = null;
+      const wrapper = mountSection();
+      await flushPromises();
+      expect(wrapper.text()).toContain("Nenhuma aferição de sinais vitais registrada");
+      expect(wrapper.text()).not.toContain("120/80");
+      expect(mockNotesStoreAccess).not.toHaveBeenCalled();
+    });
   });
 
   it("renders allergies from the allergies store", async () => {
@@ -312,12 +369,5 @@ describe("OverviewSection", () => {
     await flushPromises();
     expect(wrapper.text()).toContain("Nenhum contato de emergência cadastrado.");
     expect(wrapper.text()).not.toContain("Outro");
-  });
-
-  it("shows notes error banner", async () => {
-    mockNotesError.value = "Erro ao carregar evoluções";
-    const wrapper = mountSection();
-    await flushPromises();
-    expect(wrapper.find("[data-test='overview-notes-error']").exists()).toBe(true);
   });
 });
