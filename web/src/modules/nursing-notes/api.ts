@@ -97,3 +97,38 @@ export async function deleteNursingNote(
 ): Promise<void> {
   await api.delete(`/residents/${residentId}/nursing-notes/${noteId}`);
 }
+
+export interface DailyOverviewResident {
+  id: number;
+  name: string;
+  birth_date: string | null;
+  room: string | null;
+  wing: { id: number; name: string } | null;
+  care_status: "stable" | "under_observation" | "special_care" | string;
+  photo_url: string | null;
+}
+
+export interface DailyOverviewItem {
+  resident: DailyOverviewResident;
+  status: "pending" | "completed";
+  notes_today: number;
+  last_recorded_at: string | null;
+  last_author: NursingNoteAuthor | null;
+}
+
+export interface DailyOverview {
+  data: DailyOverviewItem[];
+  meta: {
+    date: string;
+    facility_name?: string | null;
+    total: number;
+    completed: number;
+    pending: number;
+  };
+}
+
+/** Painel do dia: todos os residentes ativos da unidade em uma única chamada. */
+export async function getDailyOverview(): Promise<DailyOverview> {
+  const { data } = await api.get<DailyOverview>("/nursing-notes/daily-overview");
+  return data;
+}

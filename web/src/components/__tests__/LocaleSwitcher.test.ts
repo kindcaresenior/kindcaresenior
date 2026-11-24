@@ -17,6 +17,7 @@ function buildRouter() {
     routes: [
       { path: "/dashboard", name: "dashboard", component: stub },
       { path: "/residentes", name: "resident-list", component: stub },
+      { path: "/evolucoes", name: "daily-evolution", component: stub },
       { path: "/medicamentos", name: "medications-hub", component: stub },
       { path: "/medicamentos/agenda", name: "medications-schedule", component: stub },
       { path: "/medicamentos/farmacia", name: "medications-pharmacy", component: stub },

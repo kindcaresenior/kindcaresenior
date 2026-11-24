@@ -77,6 +77,20 @@ describe("legacyToStructured", () => {
     });
   });
 
+  it("accepts only the expected unit of each sign, like the API importer", () => {
+    const { values, failures } = legacyToStructured(
+      block("FC: 72 bpm", "Temp: 36,5 °C", "SpO2: 98%", "FR: 16 irpm", "Glicemia: 95 mg/dL"),
+    );
+    expect(failures).toEqual([]);
+    expect(values).toMatchObject({
+      heart_rate: 72,
+      temperature: 36.5,
+      oxygen_saturation: 98,
+      respiratory_rate: 16,
+      blood_glucose: 95,
+    });
+  });
+
   it("accepts 120/80 mmHg", () => {
     expect(legacyToStructured(block("PA: 120/80 mmHg")).values).toMatchObject({
       systolic_pressure: 120,
@@ -102,6 +116,10 @@ describe("legacyToStructured", () => {
     ["Temp: 50"],
     ["PA: 80/120"],
     ["PA: abc"],
+    ["PA: 120/80 cmHg"],
+    ["Glicemia: 90 mmol/L"],
+    ["SpO2: 98 bpm"],
+    ["FR: 16 bpm"],
   ])("fails (without guessing) on %s", (line) => {
     const { failures } = legacyToStructured(block(line));
     expect(failures).toHaveLength(1);

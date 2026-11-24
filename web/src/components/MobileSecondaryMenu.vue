@@ -153,6 +153,18 @@ async function handleLogout() {
           <div class="my-2 border-t border-outline-variant/30" />
           </template>
 
+          <!-- Escalas: saiu da barra inferior na TASK-719 (mesma rota e visibilidade de antes) -->
+          <button
+            type="button"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
+            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'medications-schedule' }"
+            data-test="more-item-scales"
+            @click="router.push({ name: 'medications-schedule' }); close()"
+          >
+            <span class="material-symbols-outlined text-primary">calendar_month</span>
+            <span>{{ t("common.nav.scales") }}</span>
+          </button>
+
           <!-- Funcionários (Admin / Nurse) -->
           <button
             v-if="hasRole(['admin', 'nurse'])"

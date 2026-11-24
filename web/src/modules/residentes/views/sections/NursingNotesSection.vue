@@ -10,6 +10,21 @@ import {
   resolveNoteVitals,
   type LegacyVitalItem,
 } from "@/modules/nursing-notes/domain/vitals";
+import {
+  CATEGORY_OPTION_LABEL_KEYS,
+  GENERAL_CONDITION_LABEL_KEYS,
+} from "@/modules/nursing-notes/domain/labels";
+import {
+  NOTE_CATEGORIES,
+  buildNoteFromForm,
+  emptyNoteForm,
+  noteFormFromText,
+  parseNoteText,
+  type ConsciousnessLevel,
+  type GeneralCondition,
+  type NoteCategory,
+} from "@/modules/nursing-notes/domain/note-format";
+import NoteAssessmentChips from "@/modules/nursing-notes/components/NoteAssessmentChips.vue";
 import { useVitalSignsStore } from "@/modules/vital-signs";
 import VitalSignsFields from "@/modules/vital-signs/components/VitalSignsFields.vue";
 import VitalSignsList from "@/modules/vital-signs/components/VitalSignsList.vue";
@@ -18,6 +33,7 @@ import {
   emptyVitalSignsForm,
   type VitalSignField,
   type VitalSignsForm,
+  type VitalSignsValues,
 } from "@/modules/vital-signs/domain/fields";
 import { vitalSignErrorParams } from "@/modules/vital-signs/domain/ranges";
 import {
@@ -55,12 +71,16 @@ const viewing = ref(false);
 const viewingId = ref<number | null>(null);
 const dateFilter = ref("");
 
+// `consciousness` e `generalCondition` começam sem seleção: nada é avaliado por
+// padrão. `category` mostra `routine`, mas só é gravada conforme `hadCategoryTag`.
 const form = reactive({
   note: "",
   shift: "morning",
   recorded_at: "",
-  category: "routine",
-  consciousness: "lucid",
+  category: "routine" as NoteCategory,
+  hadCategoryTag: true,
+  consciousness: null as ConsciousnessLevel | null,
+  generalCondition: null as GeneralCondition | null,
   vitals: emptyVitalSignsForm() as VitalSignsForm,
 });
 
@@ -81,12 +101,26 @@ interface EditContext {
   status: "recorded" | "removed" | "none";
   originalNote: string;
   legacyBlocks: string[];
-  initialText: string;
-  initialCategory: string;
-  initialConsciousness: string;
+  /** Aferição ativa ao abrir (`recorded`), para não reenviá-la sem mudança. */
+  initialVitals: VitalSignsValues | null;
 }
 const editContext = ref<EditContext | null>(null);
 const hasLegacyBlocks = computed(() => (editContext.value?.legacyBlocks.length ?? 0) > 0);
+
+// Mesma regra do formulário rápido: texto OU algum campo estruturado. Uma nota
+// só com sinais vitais (ou só com avaliação) é válida e pode ser editada sem
+// ganhar uma descrição. A nota com bloco legado já tem conteúdo no texto.
+const canSave = computed(
+  () =>
+    form.note.trim() !== "" ||
+    hasAnyVitalSigns(form.vitals) ||
+    form.consciousness !== null ||
+    form.generalCondition !== null ||
+    hasLegacyBlocks.value,
+);
+
+const sameVitals = (a: VitalSignsValues | null, b: VitalSignsValues | null): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
 
 const userName = computed(
   () => authStore.user?.name ?? t("residents.nursingNotes.defaults.professional"),
@@ -131,7 +165,6 @@ const categoryLabel = (category: string) => {
   }
 };
 
-
 const authorDisplay = (note: NursingNote): string =>
   note.author?.name ||
   t("residents.nursingNotes.defaults.unknownAuthor", { id: note.author_id });
@@ -172,26 +205,22 @@ const noteLegacyHistory = (note: NursingNote): VitalSignDisplayItem[] => {
 };
 
 const extractCategory = (noteText: string): string | null => {
-  const match = noteText.match(/\[CATEGORIA\](.*?)\[\/CATEGORIA\]/s);
-  if (!match) return null;
-  return categoryLabel(match[1].trim());
+  const { category } = parseNoteText(noteText);
+  return category ? categoryLabel(category) : null;
 };
 
-const cleanNoteText = (noteText: string): string => {
-  return noteText
-    .replace(/\[SINAIS_VITAIS\]([\s\S]*?)\[\/SINAIS_VITAIS\]/g, "")
-    .replace(/\[CATEGORIA\]([\s\S]*?)\[\/CATEGORIA\]/g, "")
-    .replace(/\[CONSCIENCIA\]([\s\S]*?)\[\/CONSCIENCIA\]/g, "")
-    .trim();
+const extractGeneralCondition = (noteText: string): string | null => {
+  const { generalCondition } = parseNoteText(noteText);
+  return generalCondition ? t(GENERAL_CONDITION_LABEL_KEYS[generalCondition]) : null;
 };
 
 const noteTitle = (noteText: string): string => {
-  const [first] = cleanNoteText(noteText).split("\n");
+  const [first] = parseNoteText(noteText).text.split("\n");
   return first?.trim() ?? "";
 };
 
 const noteBody = (noteText: string): string => {
-  const parts = cleanNoteText(noteText).split("\n");
+  const parts = parseNoteText(noteText).text.split("\n");
   return parts.length > 1 ? parts.slice(1).join("\n").trim() : "";
 };
 
@@ -228,56 +257,19 @@ const toIso = (value: string): string => {
   return new Date(value).toISOString();
 };
 
-// Monta o `note`. Sem mudar texto, categoria nem consciência, devolve o `note`
-// original intacto; senão reinsere o(s) bloco(s) legado(s) byte a byte. Nunca
-// devolve texto vazio para uma nota que já existia.
-const buildNote = (): string => {
-  const ctx = editContext.value;
-  if (
-    ctx &&
-    form.note === ctx.initialText &&
-    form.category === ctx.initialCategory &&
-    form.consciousness === ctx.initialConsciousness
-  ) {
-    return ctx.originalNote;
-  }
-  let text = "";
-  if (form.category) {
-    text += `[CATEGORIA]${form.category}[/CATEGORIA]\n`;
-  }
-  if (form.consciousness) {
-    text += `[CONSCIENCIA]${form.consciousness}[/CONSCIENCIA]\n`;
-  }
-  if (ctx?.legacyBlocks.length) {
-    text += `${ctx.legacyBlocks.join("\n")}\n`;
-  }
-  text += form.note;
-  return ctx && text.trim() === "" ? ctx.originalNote : text;
-};
-
-const extractFormFromNote = (noteText: string) => {
-  const categoryMatch = noteText.match(/\[CATEGORIA\](.*?)\[\/CATEGORIA\]/s);
-  const consciousnessMatch = noteText.match(/\[CONSCIENCIA\](.*?)\[\/CONSCIENCIA\]/s);
-
-  let category = "routine";
-  let consciousness = "lucid";
-
-  if (categoryMatch) {
-    const val = categoryMatch[1].trim();
-    if (["routine", "clinical_incident", "complaint", "post_medication", "other"].includes(val)) {
-      category = val;
-    }
-  }
-
-  if (consciousnessMatch) {
-    const val = consciousnessMatch[1].trim();
-    if (["lucid", "drowsy", "agitated", "attention"].includes(val)) {
-      consciousness = val;
-    }
-  }
-
-  return { category, consciousness };
-};
+// Monta o `note`. Na edição, o texto original é alterado NO LUGAR (só o que mudou),
+// então o que não foi mexido, inclusive o bloco legado `[SINAIS_VITAIS]`, volta byte a byte.
+const buildNote = (): string =>
+  buildNoteFromForm(
+    {
+      text: form.note,
+      category: form.category,
+      hadCategoryTag: form.hadCategoryTag,
+      consciousness: form.consciousness,
+      generalCondition: form.generalCondition,
+    },
+    editContext.value?.originalNote,
+  );
 
 // Valores iniciais dos campos de sinais vitais ao abrir uma nota existente.
 const initialVitalsFor = (note: NursingNote): { vitals: VitalSignsForm; notice: LegacyNotice } => {
@@ -331,8 +323,7 @@ const openCreate = () => {
   form.note = "";
   form.shift = "morning";
   form.recorded_at = nowLocal();
-  form.category = "routine";
-  form.consciousness = "lucid";
+  Object.assign(form, { ...emptyNoteForm(), note: "" });
   form.vitals = emptyVitalSignsForm();
   showModal.value = true;
 };
@@ -340,10 +331,9 @@ const openCreate = () => {
 const loadNoteIntoForm = (note: NursingNote) => {
   form.recorded_at = toLocalDateTime(note.recorded_at);
   form.shift = note.shift;
-  const extracted = extractFormFromNote(note.note);
-  form.category = extracted.category;
-  form.consciousness = extracted.consciousness;
-  form.note = cleanNoteText(note.note);
+  const { text, ...fields } = noteFormFromText(note.note);
+  Object.assign(form, fields);
+  form.note = text;
 };
 
 const openEdit = (note: NursingNote) => {
@@ -360,9 +350,7 @@ const openEdit = (note: NursingNote) => {
     status: note.vital_signs_status ?? "none",
     originalNote: note.note,
     legacyBlocks: extractLegacyBlocks(note.note),
-    initialText: form.note,
-    initialCategory: form.category,
-    initialConsciousness: form.consciousness,
+    initialVitals: note.vital_signs_status === "recorded" ? toVitalSignsPayload(form.vitals) : null,
   };
   showModal.value = true;
 };
@@ -422,7 +410,7 @@ const firstVitalField = (errors: Partial<Record<VitalSignField, unknown>>) =>
   VITAL_SIGN_FIELDS.find((field) => errors[field]);
 
 const onSubmit = async () => {
-  if (viewing.value) return;
+  if (viewing.value || !canSave.value) return;
 
   const clientErrors = validateVitalSignsForm(form.vitals);
   const invalid = firstVitalField(clientErrors);
@@ -448,9 +436,16 @@ const onSubmit = async () => {
     shift: form.shift,
     recorded_at: toIso(form.recorded_at),
   };
-  if (vitalSigns) {
+  // Aferição ativa sem mudança: a chave é omitida, para a API não regravar a
+  // linha (nem trocar `recorded_by` por quem só corrigiu a descrição).
+  const ctx = editingId.value ? editContext.value : null;
+  const unchangedRecorded =
+    ctx?.status === "recorded" && sameVitals(vitalSigns, ctx.initialVitals);
+  if (unchangedRecorded) {
+    // omitido de propósito
+  } else if (vitalSigns) {
     payload.vital_signs = vitalSigns;
-  } else if (editingId.value && editContext.value?.status === "recorded") {
+  } else if (ctx?.status === "recorded") {
     payload.vital_signs = null;
   }
 
@@ -617,6 +612,13 @@ watch(dateFilter, (date) => {
                     class="px-2 py-0.5 rounded-md text-[10px] md:text-[11px] font-semibold bg-surface-container-high text-on-surface-variant"
                   >
                     {{ shiftLabel(note.shift) }}
+                  </span>
+                  <span
+                    v-if="extractGeneralCondition(note.note)"
+                    class="px-2 py-0.5 rounded-md text-[10px] md:text-[11px] font-semibold bg-surface-container-high text-on-surface-variant"
+                    data-test="note-general-condition"
+                  >
+                    {{ extractGeneralCondition(note.note) }}
                   </span>
                   <span
                     v-if="extractCategory(note.note)"
@@ -870,7 +872,7 @@ watch(dateFilter, (date) => {
               </template>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 gap-4">
               <div>
                 <label
                   class="block label-md font-semibold text-on-surface mb-1"
@@ -883,52 +885,25 @@ watch(dateFilter, (date) => {
                   v-model="form.category"
                   class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
                   :disabled="viewing"
+                  @change="form.hadCategoryTag = true"
                 >
-                  <option value="routine">{{ t("residents.nursingNotes.options.categoryRoutine") }}</option>
-                  <option value="clinical_incident">
-                    {{ t("residents.nursingNotes.options.categoryClinicalIncident") }}
-                  </option>
-                  <option value="complaint">
-                    {{ t("residents.nursingNotes.options.categoryComplaint") }}
-                  </option>
-                  <option value="post_medication">
-                    {{ t("residents.nursingNotes.options.categoryPostMedication") }}
-                  </option>
-                  <option value="other">{{ t("residents.nursingNotes.options.categoryOther") }}</option>
-                </select>
-              </div>
-              <div>
-                <label
-                  class="block label-md font-semibold text-on-surface mb-1"
-                  for="note-consciousness"
-                >
-                  {{ t("residents.nursingNotes.fields.consciousness") }}
-                </label>
-                <select
-                  id="note-consciousness"
-                  v-model="form.consciousness"
-                  class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-3 py-2 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-                  :disabled="viewing"
-                >
-                  <option value="lucid">
-                    {{ t("residents.nursingNotes.options.consciousnessLucid") }}
-                  </option>
-                  <option value="drowsy">
-                    {{ t("residents.nursingNotes.options.consciousnessDrowsy") }}
-                  </option>
-                  <option value="agitated">
-                    {{ t("residents.nursingNotes.options.consciousnessAgitated") }}
-                  </option>
-                  <option value="attention">
-                    {{ t("residents.nursingNotes.options.consciousnessAttention") }}
+                  <option v-for="value in NOTE_CATEGORIES" :key="value" :value="value">
+                    {{ t(CATEGORY_OPTION_LABEL_KEYS[value]) }}
                   </option>
                 </select>
               </div>
             </div>
 
+            <NoteAssessmentChips
+              v-model:general-condition="form.generalCondition"
+              v-model:consciousness="form.consciousness"
+              :disabled="viewing"
+              id-prefix="note"
+            />
+
             <div>
               <label class="block label-md font-semibold text-on-surface mb-1" for="note-text">
-                {{ t("residents.nursingNotes.fields.note") }} *
+                {{ t("residents.nursingNotes.fields.note") }}
               </label>
               <textarea
                 id="note-text"
@@ -937,8 +912,16 @@ watch(dateFilter, (date) => {
                 :placeholder="t('residents.nursingNotes.placeholders.note')"
                 rows="4"
                 :disabled="viewing"
-                :required="!hasLegacyBlocks"
+                :aria-describedby="!viewing && !canSave ? 'note-empty-hint' : undefined"
               />
+              <p
+                v-if="!viewing && !canSave"
+                id="note-empty-hint"
+                class="mt-1 text-xs text-on-surface-variant"
+                data-test="note-empty-hint"
+              >
+                {{ t("nursingNotes.daily.form.emptyHint") }}
+              </p>
             </div>
 
             <div>
@@ -1004,7 +987,7 @@ watch(dateFilter, (date) => {
               form="note-form"
               class="w-full sm:w-auto px-5 py-2 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-semibold flex items-center justify-center gap-2 transition-colors shadow-sm"
               data-test="btn-save-note"
-              :disabled="loading"
+              :disabled="loading || !canSave"
             >
               <span v-if="loading" class="material-symbols-outlined text-lg animate-spin"
                 >progress_activity</span

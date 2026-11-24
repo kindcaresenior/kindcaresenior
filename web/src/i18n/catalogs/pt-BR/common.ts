@@ -143,6 +143,7 @@ export default {
     nav: {
       dashboard: "Dashboard",
       residents: "Residentes",
+      dailyEvolution: "Evoluções",
       medications: "Medicamentos",
       medicationsOverview: "Visão Geral",
       medicationsSchedule: "Agenda de Medicamentos",

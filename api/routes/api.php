@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\MedicationScheduleController;
 use App\Http\Controllers\Api\MedicationStockAlertController;
 use App\Http\Controllers\Api\MedicationStockEntryController;
 use App\Http\Controllers\Api\NursingNoteController;
+use App\Http\Controllers\Api\NursingNoteDailyOverviewController;
 use App\Http\Controllers\Api\NutritionalPrescriptionController;
 use App\Http\Controllers\Api\OnCallShiftController;
 use App\Http\Controllers\Api\PrescriptionController;
@@ -147,6 +148,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('nutrition', [NutritionReportController::class, 'index'])->name('nutrition');
         Route::get('nutrition/export', [NutritionReportController::class, 'export'])->name('nutrition.export');
     });
+
+    // Daily nursing evolution panel (read-only)
+    Route::get('/nursing-notes/daily-overview', NursingNoteDailyOverviewController::class);
 
     // Resident sub-resources
     Route::prefix('residents/{resident}')->group(function () {

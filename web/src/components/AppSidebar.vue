@@ -46,6 +46,13 @@ function toggleCollapsed() {
 const nav: NavItem[] = [
   { labelKey: "common.nav.dashboard", icon: "dashboard", to: { name: "dashboard" } },
   { labelKey: "common.nav.residents", icon: "groups", to: { name: "resident-list" } },
+  // Evolução diária (TASK-719): mesmos papéis da rota e da NursingNotePolicy::create.
+  {
+    labelKey: "common.nav.dailyEvolution",
+    icon: "assignment",
+    to: { name: "daily-evolution" },
+    roles: ["admin", "nurse", "caregiver"],
+  },
   {
     labelKey: "common.nav.medications",
     icon: "medication",

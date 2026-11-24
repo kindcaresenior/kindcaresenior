@@ -29,6 +29,7 @@ function buildRouter() {
     routes: [
       { path: "/dashboard", name: "dashboard", component: { template: "<div />" } },
       { path: "/residentes", name: "resident-list", component: { template: "<div />" } },
+      { path: "/evolucoes", name: "daily-evolution", component: { template: "<div />" } },
       { path: "/medicamentos", name: "medications-hub", component: { template: "<div />" } },
       { path: "/medicamentos/agenda", name: "medications-schedule", component: { template: "<div />" } },
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
@@ -88,7 +89,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     await flushPromises();
   }
 
-  it("mostra a Bottom Navigation com cinco itens", async () => {
+  it("mostra a Bottom Navigation com cinco itens para quem pode registrar evoluções", async () => {
     const { wrapper } = await mountNav();
 
     const nav = wrapper.find("[data-test='bottom-nav']");
@@ -96,10 +97,25 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(buttons).toHaveLength(5);
     expect(nav.text()).toContain("Início");
     expect(nav.text()).toContain("Residentes");
+    expect(nav.text()).toContain("Evoluções");
     expect(nav.text()).toContain("Medicamentos");
-    expect(nav.text()).toContain("Escalas");
+    // Escalas saiu da barra (TASK-719) e fica no menu "Mais".
+    expect(nav.text()).not.toContain("Escalas");
     expect(nav.text()).toContain("Mais");
   });
+
+  it.each(["admin", "nurse", "caregiver", "familiar"])(
+    "Escalas fica no menu Mais para %s e abre a agenda (saiu da barra na TASK-719)",
+    async (role) => {
+      setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });
+      const { wrapper, router } = await mountNav();
+      await openDrawer(wrapper);
+
+      await wrapper.find("[data-test='more-item-scales']").trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.name).toBe("medications-schedule");
+    },
+  );
 
   it("não mostra o menu secundário por padrão", async () => {
     const { wrapper } = await mountNav();

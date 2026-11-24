@@ -94,6 +94,12 @@ const routes = [
     meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
   },
   {
+    path: "/evolucoes",
+    name: "daily-evolution",
+    component: () => import("@/modules/nursing-notes/views/DailyEvolutionView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
     path: "/medicamentos",
     name: "medications-hub",
     component: () => import("@/modules/medications/views/MedicationsHubView.vue"),
