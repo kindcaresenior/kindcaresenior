@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Events\RecordAccessed;
-use App\Events\RecordModified;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexNursingNoteRequest;
 use App\Http\Requests\StoreNursingNoteRequest;
@@ -13,6 +12,7 @@ use App\Models\NursingNote;
 use App\Models\Resident;
 use App\Models\User;
 use App\Policies\NursingNotePolicy;
+use App\Services\NursingNoteWriteService;
 use App\Services\SystemSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +23,7 @@ class NursingNoteController extends Controller
     {
         $this->authorizeResident('view', $resident, auth()->user());
 
-        $query = $resident->nursingNotes()->with('author');
+        $query = $resident->nursingNotes()->with(['author', 'vitalSign' => fn ($query) => $query->withTrashed()]);
         if ($request->filled('date')) {
             $start = Carbon::createFromFormat('!Y-m-d', $request->validated('date'), $settings->timezone());
             $end = $start->copy()->addDay();
@@ -43,78 +43,33 @@ class NursingNoteController extends Controller
         return NursingNoteResource::collection($notes)->response();
     }
 
-    public function store(StoreNursingNoteRequest $request, Resident $resident): JsonResponse
+    public function store(StoreNursingNoteRequest $request, Resident $resident, NursingNoteWriteService $service): JsonResponse
     {
         $this->authorizeResident('create', $resident, auth()->user());
 
-        $validated = $request->validated();
-
-        $note = $resident->nursingNotes()->create([
-            'author_id' => auth()->id(),
-            'note' => $validated['note'],
-            'shift' => $validated['shift'],
-            'recorded_at' => $validated['recorded_at'],
-        ]);
-
-        RecordModified::dispatch(
-            NursingNote::class,
-            $note->id,
-            $resident->id,
-            auth()->id(),
-            'create'
-        );
-
-        RecordAccessed::dispatch(
-            NursingNote::class,
-            $note->id,
-            $resident->id,
-            auth()->id(),
-            'create'
-        );
-
-        $note->load('author');
+        $note = $service->create($resident, auth()->user(), $request->validated());
 
         return (new NursingNoteResource($note))
             ->response()
             ->setStatusCode(201);
     }
 
-    public function update(UpdateNursingNoteRequest $request, Resident $resident, NursingNote $nursingNote): JsonResponse
+    public function update(UpdateNursingNoteRequest $request, Resident $resident, NursingNote $nursingNote, NursingNoteWriteService $service): JsonResponse
     {
         $this->authorizeResident('update', $resident, auth()->user());
         $this->assertOwned($resident, $nursingNote);
 
-        $validated = $request->validated();
+        $note = $service->update($resident, $nursingNote, auth()->user(), $request->validated());
 
-        $nursingNote->update($validated);
-
-        RecordModified::dispatch(
-            NursingNote::class,
-            $nursingNote->id,
-            $resident->id,
-            auth()->id(),
-            'update'
-        );
-
-        $nursingNote->load('author');
-
-        return (new NursingNoteResource($nursingNote))->response();
+        return (new NursingNoteResource($note))->response();
     }
 
-    public function destroy(Resident $resident, NursingNote $nursingNote): JsonResponse
+    public function destroy(Resident $resident, NursingNote $nursingNote, NursingNoteWriteService $service): JsonResponse
     {
         $this->authorizeResident('delete', $resident, auth()->user());
         $this->assertOwned($resident, $nursingNote);
 
-        $nursingNote->delete();
-
-        RecordModified::dispatch(
-            NursingNote::class,
-            $nursingNote->id,
-            $resident->id,
-            auth()->id(),
-            'delete'
-        );
+        $service->delete($resident, $nursingNote, auth()->user());
 
         return response()->json(['message' => 'Nursing note deleted.'], 200);
     }

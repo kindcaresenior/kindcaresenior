@@ -70,6 +70,11 @@ class Resident extends Model
         return $this->hasMany(NursingNote::class);
     }
 
+    public function vitalSigns(): HasMany
+    {
+        return $this->hasMany(VitalSign::class);
+    }
+
     public function prescriptions(): HasMany
     {
         return $this->hasMany(Prescription::class);
