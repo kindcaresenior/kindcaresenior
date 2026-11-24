@@ -39,6 +39,14 @@ export function extractLegacyBlocks(noteText: string): string[] {
   return noteText.match(BLOCK) ?? [];
 }
 
+/** Posição [início, fim) de cada bloco legado no texto. */
+export function findLegacyBlockSpans(noteText: string): { start: number; end: number }[] {
+  return [...noteText.matchAll(BLOCK)].map((match) => ({
+    start: match.index ?? 0,
+    end: (match.index ?? 0) + match[0].length,
+  }));
+}
+
 export function hasLegacyBlock(noteText: string): boolean {
   return extractLegacyBlocks(noteText).length > 0;
 }
@@ -61,8 +69,19 @@ export interface LegacyConversion {
   failures: LegacyVitalItem[];
 }
 
-const PRESSURE = /^(\d+)\s*[/xX]\s*(\d+)(?:\s*[^\d/xX\s].*)?$/;
-const SINGLE_NUMBER = /^(\d+(?:[.,]\d+)?)\s*[^\d\s/.,].*$|^(\d+(?:[.,]\d+)?)$/;
+// Mesmas regras do importador da API (`LegacyVitalSignsParser`): número e, no
+// máximo, a unidade ESPERADA do sinal. Outra unidade (por exemplo glicemia em
+// mmol/L) não é convertida: entra em `failures`.
+const PRESSURE = /^(\d+)\s*[/xX×]\s*(\d+)\s*(?:mmhg)?$/i;
+const UNITS: Record<Exclude<VitalSignDisplayKey, "blood_pressure">, string> = {
+  heart_rate: "bpm",
+  temperature: "°\\s*c|º\\s*c|°|c",
+  oxygen_saturation: "%",
+  respiratory_rate: "rpm|irpm|ipm",
+  blood_glucose: "mg\\/dl|mg",
+};
+const singleNumber = (key: Exclude<VitalSignDisplayKey, "blood_pressure">) =>
+  new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(?:${UNITS[key]})?$`, "iu");
 
 function toNumber(text: string): number {
   return Number(text.replace(",", "."));
@@ -99,8 +118,8 @@ export function legacyToStructured(noteText: string): LegacyConversion {
       continue;
     }
 
-    const match = SINGLE_NUMBER.exec(item.raw);
-    const number = match ? toNumber(match[1] ?? match[2]) : Number.NaN;
+    const match = singleNumber(item.key).exec(item.raw);
+    const number = match ? toNumber(match[1]) : Number.NaN;
     if (!match || checkVitalSignValue(item.key, number) !== null) {
       failures.push(item);
       continue;

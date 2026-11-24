@@ -13,6 +13,11 @@ vi.mock("@/modules/funcionarios/views/EmployeeDetailView.vue", () => ({
   default: { template: "<div>funcionarios-detail</div>" },
 }));
 
+// TASK-719: evita carregar a tela de Evolução Diária
+vi.mock("@/modules/nursing-notes/views/DailyEvolutionView.vue", () => ({
+  default: { template: "<div>daily-evolution</div>" },
+}));
+
 // Evita carregar o componente real (com store/api) na navegação ao /medicamentos
 vi.mock("@/modules/medications/views/MedicationsHubView.vue", () => ({
   default: { template: "<div>medications-hub</div>" },
@@ -172,6 +177,26 @@ describe("router navigation guards", () => {
     loginAs([role]);
     await router.push("/alas");
     expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it.each(["familiar", "kitchen", "nutritionist"])(
+    "redireciona %s de /evolucoes para /dashboard (TASK-719)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/evolucoes");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
+
+  it.each(["admin", "nurse", "caregiver"])("libera /evolucoes para %s (TASK-719)", async (role) => {
+    loginAs([role]);
+    await router.push("/evolucoes");
+    expect(router.currentRoute.value.name).toBe("daily-evolution");
+  });
+
+  it("redireciona não autenticado de /evolucoes para /login", async () => {
+    await router.push("/evolucoes");
+    expect(router.currentRoute.value.name).toBe("login");
   });
 
   it("permite navegação de caregiver para /medicamentos", async () => {

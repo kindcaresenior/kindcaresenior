@@ -128,6 +128,8 @@ describe("creating a note", () => {
     const w = await mountSection();
     await openCreate(w);
     await w.get("#note-text").setValue("Paciente estável");
+    // TASK-719: consciousness no longer defaults to "lucid"; it is written only when chosen.
+    await w.get("[data-test='chip-consciousness-lucid']").trigger("click");
     await fill(w, {
       systolic_pressure: "120",
       diastolic_pressure: "80",
@@ -261,7 +263,7 @@ describe("editing a note", () => {
     expect(sent(mockUpdate)).toHaveProperty("vital_signs", null);
   });
 
-  it("recorded: saving without changes keeps the note text byte for byte and sends the object", async () => {
+  it("recorded: saving without changes keeps the note text byte for byte and omits unchanged vital_signs", async () => {
     const original = `${TAGS}${BLOCK}\nTexto livre`;
     mockNotes.value = [makeNote({ note: original, vital_signs: structuredVitals, vital_signs_status: "recorded" })];
     const w = await mountSection();
@@ -269,7 +271,17 @@ describe("editing a note", () => {
     expect((w.get("#note-text").element as HTMLTextAreaElement).value).toBe("Texto livre");
     await submit(w);
     expect(sent(mockUpdate).note).toBe(original);
-    expect(sent(mockUpdate).vital_signs).toBeTruthy();
+    expect(sent(mockUpdate)).not.toHaveProperty("vital_signs");
+  });
+
+  it("recorded: editing only the description does not resend the measurement (keeps its author)", async () => {
+    mockNotes.value = [makeNote({ vital_signs: structuredVitals, vital_signs_status: "recorded" })];
+    const w = await mountSection();
+    await openEdit(w);
+    await w.get("#note-text").setValue("Descrição corrigida");
+    await submit(w);
+    expect(sent(mockUpdate).note).toContain("Descrição corrigida");
+    expect(sent(mockUpdate)).not.toHaveProperty("vital_signs");
   });
 
   it("none + convertible legacy block: pre-fills with the warning; saving unchanged sends the identical note AND vital_signs", async () => {
@@ -468,5 +480,48 @@ describe("list and detail (display table)", () => {
     const w = await mountSection();
     expect(w.get("[data-test='nursing-note-item']").text()).not.toContain("SINAIS_VITAIS");
     expect(w.get("[data-test='nursing-note-item']").text()).toContain("Texto livre");
+  });
+});
+
+describe("notes without a description (registered from the daily panel)", () => {
+  it("a vital-signs-only note opens with an empty, optional description and can fix a sign", async () => {
+    const original = "[CATEGORIA]routine[/CATEGORIA]";
+    mockNotes.value = [makeNote({ note: original, vital_signs: structuredVitals, vital_signs_status: "recorded" })];
+    const w = await mountSection();
+    await openEdit(w);
+    const textarea = w.get("#note-text");
+    expect((textarea.element as HTMLTextAreaElement).value).toBe("");
+    expect(textarea.attributes("required")).toBeUndefined();
+    expect(w.get("[data-test='btn-save-note']").attributes("disabled")).toBeUndefined();
+    expect(w.find("[data-test='note-empty-hint']").exists()).toBe(false);
+
+    await input(w, "heart_rate").setValue("75");
+    await submit(w);
+    expect(sent(mockUpdate).note).toBe(original);
+    expect(sent(mockUpdate).vital_signs).toMatchObject({ heart_rate: 75 });
+  });
+
+  it("an assessment-only note can be saved without a description", async () => {
+    const original = "[CATEGORIA]routine[/CATEGORIA]\n[ESTADO_GERAL]good[/ESTADO_GERAL]";
+    mockNotes.value = [makeNote({ note: original })];
+    const w = await mountSection();
+    await openEdit(w);
+    expect(w.get("[data-test='btn-save-note']").attributes("disabled")).toBeUndefined();
+    await submit(w);
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
+    expect(sent(mockUpdate).note).toBe(original);
+  });
+
+  it("an empty new note cannot be saved and shows the hint", async () => {
+    const w = await mountSection();
+    await openCreate(w);
+    expect(w.get("[data-test='btn-save-note']").attributes("disabled")).toBeDefined();
+    expect(w.find("[data-test='note-empty-hint']").exists()).toBe(true);
+    await submit(w);
+    expect(mockCreate).not.toHaveBeenCalled();
+
+    await input(w, "heart_rate").setValue("72");
+    expect(w.get("[data-test='btn-save-note']").attributes("disabled")).toBeUndefined();
+    expect(w.find("[data-test='note-empty-hint']").exists()).toBe(false);
   });
 });

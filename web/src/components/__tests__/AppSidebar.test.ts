@@ -11,6 +11,7 @@ function buildRouter() {
     routes: [
       { path: "/dashboard", name: "dashboard", component: { template: "<div />" } },
       { path: "/residentes", name: "resident-list", component: { template: "<div />" } },
+      { path: "/evolucoes", name: "daily-evolution", component: { template: "<div />" } },
       { path: "/medicamentos", name: "medications-hub", component: { template: "<div />" } },
       { path: "/medicamentos/agenda", name: "medications-schedule", component: { template: "<div />" } },
       { path: "/medicamentos/farmacia", name: "medications-pharmacy", component: { template: "<div />" } },
@@ -783,6 +784,28 @@ describe("AppSidebar", () => {
 
       expect(scalesLink(wrapper).attributes("aria-current")).toBeUndefined();
       expect(scalesLink(wrapper).classes()).not.toContain("ring-1");
+    });
+  });
+  describe("Evoluções (TASK-719)", () => {
+    const link = (wrapper: Awaited<ReturnType<typeof mountSidebar>>["wrapper"]) =>
+      wrapper.find("a[href='/evolucoes']");
+
+    it.each(["admin", "nurse", "head_nurse", "caregiver"])("aparece para %s", async (role) => {
+      setUser({ id: 3, name: "Outro", email: "o@test.com", facility_id: 1, status: "active", roles: role === "head_nurse" ? ["head_nurse", "nurse"] : [role] });
+      const { wrapper } = await mountSidebar();
+      expect(link(wrapper).exists()).toBe(true);
+    });
+
+    it.each(["nutritionist", "kitchen", "familiar", "doctor"])("fica oculto para %s", async (role) => {
+      setUser({ id: 3, name: "Outro", email: "o@test.com", facility_id: 1, status: "active", roles: [role] });
+      const { wrapper } = await mountSidebar();
+      expect(link(wrapper).exists()).toBe(false);
+    });
+
+    it("vem logo depois de Residentes", async () => {
+      const { wrapper } = await mountSidebar();
+      const hrefs = wrapper.findAll("a").map((a) => a.attributes("href"));
+      expect(hrefs.indexOf("/evolucoes")).toBe(hrefs.indexOf("/residentes") + 1);
     });
   });
 });

@@ -255,6 +255,7 @@ describe("NursingNotesSection", () => {
   it("shows save error inside the modal and keeps it open", async () => {
     const { wrapper } = await mountSection(NursingNotesSection);
     await wrapper.find("[data-test='btn-add-nursing-note']").trigger("click");
+    await wrapper.find("#note-text").setValue("Evolução do plantão");
 
     mockCreate.mockRejectedValue(new Error("fail"));
     mockNotesError.value = "Data da evolução não pode ser no futuro";

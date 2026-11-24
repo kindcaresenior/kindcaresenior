@@ -140,6 +140,31 @@ it('leaves measurements untouched when vital_signs is absent from the PUT', func
         ->assertJsonPath('data.vital_signs.heart_rate', 72);
 });
 
+it('keeps the original author when the same measurement is sent again', function () {
+    $note = $this->actingAs($this->caregiver)->postJson($this->url, noteBody(['vital_signs' => $this->vitals]))->json('data');
+
+    Event::fake([RecordModified::class]);
+    $this->actingAs($this->nurse)
+        ->putJson("{$this->url}/{$note['id']}", ['note' => 'Only the text changed', 'vital_signs' => $this->vitals])
+        ->assertOk()
+        ->assertJsonPath('data.vital_signs.heart_rate', 72);
+
+    expect(VitalSign::first()->recorded_by)->toBe($this->caregiver->id);
+    Event::assertDispatched(RecordModified::class, fn ($e) => $e->modelClass === NursingNote::class && $e->action === 'update');
+    Event::assertNotDispatched(RecordModified::class, fn ($e) => $e->modelClass === VitalSign::class);
+});
+
+it('updates the author when a measurement value changes', function () {
+    $note = $this->actingAs($this->caregiver)->postJson($this->url, noteBody(['vital_signs' => $this->vitals]))->json('data');
+
+    $this->actingAs($this->nurse)
+        ->putJson("{$this->url}/{$note['id']}", ['vital_signs' => ['heart_rate' => 80] + $this->vitals])
+        ->assertOk();
+
+    expect(VitalSign::first()->recorded_by)->toBe($this->nurse->id)
+        ->and(VitalSign::first()->heart_rate)->toBe(80);
+});
+
 it('updates the row as a whole and follows recorded_at', function () {
     $note = $this->actingAs($this->nurse)->postJson($this->url, noteBody(['vital_signs' => $this->vitals]))->json('data');
     $yesterday = now()->subDay()->toDateString();

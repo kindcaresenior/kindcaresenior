@@ -135,6 +135,7 @@ export default {
     nav: {
       dashboard: "Dashboard",
       residents: "Residents",
+      dailyEvolution: "Evolutions",
       medications: "Medications",
       medicationsOverview: "Overview",
       medicationsSchedule: "Medication schedule",

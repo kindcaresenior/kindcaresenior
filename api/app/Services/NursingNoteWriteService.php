@@ -144,6 +144,21 @@ class NursingNoteWriteService
         }
 
         $wasTrashed = $vital->trashed();
+        if (! $wasTrashed) {
+            // Same measurement sent again (e.g. only the note text was edited):
+            // keep the original author; only follow a changed recorded_at.
+            $vital->fill($values);
+            if (! $vital->isDirty()) {
+                $vital->measured_at = $note->recorded_at;
+                if ($vital->isDirty('measured_at')) {
+                    $vital->save();
+                    $this->auditVital($vital, $resident, $user, 'update');
+                }
+
+                return;
+            }
+        }
+
         if ($wasTrashed) {
             $vital->restore();
         }
