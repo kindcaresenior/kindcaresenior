@@ -41,11 +41,15 @@ class CsvReportExporter
     /** @param  resource  $stream  @param  array<int, string>  $cells */
     private function writeRow($stream, array $cells): void
     {
-        fputcsv($stream, $cells, ';', '"', '\\', "\n");
+        fputcsv($stream, $cells, ';', '"', '', "\n");
     }
 
     private function format(mixed $value): string
     {
+        if (is_string($value)) {
+            return preg_match('/^(?:[\x09\x0a\x0d]|[\x00-\x20]*[=+@-])/', $value) ? "'".$value : $value;
+        }
+
         if ($value === null) {
             return '';
         }
