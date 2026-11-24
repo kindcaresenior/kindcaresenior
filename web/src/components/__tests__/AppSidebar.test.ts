@@ -32,6 +32,7 @@ function buildRouter() {
       { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
       { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
       { path: "/usuarios", name: "users", component: { template: "<div />" } },
+      { path: "/configuracoes", name: "settings", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
   });

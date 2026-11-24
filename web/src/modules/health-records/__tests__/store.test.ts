@@ -69,7 +69,7 @@ describe("useHealthRecordsStore", () => {
     const store = useHealthRecordsStore();
     store.setResident(1);
     store.records = [
-      { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Antiga", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
+      { id: 1, resident_id: 1, author_id: 1, category: "diagnosis", condition: "Hipertensão", description: "Antiga", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
     ];
     updateHealthRecord.mockResolvedValue({
       id: 1,
@@ -92,7 +92,7 @@ describe("useHealthRecordsStore", () => {
     const store = useHealthRecordsStore();
     store.setResident(1);
     store.records = [
-      { id: 1, resident_id: 1, author_id: 1, condition: "Hipertensão", description: "Controlada", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
+      { id: 1, resident_id: 1, author_id: 1, category: "diagnosis", condition: "Hipertensão", description: "Controlada", diagnosed_at: "2023-01-15", status: "active", created_at: "", updated_at: "" },
     ];
     deleteHealthRecord.mockResolvedValue(undefined);
 

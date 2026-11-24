@@ -21,7 +21,7 @@ vi.mock("@/modules/home/api", () => ({
 
 import HistoryView from "@/modules/home/views/HistoryView.vue";
 
-function pageResponse(items: Array<{ id: number }>, page: number, lastPage = 3) {
+function pageResponse(items: Array<{ id: number } & Record<string, unknown>>, page: number, lastPage = 3) {
   return {
     data: items,
     meta: { current_page: page, total: 25, per_page: 10, last_page: lastPage },

@@ -159,7 +159,7 @@ describe("ScheduleEditView", () => {
     getPrescription.mockResolvedValue({ ...prescriptionFixture, dose_quantity: 2 });
     getMedication.mockRejectedValue(new Error("unavailable"));
     const wrapper = await mountView();
-    expect(wrapper.get("[data-test='schedule-form']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='schedule-form']").exists()).toBe(true);
     expect((wrapper.get("[data-test='dose-quantity']").element as HTMLInputElement).disabled).toBe(true);
     expect(wrapper.text()).toContain("Não foi possível carregar a unidade");
     await wrapper.get("[data-test='schedule-form']").trigger("submit");
