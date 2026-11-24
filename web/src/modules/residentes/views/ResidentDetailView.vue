@@ -6,6 +6,7 @@ import { useResidentsStore } from "../store";
 import { useResidentAllergies, useAllergiesStore } from "@/modules/allergies";
 import { useHealthRecordsStore } from "@/modules/health-records";
 import { useNursingNotesStore } from "@/modules/nursing-notes";
+import { useVitalSignsStore } from "@/modules/vital-signs";
 import { usePrescriptionsStore } from "@/modules/prescriptions";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useLocale } from "@/i18n";
@@ -37,12 +38,14 @@ const allergiesStore = useAllergiesStore();
 const healthStore = useHealthRecordsStore();
 const notesStore = useNursingNotesStore();
 const prescriptionsStore = usePrescriptionsStore();
+const vitalSignsStore = useVitalSignsStore();
 watch(residentId, (id) => {
   if (!Number.isFinite(id) || id <= 0) return;
   residentsStore.setResident(id);
   allergiesStore.setResident(id);
   healthStore.setResident(id);
   notesStore.setResident(id);
+  vitalSignsStore.setResident(id);
   prescriptionsStore.setResident(id);
 }, { immediate: true, flush: "sync" });
 const { allergies, readLoading: allergiesLoading, readError: allergiesError, loadedResidentId } = useResidentAllergies(residentId);
@@ -193,7 +196,11 @@ const goToEdit = () => {
 
       <!-- ABA 1: Geral (Visão Geral - Bento Grid) -->
       <section v-if="activeTab === 'overview'">
-        <OverviewSection :key="residentId" :resident-id="residentId" />
+        <OverviewSection
+          :key="residentId"
+          :resident-id="residentId"
+          @go-notes="activeTab = 'notes'"
+        />
       </section>
 
       <!-- ABA 2: Alergias -->

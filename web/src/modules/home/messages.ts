@@ -78,6 +78,7 @@ const ptBR = {
       // Rótulos de modelo (chave = valor do enum da API)
       models: {
         "App\\Models\\NursingNote": "Evolução",
+        "App\\Models\\VitalSign": "Sinais vitais",
         "App\\Models\\HealthRecord": "Histórico de saúde",
         "App\\Models\\Resident": "Residente",
         "App\\Models\\Allergy": "Alergia",
@@ -186,6 +187,7 @@ const en: HomeMessages = {
 
       models: {
         "App\\Models\\NursingNote": "Nursing Note",
+        "App\\Models\\VitalSign": "Vital signs",
         "App\\Models\\HealthRecord": "Health Record",
         "App\\Models\\Resident": "Resident",
         "App\\Models\\Allergy": "Allergy",

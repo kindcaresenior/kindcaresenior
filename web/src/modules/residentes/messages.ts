@@ -209,7 +209,6 @@ export const ptBR = {
       },
       vitals: {
         title: "Últimos Sinais Vitais",
-        empty: "Nenhum sinal vital registrado nas evoluções.",
         recordedAt: "Aferido em {date} às {time}",
       },
       emergency: {
@@ -367,10 +366,6 @@ export const ptBR = {
         recordedAt: "Data e Hora da Evolução",
         shift: "Turno",
         vitalsTitle: "Sinais Vitais Aferidos",
-        vitalPa: "Pressão (PA)",
-        vitalFc: "Freq. Cardíaca (FC)",
-        vitalTemp: "Temperatura (Temp)",
-        vitalSpo2: "Saturação (SpO2)",
         category: "Tipo / Categoria de Registro",
         consciousness: "Nível de Consciência / Humor",
         note: "Descrição da Evolução Clínica",
@@ -378,10 +373,6 @@ export const ptBR = {
         authenticatedBadge: "Autenticado",
       },
       placeholders: {
-        vitalPa: "Ex: 120/80 mmHg",
-        vitalFc: "Ex: 72 bpm",
-        vitalTemp: "Ex: 36.5 ºC",
-        vitalSpo2: "Ex: 98%",
         note: "Descreva detalhadamente o estado geral do residente, queixas relatadas, aceitação da dieta, diurese/evacuação, deambulação e condutas adotadas...",
       },
       modal: {
@@ -679,7 +670,6 @@ export const en: typeof ptBR = {
       },
       vitals: {
         title: "Latest vital signs",
-        empty: "No vital signs recorded in the notes.",
         recordedAt: "Taken on {date} at {time}",
       },
       emergency: {
@@ -833,10 +823,6 @@ export const en: typeof ptBR = {
         recordedAt: "Note date and time",
         shift: "Shift",
         vitalsTitle: "Recorded vital signs",
-        vitalPa: "Blood pressure (BP)",
-        vitalFc: "Heart rate (HR)",
-        vitalTemp: "Temperature (Temp)",
-        vitalSpo2: "Saturation (SpO2)",
         category: "Record type / category",
         consciousness: "Level of consciousness / mood",
         note: "Clinical note description",
@@ -844,10 +830,6 @@ export const en: typeof ptBR = {
         authenticatedBadge: "Authenticated",
       },
       placeholders: {
-        vitalPa: "E.g.: 120/80 mmHg",
-        vitalFc: "E.g.: 72 bpm",
-        vitalTemp: "E.g.: 36.5 ºC",
-        vitalSpo2: "E.g.: 98%",
         note: "Describe in detail the resident's general condition, reported complaints, diet acceptance, urination/defecation, mobility and the measures adopted...",
       },
       modal: {
