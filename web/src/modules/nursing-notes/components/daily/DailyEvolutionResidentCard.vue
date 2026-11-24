@@ -7,7 +7,7 @@ import ResidentCareStatusBadge from "@/modules/residentes/components/ResidentCar
 import { defaultResidentCareStatusMap, type ResidentCareStatus } from "@/modules/residentes/domain";
 import type { DailyOverviewItem } from "../../api";
 
-const props = defineProps<{ item: DailyOverviewItem }>();
+const props = defineProps<{ item: DailyOverviewItem; awaitingRefresh?: boolean }>();
 const emit = defineEmits<{ open: [item: DailyOverviewItem, trigger: HTMLElement] }>();
 
 const { t, d } = useLocale();
@@ -105,16 +105,18 @@ const onOpen = (event: Event) => emit("open", props.item, event.currentTarget as
       <button
         type="button"
         class="w-full min-h-12 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors"
-        :class="
+        :class="[
           pending
             ? 'bg-primary text-on-primary hover:bg-primary-container'
-            : 'border border-primary/40 text-primary hover:bg-primary/10'
-        "
-        :data-test="pending ? 'btn-register' : 'btn-complement'"
+            : 'border border-primary/40 text-primary hover:bg-primary/10',
+          { 'opacity-60': awaitingRefresh },
+        ]"
+        :disabled="awaitingRefresh"
+        :data-test="awaitingRefresh ? 'btn-saved' : pending ? 'btn-register' : 'btn-complement'"
         @click="onOpen"
       >
-        <span class="material-symbols-outlined text-lg" aria-hidden="true">{{ pending ? "edit_note" : "add_comment" }}</span>
-        {{ pending ? t("nursingNotes.daily.card.register") : t("nursingNotes.daily.card.complement") }}
+        <span class="material-symbols-outlined text-lg" aria-hidden="true">{{ awaitingRefresh ? "check" : pending ? "edit_note" : "add_comment" }}</span>
+        {{ t(`nursingNotes.daily.card.${awaitingRefresh ? "saved" : pending ? "register" : "complement"}`) }}
       </button>
     </div>
   </article>

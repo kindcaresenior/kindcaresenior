@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useLocale } from "@/i18n";
 import { ageFromBirthDate } from "@/shared/utils/age";
 import VitalSignsFields from "@/modules/vital-signs/components/VitalSignsFields.vue";
@@ -33,7 +33,7 @@ const emit = defineEmits<{
   "clear-error": [];
 }>();
 
-const { t } = useLocale();
+const { t, n } = useLocale();
 
 const resident = computed(() => props.item.resident);
 const age = computed(() => ageFromBirthDate(resident.value.birth_date));
@@ -46,6 +46,15 @@ const dialog = ref<HTMLElement | null>(null);
 const vitalFieldsRef = ref<InstanceType<typeof VitalSignsFields> | null>(null);
 
 const shownVitalErrors = computed(() => ({ ...clientErrors.value, ...(props.vitalErrors ?? {}) }));
+const vitalPlaceholders = computed(() => ({
+  systolic_pressure: n(120),
+  diastolic_pressure: n(80),
+  heart_rate: n(72),
+  temperature: n(36.5),
+  oxygen_saturation: n(98),
+  respiratory_rate: n(16),
+  blood_glucose: n(95),
+}));
 
 const QUICK_PHRASES = ["diet", "noPain", "repositioning", "sleep"] as const;
 
@@ -120,7 +129,15 @@ function onKeydown(event: KeyboardEvent) {
   const focusable = [
     ...dialog.value.querySelectorAll<HTMLElement>("button, input, select, textarea, [tabindex]:not([tabindex='-1'])"),
   ].filter((el) => !el.hasAttribute("disabled"));
-  if (focusable.length === 0) return;
+  if (focusable.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  if (document.activeElement === dialog.value) {
+    event.preventDefault();
+    (event.shiftKey ? focusable.at(-1) : focusable[0])?.focus();
+    return;
+  }
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
   if (event.shiftKey && document.activeElement === first) {
@@ -149,6 +166,10 @@ const categoryChange = (value: NoteCategory) => {
   form.category = value;
   form.hadCategoryTag = true;
 };
+
+watch(() => props.saving, (busy) => {
+  if (busy) dialog.value?.focus();
+}, { flush: "post" });
 </script>
 
 <template>
@@ -162,6 +183,8 @@ const categoryChange = (value: NoteCategory) => {
         ref="dialog"
         class="bg-surface-container-lowest w-full md:max-w-xl rounded-t-3xl md:rounded-2xl shadow-xl border border-outline-variant/30 flex flex-col max-h-[92vh]"
         role="dialog"
+        tabindex="-1"
+        :aria-busy="saving || undefined"
         aria-modal="true"
         :aria-labelledby="'quick-sheet-title'"
         data-test="quick-sheet"
@@ -181,6 +204,7 @@ const categoryChange = (value: NoteCategory) => {
             type="button"
             class="w-11 h-11 -mr-2 -mt-1 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-variant shrink-0"
             :aria-label="t('nursingNotes.daily.form.close')"
+            :disabled="saving"
             data-test="sheet-close"
             @click="requestClose"
           >
@@ -198,6 +222,8 @@ const categoryChange = (value: NoteCategory) => {
               id-prefix="quick-vital"
               large
               :model-value="form.vitals"
+              :disabled="saving"
+              :placeholders="vitalPlaceholders"
               :errors="shownVitalErrors"
               @update:model-value="onVitalsUpdate"
             />
@@ -211,6 +237,7 @@ const categoryChange = (value: NoteCategory) => {
               v-model:general-condition="form.generalCondition"
               v-model:consciousness="form.consciousness"
               id-prefix="quick"
+              :disabled="saving"
             />
             <div class="grid grid-cols-2 gap-3">
               <div>
@@ -220,7 +247,8 @@ const categoryChange = (value: NoteCategory) => {
                 <select
                   id="quick-category"
                   :value="form.category"
-                  class="w-full min-h-11 bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2 body-sm text-on-surface"
+                  class="w-full min-h-11 bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2 body-md text-on-surface"
+                  :disabled="saving"
                   data-test="quick-category"
                   @change="categoryChange(($event.target as HTMLSelectElement).value as NoteCategory)"
                 >
@@ -236,7 +264,8 @@ const categoryChange = (value: NoteCategory) => {
                 <select
                   id="quick-shift"
                   v-model="form.shift"
-                  class="w-full min-h-11 bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2 body-sm text-on-surface"
+                  class="w-full min-h-11 bg-surface-container-lowest border border-outline-variant/30 rounded-lg px-2 body-md text-on-surface"
+                  :disabled="saving"
                   data-test="quick-shift"
                 >
                   <option v-for="(key, value) in SHIFT_OPTION_LABEL_KEYS" :key="value" :value="value">
@@ -258,6 +287,7 @@ const categoryChange = (value: NoteCategory) => {
                 type="button"
                 class="min-h-11 px-3 rounded-full border border-outline-variant/50 text-sm text-on-surface-variant hover:bg-surface-variant"
                 :data-test="`phrase-${key}`"
+                :disabled="saving"
                 @click="addPhrase(key)"
               >
                 {{ t(`nursingNotes.daily.quickPhrases.${key}`) }}
@@ -267,7 +297,8 @@ const categoryChange = (value: NoteCategory) => {
               id="quick-text"
               v-model="form.text"
               rows="4"
-              class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary resize-none"
+              class="w-full bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-3 body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary resize-none"
+              :disabled="saving"
               :placeholder="t('nursingNotes.daily.form.placeholder')"
               data-test="quick-text"
               @input="emit('clear-error')"
@@ -293,6 +324,7 @@ const categoryChange = (value: NoteCategory) => {
               type="button"
               class="min-h-12 px-4 rounded-xl border border-outline-variant/50 font-semibold text-on-surface-variant hover:bg-surface-variant"
               data-test="quick-cancel"
+              :disabled="saving"
               @click="requestClose"
             >
               {{ t("nursingNotes.daily.form.cancel") }}

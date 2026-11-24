@@ -15,6 +15,7 @@ const props = withDefaults(
     modelValue: VitalSignsForm;
     /** Mensagens JÁ traduzidas, por campo. */
     errors?: Partial<Record<VitalSignField, string>>;
+    placeholders?: Record<VitalSignField, string>;
     disabled?: boolean;
     idPrefix?: string;
     /** Inputs maiores, para uso com o dedo (formulário rápido no celular). */
@@ -100,10 +101,11 @@ defineExpose({ focusField });
           <input
             :id="inputId(field)"
             :value="modelValue[field]"
-            class="w-full min-w-0 bg-surface-container-lowest border rounded-lg px-3 text-on-surface text-center focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60"
+            :placeholder="placeholders?.[field]"
+            class="w-full min-w-0 bg-surface-container-lowest border rounded-lg text-on-surface text-center placeholder:text-on-surface-variant/70 focus:placeholder:text-transparent focus:border-primary focus:ring-1 focus:ring-primary disabled:opacity-60"
             :class="[
               errors[field] ? 'border-error' : 'border-outline-variant/30',
-              large ? 'py-3 min-h-12 text-lg font-semibold' : 'py-2 body-sm',
+              large ? 'px-1 py-2 min-h-12 body-md tabular-nums' : 'px-3 py-2 body-sm',
             ]"
             type="text"
             :inputmode="inputMode(field)"

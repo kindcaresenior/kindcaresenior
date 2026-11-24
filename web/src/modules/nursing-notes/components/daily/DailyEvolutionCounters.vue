@@ -19,7 +19,7 @@ const percent = computed(() => (props.total > 0 ? Math.round((props.completed / 
       <div v-for="i in 3" :key="i" class="h-20 rounded-2xl bg-surface-container-high animate-pulse" />
     </div>
     <template v-else>
-      <div class="grid grid-cols-3 gap-2 md:gap-3">
+      <div class="grid grid-cols-3 gap-2 text-center md:gap-3">
         <div class="rounded-2xl border-l-4 border-tertiary bg-surface-container-lowest p-3 md:p-4 shadow-xs border border-outline-variant/30">
           <p class="text-[11px] md:text-xs font-semibold uppercase tracking-wide text-on-surface-variant">
             {{ t("nursingNotes.daily.counters.pending") }}

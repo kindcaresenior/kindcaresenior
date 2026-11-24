@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref } from "vue";
 import { useLocale, useTranslator } from "@/i18n";
 import { useToast } from "@/shared/composables/useToast";
 import { extractApiErrorLocalized } from "@/shared/errors";
@@ -20,9 +20,10 @@ const FILTERS: StatusFilter[] = ["all", "pending", "completed"];
 const { t, d } = useLocale();
 const translator = useTranslator();
 const toast = useToast();
-const { items, meta, loading, initialLoading, error, reload } = useDailyOverview();
+const { items, meta, loading, initialLoading, error, savedResidentIds, reload } = useDailyOverview();
 
 const search = ref("");
+const filters = ref<HTMLElement | null>(null);
 const filter = ref<StatusFilter>("all");
 
 const counts = computed(() => ({
@@ -61,6 +62,7 @@ const sheetScope = createRequestScope();
 let trigger: HTMLElement | null = null;
 
 function openSheet(item: DailyOverviewItem, from: HTMLElement) {
+  if (savedResidentIds.value.has(item.resident.id)) return;
   trigger = from;
   sheetScope.clear();
   sheetScope.activate(item.resident.id);
@@ -70,14 +72,15 @@ function openSheet(item: DailyOverviewItem, from: HTMLElement) {
   sheetItem.value = item;
 }
 
-async function closeSheet() {
+async function closeSheet(afterSave = false) {
   sheetScope.clear();
   sheetItem.value = null;
   saving.value = false;
   const target = trigger;
   trigger = null;
   await nextTick();
-  if (target?.isConnected) target.focus();
+  if (afterSave) filters.value?.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus();
+  else if (target?.isConnected) target.focus();
 }
 
 function clearSheetError() {
@@ -109,12 +112,13 @@ async function onSave(payload: NursingNotePayload) {
     return;
   }
 
+  if (!stillCurrent()) return;
+  savedResidentIds.value.add(item.resident.id);
   toast.push(t("nursingNotes.daily.form.saved", { name: item.resident.name }), "success");
-  if (stillCurrent()) await closeSheet();
-  await reload();
+  await Promise.all([closeSheet(true), reload()]);
 }
 
-onMounted(reload);
+onBeforeUnmount(sheetScope.clear);
 </script>
 
 <template>
@@ -177,22 +181,33 @@ onMounted(reload);
       </p>
 
       <div class="space-y-3">
-        <div class="relative">
-          <span
-            class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none"
-            aria-hidden="true"
-            >search</span
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 min-w-40">
+            <span
+              class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline pointer-events-none"
+              aria-hidden="true"
+              >search</span
+            >
+            <input
+              v-model="search"
+              type="search"
+              class="w-full min-h-12 pl-10 pr-3 rounded-xl bg-surface-container-lowest border border-outline-variant/40 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
+              :placeholder="t('nursingNotes.daily.search.placeholder')"
+              :aria-label="t('nursingNotes.daily.search.label')"
+              data-test="daily-search"
+            />
+          </div>
+          <button
+            type="button"
+            class="min-h-12 px-3 rounded-xl border border-outline-variant/50 text-sm font-medium disabled:opacity-50"
+            :disabled="loading"
+            data-test="daily-refresh"
+            @click="reload"
           >
-          <input
-            v-model="search"
-            type="search"
-            class="w-full min-h-12 pl-10 pr-3 rounded-xl bg-surface-container-lowest border border-outline-variant/40 body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary"
-            :placeholder="t('nursingNotes.daily.search.placeholder')"
-            :aria-label="t('nursingNotes.daily.search.label')"
-            data-test="daily-search"
-          />
+            {{ t("nursingNotes.daily.states.refresh") }}
+          </button>
         </div>
-        <div class="flex gap-2 overflow-x-auto" role="group" :aria-label="t('nursingNotes.daily.filters.label')">
+        <div ref="filters" class="flex gap-2 overflow-x-auto" role="group" :aria-label="t('nursingNotes.daily.filters.label')">
           <button
             v-for="value in FILTERS"
             :key="value"
@@ -235,7 +250,11 @@ onMounted(reload);
 
       <ul v-else class="space-y-3" :aria-busy="loading ? 'true' : undefined" data-test="daily-list">
         <li v-for="item in visibleItems" :key="item.resident.id">
-          <DailyEvolutionResidentCard :item="item" @open="openSheet" />
+          <DailyEvolutionResidentCard
+            :item="item"
+            :awaiting-refresh="savedResidentIds.has(item.resident.id)"
+            @open="openSheet"
+          />
         </li>
       </ul>
     </template>

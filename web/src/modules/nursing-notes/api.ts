@@ -120,6 +120,7 @@ export interface DailyOverview {
   data: DailyOverviewItem[];
   meta: {
     date: string;
+    next_day_at?: string;
     facility_name?: string | null;
     total: number;
     completed: number;

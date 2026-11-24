@@ -19,12 +19,12 @@ class NursingNoteDailyOverviewService
     public function __construct(private readonly SystemSettingsService $settings) {}
 
     /**
-     * @return array{items: array<int, array<string, mixed>>, meta: array{date: string, facility_name: string|null, total: int, completed: int, pending: int}}
+     * @return array{items: array<int, array<string, mixed>>, meta: array{date: string, next_day_at: string, facility_name: string|null, total: int, completed: int, pending: int}}
      */
     public function forUser(User $user): array
     {
         $start = Carbon::now($this->settings->timezone())->startOfDay();
-        $end = $start->copy()->addDay();
+        $end = $start->copy()->addDay()->startOfDay();
 
         $residents = Resident::query()
             ->where('facility_id', $user->facility_id)
@@ -67,6 +67,7 @@ class NursingNoteDailyOverviewService
             'items' => $items->all(),
             'meta' => [
                 'date' => $start->toDateString(),
+                'next_day_at' => $end->copy()->utc()->toIso8601String(),
                 'facility_name' => Facility::query()->whereKey($user->facility_id)->value('name'),
                 'total' => $items->count(),
                 'completed' => $completed,

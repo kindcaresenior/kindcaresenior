@@ -109,7 +109,8 @@ it('uses the system time zone for the day boundaries', function () {
     expect($byName['A']['status'])->toBe('pending')
         ->and($byName['B']['status'])->toBe('completed')
         ->and($byName['C']['status'])->toBe('pending');
-    $response->assertJsonPath('meta.date', '2026-11-23');
+    $response->assertJsonPath('meta.date', '2026-11-23')
+        ->assertJsonPath('meta.next_day_at', '2026-11-24T03:00:00+00:00');
 });
 
 it('does not count soft deleted notes', function () {

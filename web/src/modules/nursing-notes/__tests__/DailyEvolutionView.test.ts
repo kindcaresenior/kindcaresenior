@@ -1,11 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { flushPromises, mount } from "@vue/test-utils";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { setUser } from "@/shared/stores/auth";
+import { setTestLocale } from "@/test/i18n";
 import type { DailyOverview, DailyOverviewItem } from "../api";
 
 const mockOverview = vi.fn();
 const mockCreate = vi.fn();
+enableAutoUnmount(afterEach);
+afterEach(() => vi.useRealTimers());
 
 vi.mock("../api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api")>()),
@@ -165,6 +168,43 @@ describe("panel", () => {
     await flushPromises();
     expect(names(w)).toEqual(["Resposta Nova"]);
   });
+
+  it("updates the date, counters and cards at the system day boundary", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date("2026-11-24T02:59:59Z"));
+    const today = overview([item(1, "Ana", "completed")]);
+    const tomorrow = overview([item(1, "Ana", "pending")]);
+    mockOverview
+      .mockResolvedValueOnce({ ...today, meta: { ...today.meta, next_day_at: "2026-11-24T03:00:00Z" } })
+      .mockResolvedValueOnce({ ...tomorrow, meta: { ...tomorrow.meta, date: "2026-11-24", next_day_at: "2026-11-25T03:00:00Z" } });
+    const w = await mountView();
+    expect(w.get("[data-test='daily-date']").text()).toContain("23 de novembro");
+
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(mockOverview).toHaveBeenCalledTimes(2);
+    expect(w.get("[data-test='daily-date']").text()).toContain("24 de novembro");
+    expect(w.get("[data-test='counter-pending']").text()).toBe("1");
+    expect(w.get("[data-test='daily-card']").attributes("data-status")).toBe("pending");
+  });
+
+  it("refreshes records from another session without resetting search and filter", async () => {
+    mockOverview.mockResolvedValueOnce(overview(BASE)).mockResolvedValueOnce(overview([
+      item(1, "Ana Pereira", "completed"), BASE[1], BASE[2], BASE[3],
+    ]));
+    const w = await mountView();
+    const query = w.get<HTMLInputElement>("[data-test='daily-search']");
+    await query.setValue("Ana");
+    await w.get("[data-test='filter-completed']").trigger("click");
+    expect(names(w)).toEqual([]);
+
+    await w.get("[data-test='daily-refresh']").trigger("click");
+    await flushPromises();
+
+    expect(query.element.value).toBe("Ana");
+    expect(w.get("[data-test='filter-completed']").attributes("aria-pressed")).toBe("true");
+    expect(names(w)).toEqual(["Ana Pereira"]);
+  });
 });
 
 describe("quick form", () => {
@@ -264,6 +304,77 @@ describe("quick form", () => {
     const card = w.findAll("[data-test='daily-card']").find((c) => c.text().includes("Ana Pereira"))!;
     expect(card.attributes("data-status")).toBe("completed");
     expect(document.body.style.overflow).toBe("");
+  });
+
+  it("protects a saved resident when refresh fails and retries only the overview", async () => {
+    mockOverview
+      .mockResolvedValueOnce(overview(BASE))
+      .mockRejectedValueOnce(new Error("Offline"))
+      .mockResolvedValueOnce(overview([item(1, "Ana Pereira", "completed"), BASE[1], BASE[2], BASE[3]]));
+    const w = await mountView();
+    await openFirstPending(w);
+    await w.get("[data-test='quick-text']").setValue("Tudo bem");
+    await save(w);
+
+    expect(w.get("[data-test='btn-saved']").attributes("disabled")).toBeDefined();
+    expect(w.findAll("[data-test='btn-register']")).toHaveLength(1);
+    await w.get("[data-test='daily-reload-error'] button").trigger("click");
+    await flushPromises();
+
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(mockOverview).toHaveBeenCalledTimes(3);
+    expect(w.find("[data-test='daily-reload-error']").exists()).toBe(false);
+    expect(w.findAll("[data-test='btn-complement']")).toHaveLength(3);
+  });
+
+  it("keeps focus on the active filter when the last pending card disappears", async () => {
+    mockOverview
+      .mockResolvedValueOnce(overview([item(1, "Ana", "pending")]))
+      .mockResolvedValueOnce(overview([item(1, "Ana", "completed")]));
+    const w = await mountView();
+    const pendingFilter = w.get("[data-test='filter-pending']");
+    await pendingFilter.trigger("click");
+    await openFirstPending(w);
+    await w.get("[data-test='quick-text']").setValue("Tudo bem");
+    await save(w);
+
+    expect(w.find("[data-test='daily-card']").exists()).toBe(false);
+    expect(document.activeElement).toBe(pendingFilter.element);
+  });
+
+  it("disables fields and quick actions during submission and restores input on failure", async () => {
+    let rejectSave!: (reason: Error) => void;
+    mockCreate.mockImplementationOnce(() => new Promise((_, reject) => (rejectSave = reject)));
+    const w = await mountView();
+    await openFirstPending(w);
+    const text = w.get<HTMLTextAreaElement>("[data-test='quick-text']");
+    await text.setValue("Texto enviado");
+    await w.get("[data-test='quick-form']").trigger("submit");
+
+    const controls = () => w.get("[data-test='quick-sheet']").findAll("input, select, textarea, button");
+    expect(controls().filter((control) => !control.element.matches(":disabled"))).toHaveLength(0);
+    rejectSave(new Error("Offline"));
+    await flushPromises();
+
+    expect(w.get<HTMLTextAreaElement>("[data-test='quick-text']").element.value).toBe("Texto enviado");
+    expect(controls().filter((control) => control.element.matches(":disabled"))).toHaveLength(0);
+  });
+
+  it("shows localized vital sign examples without prefilling or submitting them", async () => {
+    const w = await mountView();
+    await openFirstPending(w);
+    const inputs = w.get("[data-test='vital-signs-fields']").findAll<HTMLInputElement>("input");
+    expect(inputs).toHaveLength(7);
+    expect(inputs.every((input) => input.attributes("placeholder") && input.element.value === "")).toBe(true);
+    const temperature = () => w.get("[data-test='vital-temperature']").attributes("placeholder");
+    expect(temperature()).toBe("36,5");
+    setTestLocale("en");
+    await flushPromises();
+    expect(temperature()).toBe("36.5");
+
+    await w.get("[data-test='quick-text']").setValue("Observation");
+    await save(w);
+    expect(mockCreate.mock.calls[0][1]).not.toHaveProperty("vital_signs");
   });
 
   it("a save error keeps the form and what was typed, with the translated message", async () => {

@@ -45,6 +45,7 @@ const ptBR = {
         room: "Quarto {room}",
         noRoom: "Sem quarto",
         register: "Registrar evolução",
+        saved: "Evolução registrada",
         complement: "Complementar observação",
         recordedAt: "Evoluído às {time} por {author}",
         recordedAtUnknownAuthor: "Evoluído às {time}",
@@ -52,6 +53,7 @@ const ptBR = {
       states: {
         error: "Não foi possível carregar o painel de evoluções.",
         retry: "Tentar novamente",
+        refresh: "Atualizar",
         empty: "Nenhum residente ativo nesta unidade.",
         noResults: "Nenhum residente encontrado para o filtro atual.",
         allDone: "Todas as evoluções de hoje foram registradas.",
@@ -130,6 +132,7 @@ const en: NursingNotesMessages = {
         room: "Room {room}",
         noRoom: "No room",
         register: "Record evolution",
+        saved: "Evolution recorded",
         complement: "Add observation",
         recordedAt: "Recorded at {time} by {author}",
         recordedAtUnknownAuthor: "Recorded at {time}",
@@ -137,6 +140,7 @@ const en: NursingNotesMessages = {
       states: {
         error: "Could not load the evolution panel.",
         retry: "Try again",
+        refresh: "Refresh",
         empty: "No active residents in this facility.",
         noResults: "No residents match the current filter.",
         allDone: "All of today's evolutions have been recorded.",
