@@ -62,7 +62,7 @@ describe("settings", () => {
     expect(wrapper.get("[data-test='error-medication_early_minutes']").text()).not.toMatch(/The |field/);
     expect(wrapper.get("[data-test='error-medication_early_minutes']").text()).toContain("Antecedência");
     expect(wrapper.get("[data-test='error-medication_late_minutes']").text()).toContain("1440");
-    expect(wrapper.get("[data-test='error-default_timezone']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='error-default_timezone']").exists()).toBe(true);
     expect(wrapper.find("[role='alert'].bg-error-container").exists()).toBe(false);
     expect(wrapper.find("[role='status']").exists()).toBe(false);
   });
