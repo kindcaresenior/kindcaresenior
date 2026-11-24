@@ -10,10 +10,10 @@ Bem-vindo ao repositório de tarefas do **KindCareSenior**. Este diretório cont
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-505](TASK-505-funcionarios-module-structure.md) | Estrutura do módulo (rotas, store, API) | Planejado | `feature/TASK-505-funcionarios-module-structure` |
-| [TASK-506](TASK-506-employee-list-view.md) | Tela de listagem | Planejado | `feature/TASK-506-employee-list-view` |
-| [TASK-507](TASK-507-employee-form.md) | Formulário de cadastro e edição | Planejado | `feature/TASK-507-employee-form` |
-| [TASK-508](TASK-508-employee-detail-view.md) | Ficha de detalhes | Planejado | `feature/TASK-508-employee-detail-view` |
+| [TASK-505](completed/TASK-505-funcionarios-module-structure.md) | Estrutura do módulo (rotas, store, API) | **Concluída** | `feature/TASK-505-funcionarios-module-structure` |
+| [TASK-506](completed/TASK-506-employee-list-view.md) | Tela de listagem | **Concluída** | `feature/TASK-506-employee-list-view` |
+| [TASK-507](completed/TASK-507-employee-form.md) | Formulário de cadastro e edição | **Concluída** | `feature/TASK-507-employee-form` |
+| [TASK-508](completed/TASK-508-employee-detail-view.md) | Ficha de detalhes | **Concluída** | `feature/TASK-508-employee-detail-view` |
 
 #### Resumo das Tarefas
 
@@ -39,10 +39,10 @@ TASK-505
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-701](TASK-701-staff-shift-api.md) | Model, migration e API de blocos de escala (`StaffShift`) | Implementada | `feature/TASK-701-staff-shift-api` |
-| [TASK-702](TASK-702-staff-coverage-api.md) | Serviço de cobertura diária e cópia de escalas | Implementada | `feature/TASK-702-staff-coverage-api` |
-| [TASK-704](TASK-704-staff-schedule-cycle.md) | Ciclo de 1 ou 2 semanas: incorpora a escala **12x36** | Implementada | `feature/TASK-704-staff-schedule-cycle` |
-| [TASK-703](TASK-703-frontend-staff-weekly-schedule.md) | Frontend: grade horária semanal (Semana A/B) | Implementada | `feature/TASK-703-frontend-staff-weekly-schedule` |
+| [TASK-701](completed/TASK-701-staff-shift-api.md) | Model, migration e API de blocos de escala (`StaffShift`) | **Concluída** | `feature/TASK-701-staff-shift-api` |
+| [TASK-702](completed/TASK-702-staff-coverage-api.md) | Serviço de cobertura diária e cópia de escalas | **Concluída** | `feature/TASK-702-staff-coverage-api` |
+| [TASK-704](completed/TASK-704-staff-schedule-cycle.md) | Ciclo de 1 ou 2 semanas: incorpora a escala **12x36** | **Concluída** | `feature/TASK-704-staff-schedule-cycle` |
+| [TASK-703](completed/TASK-703-frontend-staff-weekly-schedule.md) | Frontend: grade horária semanal (Semana A/B) | **Concluída** | `feature/TASK-703-frontend-staff-weekly-schedule` |
 
 > **Por que a TASK-704 existe:** as tarefas 701 e 702 modelaram uma grade semanal fixa, que atende 5x2 e 6x1 mas não a 12x36 (dia sim, dia não: os dias de trabalho se invertem a cada semana e o padrão só se repete a cada 14 dias). A 704 adiciona o ciclo por funcionário e a semana do ciclo em cada bloco. Deve ser concluída antes da 703.
 
@@ -107,10 +107,10 @@ TASK-505
 | [TASK-104](completed/TASK-104-allergy.md) | Alergias | Concluída |
 | [TASK-105](completed/TASK-105-health-record.md) | Prontuários de Saúde | Concluída |
 | [TASK-106](completed/TASK-106-nursing-note.md) | Notas de Enfermagem | Concluída |
-| [TASK-720](TASK-720-vital-signs-api.md) | Sinais vitais estruturados (API): tabela `vital_signs`, gravação junto da evolução, leitura e importação das notas antigas | Pendente |
-| [TASK-721](TASK-721-vital-signs-web.md) | Sinais vitais estruturados (frontend): formulário, lista da nota e card da ficha | Pendente (depende da TASK-720) |
-| [TASK-719](TASK-719-daily-nursing-evolution.md) | Evolução Diária dos Residentes: painel do dia com pendentes e registro rápido pelo celular | Pendente (depende da ISSUE-011 e das TASK-720/721) |
-| [TASK-722a](TASK-722a-nursing-evolution-report-api.md) | Relatório de Evoluções de Enfermagem (API): listagem por período no fuso do sistema, resumo, CSV do índice com proteção contra fórmulas, policy e auditoria | Planejada (reutiliza TASK-312 e TASK-720) |
+| [TASK-720](completed/TASK-720-vital-signs-api.md) | Sinais vitais estruturados (API): tabela `vital_signs`, gravação junto da evolução, leitura e importação das notas antigas | **Concluída** (mergeada na `develop`, `25623f4`) | `feature/TASK-720-vital-signs-api` |
+| [TASK-721](completed/TASK-721-vital-signs-web.md) | Sinais vitais estruturados (frontend): formulário, lista da nota e card da ficha | **Concluída** (mergeada na `develop`, `2c24759`) | `feature/TASK-721-vital-signs-web` |
+| [TASK-719](completed/TASK-719-daily-nursing-evolution.md) | Evolução Diária dos Residentes: painel do dia com pendentes e registro rápido pelo celular | **Concluída** (mergeada na `develop`, `d51980b`) | `feature/TASK-719-daily-nursing-evolution` |
+| [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) | Relatório de Evoluções de Enfermagem (API): listagem por período no fuso do sistema, resumo, CSV do índice com proteção contra fórmulas, policy e auditoria | **Concluída** (mergeada na `develop`, `3f643f4`) | `feature/TASK-722a-nursing-evolution-report-api` |
 | [TASK-722b](TASK-722b-nursing-evolution-report-web.md) | Relatório de Evoluções de Enfermagem (frontend): tela com filtros e linha expandível, e acesso do `caregiver` ao hub | Planejada (depende da TASK-722a) |
 
 ### Módulo de Medicações (Medicações)
@@ -144,7 +144,7 @@ TASK-505
 | [TASK-503](completed/TASK-503-auth-pinia-store.md) | Store de Autenticação Pinia | Concluída |
 | [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
 | [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
-| [TASK-600](TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Concluída (Fases 1–7) |
+| [TASK-600](completed/TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Concluída (Fases 1–7) |
 
 ### Internacionalização do Frontend (i18n)
 

@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-722a)  
 **Branch:** `feature/TASK-722b-nursing-evolution-report-web`  
-**Referências:** [TASK-722a — API do relatório](TASK-722a-nursing-evolution-report-api.md), [Módulo de Relatórios](../modules/reports.md), [TASK-719 — Evolução Diária](TASK-719-daily-nursing-evolution.md), [TASK-721 — Sinais vitais no frontend](TASK-721-vital-signs-web.md).  
+**Referências:** [TASK-722a — API do relatório](completed/TASK-722a-nursing-evolution-report-api.md), [Módulo de Relatórios](../modules/reports.md), [TASK-719 — Evolução Diária](completed/TASK-719-daily-nursing-evolution.md), [TASK-721 — Sinais vitais no frontend](completed/TASK-721-vital-signs-web.md).  
 **Em paralelo:** os ajustes de interface da ISSUE-013 não dependem desta task.
 
 ## Objetivo

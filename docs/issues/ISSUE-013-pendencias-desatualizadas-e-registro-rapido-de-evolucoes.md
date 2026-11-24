@@ -3,7 +3,7 @@
 - **Status:** Implementada localmente (2026-11-24)
 - **Tipo:** bugs de frontend e risco de duplicidade
 - **Encontrada em:** 2026-11-24, em revisão estática de `/evolucoes`
-- **Relacionada:** [TASK-719 — Evolução Diária dos Residentes](../tasks/TASK-719-daily-nursing-evolution.md)
+- **Relacionada:** [TASK-719 — Evolução Diária dos Residentes](../tasks/completed/TASK-719-daily-nursing-evolution.md)
 
 ## Achados
 
