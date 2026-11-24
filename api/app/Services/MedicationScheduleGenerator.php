@@ -40,6 +40,8 @@ class MedicationScheduleGenerator
      */
     public function generateForDate(Carbon $date, ?Carbon $notBefore = null): int
     {
+        $this->closeExpired($date);
+
         $dateString = $date->toDateString();
 
         // Prescriptions of discontinued or deleted medications generate no doses.
@@ -329,5 +331,56 @@ class MedicationScheduleGenerator
             ->diffInDays(Carbon::parse($date->toDateString(), 'UTC'));
 
         return $daysSinceStart % 2 === 0;
+    }
+
+    /**
+     * Close the active prescriptions whose end date is before $date (a day in
+     * the system time zone). Each candidate is reloaded under lock and
+     * re-checked, so a concurrent edit that extends the end date is never
+     * overwritten. This is a system action: audited with a null user.
+     */
+    public function closeExpired(Carbon $date): int
+    {
+        $day = $date->toDateString();
+
+        $candidates = Prescription::where('status', PrescriptionStatus::Active->value)
+            ->whereNotNull('end_date')
+            ->whereDate('end_date', '<', $day)
+            ->pluck('id');
+
+        $closed = 0;
+
+        foreach ($candidates as $prescriptionId) {
+            $closed += $this->locks->withPrescription(
+                $prescriptionId,
+                [],
+                function (Prescription $prescription) use ($day) {
+                    if ($prescription->trashed()
+                        || $prescription->status !== PrescriptionStatus::Active
+                        || $prescription->end_date === null
+                        || $prescription->end_date->toDateString() >= $day) {
+                        return 0;
+                    }
+
+                    $prescription->status = PrescriptionStatus::Closed;
+                    $prescription->save();
+
+                    $prescriptionId = $prescription->id;
+                    $residentId = $prescription->resident_id;
+
+                    DB::afterCommit(fn () => RecordModified::dispatch(
+                        Prescription::class,
+                        (string) $prescriptionId,
+                        (string) $residentId,
+                        null,
+                        'update'
+                    ));
+
+                    return 1;
+                }
+            );
+        }
+
+        return $closed;
     }
 }
