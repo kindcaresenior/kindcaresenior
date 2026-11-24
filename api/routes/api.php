@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\SystemSettingsController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
+use App\Http\Controllers\Api\VitalSignController;
 use App\Http\Controllers\Api\WingController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
@@ -170,6 +171,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('nursing-notes', 'store');
             Route::match(['put', 'patch'], 'nursing-notes/{nursingNote}', 'update');
             Route::delete('nursing-notes/{nursingNote}', 'destroy');
+        });
+
+        // Vital signs (read only; written through nursing notes)
+        Route::controller(VitalSignController::class)->group(function () {
+            Route::get('vital-signs/latest', 'latest');
+            Route::get('vital-signs', 'index');
         });
 
         // Prescriptions
