@@ -1,9 +1,9 @@
 # TASK-723a — Registro de peso (API): tabela, registro e consulta
 
-**Status:** Planejada  
-**Branch:** `feature/TASK-723a-weight-api`  
-**Referências:** [TASK-720 — Sinais vitais na API](completed/TASK-720-vital-signs-api.md) (padrão de `latest` e auditoria).  
-**Continuação:** [TASK-723b](TASK-723b-weight-invalidation-api.md) (marcação de erro), [TASK-723c](TASK-723c-weight-web.md) (tela).
+**Status:** Concluída\
+**Branch:** `feature/TASK-723a-weight-api`\
+**Referências:** [TASK-720 — Sinais vitais na API](TASK-720-vital-signs-api.md) (padrão de `latest` e auditoria).\
+**Continuação:** [TASK-723b](../TASK-723b-weight-invalidation-api.md) (marcação de erro), [TASK-723c](../TASK-723c-weight-web.md) (tela).
 
 ## Objetivo
 
@@ -59,6 +59,7 @@ Registrar peso, altura e IMC do residente como um **histórico imutável**: cada
 
 - `previous` é o registro `valid` imediatamente anterior ao `current`. `change` traz `weight_kg` (diferença com sinal) e `percent` (1 casa), ou `null` sem `previous`.
 - **Fuso:** a listagem e o `latest` devolvem `meta.timezone` (`SystemSettingsService::timezone()`), **inclusive sem registros**, para a tela formatar as datas e montar o "agora" do formulário. A tela não pode depender de `/settings`, que é restrito ao admin.
+- No `POST`, `measured_at` sem offset é interpretado no fuso do sistema. Com offset explícito, a API preserva o instante informado. Ambos são armazenados em UTC. Peso e altura aceitam até uma casa decimal.
 - Resource `AnthropometricMeasurementResource`: `id`, `measured_at` (ISO 8601), `weight_kg`, `height_cm`, `bmi`, `is_estimated`, `notes`, `status`, `recorded_by` (`id`, `name`, autor com `withTrashed()`), `created_at`.
 - Datas de filtro `from`/`to` em `YYYY-MM-DD` no fuso do sistema (`SystemSettingsService::timezone()`), limite final exclusivo, como na TASK-722a.
 - Mensagens de validação em inglês.
@@ -85,11 +86,11 @@ Registrar peso, altura e IMC do residente como um **histórico imutável**: cada
 
 ## Critérios de aceite
 
-- [ ] Tabela, model imutável, policy, requests, resource e os três endpoints criados.
-- [ ] O "atual" segue `measured_at` e ignora a ordem de cadastro.
-- [ ] O IMC sempre vem da API.
-- [ ] Testes de autorização, isolamento e auditoria passando.
-- [ ] `php artisan test` e `pint --test` passam.
+- [x] Tabela, model imutável, policy, requests, resource e os três endpoints criados.
+- [x] O "atual" segue `measured_at` e ignora a ordem de cadastro.
+- [x] O IMC sempre vem da API.
+- [x] Testes de autorização, isolamento e auditoria passando.
+- [x] `php artisan test` e `pint --test` passam.
 
 ## Fora do escopo
 

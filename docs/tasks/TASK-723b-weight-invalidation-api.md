@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-723a)  
 **Branch:** `feature/TASK-723b-weight-invalidation-api`  
-**Referências:** [TASK-723a](TASK-723a-weight-api.md).  
+**Referências:** [TASK-723a](completed/TASK-723a-weight-api.md).\
 **Continuação:** [TASK-723d](TASK-723d-weight-history-web.md) (tela do histórico e da marcação).
 
 ## Objetivo
@@ -23,7 +23,7 @@ Permitir marcar uma pesagem como **erro de registro**, com motivo, sem apagar na
 - `reason` obrigatório, de 5 a 255 caracteres.
 - `replacement` opcional, com as mesmas regras do registro da TASK-723a.
 - Preenche `status = entered_in_error`, `invalidated_at`, `invalidated_by` e `invalidation_reason`.
-- Com `replacement`, cria o novo registro com `replaces_id` apontando para o marcado. As duas operações ficam **na mesma transação**: se a criação falhar, nada é marcado.
+- Com `replacement`, cria o novo registro com `replaces_id` apontando para o marcado. `replaces_id` não está no `$fillable` da TASK-723a: atribuir explicitamente no service, sem abrir o campo para a entrada da API. As duas operações ficam **na mesma transação**: se a criação falhar, nada é marcado.
 - Registro já marcado → 422. A marcação **não tem volta**: não existe rota para voltar a `valid`.
 - **Pertencimento e unidade:** o residente da rota precisa ser da unidade do usuário, e o registro precisa ser desse residente (`scopeBindings()` na rota). Senão, 404. Essa checagem fica fora da policy, porque o `Gate::before` libera o `admin` sem olhar a unidade.
 - **Sem dupla correção:** a marcação é um `UPDATE ... WHERE id = ? AND status = 'valid'` dentro da transação. Se nenhuma linha mudar, o registro já estava marcado: devolve 422 e desfaz a transação, sem criar substituto. Não há trava nem fila: o projeto não trata concorrência no MVP, e essa condição já garante um único substituto.
@@ -41,7 +41,7 @@ Permitir marcar uma pesagem como **erro de registro**, com motivo, sem apagar na
 
 ## Autorização e auditoria
 
-- Nova ability `invalidate` na `AnthropometricMeasurementPolicy`: **só `nurse`** (inclui `head_nurse`). O `admin` também passa por causa do `Gate::before`; não bloquear.
+- Nova ability `invalidate` na `AnthropometricMeasurementPolicy`: `nurse` (inclui `head_nurse`) e `admin`, **listados explicitamente**. Os requests da TASK-723a chamam a policy direto (`app(Policy)->ability()`), sem passar pelo `Gate`, então o `Gate::before` não libera o admin aqui. O `caregiver` continua de fora.
 - O `replacement` não exige a ability `create` separada: quem pode marcar pode corrigir.
 - `RecordModified` com ação `invalidate` no registro marcado, e `create` no novo registro, quando houver.
 

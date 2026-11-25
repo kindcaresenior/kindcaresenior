@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AnthropometricStatus;
 use App\Enums\ResidentCareStatus;
 use App\Enums\ResidentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Resident extends Model
@@ -73,6 +75,19 @@ class Resident extends Model
     public function vitalSigns(): HasMany
     {
         return $this->hasMany(VitalSign::class);
+    }
+
+    public function anthropometricMeasurements(): HasMany
+    {
+        return $this->hasMany(AnthropometricMeasurement::class);
+    }
+
+    public function latestAnthropometricMeasurement(): HasOne
+    {
+        return $this->anthropometricMeasurements()->one()->ofMany(
+            ['measured_at' => 'max', 'id' => 'max'],
+            fn ($query) => $query->where('status', AnthropometricStatus::Valid->value),
+        );
     }
 
     public function prescriptions(): HasMany

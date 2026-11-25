@@ -119,7 +119,7 @@ TASK-505
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-723a](TASK-723a-weight-api.md) | Registro de peso (API): tabela imutável, registro, histórico e peso atual | Planejada | `feature/TASK-723a-weight-api` |
+| [TASK-723a](completed/TASK-723a-weight-api.md) | Registro de peso (API): tabela imutável, registro, histórico e peso atual | **Concluída** | `feature/TASK-723a-weight-api` |
 | [TASK-723b](TASK-723b-weight-invalidation-api.md) | Registro de peso (API): marcação de erro com motivo e correção atômica | Planejada | `feature/TASK-723b-weight-invalidation-api` |
 | [TASK-723c](TASK-723c-weight-web.md) | Registro de peso (frontend): card na ficha e formulário | Planejada | `feature/TASK-723c-weight-web` |
 | [TASK-723d](TASK-723d-weight-history-web.md) | Registro de peso (frontend): histórico, marcação de erro e correção | Planejada | `feature/TASK-723d-weight-history-web` |
