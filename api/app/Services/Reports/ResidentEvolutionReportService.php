@@ -20,9 +20,63 @@ use App\Support\IngestionAcceptance;
 use App\Support\ResidentEvolutionPeriod;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 class ResidentEvolutionReportService
 {
+    public const CSV_COLUMNS = [
+        'type', 'measured_at', 'resident_id', 'resident_name',
+        'systolic', 'diastolic', 'heart_rate', 'temperature', 'oxygen_saturation', 'respiratory_rate', 'blood_glucose',
+        'weight_kg', 'height_cm', 'bmi', 'is_estimated', 'recorded_by', 'recorded_by_name',
+    ];
+
+    public function rowsForCsv(int $facilityId, int $residentId, ResidentEvolutionPeriod $period): iterable
+    {
+        $resident = Resident::query()->where('facility_id', $facilityId)->findOrFail($residentId, ['id', 'name']);
+
+        $vitals = $resident->vitalSigns()
+            ->where('measured_at', '>=', $period->startUtc)
+            ->where('measured_at', '<', $period->endUtc)
+            ->toBase()
+            ->selectRaw(<<<'SQL'
+                'vital_signs' as type, id, measured_at, recorded_by,
+                systolic_pressure as systolic, diastolic_pressure as diastolic, heart_rate,
+                temperature, oxygen_saturation, respiratory_rate, blood_glucose,
+                NULL as weight_kg, NULL as height_cm, NULL as bmi, NULL as is_estimated
+                SQL);
+
+        $weights = $resident->anthropometricMeasurements()
+            ->where('status', AnthropometricStatus::Valid->value)
+            ->where('measured_at', '>=', $period->startUtc)
+            ->where('measured_at', '<', $period->endUtc)
+            ->toBase()
+            ->selectRaw(<<<'SQL'
+                'weight' as type, id, measured_at, recorded_by,
+                NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+                weight_kg, height_cm, bmi, is_estimated
+                SQL);
+
+        // The author name makes the file readable outside the system, as in
+        // the nursing evolutions CSV (author_id + author_name). The join
+        // ignores soft deletes, so a removed user still names their records.
+        return DB::query()->fromSub($vitals->unionAll($weights), 'measurements')
+            ->leftJoin('users', 'users.id', '=', 'measurements.recorded_by')
+            ->select('measurements.*', 'users.name as recorded_by_name')
+            ->orderBy('measurements.measured_at')->orderBy('measurements.type')->orderBy('measurements.id')
+            ->cursor()
+            ->map(fn ($row) => [
+                $row->type,
+                CarbonImmutable::parse($row->measured_at, 'UTC')->setTimezone($period->timezone),
+                $resident->id, $resident->name,
+                $row->systolic, $row->diastolic, $row->heart_rate, $row->temperature,
+                $row->oxygen_saturation, $row->respiratory_rate, $row->blood_glucose,
+                $row->weight_kg, $row->height_cm, $row->bmi,
+                $row->is_estimated === null ? null : (bool) $row->is_estimated,
+                $row->recorded_by,
+                $row->recorded_by_name,
+            ]);
+    }
+
     public function overview(int $facilityId, int $residentId, ResidentEvolutionPeriod $period): array
     {
         $resident = Resident::query()->where('facility_id', $facilityId)->with([

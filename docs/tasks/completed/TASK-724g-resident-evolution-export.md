@@ -1,8 +1,8 @@
 # TASK-724g — Relatório de Evolução do Residente: exportação CSV
 
-**Status:** Planejada (depende da TASK-724b e da TASK-724d)  
-**Branch:** `feature/TASK-724g-resident-evolution-export`  
-**Referências:** [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) (`CsvReportExporter`, proteção contra fórmulas).
+**Status:** Concluída\
+**Branch:** `feature/TASK-724g-resident-evolution-export`\
+**Referências:** [TASK-722a](TASK-722a-nursing-evolution-report-api.md) (`CsvReportExporter`, proteção contra fórmulas).
 
 ## Objetivo
 
@@ -18,7 +18,7 @@ Exportar as aferições do residente no período, para quem precisa levar os nú
   - identificação do registro: `type`, `measured_at` (com o offset do fuso), `resident_id`, `resident_name`;
   - sinais vitais: `systolic`, `diastolic`, `heart_rate`, `temperature`, `oxygen_saturation`, `respiratory_rate`, `blood_glucose`;
   - peso: `weight_kg`, `height_cm`, `bmi`, `is_estimated`;
-  - autor: `recorded_by`.
+  - autor: `recorded_by` e `recorded_by_name` (ID e nome, como `author_id`/`author_name` no CSV de evoluções).
   - Colunas que não se aplicam ao tipo ficam vazias.
 - Arquivo `resident-evolution-<resident_id>-<to>.csv`, via `CsvReportExporter::download()`.
 
@@ -39,8 +39,8 @@ Exportar as aferições do residente no período, para quem precisa levar os nú
 
 ## Critérios de aceite
 
-- [ ] O CSV tem só os registros válidos do residente no período.
-- [ ] `php artisan test`, `pint --test`, `npm run test`, `npm run lint` e `npm run build` passam.
+- [x] O CSV tem só os registros válidos do residente no período.
+- [x] `php artisan test`, `pint --test`, `npm run test`, `npm run lint` e `npm run build` passam.
 
 ## Fora do escopo
 

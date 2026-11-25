@@ -20,7 +20,7 @@ isolado por `facility_id` e auditado no export.
 | Estoque | `stock` | Posição atual do estoque de medicamentos (ruptura, mínimo, validade). |
 | Nutrição | `nutrition` | Aceitação de refeições, recusas, intercorrências e hidratação vs. meta. |
 | Evoluções de Enfermagem | `nursing-evolutions` | Evoluções registradas no período, com resumo, leitura do registro e CSV do índice (TASK-722a/722b). |
-| Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a); séries dos gráficos (TASK-724b); medicação (TASK-724c). Tela e CSV vêm nas TASK-724d a 724g. |
+| Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a); séries dos gráficos (TASK-724b); medicação (TASK-724c). Tela com gráficos e histórico (TASK-724d a 724f) e exportação CSV (TASK-724g). |
 
 ### Fora de escopo (limitações conhecidas)
 
@@ -253,6 +253,16 @@ Doses de prescrições ou medicamentos excluídos depois continuam no relatório
 Contrato completo na
 [TASK-724c](../tasks/completed/TASK-724c-resident-evolution-medication-api.md).
 
+### `GET /api/reports/resident-evolution/export`
+
+Usa os filtros e a permissão do `overview` e devolve o arquivo
+`resident-evolution-<resident_id>-<to>.csv`. Cada linha representa uma aferição
+estruturada ou uma pesagem válida, em ordem crescente de data. Inclui aferições
+que só têm glicemia ou temperatura. A data tem o offset do fuso do relatório,
+`recorded_by` e `recorded_by_name` trazem o ID e o nome do autor quando disponíveis e as colunas que não se
+aplicam ao tipo ficam vazias. A exportação usa o mesmo formato CSV e proteção
+contra fórmulas dos demais relatórios.
+
 ### `GET /api/reports/{slug}/export`
 
 Mesmos filtros do relatório correspondente. Resposta:
@@ -324,7 +334,7 @@ Evoluções de Enfermagem (TASK-722a) audita consulta e exportação com
 `modelClass: 'report.nursing-evolutions'`, `modelId: null` e ação `view` ou
 `export`. Evolução do Residente (TASK-724a) usa
 `modelClass: 'report.resident-evolution'`, `modelId: null` e o `residentId`
-preenchido.
+preenchido, com ação `view` ou `export`.
 
 O listener existente (TASK-107) persiste em `audit_logs`. **Nenhuma classe de
 evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por

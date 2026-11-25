@@ -129,7 +129,7 @@ TASK-505
 | [TASK-724d](completed/TASK-724d-resident-evolution-web.md) | Relatório do residente (frontend): tela, filtros, identificação e cards | **Concluída** | `feature/TASK-724d-resident-evolution-web` |
 | [TASK-724e](completed/TASK-724e-resident-evolution-charts-web.md) | Relatório do residente (frontend): gráficos em SVG | **Concluída** | `feature/TASK-724e-resident-evolution-charts-web` |
 | [TASK-724f](completed/TASK-724f-resident-evolution-medication-notes-web.md) | Relatório do residente (frontend): medicação e histórico de evoluções | **Concluída** | `feature/TASK-724f-resident-evolution-medication-notes-web` |
-| [TASK-724g](TASK-724g-resident-evolution-export.md) | Relatório do residente: exportação CSV | Planejada | `feature/TASK-724g-resident-evolution-export` |
+| [TASK-724g](completed/TASK-724g-resident-evolution-export.md) | Relatório do residente: exportação CSV | **Concluída** | `feature/TASK-724g-resident-evolution-export` |
 
 #### Dependências
 

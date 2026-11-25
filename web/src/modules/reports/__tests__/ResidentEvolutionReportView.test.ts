@@ -3,9 +3,13 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
 import ResidentEvolutionReportView from "../views/ResidentEvolutionReportView.vue";
 
-const mocks = vi.hoisted(() => ({ get: vi.fn(), residents: vi.fn() }));
+const mocks = vi.hoisted(() => ({ get: vi.fn(), residents: vi.fn(), download: vi.fn() }));
 vi.mock("@/shared/http", () => ({ default: { get: mocks.get } }));
 vi.mock("@/modules/residentes/api", () => ({ listResidents: mocks.residents }));
+vi.mock("../api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../api")>(),
+  downloadReportCsv: mocks.download,
+}));
 const response = (name = "Ana") => ({ data: { data: {
   period: { from: "2026-11-01", to: "2026-11-30", timezone: "America/Sao_Paulo" },
   resident: { id: 1, name, age: 80, birth_date: "1946-01-01", room: "1", wing: { name: "Ala A" }, care_status: "stable", photo_url: null, emergency_contact: { name: "João", phone: "123" }, diagnoses: [{ id: 1, condition: "Diabetes" }], allergies: [{ id: 1, name: "Látex", severity: "severe" }] },
@@ -115,6 +119,7 @@ async function render(query = "") {
   return { wrapper, router };
 }
 beforeEach(() => {
+  mocks.download.mockReset().mockResolvedValue(undefined);
   mocks.get.mockReset().mockImplementation((url, config) => Promise.resolve(defaultResponse(url, config)));
   mocks.residents.mockReset().mockResolvedValue({ data: [{ id: 1, name: "Ana" }, { id: 2, name: "Maria" }], last_page: 1 });
 });
@@ -123,7 +128,34 @@ describe("resident evolution", () => {
     const { wrapper } = await render();
     expect(wrapper.text()).toContain("Escolha um residente");
     expect(mocks.get).not.toHaveBeenCalled();
+    expect(wrapper.get("[data-test='report-export']").attributes("disabled")).toBeDefined();
   });
+  it("exports the resident and the effective API period, preventing duplicate downloads", async () => {
+    let finish!: () => void;
+    mocks.download.mockReturnValueOnce(new Promise<void>((resolve) => { finish = resolve; }));
+    const { wrapper } = await render("?resident_id=1");
+    const button = wrapper.get("[data-test='report-export']");
+    expect(button.attributes("disabled")).toBeUndefined();
+    await button.trigger("click");
+    expect(mocks.download).toHaveBeenCalledWith("resident-evolution", {
+      resident_id: 1, from: "2026-11-01", to: "2026-11-30",
+    });
+    expect(button.attributes("disabled")).toBeDefined();
+    finish();
+    await flushPromises();
+    expect(button.attributes("disabled")).toBeUndefined();
+  });
+
+  it("shows a localized error and allows retry when the CSV fails", async () => {
+    mocks.download.mockRejectedValueOnce(new Error("offline"));
+    const { wrapper } = await render("?resident_id=1");
+    const button = wrapper.get("[data-test='report-export']");
+    await button.trigger("click");
+    await flushPromises();
+    expect(wrapper.get("[role='alert']").text()).toMatch(/exportar/i);
+    expect(button.attributes("disabled")).toBeUndefined();
+  });
+
   it("renders resident details and indicators", async () => {
     const { wrapper } = await render("?resident_id=1");
     expect(wrapper.text()).toContain("Ana");
@@ -215,6 +247,7 @@ describe("resident evolution", () => {
     });
     const { wrapper } = await render("?resident_id=1");
     expect(wrapper.get("[role='alert']").text()).toContain("Não foi possível");
+    expect(wrapper.get("[data-test='report-export']").attributes("disabled")).toBeDefined();
     const chartsBeforeRetry = wrapper.get("[data-test='resident-evolution-charts']").element;
     await wrapper.get("[role='alert'] button").trigger("click");
     await flushPromises();
