@@ -31,6 +31,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('anthropometric_measurements');
+        // SQLite checks the self-referencing foreign key when dropping a populated table.
+        Schema::withoutForeignKeyConstraints(fn () => Schema::dropIfExists('anthropometric_measurements'));
     }
 };

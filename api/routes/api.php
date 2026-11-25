@@ -191,6 +191,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('anthropometric-measurements/latest', 'latest');
             Route::get('anthropometric-measurements', 'index');
             Route::post('anthropometric-measurements', 'store');
+            Route::post('anthropometric-measurements/{anthropometricMeasurement}/invalidate', 'invalidate')->scopeBindings();
         });
 
         // Prescriptions
