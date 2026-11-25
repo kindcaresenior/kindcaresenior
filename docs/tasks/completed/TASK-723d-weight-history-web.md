@@ -1,8 +1,8 @@
 # TASK-723d — Registro de peso (frontend): histórico, marcação de erro e correção
 
-**Status:** Planejada (depende da TASK-723b e da TASK-723c)  
-**Branch:** `feature/TASK-723d-weight-history-web`  
-**Referências:** [TASK-723b](completed/TASK-723b-weight-invalidation-api.md), [TASK-723c](completed/TASK-723c-weight-web.md).
+**Status:** Concluída\
+**Branch:** `feature/TASK-723d-weight-history-web`\
+**Referências:** [TASK-723b](TASK-723b-weight-invalidation-api.md), [TASK-723c](TASK-723c-weight-web.md).
 
 ## Objetivo
 
@@ -31,9 +31,14 @@ Abrir o histórico de pesagens a partir do card "Peso" e permitir à enfermagem 
 
 ## Critérios de aceite
 
-- [ ] O histórico mostra todos os registros, com os marcados identificados e o motivo.
-- [ ] A enfermagem marca e corrige sem apagar nada, e o card reflete a mudança.
-- [ ] `npm run test`, `npm run lint` e `npm run build` passam.
+- [x] O histórico mostra todos os registros, com os marcados identificados e o motivo.
+- [x] A enfermagem marca e corrige sem apagar nada, e o card reflete a mudança.
+- [x] `npm run test`, `npm run lint` e `npm run build` passam.
+
+## Validação
+
+- 1.671 testes passaram. Lint e build aprovados.
+- Abertura do histórico, correção e marcação conferidas no Chromium em 360 px e 1280 px com respostas simuladas da API.
 
 ## Fora do escopo
 

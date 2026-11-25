@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { defineStore } from "pinia";
 import { createRequestScope } from "@/shared/request-scope";
-import { createMeasurement, getLatestMeasurement, type LatestMeasurement, type MeasurementInput } from "./api";
+import { createMeasurement, getLatestMeasurement, invalidateMeasurement, type LatestMeasurement, type MeasurementInput } from "./api";
 
 export const useAnthropometryStore = defineStore("anthropometry", () => {
   const latest = ref<LatestMeasurement | null>(null);
@@ -38,5 +38,10 @@ export const useAnthropometryStore = defineStore("anthropometry", () => {
     if (residentId.value === id) void load(id);
   }
 
-  return { latest, timezone, status, residentId, load, save };
+  async function invalidate(id: number, measurementId: number, reason: string, replacement?: MeasurementInput) {
+    await invalidateMeasurement(id, measurementId, reason, replacement);
+    if (residentId.value === id) void load(id);
+  }
+
+  return { latest, timezone, status, residentId, load, save, invalidate };
 });

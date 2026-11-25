@@ -4,6 +4,7 @@ import { storeToRefs } from "pinia";
 import { useLocale } from "@/i18n";
 import { usePermission } from "@/shared/composables/usePermission";
 import WeightForm from "./WeightForm.vue";
+import WeightHistoryModal from "./WeightHistoryModal.vue";
 import { useAnthropometryStore } from "../store";
 
 const props = defineProps<{ residentId: number }>();
@@ -16,12 +17,15 @@ const state = computed(() => loadedId.value === props.residentId ? status.value 
 const current = computed(() => latest.value?.current ?? null);
 
 const editorOpen = ref(false);
+const historyOpen = ref(false);
 const registerButton = ref<HTMLButtonElement | null>(null);
+const historyButton = ref<HTMLButtonElement | null>(null);
 const formId = useId();
 const titleId = useId();
 
 watch(() => props.residentId, (id) => {
   editorOpen.value = false;
+  historyOpen.value = false;
   void store.load(id);
 }, { immediate: true });
 
@@ -33,6 +37,12 @@ async function closeForm() {
   editorOpen.value = false;
   await nextTick();
   registerButton.value?.focus();
+}
+
+async function closeHistory() {
+  historyOpen.value = false;
+  await nextTick();
+  historyButton.value?.focus();
 }
 
 const number = (value: number) => n(value, { maximumFractionDigits: 1, useGrouping: false });
@@ -110,6 +120,17 @@ const change = computed(() => {
     <p v-else class="mt-3 rounded-xl border border-dashed border-outline-variant/60 bg-surface-container-low/60 p-3.5 text-sm text-on-surface-variant">
       {{ t("anthropometry.empty") }}
     </p>
+    <button
+      ref="historyButton"
+      type="button"
+      class="mt-2 min-h-11 rounded-lg px-2 text-sm font-semibold text-primary hover:bg-primary/10"
+      aria-haspopup="dialog"
+      data-test="weight-history-open"
+      @click="historyOpen = true"
+    >
+      {{ t("anthropometry.history.open") }}
+    </button>
+    <WeightHistoryModal :open="historyOpen" :resident-id="residentId" :current="current" @close="closeHistory" />
     <WeightForm
       v-if="editorOpen && canRegister && timezone"
       :id="formId"
