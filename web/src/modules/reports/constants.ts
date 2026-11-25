@@ -9,7 +9,7 @@
 import type { ReportSlug } from "./api";
 
 export interface ReportCard {
-  slug: ReportSlug;
+  slug: ReportSlug | "resident-evolution";
   routeName: string;
   icon: string;
   /** Papéis que podem abrir o relatório (mesmo conjunto da policy). */
@@ -23,6 +23,7 @@ export const REPORTS_HUB_ROLES = ["admin", "nurse", "nutritionist", "caregiver"]
 export const HISTORY_ROLES = ["admin", "nurse", "caregiver"];
 
 export const REPORT_CARDS: ReportCard[] = [
+  { slug: "resident-evolution", routeName: "resident-evolution-report", icon: "monitor_heart", roles: ["admin", "head_nurse", "nurse", "caregiver"] },
   { slug: "nursing-evolutions", routeName: "reports-nursing-evolutions", icon: "clinical_notes", roles: ["admin", "nurse", "caregiver"] },
   {
     slug: "occupancy",

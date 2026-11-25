@@ -89,6 +89,19 @@ describe("router navigation guards", () => {
     await router.push("/login");
   });
 
+  it.each(["admin", "head_nurse", "nurse", "caregiver"])("permite relatório do residente para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/reports/resident-evolution?resident_id=3");
+    expect(router.currentRoute.value.name).toBe("resident-evolution-report");
+    expect(router.currentRoute.value.query.resident_id).toBe("3");
+  });
+
+  it.each(["familiar", "kitchen", "nutritionist"])("restringe relatório do residente para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/reports/resident-evolution");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("permite ao cuidador o hub e evoluções e restringe os demais relatórios", async () => {
     loginAs(["caregiver"]);
     await router.push("/reports");

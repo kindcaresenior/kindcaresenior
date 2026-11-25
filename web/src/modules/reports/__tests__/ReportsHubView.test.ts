@@ -11,6 +11,7 @@ const createTestRouter = () =>
     routes: [
       { path: "/", name: "root", component: { template: "<div />" } },
       { path: "/reports", name: "reports", component: { template: "<div />" } },
+      { path: "/reports/resident-evolution", name: "resident-evolution-report", component: { template: "<div />" } },
       { path: "/reports/nursing-evolutions", name: "reports-nursing-evolutions", component: { template: "<div />" } },
       {
         path: "/reports/occupancy",
@@ -65,6 +66,11 @@ const mountWithUser = async (roles: string[]) => {
 describe("ReportsHubView", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
+  });
+
+  it.each(["admin", "nurse", "caregiver"])("shows resident evolution for %s", async (role) => {
+    const { wrapper } = await mountWithUser([role]);
+    expect(wrapper.get("[data-test='report-card-resident-evolution']").attributes("href")).toBe("/reports/resident-evolution");
   });
 
   it("renderiza cabeçalho com badge, título e subtítulo", async () => {

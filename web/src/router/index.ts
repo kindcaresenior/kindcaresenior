@@ -164,6 +164,12 @@ const routes = [
     meta: { requiresAuth: true, roles: REPORTS_HUB_ROLES },
   },
   {
+    path: "/reports/resident-evolution",
+    name: "resident-evolution-report",
+    component: () => import("@/modules/reports/views/ResidentEvolutionReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver"] },
+  },
+  {
     path: "/reports/nursing-evolutions",
     name: "reports-nursing-evolutions",
     component: () => import("@/modules/reports/views/NursingEvolutionReportView.vue"),

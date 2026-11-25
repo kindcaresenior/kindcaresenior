@@ -15,6 +15,38 @@ export const ptBR = {
   // Envelope `reports`: o catálogo raiz espalha este arquivo inteiro, então o
   // namespace precisa ser a CHAVE de topo.
   reports: {
+    residentEvolution: {
+      title: "Evolução do residente",
+      subtitle: "Sinais vitais, peso, alimentação, medicação e evoluções do residente no período.",
+      view: "Ver evolução",
+      choose: "Escolha um residente para ver a evolução.",
+      select: "Selecione um residente",
+      search: "Buscar residente",
+      diagnoses: "Diagnósticos",
+      allergies: "Alergias",
+      allergy: "{name} · {severity}",
+      contact: "Contato de emergência",
+      years: "{age} ano | {age} anos",
+      room: "Quarto {room}",
+      notes: "Evoluções",
+      perDay: "Média de {value} por dia",
+      pressure: "Pressão arterial média",
+      pressureValue: "{systolic}/{diastolic} mmHg",
+      peak: "Pico {value} em {date}",
+      glucose: "Glicemia média",
+      glucoseValue: "{value} mg/dL",
+      range: "Mínima {min} · máxima {max}",
+      oxygen: "SpO2 média",
+      percentValue: "{value}%",
+      minimum: "Mínima {value}",
+      weight: "Peso",
+      weightValue: "{value} kg",
+      weightDetails: "IMC {bmi} · {date}",
+      estimated: "Estimado",
+      change: "{weight} kg ({percent}%) em {days} dia | {weight} kg ({percent}%) em {days} dias",
+      noMeasurements: "Sem aferições no período",
+      noWeight: "Nenhum peso registrado",
+    },
     evolution: { newEvolution: "Nova evolução", total: "Evoluções registradas", residents: "Residentes com registro", author: "Autor", date: "Data e hora", shift: "Turno", unavailable: "Autor indisponível", search: "Buscar residente", more: "Carregar mais", details: "Ver evolução", hide: "Ocultar evolução", retry: "Tentar novamente", searchError: "Não foi possível buscar residentes.", eyebrow: "Prontuário eletrônico • Enfermagem", subtitle: "Consulte e filtre os registros de evolução, a avaliação e os sinais vitais de cada turno.", searchPlaceholder: "Nome do residente...", action: "Ação", vitalsTitle: "Sinais vitais registrados", descriptionTitle: "Descrição da evolução", noText: "Sem descrição em texto.", viewResident: "Ver ficha do residente", listTitle: "Registros do período", filteredCount: "Filtrado ({count})" },
     terms: {
       unknownValue: "—",
@@ -93,6 +125,7 @@ export const ptBR = {
       historyHint:
         "Precisa consultar quem acessou ou alterou um registro? Veja o histórico de atividades.",
       cards: {
+        "resident-evolution": { title: "Evolução do residente", description: "Indicadores e histórico de um residente." },
         "nursing-evolutions": { title: "Evoluções de Enfermagem", description: "Registros de enfermagem por período e residente." },
         occupancy: {
           title: "Ocupação",
@@ -301,6 +334,38 @@ export const ptBR = {
 
 export const en: typeof ptBR = {
   reports: {
+    residentEvolution: {
+      title: "Resident evolution",
+      subtitle: "Vital signs, weight, nutrition, medication and resident notes in the period.",
+      view: "View evolution",
+      choose: "Choose a resident to view their evolution.",
+      select: "Select a resident",
+      search: "Search residents",
+      diagnoses: "Diagnoses",
+      allergies: "Allergies",
+      allergy: "{name} · {severity}",
+      contact: "Emergency contact",
+      years: "{age} year | {age} years",
+      room: "Room {room}",
+      notes: "Notes",
+      perDay: "Average of {value} per day",
+      pressure: "Average blood pressure",
+      pressureValue: "{systolic}/{diastolic} mmHg",
+      peak: "Peak {value} on {date}",
+      glucose: "Average blood glucose",
+      glucoseValue: "{value} mg/dL",
+      range: "Minimum {min} · maximum {max}",
+      oxygen: "Average SpO2",
+      percentValue: "{value}%",
+      minimum: "Minimum {value}",
+      weight: "Weight",
+      weightValue: "{value} kg",
+      weightDetails: "BMI {bmi} · {date}",
+      estimated: "Estimated",
+      change: "{weight} kg ({percent}%) in {days} day | {weight} kg ({percent}%) in {days} days",
+      noMeasurements: "No measurements in this period",
+      noWeight: "No weight recorded",
+    },
     evolution: { newEvolution: "New evolution", total: "Recorded evolutions", residents: "Residents with records", author: "Author", date: "Date and time", shift: "Shift", unavailable: "Author unavailable", search: "Search residents", more: "Load more", details: "View evolution", hide: "Hide evolution", retry: "Try again", searchError: "Could not search residents.", eyebrow: "Electronic record • Nursing", subtitle: "Review and filter the evolution records, the assessment and the vital signs of each shift.", searchPlaceholder: "Resident name...", action: "Action", vitalsTitle: "Recorded vital signs", descriptionTitle: "Evolution description", noText: "No text description.", viewResident: "View resident record", listTitle: "Records in the period", filteredCount: "Filtered ({count})" },
     terms: {
       unknownValue: "—",
@@ -377,6 +442,7 @@ export const en: typeof ptBR = {
       historyHint:
         "Need to check who viewed or changed a record? See the activity history.",
       cards: {
+        "resident-evolution": { title: "Resident evolution", description: "Indicators and history for a resident." },
         "nursing-evolutions": { title: "Nursing Evolutions", description: "Nursing records by period and resident." },
         occupancy: {
           title: "Occupancy",

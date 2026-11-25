@@ -167,6 +167,10 @@ const goToEdit = () => {
         @edit="goToEdit"
       />
 
+      <RouterLink v-if="hasRole(['admin', 'head_nurse', 'nurse', 'caregiver'])" :to="{ path: '/reports/resident-evolution', query: { resident_id: String(residentId) } }" class="inline-flex min-h-11 items-center gap-2 text-primary label-md mb-4" data-test="resident-evolution-link">
+        <span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span>{{ t("reports.residentEvolution.view") }}
+      </RouterLink>
+
       <!-- Navegação por Abas (Estilo Google Stitch) -->
       <nav
         :aria-label="t('residents.detail.tabsAriaLabel')"

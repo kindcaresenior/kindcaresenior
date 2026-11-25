@@ -292,6 +292,20 @@ describe("ResidentDetailView", () => {
     expect(wrapper.text()).toContain("Editar Perfil");
   });
 
+  it.each(["admin", "nurse", "caregiver"])("links %s to the resident evolution report", async (role) => {
+    const { wrapper } = mountWithRouter([role]);
+    await flushPromises();
+
+    expect(wrapper.get("[data-test='resident-evolution-link']").attributes("href")).toMatch(/^\/reports\/resident-evolution\?resident_id=\d+$/);
+  });
+
+  it.each(["familiar", "nutritionist"])("hides the resident evolution link for %s", async (role) => {
+    const { wrapper } = mountWithRouter([role]);
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='resident-evolution-link']").exists()).toBe(false);
+  });
+
   it("hides edit profile button on header for caregiver", async () => {
     const { wrapper } = mountWithRouter(["caregiver"]);
     await flushPromises();
