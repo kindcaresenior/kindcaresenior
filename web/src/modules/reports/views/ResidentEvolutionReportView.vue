@@ -7,7 +7,16 @@ import { extractApiErrorLocalized } from "@/shared/errors";
 import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
 import ResidentEvolutionIdentification from "../components/ResidentEvolutionIdentification.vue";
 import ResidentEvolutionSummaryCards from "../components/ResidentEvolutionSummaryCards.vue";
-import { fetchResidentEvolutionOverview, type ResidentEvolutionOverview } from "../api";
+import VitalSignsChart from "../components/charts/VitalSignsChart.vue";
+import WeightChart from "../components/charts/WeightChart.vue";
+import HydrationChart from "../components/charts/HydrationChart.vue";
+import MealsChart from "../components/charts/MealsChart.vue";
+import {
+  fetchResidentEvolutionCharts,
+  fetchResidentEvolutionOverview,
+  type ResidentEvolutionCharts,
+  type ResidentEvolutionOverview,
+} from "../api";
 
 const { t } = useLocale();
 const translator = useTranslator();
@@ -29,8 +38,44 @@ const loading = ref(false);
 const error = ref<string | null>(null);
 let version = 0;
 
-async function load() {
-  const current = ++version;
+// Os gráficos vêm de outro endpoint e têm estado próprio: uma falha não pode
+// esconder a outra metade do relatório.
+const charts = ref<ResidentEvolutionCharts | null>(null);
+const chartsLoading = ref(false);
+const chartsError = ref<string | null>(null);
+
+async function loadCharts(current: number) {
+  charts.value = null;
+  chartsError.value = null;
+  chartsLoading.value = Boolean(residentId.value);
+  if (!residentId.value) return;
+  try {
+    const result = await fetchResidentEvolutionCharts({
+      resident_id: residentId.value,
+      from: from.value || undefined,
+      to: to.value || undefined,
+    });
+    if (current !== version) return;
+    charts.value = result;
+    if (!report.value) {
+      timezone.value = result.period.timezone;
+      from.value = result.period.from;
+      to.value = result.period.to;
+    }
+  } catch (cause) {
+    if (current === version) {
+      chartsError.value = extractApiErrorLocalized(translator, cause, "reports.states.error");
+    }
+  } finally {
+    if (current === version) chartsLoading.value = false;
+  }
+}
+
+function reloadCharts() {
+  void loadCharts(version);
+}
+
+async function loadOverview(current: number) {
   // The previous result is hidden while another resident or period loads.
   report.value = null;
   error.value = null;
@@ -53,6 +98,26 @@ async function load() {
     if (current === version) loading.value = false;
   }
 }
+
+function load() {
+  const current = ++version;
+  void loadOverview(current);
+  void loadCharts(current);
+}
+
+function reloadOverview() {
+  void loadOverview(version);
+}
+
+/** O pico vem do `/overview`; o gráfico só precisa saber onde marcá-lo. */
+const peak = computed(() => {
+  const overview = report.value;
+  const chartPeriod = charts.value?.period;
+  if (!overview || !chartPeriod) return null;
+  const { from, to, timezone } = overview.period;
+  if (from !== chartPeriod.from || to !== chartPeriod.to || timezone !== chartPeriod.timezone) return null;
+  return overview.summary.blood_pressure?.peak ?? null;
+});
 
 function applyPeriod(period: { from: string; to: string }) {
   from.value = period.from;
@@ -164,14 +229,43 @@ const fieldClass = "body-md min-h-11 w-full rounded-xl bg-surface-container-low 
     <p v-if="!residentId" class="body-md text-on-surface-variant" data-test="resident-evolution-choose">
       {{ t("reports.residentEvolution.choose") }}
     </p>
-    <p v-else-if="loading" role="status" class="body-md text-on-surface-variant">{{ t("reports.states.loading") }}</p>
-    <div v-else-if="error" role="alert" class="rounded-xl bg-error-container p-4 text-on-error-container">
-      {{ error }}
-      <button class="min-h-11 font-semibold underline" type="button" @click="load">{{ t("reports.evolution.retry") }}</button>
-    </div>
-    <template v-else-if="report">
-      <ResidentEvolutionIdentification :resident="report.resident" />
-      <ResidentEvolutionSummaryCards :summary="report.summary" :timezone="report.period.timezone" />
+    <template v-else>
+      <p v-if="loading" role="status" class="body-md text-on-surface-variant">{{ t("reports.states.loading") }}</p>
+      <div v-else-if="error" role="alert" class="rounded-xl bg-error-container p-4 text-on-error-container">
+        {{ error }}
+        <button class="min-h-11 font-semibold underline" type="button" @click="reloadOverview">{{ t("reports.evolution.retry") }}</button>
+      </div>
+      <template v-else-if="report">
+        <ResidentEvolutionIdentification :resident="report.resident" />
+        <ResidentEvolutionSummaryCards :summary="report.summary" :timezone="report.period.timezone" />
+      </template>
+
+      <!-- Charts load on their own; a single loading notice while both are pending.
+           A bare <template> would render as a native, invisible element. -->
+      <p v-if="chartsLoading && !loading" role="status" class="body-md text-on-surface-variant">
+        {{ t("reports.states.loading") }}
+      </p>
+      <div
+        v-else-if="chartsError"
+        role="alert"
+        class="rounded-xl bg-error-container p-4 text-on-error-container"
+        data-test="charts-error"
+      >
+        {{ chartsError }}
+        <button class="min-h-11 font-semibold underline" type="button" @click="reloadCharts">
+          {{ t("reports.evolution.retry") }}
+        </button>
+      </div>
+      <div
+        v-else-if="charts"
+        class="grid grid-cols-1 gap-4 lg:grid-cols-2"
+        data-test="resident-evolution-charts"
+      >
+        <VitalSignsChart :points="charts.vital_signs" :period="charts.period" :peak="peak" />
+        <WeightChart :points="charts.weight" :period="charts.period" />
+        <HydrationChart :hydration="charts.hydration" :period="charts.period" />
+        <MealsChart :meals="charts.meals" :period="charts.period" />
+      </div>
     </template>
   </div>
 </template>
