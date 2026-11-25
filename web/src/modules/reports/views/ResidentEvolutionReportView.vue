@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useLocale, useTranslator } from "@/i18n";
-import { listResidents } from "@/modules/residentes/api";
+import { listResidents, type Resident } from "@/modules/residentes/api";
+import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
 import { extractApiErrorLocalized } from "@/shared/errors";
 import ReportExportButton from "../components/ReportExportButton.vue";
 import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
@@ -170,53 +171,32 @@ function applyPeriod(period: { from: string; to: string }) {
 }
 
 // ─── Resident picker ─────────────────────────────────────────────────
-const residents = ref<{ id: number; name: string }[]>([]);
-const search = ref("");
-const searchError = ref(false);
-const page = ref(1);
-const lastPage = ref(1);
-let searchVersion = 0;
-let searchTimer: ReturnType<typeof setTimeout> | undefined;
+// Name search with small resident cards, as in "Criar Agendamento".
+const residentQuery = ref("");
 
-async function findResidents(next = 1) {
-  const current = ++searchVersion;
-  searchError.value = false;
-  try {
-    const result = await listResidents(next, { search: search.value });
-    if (current !== searchVersion) return;
-    residents.value = next === 1 ? result.data : [...residents.value, ...result.data];
-    page.value = next;
-    lastPage.value = result.last_page;
-  } catch {
-    if (current === searchVersion) searchError.value = true;
-  }
+async function searchResidents(query: string): Promise<Resident[]> {
+  const result = await listResidents(1, { search: query });
+  return result.data;
 }
 
-function searchResidents() {
-  ++searchVersion;
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => void findResidents(), 250);
+function selectResident(item: unknown) {
+  const resident = item as Resident;
+  void router.push({ query: { ...route.query, resident_id: String(resident.id) } });
 }
 
-// Keeps the open resident in the list even when the search hides it.
-const selectedOutsideList = computed(() =>
-  report.value && !residents.value.some((item) => item.id === residentId.value) ? report.value.resident : null,
-);
-
-function selectResident(event: Event) {
-  const id = Number((event.target as HTMLSelectElement).value);
-  void router.push({ query: { ...route.query, resident_id: id ? String(id) : undefined } });
+function initials(name: string): string {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
 }
 
-watch(residentId, () => void load(), { immediate: true });
-onMounted(() => void findResidents());
-onBeforeUnmount(() => {
-  ++version;
-  ++searchVersion;
-  clearTimeout(searchTimer);
+// The open resident's name fills the field (also when it comes from the URL).
+watch(() => report.value?.resident.name, (name) => {
+  if (name) residentQuery.value = name;
 });
 
-const fieldClass = "body-md min-h-11 w-full rounded-xl bg-surface-container-low px-3 text-on-surface focus-visible:outline-2 focus-visible:outline-primary";
+watch(residentId, () => void load(), { immediate: true });
+onBeforeUnmount(() => {
+  ++version;
+});
 </script>
 
 <template>
@@ -231,35 +211,32 @@ const fieldClass = "body-md min-h-11 w-full rounded-xl bg-surface-container-low 
     <p v-if="exportError" role="alert" class="body-sm text-error">{{ exportError }}</p>
 
     <section class="flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-sm lg:flex-row lg:items-end">
-      <div class="w-full space-y-2 lg:max-w-md lg:flex-1">
-        <label for="resident-search" class="label-md block text-on-surface-variant">{{ t("reports.residentEvolution.search") }}</label>
-        <input
-          id="resident-search"
-          v-model="search"
-          type="search"
+      <div class="w-full lg:max-w-md lg:flex-1" data-test="resident-picker">
+        <AutocompleteInput
+          v-model="residentQuery"
+          :label="t('reports.residentEvolution.search')"
           :placeholder="t('reports.evolution.searchPlaceholder')"
-          :class="fieldClass"
-          data-test="resident-search"
-          @input="searchResidents"
-        />
-        <select
-          :value="residentId"
-          :class="fieldClass"
-          :aria-label="t('reports.residentEvolution.select')"
-          data-test="resident-select"
-          @change="selectResident"
+          :search="searchResidents"
+          option-label="name"
+          option-key="id"
+          :min-chars="2"
+          :debounce-ms="250"
+          @select="selectResident"
         >
-          <option :value="0">{{ t("reports.residentEvolution.select") }}</option>
-          <option v-if="selectedOutsideList" :value="selectedOutsideList.id">{{ selectedOutsideList.name }}</option>
-          <option v-for="resident in residents" :key="resident.id" :value="resident.id">{{ resident.name }}</option>
-        </select>
-        <button v-if="page < lastPage" type="button" class="label-md min-h-11 font-semibold text-primary" @click="findResidents(page + 1)">
-          {{ t("reports.evolution.more") }}
-        </button>
-        <p v-if="searchError" role="alert" class="body-sm text-error">
-          {{ t("reports.evolution.searchError") }}
-          <button type="button" class="min-h-11 font-semibold underline" @click="findResidents()">{{ t("reports.evolution.retry") }}</button>
-        </p>
+          <template #item="{ item }">
+            <div class="flex w-full items-center gap-3" :data-test="`resident-option-${(item as Resident).id}`">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-xs font-bold text-on-surface-variant" aria-hidden="true">
+                {{ initials((item as Resident).name) }}
+              </span>
+              <span class="flex min-w-0 flex-col">
+                <span class="truncate text-sm font-semibold leading-tight text-on-surface">{{ (item as Resident).name }}</span>
+                <span v-if="(item as Resident).room" class="text-xs text-on-surface-variant">
+                  {{ t("reports.residentEvolution.room", { room: (item as Resident).room }) }}
+                </span>
+              </span>
+            </div>
+          </template>
+        </AutocompleteInput>
       </div>
       <ReportPeriodFilter
         v-if="residentId"

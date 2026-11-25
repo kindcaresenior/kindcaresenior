@@ -203,14 +203,27 @@ describe("resident evolution", () => {
     expect(wrapper.find("[data-test='summary-weight-change']").exists()).toBe(false);
   });
 
-  it("opens the chosen resident through the URL", async () => {
+  it("searches residents by name, shows them as cards and opens the chosen one through the URL", async () => {
     const { wrapper, router } = await render();
-    await wrapper.get("[data-test='resident-select']").setValue("2");
+    expect(wrapper.find("select").exists()).toBe(false);
+    const input = wrapper.get("[data-test='resident-picker'] input[role='combobox']");
+    await input.setValue("Ma");
+    await new Promise((done) => setTimeout(done, 300));
+    await flushPromises();
+    expect(mocks.residents).toHaveBeenCalledWith(1, { search: "Ma" });
+    expect(wrapper.get("[data-test='resident-option-2']").text()).toContain("Maria");
+    await wrapper.get("[data-test='resident-option-2']").element.closest("li")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
     await flushPromises();
     expect(router.currentRoute.value.query.resident_id).toBe("2");
     expect(mocks.get).toHaveBeenCalledWith("/reports/resident-evolution/overview", { params: { resident_id: 2, from: undefined, to: undefined } });
     expect(mocks.get).toHaveBeenCalledWith("/reports/resident-evolution/charts", { params: { resident_id: 2, from: undefined, to: undefined } });
   });
+  it("fills the search field with the resident opened from the URL", async () => {
+    const { wrapper } = await render("?resident_id=1");
+    expect((wrapper.get("[data-test='resident-picker'] input").element as HTMLInputElement).value).toBe("Ana");
+    expect(mocks.residents).not.toHaveBeenCalled();
+  });
+
   it("hides old data and discards a late response after changing residents", async () => {
     let resolve!: (value: ReturnType<typeof response>) => void;
     let firstOverview = true;
