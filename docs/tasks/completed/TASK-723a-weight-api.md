@@ -3,7 +3,7 @@
 **Status:** Concluída\
 **Branch:** `feature/TASK-723a-weight-api`\
 **Referências:** [TASK-720 — Sinais vitais na API](TASK-720-vital-signs-api.md) (padrão de `latest` e auditoria).\
-**Continuação:** [TASK-723b](../TASK-723b-weight-invalidation-api.md) (marcação de erro), [TASK-723c](../TASK-723c-weight-web.md) (tela).
+**Continuação:** [TASK-723b](TASK-723b-weight-invalidation-api.md) (marcação de erro), [TASK-723c](../TASK-723c-weight-web.md) (tela).
 
 ## Objetivo
 

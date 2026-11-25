@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexAnthropometricMeasurementRequest;
+use App\Http\Requests\InvalidateAnthropometricMeasurementRequest;
 use App\Http\Requests\LatestAnthropometricMeasurementRequest;
 use App\Http\Requests\StoreAnthropometricMeasurementRequest;
 use App\Http\Resources\AnthropometricMeasurementResource;
+use App\Models\AnthropometricMeasurement;
 use App\Models\Resident;
 use App\Services\AnthropometricMeasurementService;
 use Illuminate\Http\JsonResponse;
@@ -24,6 +26,7 @@ class AnthropometricMeasurementController extends Controller
             $request->timezone(),
             $request->validated('from'),
             $request->validated('to'),
+            $request->boolean('include_invalid'),
         );
 
         return AnthropometricMeasurementResource::collection($measurements)
@@ -49,5 +52,20 @@ class AnthropometricMeasurementController extends Controller
         $measurement = $this->service->create($resident, $request->user(), $request->measuredAt(), $request->validated());
 
         return AnthropometricMeasurementResource::make($measurement)->response()->setStatusCode(201);
+    }
+
+    public function invalidate(
+        InvalidateAnthropometricMeasurementRequest $request,
+        Resident $resident,
+        AnthropometricMeasurement $anthropometricMeasurement,
+    ): JsonResponse {
+        $result = $this->service->invalidate(
+            $resident, $request->user(), $anthropometricMeasurement, $request->validated('reason'), $request->replacement(),
+        );
+
+        return response()->json(['data' => [
+            'measurement' => AnthropometricMeasurementResource::make($result['measurement'])->resolve($request),
+            'replacement' => $result['replacement'] === null ? null : AnthropometricMeasurementResource::make($result['replacement'])->resolve($request),
+        ]]);
     }
 }

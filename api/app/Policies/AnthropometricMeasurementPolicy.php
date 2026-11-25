@@ -23,4 +23,11 @@ class AnthropometricMeasurementPolicy extends BasePolicy
     {
         return $this->view($user, $resident);
     }
+
+    public function invalidate(User $user, Resident $resident): bool
+    {
+        return $user->facility_id !== null
+            && $user->facility_id === $resident->facility_id
+            && $this->hasRole($user, ['admin', 'nurse']);
+    }
 }

@@ -11,12 +11,16 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class AnthropometricMeasurementService
 {
-    public function paginate(Resident $resident, User $user, string $timezone, ?string $from, ?string $to): LengthAwarePaginator
+    private const HISTORY_RELATIONS = ['recorder', 'invalidator', 'replaces', 'replacedBy'];
+
+    public function paginate(Resident $resident, User $user, string $timezone, ?string $from, ?string $to, bool $includeInvalid = false): LengthAwarePaginator
     {
-        $query = $this->orderedValid($resident);
+        $query = $this->ordered($resident, $includeInvalid)->with(self::HISTORY_RELATIONS);
 
         if ($from !== null) {
             $query->where('measured_at', '>=', CarbonImmutable::createFromFormat('!Y-m-d', $from, $timezone)->utc());
@@ -35,7 +39,7 @@ class AnthropometricMeasurementService
 
     public function latest(Resident $resident, User $user): ?array
     {
-        $measurements = $this->orderedValid($resident)->limit(2)->get();
+        $measurements = $this->ordered($resident)->with('recorder')->limit(2)->get();
         $this->auditRead($resident, $user);
 
         $current = $measurements->get(0);
@@ -59,7 +63,52 @@ class AnthropometricMeasurementService
 
     public function create(Resident $resident, User $user, CarbonImmutable $measuredAt, array $data): AnthropometricMeasurement
     {
-        $measurement = $resident->anthropometricMeasurements()->create([
+        $measurement = $this->persistMeasurement($resident, $user, $measuredAt, $data);
+        $this->auditWrite($measurement, $resident, $user, 'create');
+
+        return $measurement;
+    }
+
+    public function invalidate(Resident $resident, User $user, AnthropometricMeasurement $measurement, string $reason, ?array $replacement): array
+    {
+        return DB::transaction(function () use ($resident, $user, $measurement, $reason, $replacement) {
+            $now = CarbonImmutable::now('UTC');
+            // Write all invalidation fields together and let only the first request transition the row.
+            $updated = $resident->anthropometricMeasurements()->whereKey($measurement->id)
+                ->where('status', AnthropometricStatus::Valid->value)
+                ->update([
+                    'status' => AnthropometricStatus::EnteredInError->value,
+                    'invalidated_at' => $now,
+                    'invalidated_by' => $user->id,
+                    'invalidation_reason' => $reason,
+                    'updated_at' => $now,
+                ]);
+
+            if ($updated === 0) {
+                throw ValidationException::withMessages(['measurement' => 'The measurement has already been marked as entered in error.']);
+            }
+
+            $newMeasurement = $replacement === null ? null : $this->persistMeasurement(
+                $resident, $user, $replacement['measured_at'], $replacement, $measurement,
+            );
+
+            $measurement->refresh()->load(self::HISTORY_RELATIONS);
+            $newMeasurement?->load(self::HISTORY_RELATIONS);
+
+            DB::afterCommit(function () use ($measurement, $newMeasurement, $resident, $user) {
+                $this->auditWrite($measurement, $resident, $user, 'invalidate');
+                if ($newMeasurement !== null) {
+                    $this->auditWrite($newMeasurement, $resident, $user, 'create');
+                }
+            });
+
+            return ['measurement' => $measurement, 'replacement' => $newMeasurement];
+        });
+    }
+
+    private function persistMeasurement(Resident $resident, User $user, CarbonImmutable $measuredAt, array $data, ?AnthropometricMeasurement $replaces = null): AnthropometricMeasurement
+    {
+        $measurement = $resident->anthropometricMeasurements()->make([
             'recorded_by' => $user->id,
             'measured_at' => $measuredAt,
             'weight_kg' => $data['weight_kg'],
@@ -68,18 +117,28 @@ class AnthropometricMeasurementService
             'is_estimated' => $data['is_estimated'] ?? false,
             'notes' => $data['notes'] ?? null,
         ]);
+        if ($replaces !== null) {
+            $measurement->replaces_id = $replaces->id;
+        }
+        $measurement->save();
         $measurement->setRelation('recorder', $user);
-
-        RecordModified::dispatch(AnthropometricMeasurement::class, $measurement->id, $resident->id, $user->id, 'create');
 
         return $measurement;
     }
 
-    private function orderedValid(Resident $resident): HasMany
+    private function ordered(Resident $resident, bool $includeInvalid = false): HasMany
     {
-        return $resident->anthropometricMeasurements()->with('recorder')
-            ->where('status', AnthropometricStatus::Valid->value)
-            ->orderByDesc('measured_at')->orderByDesc('id');
+        $query = $resident->anthropometricMeasurements()->orderByDesc('measured_at')->orderByDesc('id');
+        if (! $includeInvalid) {
+            $query->where('status', AnthropometricStatus::Valid->value);
+        }
+
+        return $query;
+    }
+
+    private function auditWrite(AnthropometricMeasurement $measurement, Resident $resident, User $user, string $action): void
+    {
+        RecordModified::dispatch(AnthropometricMeasurement::class, $measurement->id, $resident->id, $user->id, $action);
     }
 
     private function auditRead(Resident $resident, User $user): void

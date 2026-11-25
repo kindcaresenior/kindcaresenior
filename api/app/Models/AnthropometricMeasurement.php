@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AnthropometricStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class AnthropometricMeasurement extends Model
@@ -77,5 +78,20 @@ class AnthropometricMeasurement extends Model
     public function recorder(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by')->withTrashed();
+    }
+
+    public function invalidator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'invalidated_by')->withTrashed();
+    }
+
+    public function replaces(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'replaces_id');
+    }
+
+    public function replacedBy(): HasOne
+    {
+        return $this->hasOne(self::class, 'replaces_id');
     }
 }
