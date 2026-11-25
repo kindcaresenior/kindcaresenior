@@ -1,9 +1,9 @@
 # TASK-724f — Relatório de Evolução do Residente (frontend): medicação e histórico de evoluções
 
-**Status:** Planejada (depende da TASK-724c e da TASK-724d)  
-**Branch:** `feature/TASK-724f-resident-evolution-medication-notes-web`  
-**Referências:** [TASK-724c](completed/TASK-724c-resident-evolution-medication-api.md), [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md).  
-**Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), blocos 4 (medicação, versão mobile) e 5 (histórico).
+**Status:** Concluída\
+**Branch:** `feature/TASK-724f-resident-evolution-medication-notes-web`\
+**Referências:** [TASK-724c](TASK-724c-resident-evolution-medication-api.md), [TASK-722b](TASK-722b-nursing-evolution-report-web.md).\
+**Template:** [desktop](../assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](../assets/TASK-724-relatorio-evolucao-residente-mobile.html), blocos 4 (medicação, versão mobile) e 5 (histórico).
 
 ## Objetivo
 
@@ -40,9 +40,9 @@ Completar a tela com o bloco de medicação e a lista de evoluções do resident
 
 ## Critérios de aceite
 
-- [ ] A medicação mostra canceladas com motivo, sem falar em "recusada" como status.
-- [ ] A linha de evolução é um componente só, usado pelos dois relatórios.
-- [ ] `npm run test`, `npm run lint` e `npm run build` passam.
+- [x] A medicação mostra canceladas com motivo, sem falar em "recusada" como status.
+- [x] A linha de evolução é um componente só, usado pelos dois relatórios.
+- [x] `npm run test`, `npm run lint` e `npm run build` passam.
 
 ## Fora do escopo
 

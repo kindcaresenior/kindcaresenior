@@ -5,6 +5,8 @@ import { useLocale, useTranslator } from "@/i18n";
 import { listResidents } from "@/modules/residentes/api";
 import { extractApiErrorLocalized } from "@/shared/errors";
 import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
+import ResidentEvolutionHistory from "../components/ResidentEvolutionHistory.vue";
+import ResidentEvolutionMedication from "../components/ResidentEvolutionMedication.vue";
 import ResidentEvolutionIdentification from "../components/ResidentEvolutionIdentification.vue";
 import ResidentEvolutionSummaryCards from "../components/ResidentEvolutionSummaryCards.vue";
 import VitalSignsChart from "../components/charts/VitalSignsChart.vue";
@@ -16,6 +18,7 @@ import {
   fetchResidentEvolutionOverview,
   type ResidentEvolutionCharts,
   type ResidentEvolutionOverview,
+  type ResidentEvolutionFilters,
 } from "../api";
 
 const { t } = useLocale();
@@ -43,6 +46,19 @@ let version = 0;
 const charts = ref<ResidentEvolutionCharts | null>(null);
 const chartsLoading = ref(false);
 const chartsError = ref<string | null>(null);
+
+// Use the effective period returned by the API on the initial load. When
+// both existing sections fail, the remaining requests can use API defaults.
+const sectionFilters = computed<ResidentEvolutionFilters | null>(() => {
+  if (!residentId.value || ((!from.value || !to.value) && (loading.value || chartsLoading.value))) {
+    return null;
+  }
+  return {
+    resident_id: residentId.value,
+    from: from.value || undefined,
+    to: to.value || undefined,
+  };
+});
 
 async function loadCharts(current: number) {
   charts.value = null;
@@ -266,6 +282,9 @@ const fieldClass = "body-md min-h-11 w-full rounded-xl bg-surface-container-low 
         <HydrationChart :hydration="charts.hydration" :period="charts.period" />
         <MealsChart :meals="charts.meals" :period="charts.period" />
       </div>
+
+      <ResidentEvolutionMedication :filters="sectionFilters" />
+      <ResidentEvolutionHistory :filters="sectionFilters" />
     </template>
   </div>
 </template>

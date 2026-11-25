@@ -1,4 +1,5 @@
 import api from "@/shared/http";
+import type { NoteVitalsSource } from "@/modules/nursing-notes/domain/vitals";
 
 /**
  * Camada de acesso da API do módulo de Relatórios (TASK-312).
@@ -248,6 +249,37 @@ export async function fetchNutritionReport(
   return data.data;
 }
 
+export interface NursingEvolutionRow extends NoteVitalsSource {
+  id: number;
+  recorded_at: string;
+  shift: string;
+  resident: { id: number; name: string };
+  author: { id: number; name: string } | null;
+}
+
+export interface NursingEvolutionFilters extends Partial<ReportPeriod> {
+  resident_id?: number;
+  shift?: string;
+  page?: number;
+}
+
+export interface NursingEvolutionReport {
+  period: ReportPeriod & { timezone: string };
+  summary: { total_notes: number; residents_with_notes: number };
+  rows: NursingEvolutionRow[];
+  pagination: { current_page: number; last_page: number; per_page: number; total: number };
+}
+
+export async function fetchNursingEvolutions(
+  filters: NursingEvolutionFilters,
+): Promise<NursingEvolutionReport> {
+  const { data } = await api.get<{ data: NursingEvolutionReport }>(
+    "/reports/nursing-evolutions",
+    { params: filters },
+  );
+  return data.data;
+}
+
 // ─── Evolução do residente (TASK-724) ────────────────────────────────
 
 /** Período do relatório; `from`/`to` são dias no fuso `timezone`. */
@@ -304,6 +336,27 @@ export async function fetchResidentEvolutionOverview(
 ): Promise<ResidentEvolutionOverview> {
   const { data } = await api.get<{ data: ResidentEvolutionOverview }>(
     "/reports/resident-evolution/overview",
+    { params: filters },
+  );
+  return data.data;
+}
+
+export interface ResidentEvolutionMedication {
+  period: ResidentEvolutionPeriod;
+  scheduled: {
+    administered: number;
+    cancelled: number;
+    not_administered: number;
+    cancellations: { scheduled_at: string; medication: string; reason: string | null }[];
+  };
+  as_needed: { medication: string; times: number }[];
+}
+
+export async function fetchResidentEvolutionMedication(
+  filters: ResidentEvolutionFilters,
+): Promise<ResidentEvolutionMedication> {
+  const { data } = await api.get<{ data: ResidentEvolutionMedication }>(
+    "/reports/resident-evolution/medication",
     { params: filters },
   );
   return data.data;
