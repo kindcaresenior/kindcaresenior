@@ -44,7 +44,67 @@ const chartsResponse = () => ({ data: { data: {
   },
 } } });
 
-const isCharts = (url: string) => url === "/reports/resident-evolution/charts";
+const overviewUrl = "/reports/resident-evolution/overview";
+const chartsUrl = "/reports/resident-evolution/charts";
+const medicationUrl = "/reports/resident-evolution/medication";
+const historyUrl = "/reports/nursing-evolutions";
+
+const medicationResponse = (hasData = true) => ({
+  data: { data: {
+    period: chartsResponse().data.data.period,
+    scheduled: {
+      administered: hasData ? 186 : 0,
+      cancelled: hasData ? 2 : 0,
+      not_administered: hasData ? 4 : 0,
+      cancellations: hasData ? [
+        { scheduled_at: "2026-11-21T01:00:00Z", medication: "Losartana 50 mg", reason: "Residente recusou" },
+        { scheduled_at: "2026-11-19T01:00:00Z", medication: "Captopril 25 mg", reason: null },
+      ] : [],
+    },
+    as_needed: hasData ? [{ medication: "Dipirona 500 mg", times: 5 }, { medication: "Paracetamol", times: 1 }] : [],
+  } },
+});
+
+const historyResponse = (page = 1, shift = "morning") => ({
+  data: { data: {
+    period: response().data.data.period,
+    summary: { total_notes: 29, residents_with_notes: 1 },
+    pagination: { current_page: page, last_page: 2, per_page: 25, total: 29 },
+    rows: [
+      {
+        id: 1 + page * 3,
+        recorded_at: "2026-11-21T01:00:00Z",
+        shift,
+        note: "[ESTADO_GERAL]compromised[/ESTADO_GERAL]\n[CONSCIENCIA]drowsy[/CONSCIENCIA]\nRevisou os cuidados.",
+        vital_signs_status: "recorded",
+        vital_signs: { systolic_pressure: 120, diastolic_pressure: 80, heart_rate: 72, oxygen_saturation: 98 },
+      },
+      {
+        id: 2 + page * 3,
+        recorded_at: "2026-11-19T11:00:00Z",
+        shift,
+        note: "[SINAIS_VITAIS]FC: 71 bpm[/SINAIS_VITAIS]\nEvolução antiga.",
+        vital_signs_status: "none",
+      },
+      {
+        id: 3 + page * 3,
+        recorded_at: "2026-11-18T11:00:00Z",
+        shift,
+        note: "[SINAIS_VITAIS]FC: 70 bpm\nDor: 3/10[/SINAIS_VITAIS]\nRetificou o registro.",
+        vital_signs_status: "removed",
+      },
+    ].map((row) => ({ ...row, resident: { id: 1, name: "Ana" }, author: { id: 7, name: "Carla" } })),
+  } },
+});
+
+function defaultResponse(url: string, config?: { params: { page?: number; shift?: string } }) {
+  if (url === chartsUrl) return chartsResponse();
+  if (url === medicationUrl) return medicationResponse();
+  if (url === historyUrl) return historyResponse(config?.params.page, config?.params.shift);
+  return response();
+}
+
+const isCharts = (url: string) => url === chartsUrl;
 
 async function render(query = "") {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: "/", component: ResidentEvolutionReportView }] });
@@ -55,9 +115,7 @@ async function render(query = "") {
   return { wrapper, router };
 }
 beforeEach(() => {
-  mocks.get.mockReset().mockImplementation((url: string) =>
-    Promise.resolve(isCharts(url) ? chartsResponse() : response()),
-  );
+  mocks.get.mockReset().mockImplementation((url, config) => Promise.resolve(defaultResponse(url, config)));
   mocks.residents.mockReset().mockResolvedValue({ data: [{ id: 1, name: "Ana" }, { id: 2, name: "Maria" }], last_page: 1 });
 });
 describe("resident evolution", () => {
@@ -95,7 +153,7 @@ describe("resident evolution", () => {
     minimal.data.data.summary.weight.current!.is_estimated = false;
     minimal.data.data.summary.weight.change = null as never;
     mocks.get.mockImplementation((url: string) =>
-      Promise.resolve(isCharts(url) ? chartsResponse() : minimal),
+      Promise.resolve(url === overviewUrl ? minimal : defaultResponse(url)),
     );
     const { wrapper } = await render("?resident_id=1");
     const identification = wrapper.get("[data-test='resident-identification']");
@@ -125,7 +183,7 @@ describe("resident evolution", () => {
     let resolve!: (value: ReturnType<typeof response>) => void;
     let firstOverview = true;
     mocks.get.mockImplementation((url: string) => {
-      if (isCharts(url)) return Promise.resolve(chartsResponse());
+      if (url !== overviewUrl) return Promise.resolve(defaultResponse(url));
       if (firstOverview) {
         firstOverview = false;
         return new Promise(done => { resolve = done; });
@@ -148,7 +206,7 @@ describe("resident evolution", () => {
     empty.data.data.summary.weight.current = null as never;
     let failed = true;
     mocks.get.mockImplementation((url: string) => {
-      if (isCharts(url)) return Promise.resolve(chartsResponse());
+      if (url !== overviewUrl) return Promise.resolve(defaultResponse(url));
       if (failed) {
         failed = false;
         return Promise.reject(new Error());
@@ -164,7 +222,7 @@ describe("resident evolution", () => {
     expect(wrapper.text()).toContain("Nenhum peso registrado");
     expect(wrapper.get("[data-test='resident-evolution-charts']").element).toBe(chartsBeforeRetry);
     expect(mocks.get.mock.calls.filter(([url]) => isCharts(url))).toHaveLength(1);
-    expect(mocks.get.mock.calls.at(-1)?.[1]).toEqual({
+    expect(mocks.get.mock.calls.filter(([url]) => url === overviewUrl).at(-1)?.[1]).toEqual({
       params: { resident_id: 1, from: "2026-11-01", to: "2026-11-03" },
     });
   });
@@ -203,7 +261,7 @@ describe("resident evolution", () => {
         }
         return Promise.resolve(chartsResponse());
       }
-      return Promise.resolve(response());
+      return Promise.resolve(defaultResponse(url));
     });
     const { wrapper } = await render("?resident_id=1");
     expect(wrapper.get("[data-test='resident-identification']").text()).toContain("Ana");
@@ -214,6 +272,127 @@ describe("resident evolution", () => {
     await flushPromises();
     expect(wrapper.find("[data-test='resident-evolution-charts']").exists()).toBe(true);
     // Só o `/charts` foi refeito: o resumo já tinha dado certo.
-    expect(mocks.get).toHaveBeenCalledTimes(3);
+    expect(mocks.get.mock.calls.filter(([url]) => url === overviewUrl || url === chartsUrl)).toHaveLength(3);
+  });
+});
+
+describe("resident evolution medication and history", () => {
+  it("shows counts, local cancellation dates and reasons, and as-needed uses", async () => {
+    const { wrapper } = await render("?resident_id=1");
+    const section = wrapper.get("[data-test='resident-evolution-medication']");
+    expect(section.get("[data-test='medication-administered'] strong").text()).toBe("186");
+    expect(section.get("[data-test='medication-cancelled'] strong").text()).toBe("2");
+    expect(section.get("[data-test='medication-not_administered'] strong").text()).toBe("4");
+    expect(section.text()).toContain("horário vencido sem registro");
+    expect(section.get("[data-test='medication-cancellations']").findAll("li").map((item) => item.text())).toEqual([
+      "20/11 · Losartana 50 mg · Residente recusou",
+      "18/11 · Captopril 25 mg · Motivo não informado",
+    ]);
+    expect(section.get("[data-test='medication-as-needed']").text()).toContain("5 vezes");
+    expect(section.get("[data-test='medication-as-needed']").text()).toContain("1 vez");
+    expect(mocks.get).toHaveBeenCalledWith(medicationUrl, {
+      params: { resident_id: 1, from: "2026-11-01", to: "2026-11-30" },
+    });
+  });
+
+  it("shows zero counts and no as-needed uses when medication data is empty", async () => {
+    mocks.get.mockImplementation((url) => Promise.resolve(url === medicationUrl ? medicationResponse(false) : defaultResponse(url)));
+    const { wrapper } = await render("?resident_id=1");
+    const section = wrapper.get("[data-test='resident-evolution-medication']");
+    expect(section.findAll("strong").map((item) => item.text())).toEqual(["0", "0", "0"]);
+    expect(section.find("[data-test='medication-cancellations']").exists()).toBe(false);
+    expect(section.text()).toContain("Nenhum uso no período");
+  });
+
+  it("paginates on the server, resets the page by shift and uses the period filter", async () => {
+    const { wrapper } = await render("?resident_id=1");
+    const history = wrapper.get("[data-test='resident-evolution-history']");
+    const lastHistory = () => mocks.get.mock.calls.filter(([url]) => url === historyUrl).at(-1)?.[1].params;
+    expect(lastHistory()).toEqual({ resident_id: 1, from: "2026-11-01", to: "2026-11-30", page: 1, shift: undefined });
+    await history.get("[data-test='next-page']").trigger("click");
+    await flushPromises();
+    expect(lastHistory().page).toBe(2);
+    expect(history.get("[data-test='pagination-info']").text()).toBe("Mostrando 26 a 29 de 29 registros");
+    const otherRequestsBeforeShift = mocks.get.mock.calls.filter(([url]) => url !== historyUrl);
+    const night = history.get("[data-test='history-shift-night']");
+    await night.trigger("click");
+    await flushPromises();
+    expect(night.attributes("aria-pressed")).toBe("true");
+    expect(history.get("[data-test='history-shift-all']").attributes("aria-pressed")).toBe("false");
+    expect(lastHistory()).toMatchObject({ shift: "night", page: 1 });
+    expect(mocks.get.mock.calls.filter(([url]) => url !== historyUrl)).toEqual(otherRequestsBeforeShift);
+
+    const selected = { from: "2026-11-02", to: "2026-11-09" };
+    mocks.get.mockImplementation((url, config) => {
+      const result = defaultResponse(url, config);
+      Object.assign(result.data.data.period, selected);
+      return Promise.resolve(result);
+    });
+    await wrapper.get("[data-test='period-from']").setValue(selected.from);
+    await wrapper.get("[data-test='period-to']").setValue(selected.to);
+    await wrapper.get("[data-test='period-apply']").trigger("click");
+    await flushPromises();
+    expect(lastHistory()).toEqual({ resident_id: 1, ...selected, shift: "night", page: 1 });
+    expect(mocks.get).toHaveBeenLastCalledWith(historyUrl, { params: lastHistory() });
+    expect(mocks.get).toHaveBeenCalledWith(medicationUrl, { params: { resident_id: 1, ...selected } });
+  });
+
+  it("expands structured, legacy and removed records without a resident column", async () => {
+    const { wrapper } = await render("?resident_id=1");
+    const history = wrapper.get("[data-test='resident-evolution-history']");
+    const [structured, legacy, removed] = history.findAll("[data-test='report-card']");
+    const toggle = (card: typeof structured) => card.get("button");
+    expect(history.text()).not.toContain("Ana");
+    expect(structured.get(`#${structured.attributes("aria-labelledby")}`).text()).toContain("20/11/2026");
+    expect(structured.get("[data-test='vitals-summary']").text()).toBe("PA 120/80 mmHg · FC 72 bpm · SpO2 98 %");
+    expect(toggle(structured).attributes("aria-expanded")).toBe("false");
+    expect(toggle(structured).attributes("aria-controls")).toBeUndefined();
+    await toggle(structured).trigger("click");
+    expect(toggle(structured).attributes("aria-expanded")).toBe("true");
+    const detail = structured.get(`#${toggle(structured).attributes("aria-controls")}`);
+    expect(detail.text()).toContain("Revisou os cuidados.");
+    expect(detail.text()).toContain("120/80");
+    expect(detail.findAll(".bg-error-container").map((chip) => chip.text())).toEqual([expect.stringContaining("Comprometido")]);
+    expect(detail.findAll(".bg-tertiary-fixed").map((chip) => chip.text())).toEqual([expect.stringContaining("Sonolento / Calmo")]);
+    expect(structured.find("[data-test='vitals-summary']").exists()).toBe(false);
+
+    expect(legacy.get("[data-test='vitals-summary']").text()).toBe("FC 71 bpm");
+    await toggle(legacy).trigger("click");
+    expect(toggle(structured).attributes("aria-expanded")).toBe("false");
+    expect(legacy.text()).toContain("Evolução antiga.");
+    expect(legacy.text()).toContain("71 bpm");
+    expect(removed.find("[data-test='vitals-summary']").exists()).toBe(false);
+    await toggle(removed).trigger("click");
+    expect(removed.get("[data-test='vitals-history']").text()).toContain("Registro original em texto");
+    expect(removed.get("[data-test='vitals-history']").text()).toContain("Dor: 3/10");
+    expect(removed.text()).toContain("Retificou o registro.");
+    expect(removed.text()).not.toContain("Sinais vitais registrados");
+  });
+
+  it("discards pending medication and history responses when changing residents", async () => {
+    let resolveMedication!: (result: ReturnType<typeof medicationResponse>) => void;
+    let resolveHistory!: (result: ReturnType<typeof historyResponse>) => void;
+    mocks.get.mockImplementation((url, config) => {
+      if (url === medicationUrl) {
+        if (config.params.resident_id === 1) return new Promise((resolve) => { resolveMedication = resolve; });
+        return Promise.resolve(medicationResponse(false));
+      }
+      if (url === historyUrl) {
+        if (config.params.resident_id === 1) return new Promise((resolve) => { resolveHistory = resolve; });
+        const empty = historyResponse();
+        empty.data.data.rows = [];
+        empty.data.data.pagination.total = 0;
+        return Promise.resolve(empty);
+      }
+      return Promise.resolve(defaultResponse(url, config));
+    });
+    const { wrapper, router } = await render("?resident_id=1");
+    await router.push("/?resident_id=2");
+    await flushPromises();
+    resolveMedication(medicationResponse());
+    resolveHistory(historyResponse());
+    await flushPromises();
+    expect(wrapper.get("[data-test='resident-evolution-medication']").text()).toContain("Nenhum uso no período");
+    expect(wrapper.find("[data-test='report-card']").exists()).toBe(false);
   });
 });

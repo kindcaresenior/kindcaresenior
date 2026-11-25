@@ -6,7 +6,10 @@ import NursingEvolutionReportView from "../views/NursingEvolutionReportView.vue"
 const mocks = vi.hoisted(() => ({ get: vi.fn(), residents: vi.fn(), download: vi.fn() }));
 vi.mock("@/shared/http", () => ({ default: { get: mocks.get } }));
 vi.mock("@/modules/residentes/api", () => ({ listResidents: mocks.residents }));
-vi.mock("../api", () => ({ downloadReportCsv: mocks.download }));
+vi.mock("../api", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../api")>(),
+  downloadReportCsv: mocks.download,
+}));
 const report = (page = 1) => ({
   data: {
     data: {
