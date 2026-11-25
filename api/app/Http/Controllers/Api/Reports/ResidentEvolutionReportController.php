@@ -7,7 +7,9 @@ use App\Http\Requests\Reports\ResidentEvolutionReportRequest;
 use App\Http\Resources\ResidentEvolutionChartsResource;
 use App\Http\Resources\ResidentEvolutionMedicationResource;
 use App\Http\Resources\ResidentEvolutionOverviewResource;
+use App\Services\Reports\CsvReportExporter;
 use App\Services\Reports\ResidentEvolutionReportService;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ResidentEvolutionReportController extends Controller
 {
@@ -36,5 +38,16 @@ class ResidentEvolutionReportController extends Controller
         $service->audit($user, $request->residentId(), 'view');
 
         return ResidentEvolutionMedicationResource::make($report);
+    }
+
+    public function export(ResidentEvolutionReportRequest $request, ResidentEvolutionReportService $service, CsvReportExporter $exporter): StreamedResponse
+    {
+        $user = $request->user();
+        $residentId = $request->residentId();
+        $period = $request->period();
+        $rows = $service->rowsForCsv($user->facility_id, $residentId, $period);
+        $service->audit($user, $residentId, 'export');
+
+        return $exporter->download("resident-evolution-{$residentId}", $period->to, ResidentEvolutionReportService::CSV_COLUMNS, $rows);
     }
 }

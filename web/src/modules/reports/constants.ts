@@ -9,7 +9,7 @@
 import type { ReportSlug } from "./api";
 
 export interface ReportCard {
-  slug: ReportSlug | "resident-evolution";
+  slug: ReportSlug;
   routeName: string;
   icon: string;
   /** Papéis que podem abrir o relatório (mesmo conjunto da policy). */

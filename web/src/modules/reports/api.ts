@@ -428,6 +428,7 @@ export async function fetchResidentEvolutionCharts(
 /** Slugs canônicos: batem com o `modelId` do evento `RecordAccessed`. */
 export type ReportSlug =
   | "nursing-evolutions"
+  | "resident-evolution"
   | "occupancy"
   | "medication-adherence"
   | "stock"
@@ -435,6 +436,7 @@ export type ReportSlug =
 
 const EXPORT_PATHS: Record<ReportSlug, string> = {
   "nursing-evolutions": "/reports/nursing-evolutions/export",
+  "resident-evolution": "/reports/resident-evolution/export",
   occupancy: "/reports/occupancy/export",
   "medication-adherence": "/reports/medication-adherence/export",
   stock: "/reports/stock/export",
