@@ -420,6 +420,29 @@
 }
 
 /* ============================================================
+   Gráficos SVG do relatório de evolução (TASK-724e)
+   ============================================================
+   As barras sobem ao entrar. Quem pediu menos movimento no sistema
+   operacional recebe as barras já no lugar: a regra inteira fica de fora
+   do caminho nesse caso, então não há o que respeitar além dela. */
+@media (prefers-reduced-motion: no-preference) {
+  .chart-bar-rise {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: chart-bar-rise 400ms ease-out both;
+  }
+}
+
+@keyframes chart-bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ============================================================
    Base (elementos) — camada base p/ não conflitar com utilitários
    ============================================================ */
 @layer base {

@@ -309,6 +309,67 @@ export async function fetchResidentEvolutionOverview(
   return data.data;
 }
 
+// ─── Gráficos da evolução (TASK-724e) ────────────────────────────────
+
+/** Uma aferição: qualquer campo pode ser nulo na fonte. */
+export interface VitalSignPoint {
+  measured_at: string;
+  systolic: number | null;
+  diastolic: number | null;
+  heart_rate: number | null;
+}
+
+export interface WeightPoint {
+  measured_at: string;
+  weight_kg: number;
+  is_estimated: boolean;
+}
+
+/** Um dia do período. `total_ml` só é nulo quando `logs` é 0. */
+export interface HydrationDay {
+  date: string;
+  total_ml: number | null;
+  logs: number;
+}
+
+export interface HydrationSeries {
+  target_ml: number | null;
+  days_met: number | null;
+  days: HydrationDay[];
+}
+
+/** Um dia do período. `acceptance_percent` só é nulo quando `logs` é 0. */
+export interface MealsDay {
+  date: string;
+  acceptance_percent: number | null;
+  logs: number;
+  refusals: number;
+}
+
+export interface MealsSeries {
+  refusals: number;
+  refusal_meal_types: string[];
+  days: MealsDay[];
+}
+
+export interface ResidentEvolutionCharts {
+  period: ResidentEvolutionPeriod;
+  vital_signs: VitalSignPoint[];
+  weight: WeightPoint[];
+  hydration: HydrationSeries;
+  meals: MealsSeries;
+}
+
+export async function fetchResidentEvolutionCharts(
+  filters: ResidentEvolutionFilters,
+): Promise<ResidentEvolutionCharts> {
+  const { data } = await api.get<{ data: ResidentEvolutionCharts }>(
+    "/reports/resident-evolution/charts",
+    { params: filters },
+  );
+  return data.data;
+}
+
 // ─── Exportação CSV (blob) ───────────────────────────────────────────
 
 /** Slugs canônicos: batem com o `modelId` do evento `RecordAccessed`. */

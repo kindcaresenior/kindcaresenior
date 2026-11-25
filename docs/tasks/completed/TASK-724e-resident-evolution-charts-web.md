@@ -1,9 +1,9 @@
 # TASK-724e — Relatório de Evolução do Residente (frontend): gráficos
 
-**Status:** Planejada (depende da TASK-724b e da TASK-724d)  
-**Branch:** `feature/TASK-724e-resident-evolution-charts-web`  
-**Referências:** [TASK-724b](completed/TASK-724b-resident-evolution-charts-api.md), [TASK-724d](completed/TASK-724d-resident-evolution-web.md).\
-**Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 3. Grade 2×2 no desktop e empilhados no celular.
+**Status:** Concluída\
+**Branch:** `feature/TASK-724e-resident-evolution-charts-web`\
+**Referências:** [TASK-724b](TASK-724b-resident-evolution-charts-api.md), [TASK-724d](TASK-724d-resident-evolution-web.md).\
+**Template:** [desktop](../assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](../assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 3. Grade 2×2 no desktop e empilhados no celular.
 
 ## Objetivo
 
@@ -22,7 +22,7 @@ Desenhar os quatro gráficos do relatório em **SVG próprio**, sem nova depend�
    - eixo Y ajustado aos valores, com margem, e não começando em zero.
 3. **Hidratação diária:**
    - uma barra por dia;
-   - linha horizontal da meta com o rótulo;
+   - linha horizontal da meta, identificada na legenda do card com o valor (um rótulo dentro do SVG cruzaria as barras);
    - abaixo, "Meta atingida em 22 de 30 dias";
    - sem meta, as barras sem a linha e o texto "Sem meta de hidratação na prescrição nutricional".
 4. **Aceitação das refeições:**
@@ -42,6 +42,8 @@ Desenhar os quatro gráficos do relatório em **SVG próprio**, sem nova depend�
   - cada SVG com `role="img"` e um `aria-label` que resume o gráfico (ex.: "Pressão arterial de 26/10 a 24/11, pico 145/95 em 14/10");
   - uma tabela `sr-only` com os valores.
 - Datas no fuso do relatório. Cores só dos tokens do `@theme`.
+- O `viewBox` acompanha a largura real do card (1 unidade = 1 px), para o texto dos eixos não encolher no celular.
+- Dia sem lançamento nas barras: círculo vazado abaixo do eixo, nunca um retângulo que lembre uma barra baixa.
 - Respeitar `prefers-reduced-motion` se houver animação.
 
 ## Testes (Vitest)
@@ -52,9 +54,9 @@ Desenhar os quatro gráficos do relatório em **SVG próprio**, sem nova depend�
 
 ## Critérios de aceite
 
-- [ ] Os quatro gráficos seguem o template com os dados da API, no desktop e no celular.
-- [ ] Nenhuma dependência nova.
-- [ ] `npm run test`, `npm run lint` e `npm run build` passam.
+- [x] Os quatro gráficos seguem o template com os dados da API, no desktop e no celular.
+- [x] Nenhuma dependência nova.
+- [x] `npm run test`, `npm run lint` e `npm run build` passam.
 
 ## Fora do escopo
 
