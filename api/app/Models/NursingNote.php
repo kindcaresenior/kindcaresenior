@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\Shift;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +34,13 @@ class NursingNote extends Model
     public function resident(): BelongsTo
     {
         return $this->belongsTo(Resident::class);
+    }
+
+    public function scopeForReportPeriod(Builder $query, int $facilityId, DateTimeInterface $startUtc, DateTimeInterface $endUtc): Builder
+    {
+        return $query->whereHas('resident', fn (Builder $resident) => $resident->where('facility_id', $facilityId))
+            ->where('recorded_at', '>=', $startUtc)
+            ->where('recorded_at', '<', $endUtc);
     }
 
     public function author(): BelongsTo

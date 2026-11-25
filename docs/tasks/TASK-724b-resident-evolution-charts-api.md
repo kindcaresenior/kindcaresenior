@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-724a)  
 **Branch:** `feature/TASK-724b-resident-evolution-charts-api`  
-**Referências:** [TASK-724a](TASK-724a-resident-evolution-overview-api.md) (período, validação e policy).  
+**Referências:** [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md) (período, validação e policy).\
 **Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 3 (quatro gráficos).
 
 ## Objetivo
