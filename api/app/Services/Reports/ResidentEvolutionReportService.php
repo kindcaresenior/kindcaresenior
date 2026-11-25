@@ -5,11 +5,17 @@ namespace App\Services\Reports;
 use App\Enums\AnthropometricStatus;
 use App\Enums\HealthRecordCategory;
 use App\Enums\HealthRecordStatus;
+use App\Enums\IngestionStatus;
+use App\Enums\MealType;
 use App\Events\RecordAccessed;
+use App\Models\HydrationLog;
+use App\Models\MealIngestionLog;
 use App\Models\NursingNote;
 use App\Models\Resident;
 use App\Models\User;
+use App\Support\IngestionAcceptance;
 use App\Support\ResidentEvolutionPeriod;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 
 class ResidentEvolutionReportService
@@ -38,6 +44,19 @@ class ResidentEvolutionReportService
                 ...$this->vitalSigns($resident, $period),
                 'weight' => $this->weight($resident, $period),
             ],
+        ];
+    }
+
+    public function charts(int $facilityId, int $residentId, ResidentEvolutionPeriod $period): array
+    {
+        $resident = Resident::query()->where('facility_id', $facilityId)->findOrFail($residentId);
+
+        return [
+            'period' => $period,
+            'vital_signs' => $this->vitalSignSeries($resident, $period),
+            'weight' => $this->weightSeries($resident, $period),
+            'hydration' => $this->hydrationSeries($facilityId, $resident, $period),
+            'meals' => $this->mealSeries($resident, $period),
         ];
     }
 
@@ -120,5 +139,143 @@ class ResidentEvolutionReportService
                 'days' => (int) CarbonImmutable::parse($baselineDate, 'UTC')->diffInDays(CarbonImmutable::parse($currentDate, 'UTC')),
             ],
         ];
+    }
+
+    private function vitalSignSeries(Resident $resident, ResidentEvolutionPeriod $period): array
+    {
+        return $resident->vitalSigns()
+            ->where('measured_at', '>=', $period->startUtc)
+            ->where('measured_at', '<', $period->endUtc)
+            ->where(fn ($query) => $query->whereNotNull('systolic_pressure')->orWhereNotNull('diastolic_pressure')->orWhereNotNull('heart_rate'))
+            ->orderBy('measured_at')
+            ->orderBy('id')
+            ->get(['measured_at', 'systolic_pressure', 'diastolic_pressure', 'heart_rate'])
+            ->map(fn ($vitalSign) => [
+                'measured_at' => $vitalSign->measured_at,
+                'systolic' => $vitalSign->systolic_pressure === null ? null : (int) $vitalSign->systolic_pressure,
+                'diastolic' => $vitalSign->diastolic_pressure === null ? null : (int) $vitalSign->diastolic_pressure,
+                'heart_rate' => $vitalSign->heart_rate === null ? null : (int) $vitalSign->heart_rate,
+            ])->all();
+    }
+
+    private function weightSeries(Resident $resident, ResidentEvolutionPeriod $period): array
+    {
+        return $resident->anthropometricMeasurements()
+            ->where('status', AnthropometricStatus::Valid->value)
+            ->where('measured_at', '>=', $period->startUtc)
+            ->where('measured_at', '<', $period->endUtc)
+            ->orderBy('measured_at')
+            ->orderBy('id')
+            ->get(['measured_at', 'weight_kg', 'is_estimated'])
+            ->map(fn ($measurement) => [
+                'measured_at' => $measurement->measured_at,
+                'weight_kg' => (float) $measurement->weight_kg,
+                'is_estimated' => $measurement->is_estimated,
+            ])->all();
+    }
+
+    private function hydrationSeries(int $facilityId, Resident $resident, ResidentEvolutionPeriod $period): array
+    {
+        $days = array_fill_keys($this->periodDays($period), ['total_ml' => 0, 'logs' => 0]);
+
+        HydrationLog::query()
+            ->where('facility_id', $facilityId)
+            ->where('resident_id', $resident->id)
+            ->where('recorded_at', '>=', $period->startUtc)
+            ->where('recorded_at', '<', $period->endUtc)
+            ->get(['recorded_at', 'amount_ml'])
+            ->each(function (HydrationLog $log) use (&$days, $period): void {
+                $date = $log->recorded_at->copy()->setTimezone($period->timezone)->toDateString();
+                if (! array_key_exists($date, $days)) {
+                    return;
+                }
+                $days[$date]['total_ml'] += (int) $log->amount_ml;
+                $days[$date]['logs']++;
+            });
+
+        $to = Carbon::createFromFormat('Y-m-d', $period->to, $period->timezone)->endOfDay();
+        $target = app(NutritionReportService::class)
+            ->hydrationTargets($facilityId, $to, [$resident->id])[$resident->id] ?? null;
+        $target = $target !== null && $target > 0 ? $target : null;
+        $daysMet = $target === null ? null : 0;
+        $series = [];
+
+        foreach ($days as $date => $totals) {
+            $logged = $totals['logs'] > 0;
+            $totalMl = $logged ? $totals['total_ml'] : null;
+            if ($target !== null && $logged && $totalMl >= $target) {
+                $daysMet++;
+            }
+            $series[] = ['date' => $date, 'total_ml' => $totalMl, 'logs' => $totals['logs']];
+        }
+
+        return ['target_ml' => $target, 'days_met' => $daysMet, 'days' => $series];
+    }
+
+    private function mealSeries(Resident $resident, ResidentEvolutionPeriod $period): array
+    {
+        $days = array_fill_keys($this->periodDays($period), ['weighted_sum' => 0, 'logs' => 0, 'refusals' => 0]);
+        $refusalMealTypes = [];
+
+        MealIngestionLog::query()
+            ->where('facility_id', $resident->facility_id)
+            ->where('resident_id', $resident->id)
+            ->where('recorded_at', '>=', $period->startUtc)
+            ->where('recorded_at', '<', $period->endUtc)
+            ->with('prescribedMeal:id,meal_type')
+            ->get(['id', 'ingestion_status', 'prescribed_meal_id', 'recorded_at'])
+            ->each(function (MealIngestionLog $log) use (&$days, &$refusalMealTypes, $period): void {
+                $date = $log->recorded_at->copy()->setTimezone($period->timezone)->toDateString();
+                if (! array_key_exists($date, $days)) {
+                    return;
+                }
+                $days[$date]['weighted_sum'] += IngestionAcceptance::weight($log->ingestion_status->value);
+                $days[$date]['logs']++;
+                if ($log->ingestion_status === IngestionStatus::REFUSED) {
+                    $days[$date]['refusals']++;
+                    $mealType = $log->prescribedMeal?->meal_type?->value;
+                    if ($mealType !== null) {
+                        $refusalMealTypes[$mealType] = true;
+                    }
+                }
+            });
+
+        $series = [];
+        $totalRefusals = 0;
+        foreach ($days as $date => $totals) {
+            $totalRefusals += $totals['refusals'];
+            $series[] = [
+                'date' => $date,
+                'acceptance_percent' => $totals['logs'] > 0 ? round($totals['weighted_sum'] / $totals['logs'], 2) : null,
+                'logs' => $totals['logs'],
+                'refusals' => $totals['refusals'],
+            ];
+        }
+
+        $orderedMealTypes = array_values(array_filter(
+            MealType::values(),
+            fn (string $mealType) => isset($refusalMealTypes[$mealType]),
+        ));
+
+        return [
+            'refusals' => $totalRefusals,
+            'refusal_meal_types' => $orderedMealTypes,
+            'days' => $series,
+        ];
+    }
+
+    /** @return array<int, string> */
+    private function periodDays(ResidentEvolutionPeriod $period): array
+    {
+        $days = [];
+        $day = CarbonImmutable::createFromFormat('!Y-m-d', $period->from, $period->timezone);
+        $end = CarbonImmutable::createFromFormat('!Y-m-d', $period->to, $period->timezone);
+
+        while ($day->lte($end)) {
+            $days[] = $day->toDateString();
+            $day = $day->addDay();
+        }
+
+        return $days;
     }
 }

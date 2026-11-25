@@ -143,6 +143,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // FormRequest; export reuses the same ability as its JSON endpoint.
     Route::prefix('reports')->name('reports.')->group(function () {
         Route::get('resident-evolution/overview', [ResidentEvolutionReportController::class, 'overview'])->name('resident-evolution.overview');
+        Route::get('resident-evolution/charts', [ResidentEvolutionReportController::class, 'charts'])->name('resident-evolution.charts');
         Route::get('nursing-evolutions', [NursingEvolutionReportController::class, 'index'])->name('nursing-evolutions');
         Route::get('nursing-evolutions/export', [NursingEvolutionReportController::class, 'export'])->name('nursing-evolutions.export');
         Route::get('occupancy', [OccupancyReportController::class, 'index'])->name('occupancy');
