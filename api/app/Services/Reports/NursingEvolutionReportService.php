@@ -12,9 +12,7 @@ class NursingEvolutionReportService
     private function query(NursingEvolutionReportRequest $request): Builder
     {
         return NursingNote::query()
-            ->whereHas('resident', fn (Builder $query) => $query->where('facility_id', $request->user()->facility_id))
-            ->where('recorded_at', '>=', $request->start()->utc())
-            ->where('recorded_at', '<', $request->end()->utc())
+            ->forReportPeriod($request->user()->facility_id, $request->start()->utc(), $request->end()->utc())
             ->when($request->filled('resident_id'), fn (Builder $query) => $query->where('resident_id', $request->input('resident_id')))
             ->when($request->filled('shift'), fn (Builder $query) => $query->where('shift', $request->input('shift')));
     }

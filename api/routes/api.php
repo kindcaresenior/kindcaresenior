@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\Reports\MedicationAdherenceReportController;
 use App\Http\Controllers\Api\Reports\NursingEvolutionReportController;
 use App\Http\Controllers\Api\Reports\NutritionReportController;
 use App\Http\Controllers\Api\Reports\OccupancyReportController;
+use App\Http\Controllers\Api\Reports\ResidentEvolutionReportController;
 use App\Http\Controllers\Api\Reports\StockReportController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
@@ -141,6 +142,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Reports (read-only). Authorization lives in ReportPolicy via each
     // FormRequest; export reuses the same ability as its JSON endpoint.
     Route::prefix('reports')->name('reports.')->group(function () {
+        Route::get('resident-evolution/overview', [ResidentEvolutionReportController::class, 'overview'])->name('resident-evolution.overview');
         Route::get('nursing-evolutions', [NursingEvolutionReportController::class, 'index'])->name('nursing-evolutions');
         Route::get('nursing-evolutions/export', [NursingEvolutionReportController::class, 'export'])->name('nursing-evolutions.export');
         Route::get('occupancy', [OccupancyReportController::class, 'index'])->name('occupancy');

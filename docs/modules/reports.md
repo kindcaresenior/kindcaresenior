@@ -20,6 +20,7 @@ isolado por `facility_id` e auditado no export.
 | Estoque | `stock` | Posição atual do estoque de medicamentos (ruptura, mínimo, validade). |
 | Nutrição | `nutrition` | Aceitação de refeições, recusas, intercorrências e hidratação vs. meta. |
 | Evoluções de Enfermagem | `nursing-evolutions` | Evoluções registradas no período, com resumo, leitura do registro e CSV do índice (TASK-722a/722b). |
+| Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a). Gráficos, medicação, tela e CSV vêm nas TASK-724b a 724g. |
 
 ### Fora de escopo (limitações conhecidas)
 
@@ -214,6 +215,19 @@ refeição; **não** afetam a hidratação).
   substituída depois sumiria de um relatório histórico.
 - `residents_below_hydration_target` = residentes com `hydration_percentage < 60`.
 
+### `GET /api/reports/resident-evolution/overview`
+
+Filtros: `resident_id` (obrigatório), `from`, `to` (`YYYY-MM-DD`, padrão nos
+últimos 30 dias, no máximo 90 dias inclusivos, no fuso do sistema). Um
+residente inexistente, de outra unidade ou excluído dá a mesma resposta 422.
+Resposta (`data`): `period` (`from`, `to`, `timezone`, `days`), `resident`
+(identificação, diagnósticos ativos ou em acompanhamento, alergias com
+gravidade e contato de emergência) e `summary` (evoluções com média por dia,
+médias e extremos de PA, glicemia e SpO2 só das aferições estruturadas, e o
+peso atual com a variação no período). Pesagens marcadas como erro e
+registros com exclusão lógica nunca entram. Contrato completo na
+[TASK-724a](../tasks/completed/TASK-724a-resident-evolution-overview-api.md).
+
 ### `GET /api/reports/{slug}/export`
 
 Mesmos filtros do relatório correspondente. Resposta:
@@ -249,6 +263,7 @@ Mesmos filtros do relatório correspondente. Resposta:
 |---|---|
 | `viewAny` (hub) | admin, nurse, nutritionist, caregiver |
 | `viewNursingEvolutions` | admin, nurse, caregiver |
+| `viewResidentEvolution` | admin, nurse, caregiver |
 | `viewOccupancy` | admin, nurse |
 | `viewMedicationAdherence` | admin, nurse |
 | `viewStock` | admin, nurse |
@@ -256,7 +271,8 @@ Mesmos filtros do relatório correspondente. Resposta:
 
 - Todas as capacidades exigem `facility_id` não nulo (senão 403).
 - Exportação reusa a capacidade do relatório correspondente.
-- `caregiver` acessa o hub e só o relatório de Evoluções de Enfermagem;
+- `caregiver` acessa o hub e só os relatórios de Evoluções de Enfermagem e
+  Evolução do Residente;
   `kitchen` e `familiar` não acessam nenhum relatório.
 - **`facility_id` sempre derivado do usuário autenticado** — nunca do payload.
 - No frontend, o hub e a sidebar filtram itens por papel
@@ -281,7 +297,9 @@ new RecordAccessed(
 
 Evoluções de Enfermagem (TASK-722a) audita consulta e exportação com
 `modelClass: 'report.nursing-evolutions'`, `modelId: null` e ação `view` ou
-`export`.
+`export`. Evolução do Residente (TASK-724a) usa
+`modelClass: 'report.resident-evolution'`, `modelId: null` e o `residentId`
+preenchido.
 
 O listener existente (TASK-107) persiste em `audit_logs`. **Nenhuma classe de
 evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por

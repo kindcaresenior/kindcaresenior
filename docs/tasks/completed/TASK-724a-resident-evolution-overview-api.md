@@ -1,9 +1,9 @@
 # TASK-724a — Relatório de Evolução do Residente (API): identificação e resumo do período
 
-**Status:** Planejada (o card de peso depende da TASK-723b)  
-**Branch:** `feature/TASK-724a-resident-evolution-overview-api`  
-**Referências:** [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) (período, fuso e padrão de relatório), [TASK-723a](completed/TASK-723a-weight-api.md), [Módulo de Relatórios](../modules/reports.md).\
-**Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html) (blocos 1 e 2).
+**Status:** Concluída\
+**Branch:** `feature/TASK-724a-resident-evolution-overview-api`\
+**Referências:** [TASK-722a](TASK-722a-nursing-evolution-report-api.md) (período, fuso e padrão de relatório), [TASK-723a](TASK-723a-weight-api.md), [Módulo de Relatórios](../../modules/reports.md).\
+**Template:** [desktop](../assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](../assets/TASK-724-relatorio-evolucao-residente-mobile.html) (blocos 1 e 2).
 
 ## Objetivo
 
@@ -13,6 +13,7 @@ Primeiro endpoint do relatório de um residente: a identificação e os cards do
 
 **Request:** `ResidentEvolutionReportRequest`, um FormRequest que não herda o cálculo de datas da `DateRangeRequest`:
 - `resident_id` obrigatório; `from` e `to` em `YYYY-MM-DD`, com padrão nos últimos 30 dias, incluindo hoje;
+- Quando só `to` é informado, o padrão inclui os 30 dias que terminam nessa data. Quando só `from` é informado, o período termina hoje.
 - **máximo de 90 dias inclusivos** (o maior atalho da tela); acima disso, 422;
 - `resident_id` inexistente, de outra unidade ou com exclusão lógica → 422, com a mesma resposta para os três casos. A regra de unidade fica na validação (`Rule::exists(...)->where('facility_id', ...)->whereNull('deleted_at')`), **fora da policy**, porque o `Gate::before` libera o `admin` sem olhar a unidade;
 - `authorize()` usa `ReportPolicy::viewResidentEvolution`.
@@ -58,16 +59,18 @@ Primeiro endpoint do relatório de um residente: a identificação e os cards do
 - **Diagnósticos:** `HealthRecord` com categoria `diagnosis` e status `active` ou `in_monitoring`, sem exclusão lógica. Só o texto de `condition`.
 - **Alergias:** as do residente, com o `severity` do pivot.
 - **Contato:** `emergency_contact_name` e `emergency_contact_phone` do residente; `null` se vazios.
+- **Idade:** anos completos na data atual do fuso do sistema.
 - **Evoluções:** `total` com a mesma regra de escopo da TASK-722a filtrada pelo residente. `per_day` = total ÷ dias do período, 1 casa.
 - **Sinais vitais:** só `VitalSign` estruturados e sem exclusão lógica, com `measured_at` no período. Notas antigas com sinais em texto não entram. Médias arredondadas para inteiro; cada sinal usa só as aferições em que ele foi preenchido. Sem aferições, o bloco vem `null`.
 - **Pico da PA:** a aferição com a maior sistólica; empate pela maior diastólica e depois pela mais recente.
+- **Valores ausentes:** cada bloco de sinais é `null` quando não tem valores. Se só uma das duas pressões tiver dados, a média da outra fica `null`. Datas de aferição são devolvidas em ISO 8601 UTC.
 - **Peso:**
   - `current` = o registro `valid` mais recente com `measured_at` até o fim do período (pode ser anterior ao `from`); `null` se não houver;
   - `change`, conforme o número de pesagens `valid` **dentro** do período:
     - duas ou mais: a última do período menos a primeira do período;
     - exatamente uma: essa pesagem menos a última `valid` anterior ao `from`; `null` se não houver anterior;
     - nenhuma: `change = null`. O `current` (anterior ao período) aparece com a sua data, sem variação. O card mostra "Sem pesagem no período".
-  - `days` = dias entre as duas pesagens comparadas;
+  - `days` = diferença em dias de calendário no fuso do sistema entre as duas pesagens. Pesagens no mesmo dia têm diferença de zero dias;
   - registros `entered_in_error` nunca entram.
 - Nenhum rótulo clínico ("normal", "na meta") na resposta.
 
@@ -87,9 +90,9 @@ Primeiro endpoint do relatório de um residente: a identificação e os cards do
 
 ## Critérios de aceite
 
-- [ ] Identificação e resumo corretos para o período e o residente.
-- [ ] Registros de peso marcados como erro nunca entram.
-- [ ] `php artisan test` e `pint --test` passam.
+- [x] Identificação e resumo corretos para o período e o residente.
+- [x] Registros de peso marcados como erro nunca entram.
+- [x] `php artisan test` e `pint --test` passam.
 
 ## Fora do escopo
 

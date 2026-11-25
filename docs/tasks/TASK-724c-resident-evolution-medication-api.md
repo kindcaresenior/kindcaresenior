@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-724a)  
 **Branch:** `feature/TASK-724c-resident-evolution-medication-api`  
-**Referências:** [TASK-724a](TASK-724a-resident-evolution-overview-api.md), relatório de adesão (`MedicationAdherenceReportService`).  
+**Referências:** [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md), relatório de adesão (`MedicationAdherenceReportService`).\
 **Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 4 ("Medicação no período", versão mobile).
 
 ## Objetivo

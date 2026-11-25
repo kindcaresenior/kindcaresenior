@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-724a)  
 **Branch:** `feature/TASK-724d-resident-evolution-web`  
-**Referências:** [TASK-724a](TASK-724a-resident-evolution-overview-api.md), [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md) (filtro de período, padrões da tela).  
+**Referências:** [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md), [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md) (filtro de período, padrões da tela).\
 **Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), blocos de topo, filtros, 1 e 2. Os templates são referência visual; os dados são só os da API.
 
 ## Objetivo
