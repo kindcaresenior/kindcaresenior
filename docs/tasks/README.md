@@ -113,6 +113,36 @@ TASK-505
 | [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) | Relatório de Evoluções de Enfermagem (API): listagem por período no fuso do sistema, resumo, CSV do índice com proteção contra fórmulas, policy e auditoria | **Concluída** (mergeada na `develop`, `3f643f4`) | `feature/TASK-722a-nursing-evolution-report-api` |
 | [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md) | Relatório de Evoluções de Enfermagem (frontend): tela com filtros e linha expandível, e acesso do `caregiver` ao hub | **Concluída** (E2E pendente) | `feature/TASK-722b-nursing-evolution-report-web` |
 
+### Peso e Relatório de Evolução do Residente
+
+> Recortes pequenos para facilitar o review. Os templates do Stitch são só referência visual: a tela usa os dados que a API tem.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-723a](TASK-723a-weight-api.md) | Registro de peso (API): tabela imutável, registro, histórico e peso atual | Planejada | `feature/TASK-723a-weight-api` |
+| [TASK-723b](TASK-723b-weight-invalidation-api.md) | Registro de peso (API): marcação de erro com motivo e correção atômica | Planejada | `feature/TASK-723b-weight-invalidation-api` |
+| [TASK-723c](TASK-723c-weight-web.md) | Registro de peso (frontend): card na ficha e formulário | Planejada | `feature/TASK-723c-weight-web` |
+| [TASK-723d](TASK-723d-weight-history-web.md) | Registro de peso (frontend): histórico, marcação de erro e correção | Planejada | `feature/TASK-723d-weight-history-web` |
+| [TASK-724a](TASK-724a-resident-evolution-overview-api.md) | Relatório do residente (API): identificação e resumo do período | Planejada | `feature/TASK-724a-resident-evolution-overview-api` |
+| [TASK-724b](TASK-724b-resident-evolution-charts-api.md) | Relatório do residente (API): séries dos gráficos | Planejada | `feature/TASK-724b-resident-evolution-charts-api` |
+| [TASK-724c](TASK-724c-resident-evolution-medication-api.md) | Relatório do residente (API): medicação no período | Planejada | `feature/TASK-724c-resident-evolution-medication-api` |
+| [TASK-724d](TASK-724d-resident-evolution-web.md) | Relatório do residente (frontend): tela, filtros, identificação e cards | Planejada | `feature/TASK-724d-resident-evolution-web` |
+| [TASK-724e](TASK-724e-resident-evolution-charts-web.md) | Relatório do residente (frontend): gráficos em SVG | Planejada | `feature/TASK-724e-resident-evolution-charts-web` |
+| [TASK-724f](TASK-724f-resident-evolution-medication-notes-web.md) | Relatório do residente (frontend): medicação e histórico de evoluções | Planejada | `feature/TASK-724f-resident-evolution-medication-notes-web` |
+| [TASK-724g](TASK-724g-resident-evolution-export.md) | Relatório do residente: exportação CSV | Planejada | `feature/TASK-724g-resident-evolution-export` |
+
+#### Dependências
+
+```
+TASK-723a ─┬─ TASK-723b ─┬─ TASK-723d
+           └─ TASK-723c ─┘
+TASK-723b ── TASK-724a ─┬─ TASK-724b ── TASK-724e
+                        ├─ TASK-724c ── TASK-724f
+                        └─ TASK-724d ─┬─ TASK-724e
+                                      ├─ TASK-724f
+                                      └─ TASK-724g (também depende da 724b)
+```
+
 ### Módulo de Medicações (Medicações)
 
 | Tarefa | Título | Status |
