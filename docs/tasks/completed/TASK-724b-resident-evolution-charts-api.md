@@ -1,9 +1,9 @@
 # TASK-724b — Relatório de Evolução do Residente (API): séries dos gráficos
 
-**Status:** Planejada (depende da TASK-724a)  
-**Branch:** `feature/TASK-724b-resident-evolution-charts-api`  
-**Referências:** [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md) (período, validação e policy).\
-**Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 3 (quatro gráficos).
+**Status:** Concluída\
+**Branch:** `feature/TASK-724b-resident-evolution-charts-api`\
+**Referências:** [TASK-724a](TASK-724a-resident-evolution-overview-api.md) (período, validação e policy).\
+**Template:** [desktop](../assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](../assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 3 (quatro gráficos).
 
 ## Objetivo
 
@@ -44,7 +44,7 @@ Usa o contrato comum da TASK-724a: request, período, policy e auditoria (ação
 - **Hidratação:**
   - um item para **cada dia** do período, somando `HydrationLog.amount_ml` pelo dia local no fuso do sistema;
   - **dia sem lançamento ≠ dia com volume baixo:** `logs` traz o número de registros do dia. Dia sem lançamento vem com `total_ml: null, logs: 0`. Volume registrado vem com o total, mesmo que pequeno;
-  - `target_ml` = `hydration_target_ml` da **prescrição vigente no fim do período**, com a mesma regra do relatório de nutrição (`NutritionReportService`, `valid_from`/`valid_until`), reutilizada e não copiada. Não usar a prescrição "ativa hoje" do dashboard: o relatório descreve o período escolhido. `null` sem prescrição vigente;
+  - `target_ml` = `hydration_target_ml` da **prescrição vigente no fim do período**, com a mesma regra do relatório de nutrição (`NutritionReportService`, `valid_from`/`valid_until`), reutilizada e não copiada. Não usar a prescrição "ativa hoje" do dashboard: o relatório descreve o período escolhido. `null` sem prescrição vigente ou com meta zero. O limite do fim do período é comparado em UTC, o fuso de armazenamento: uma prescrição iniciada na noite do último dia local já vale;
   - `days_met` = dias com lançamento e `total_ml >= target_ml`; `null` sem meta. Dia sem lançamento conta como não atingido.
 - **Refeições:**
   - um item para cada dia do período. `acceptance_percent` = média do peso de aceitação dos registros do dia, usando `IngestionAcceptance::weight()`, sem copiar a regra; `null` em dia sem registro;
@@ -60,9 +60,9 @@ Usa o contrato comum da TASK-724a: request, período, policy e auditoria (ação
 
 ## Critérios de aceite
 
-- [ ] Séries completas por dia, no fuso do sistema.
-- [ ] Peso só com registros válidos.
-- [ ] `php artisan test` e `pint --test` passam.
+- [x] Séries completas por dia, no fuso do sistema.
+- [x] Peso só com registros válidos.
+- [x] `php artisan test` e `pint --test` passam.
 
 ## Fora do escopo
 

@@ -203,11 +203,14 @@ class NutritionReportService
      * report. The valid_from/valid_until window is what describes the period.
      * `valid_until` is compared with the start of the last day so a date-only
      * value ("valid until 2026-05-31") still counts for a period ending that day.
+     * `$to` may carry a local time zone (resident evolution report): the query
+     * binding is converted to UTC, the storage zone, because Laravel formats a
+     * Carbon binding in its own zone; the start of the last day stays local.
      *
      * @param  array<int, mixed>  $residentIds
      * @return array<int, int|null>
      */
-    private function hydrationTargets(int $facilityId, Carbon $to, array $residentIds): array
+    public function hydrationTargets(int $facilityId, Carbon $to, array $residentIds): array
     {
         if ($residentIds === []) {
             return [];
@@ -218,7 +221,7 @@ class NutritionReportService
         return NutritionalPrescription::query()
             ->where('facility_id', $facilityId)
             ->whereIn('resident_id', $residentIds)
-            ->where('valid_from', '<=', $to)
+            ->where('valid_from', '<=', $to->copy()->utc())
             ->get()
             ->groupBy('resident_id')
             ->map(function ($prescriptions) use ($lastDay) {

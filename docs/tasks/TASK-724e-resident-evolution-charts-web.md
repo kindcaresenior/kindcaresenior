@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-724b e da TASK-724d)  
 **Branch:** `feature/TASK-724e-resident-evolution-charts-web`  
-**Referências:** [TASK-724b](TASK-724b-resident-evolution-charts-api.md), [TASK-724d](TASK-724d-resident-evolution-web.md).  
+**Referências:** [TASK-724b](completed/TASK-724b-resident-evolution-charts-api.md), [TASK-724d](TASK-724d-resident-evolution-web.md).  
 **Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 3. Grade 2×2 no desktop e empilhados no celular.
 
 ## Objetivo

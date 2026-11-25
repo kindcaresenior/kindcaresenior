@@ -20,7 +20,7 @@ isolado por `facility_id` e auditado no export.
 | Estoque | `stock` | Posição atual do estoque de medicamentos (ruptura, mínimo, validade). |
 | Nutrição | `nutrition` | Aceitação de refeições, recusas, intercorrências e hidratação vs. meta. |
 | Evoluções de Enfermagem | `nursing-evolutions` | Evoluções registradas no período, com resumo, leitura do registro e CSV do índice (TASK-722a/722b). |
-| Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a). Gráficos, medicação, tela e CSV vêm nas TASK-724b a 724g. |
+| Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a); séries dos gráficos (TASK-724b). Medicação, tela e CSV vêm nas TASK-724c a 724g. |
 
 ### Fora de escopo (limitações conhecidas)
 
@@ -227,6 +227,18 @@ médias e extremos de PA, glicemia e SpO2 só das aferições estruturadas, e o
 peso atual com a variação no período). Pesagens marcadas como erro e
 registros com exclusão lógica nunca entram. Contrato completo na
 [TASK-724a](../tasks/completed/TASK-724a-resident-evolution-overview-api.md).
+
+### `GET /api/reports/resident-evolution/charts`
+
+Mesmos filtros, validação, permissão e auditoria do `overview`. Resposta
+(`data`): `period`, `vital_signs` (aferições com PA ou FC, em ordem
+crescente), `weight` (pesagens válidas do período, em ordem crescente),
+`hydration` (`target_ml` da prescrição vigente no fim do período, `days_met`
+e um item por dia local com `total_ml` e `logs`; dia sem lançamento vem com
+`total_ml: null`) e `meals` (um item por dia com `acceptance_percent`,
+`logs` e `refusals`, mais o total de recusas e os tipos de refeição
+recusados). Contrato completo na
+[TASK-724b](../tasks/completed/TASK-724b-resident-evolution-charts-api.md).
 
 ### `GET /api/reports/{slug}/export`
 
