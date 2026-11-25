@@ -20,7 +20,7 @@ isolado por `facility_id` e auditado no export.
 | Estoque | `stock` | Posição atual do estoque de medicamentos (ruptura, mínimo, validade). |
 | Nutrição | `nutrition` | Aceitação de refeições, recusas, intercorrências e hidratação vs. meta. |
 | Evoluções de Enfermagem | `nursing-evolutions` | Evoluções registradas no período, com resumo, leitura do registro e CSV do índice (TASK-722a/722b). |
-| Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a); séries dos gráficos (TASK-724b). Medicação, tela e CSV vêm nas TASK-724c a 724g. |
+| Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a); séries dos gráficos (TASK-724b); medicação (TASK-724c). Tela e CSV vêm nas TASK-724d a 724g. |
 
 ### Fora de escopo (limitações conhecidas)
 
@@ -239,6 +239,19 @@ e um item por dia local com `total_ml` e `logs`; dia sem lançamento vem com
 `logs` e `refusals`, mais o total de recusas e os tipos de refeição
 recusados). Contrato completo na
 [TASK-724b](../tasks/completed/TASK-724b-resident-evolution-charts-api.md).
+
+### `GET /api/reports/resident-evolution/medication`
+
+Mesmos filtros, validação, permissão e auditoria do `overview`. Resposta
+(`data`): `period`, `scheduled` (doses de prescrições de horário fixo no
+período: `administered`, `cancelled`, `not_administered` só com as pendentes
+ou atrasadas já vencidas, e `cancellations` com até 20 cancelamentos, do mais
+recente ao mais antigo, com `notes` como motivo) e `as_needed` (doses "se
+necessário" administradas no período, pelo `administered_at`, agrupadas por
+medicamento). Não existe status de recusa: recusa é cancelamento com motivo.
+Doses de prescrições ou medicamentos excluídos depois continuam no relatório.
+Contrato completo na
+[TASK-724c](../tasks/completed/TASK-724c-resident-evolution-medication-api.md).
 
 ### `GET /api/reports/{slug}/export`
 

@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-724c e da TASK-724d)  
 **Branch:** `feature/TASK-724f-resident-evolution-medication-notes-web`  
-**Referências:** [TASK-724c](TASK-724c-resident-evolution-medication-api.md), [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md).  
+**Referências:** [TASK-724c](completed/TASK-724c-resident-evolution-medication-api.md), [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md).  
 **Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), blocos 4 (medicação, versão mobile) e 5 (histórico).
 
 ## Objetivo
