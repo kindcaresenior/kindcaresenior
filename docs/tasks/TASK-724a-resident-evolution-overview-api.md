@@ -2,7 +2,7 @@
 
 **Status:** Planejada (o card de peso depende da TASK-723b)  
 **Branch:** `feature/TASK-724a-resident-evolution-overview-api`  
-**Referências:** [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) (período, fuso e padrão de relatório), [TASK-723a](TASK-723a-weight-api.md), [Módulo de Relatórios](../modules/reports.md).  
+**Referências:** [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) (período, fuso e padrão de relatório), [TASK-723a](completed/TASK-723a-weight-api.md), [Módulo de Relatórios](../modules/reports.md).\
 **Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html) (blocos 1 e 2).
 
 ## Objetivo

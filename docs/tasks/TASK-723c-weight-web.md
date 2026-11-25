@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-723a)  
 **Branch:** `feature/TASK-723c-weight-web`  
-**Referências:** [TASK-723a](TASK-723a-weight-api.md), [TASK-721 — Sinais vitais no frontend](completed/TASK-721-vital-signs-web.md) (padrão do card na visão geral).
+**Referências:** [TASK-723a](completed/TASK-723a-weight-api.md), [TASK-721 — Sinais vitais no frontend](completed/TASK-721-vital-signs-web.md) (padrão do card na visão geral).
 
 ## Objetivo
 

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AllergyController;
+use App\Http\Controllers\Api\AnthropometricMeasurementController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\DashboardSummaryController;
 use App\Http\Controllers\Api\EmergencyContactController;
@@ -184,6 +185,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::controller(VitalSignController::class)->group(function () {
             Route::get('vital-signs/latest', 'latest');
             Route::get('vital-signs', 'index');
+        });
+
+        Route::controller(AnthropometricMeasurementController::class)->group(function () {
+            Route::get('anthropometric-measurements/latest', 'latest');
+            Route::get('anthropometric-measurements', 'index');
+            Route::post('anthropometric-measurements', 'store');
         });
 
         // Prescriptions
