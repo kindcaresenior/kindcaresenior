@@ -1,9 +1,9 @@
 # TASK-724c — Relatório de Evolução do Residente (API): medicação no período
 
-**Status:** Planejada (depende da TASK-724a)  
-**Branch:** `feature/TASK-724c-resident-evolution-medication-api`  
-**Referências:** [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md), relatório de adesão (`MedicationAdherenceReportService`).\
-**Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 4 ("Medicação no período", versão mobile).
+**Status:** Concluída\
+**Branch:** `feature/TASK-724c-resident-evolution-medication-api`\
+**Referências:** [TASK-724a](TASK-724a-resident-evolution-overview-api.md), relatório de adesão (`MedicationAdherenceReportService`).\
+**Template:** [desktop](../assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](../assets/TASK-724-relatorio-evolucao-residente-mobile.html), bloco 4 ("Medicação no período", versão mobile).
 
 ## Objetivo
 
@@ -35,8 +35,9 @@ Usa o contrato comum da TASK-724a: request, período, policy e auditoria.
   - `cancelled`: status `cancelled`. `cancellations` lista até 20, do mais recente ao mais antigo, com o texto de `notes` como motivo;
   - `not_administered`: status `pending` ou `late` com `scheduled_at` **já vencido**. Doses futuras do período não contam.
 - **Não existe status "recusada"**: recusa é um cancelamento com motivo. Não inventar o status.
-- **"Se necessário"** (`as_needed`): doses `administered` de prescrições do tipo `sos` com **`administered_at`** no período (o instante real da dose). Hoje `administerPrn` grava `scheduled_at` e `administered_at` iguais, mas a regra depende só de `administered_at`. As doses são agrupadas pelo medicamento (nome e dosagem), da mais usada à menos usada. Essas doses **não** entram nos contadores de `scheduled`.
+- **"Se necessário"** (`as_needed`): doses `administered` de prescrições do tipo `sos` com **`administered_at`** no período (o instante real da dose). Hoje `administerPrn` grava `scheduled_at` e `administered_at` iguais, mas a regra depende só de `administered_at`. As doses são agrupadas pelo medicamento (nome e dosagem), da mais usada à menos usada, com empate desfeito pelo nome. Essas doses **não** entram nos contadores de `scheduled`.
 - Medicamento com exclusão lógica continua aparecendo pelo nome.
+- Prescrição excluída depois não apaga o histórico: as doses dela continuam nos contadores e em `as_needed`.
 
 ## Testes (Pest)
 
@@ -47,8 +48,8 @@ Usa o contrato comum da TASK-724a: request, período, policy e auditoria.
 
 ## Critérios de aceite
 
-- [ ] Os contadores seguem as regras acima, sem status "recusada" inventado, e as doses "se necessário" ficam separadas.
-- [ ] `php artisan test` e `pint --test` passam.
+- [x] Os contadores seguem as regras acima, sem status "recusada" inventado, e as doses "se necessário" ficam separadas.
+- [x] `php artisan test` e `pint --test` passam.
 
 ## Fora do escopo
 

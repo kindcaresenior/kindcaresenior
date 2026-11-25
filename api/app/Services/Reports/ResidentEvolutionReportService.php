@@ -7,9 +7,12 @@ use App\Enums\HealthRecordCategory;
 use App\Enums\HealthRecordStatus;
 use App\Enums\IngestionStatus;
 use App\Enums\MealType;
+use App\Enums\MedicationScheduleStatus;
+use App\Enums\PrescriptionFrequencyType;
 use App\Events\RecordAccessed;
 use App\Models\HydrationLog;
 use App\Models\MealIngestionLog;
+use App\Models\MedicationSchedule;
 use App\Models\NursingNote;
 use App\Models\Resident;
 use App\Models\User;
@@ -57,6 +60,68 @@ class ResidentEvolutionReportService
             'weight' => $this->weightSeries($resident, $period),
             'hydration' => $this->hydrationSeries($facilityId, $resident, $period),
             'meals' => $this->mealSeries($resident, $period),
+        ];
+    }
+
+    public function medication(int $facilityId, int $residentId, ResidentEvolutionPeriod $period): array
+    {
+        Resident::query()->where('facility_id', $facilityId)->findOrFail($residentId);
+
+        // Deleting a prescription keeps its past doses: they happened, so the
+        // frequency type is read from soft-deleted prescriptions too.
+        $fixed = MedicationSchedule::query()
+            ->where('resident_id', $residentId)
+            ->where('scheduled_at', '>=', $period->startUtc)
+            ->where('scheduled_at', '<', $period->endUtc)
+            ->whereHas('prescription', fn ($query) => $query->withTrashed()->where('frequency_type', PrescriptionFrequencyType::Fixed->value));
+
+        $now = CarbonImmutable::now();
+        $administered = (clone $fixed)->where('status', MedicationScheduleStatus::Administered->value)->count();
+        $cancelled = (clone $fixed)->where('status', MedicationScheduleStatus::Cancelled->value)->count();
+        $notAdministered = (clone $fixed)
+            ->whereIn('status', [MedicationScheduleStatus::Pending->value, MedicationScheduleStatus::Late->value])
+            ->where('scheduled_at', '<', $now)
+            ->count();
+
+        $cancellations = (clone $fixed)
+            ->where('status', MedicationScheduleStatus::Cancelled->value)
+            ->with(['medication' => fn ($query) => $query->withTrashed()])
+            ->orderByDesc('scheduled_at')
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get(['id', 'medication_id', 'scheduled_at', 'notes'])
+            ->map(fn (MedicationSchedule $schedule) => [
+                'scheduled_at' => $schedule->scheduled_at,
+                'medication' => $this->medicationLabel($schedule->medication?->name, $schedule->medication?->dosage),
+                'reason' => $schedule->notes,
+            ])->all();
+
+        $asNeeded = MedicationSchedule::query()
+            ->where('resident_id', $residentId)
+            ->where('status', MedicationScheduleStatus::Administered->value)
+            ->where('administered_at', '>=', $period->startUtc)
+            ->where('administered_at', '<', $period->endUtc)
+            ->whereHas('prescription', fn ($query) => $query->withTrashed()->where('frequency_type', PrescriptionFrequencyType::Sos->value))
+            ->with(['medication' => fn ($query) => $query->withTrashed()])
+            ->get(['id', 'medication_id'])
+            ->groupBy('medication_id')
+            ->map(fn ($schedules) => [
+                'medication' => $this->medicationLabel($schedules->first()->medication?->name, $schedules->first()->medication?->dosage),
+                'times' => $schedules->count(),
+            ])
+            ->sortBy([['times', 'desc'], ['medication', 'asc']])
+            ->values()
+            ->all();
+
+        return [
+            'period' => $period,
+            'scheduled' => [
+                'administered' => $administered,
+                'cancelled' => $cancelled,
+                'not_administered' => $notAdministered,
+                'cancellations' => $cancellations,
+            ],
+            'as_needed' => $asNeeded,
         ];
     }
 
@@ -277,5 +342,10 @@ class ResidentEvolutionReportService
         }
 
         return $days;
+    }
+
+    private function medicationLabel(?string $name, ?string $dosage): string
+    {
+        return trim(($name ?? '').' '.($dosage ?? ''));
     }
 }

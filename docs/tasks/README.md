@@ -125,7 +125,7 @@ TASK-505
 | [TASK-723d](completed/TASK-723d-weight-history-web.md) | Registro de peso (frontend): histórico, marcação de erro e correção | **Concluída** | `feature/TASK-723d-weight-history-web` |
 | [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md) | Relatório do residente (API): identificação e resumo do período | **Concluída** | `feature/TASK-724a-resident-evolution-overview-api` |
 | [TASK-724b](completed/TASK-724b-resident-evolution-charts-api.md) | Relatório do residente (API): séries dos gráficos | **Concluída** | `feature/TASK-724b-resident-evolution-charts-api` |
-| [TASK-724c](TASK-724c-resident-evolution-medication-api.md) | Relatório do residente (API): medicação no período | Planejada | `feature/TASK-724c-resident-evolution-medication-api` |
+| [TASK-724c](completed/TASK-724c-resident-evolution-medication-api.md) | Relatório do residente (API): medicação no período | **Concluída** | `feature/TASK-724c-resident-evolution-medication-api` |
 | [TASK-724d](TASK-724d-resident-evolution-web.md) | Relatório do residente (frontend): tela, filtros, identificação e cards | Planejada | `feature/TASK-724d-resident-evolution-web` |
 | [TASK-724e](TASK-724e-resident-evolution-charts-web.md) | Relatório do residente (frontend): gráficos em SVG | Planejada | `feature/TASK-724e-resident-evolution-charts-web` |
 | [TASK-724f](TASK-724f-resident-evolution-medication-notes-web.md) | Relatório do residente (frontend): medicação e histórico de evoluções | Planejada | `feature/TASK-724f-resident-evolution-medication-notes-web` |
