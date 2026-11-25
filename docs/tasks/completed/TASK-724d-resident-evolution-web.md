@@ -1,9 +1,9 @@
 # TASK-724d — Relatório de Evolução do Residente (frontend): tela, filtros, identificação e cards
 
-**Status:** Planejada (depende da TASK-724a)  
-**Branch:** `feature/TASK-724d-resident-evolution-web`  
-**Referências:** [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md), [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md) (filtro de período, padrões da tela).\
-**Template:** [desktop](assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](assets/TASK-724-relatorio-evolucao-residente-mobile.html), blocos de topo, filtros, 1 e 2. Os templates são referência visual; os dados são só os da API.
+**Status:** Concluída\
+**Branch:** `feature/TASK-724d-resident-evolution-web`\
+**Referências:** [TASK-724a](TASK-724a-resident-evolution-overview-api.md), [TASK-722b](TASK-722b-nursing-evolution-report-web.md) (filtro de período, padrões da tela).\
+**Template:** [desktop](../assets/TASK-724-relatorio-evolucao-residente-desktop.html) e [mobile](../assets/TASK-724-relatorio-evolucao-residente-mobile.html), blocos de topo, filtros, 1 e 2. Os templates são referência visual; os dados são só os da API.
 
 ## Objetivo
 
@@ -51,10 +51,10 @@ Criar a tela do relatório com a escolha do residente, o período, a identifica�
 
 ## Critérios de aceite
 
-- [ ] A tela abre pelo hub e pela ficha, com o residente na URL.
-- [ ] Identificação e cards seguem o template com os dados da API.
-- [ ] Desktop e celular conferidos em screenshot.
-- [ ] `npm run test`, `npm run lint` e `npm run build` passam.
+- [x] A tela abre pelo hub e pela ficha, com o residente na URL.
+- [x] Identificação e cards seguem o template com os dados da API.
+- [x] Desktop e celular conferidos em screenshot.
+- [x] `npm run test`, `npm run lint` e `npm run build` passam.
 
 ## Fora do escopo
 

@@ -248,6 +248,67 @@ export async function fetchNutritionReport(
   return data.data;
 }
 
+// ─── Evolução do residente (TASK-724) ────────────────────────────────
+
+/** Período do relatório; `from`/`to` são dias no fuso `timezone`. */
+export interface ResidentEvolutionPeriod {
+  from: string;
+  to: string;
+  timezone: string;
+  days: number;
+}
+
+export interface ResidentEvolutionFilters {
+  resident_id: number;
+  from?: string;
+  to?: string;
+}
+
+export interface ResidentEvolutionResident {
+  id: number;
+  name: string;
+  birth_date: string | null;
+  age: number | null;
+  room: string | null;
+  wing: { id: number; name: string } | null;
+  care_status: string | null;
+  photo_url: string | null;
+  emergency_contact: { name: string | null; phone: string | null } | null;
+  diagnoses: { id: number; condition: string; status: string }[];
+  allergies: { id: number; name: string; severity: string | null }[];
+}
+
+export interface ResidentEvolutionSummary {
+  notes: { total: number; per_day: number };
+  blood_pressure: {
+    avg_systolic: number | null;
+    avg_diastolic: number | null;
+    peak: { systolic: number; diastolic: number | null; measured_at: string } | null;
+  } | null;
+  blood_glucose: { avg: number; min: number; max: number } | null;
+  oxygen_saturation: { avg: number; min: number } | null;
+  weight: {
+    current: { weight_kg: number; bmi: number; measured_at: string; is_estimated: boolean } | null;
+    change: { weight_kg: number; percent: number; days: number } | null;
+  };
+}
+
+export interface ResidentEvolutionOverview {
+  period: ResidentEvolutionPeriod;
+  resident: ResidentEvolutionResident;
+  summary: ResidentEvolutionSummary;
+}
+
+export async function fetchResidentEvolutionOverview(
+  filters: ResidentEvolutionFilters,
+): Promise<ResidentEvolutionOverview> {
+  const { data } = await api.get<{ data: ResidentEvolutionOverview }>(
+    "/reports/resident-evolution/overview",
+    { params: filters },
+  );
+  return data.data;
+}
+
 // ─── Exportação CSV (blob) ───────────────────────────────────────────
 
 /** Slugs canônicos: batem com o `modelId` do evento `RecordAccessed`. */

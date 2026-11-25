@@ -126,7 +126,7 @@ TASK-505
 | [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md) | Relatório do residente (API): identificação e resumo do período | **Concluída** | `feature/TASK-724a-resident-evolution-overview-api` |
 | [TASK-724b](completed/TASK-724b-resident-evolution-charts-api.md) | Relatório do residente (API): séries dos gráficos | **Concluída** | `feature/TASK-724b-resident-evolution-charts-api` |
 | [TASK-724c](completed/TASK-724c-resident-evolution-medication-api.md) | Relatório do residente (API): medicação no período | **Concluída** | `feature/TASK-724c-resident-evolution-medication-api` |
-| [TASK-724d](TASK-724d-resident-evolution-web.md) | Relatório do residente (frontend): tela, filtros, identificação e cards | Planejada | `feature/TASK-724d-resident-evolution-web` |
+| [TASK-724d](completed/TASK-724d-resident-evolution-web.md) | Relatório do residente (frontend): tela, filtros, identificação e cards | **Concluída** | `feature/TASK-724d-resident-evolution-web` |
 | [TASK-724e](TASK-724e-resident-evolution-charts-web.md) | Relatório do residente (frontend): gráficos em SVG | Planejada | `feature/TASK-724e-resident-evolution-charts-web` |
 | [TASK-724f](TASK-724f-resident-evolution-medication-notes-web.md) | Relatório do residente (frontend): medicação e histórico de evoluções | Planejada | `feature/TASK-724f-resident-evolution-medication-notes-web` |
 | [TASK-724g](TASK-724g-resident-evolution-export.md) | Relatório do residente: exportação CSV | Planejada | `feature/TASK-724g-resident-evolution-export` |
