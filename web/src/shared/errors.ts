@@ -33,6 +33,7 @@ export interface Translator {
 // ---------------------------------------------------------------------------
 
 const API_MESSAGE_KEYS: Record<string, string> = {
+  "The measurement has already been marked as entered in error.": "errors.api.measurementAlreadyInvalidated",
   "The measurement time cannot be more than five minutes in the future.": "errors.api.measurementTooFarInFuture",
   "This dose cannot be administered before its scheduled time.": "errors.api.doseTooEarly",
   "This status change is not allowed for the current schedule status.": "errors.api.scheduleTransition",
@@ -266,6 +267,9 @@ function fieldLabel(
 ): string {
   const key = `common.fields.${field}`;
   if (translator.te(key)) return translator.t(key);
+  const leaf = field.split(".").at(-1);
+  const leafKey = `common.fields.${leaf}`;
+  if (leaf !== field && translator.te(leafKey)) return translator.t(leafKey);
   return attributeFromMessage ?? field;
 }
 

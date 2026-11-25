@@ -3,6 +3,7 @@
 export default {
   errors: {
     api: {
+      measurementAlreadyInvalidated: "This measurement has already been marked as entered in error.",
       measurementTooFarInFuture: "The measurement time cannot be more than five minutes in the future.",
       doseTooEarly: "This dose cannot be administered yet.",
       doseTooEarlyAt: "This dose can only be administered from {time} ({minutes} min before the scheduled time).",

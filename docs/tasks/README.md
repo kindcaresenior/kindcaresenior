@@ -122,7 +122,7 @@ TASK-505
 | [TASK-723a](completed/TASK-723a-weight-api.md) | Registro de peso (API): tabela imutável, registro, histórico e peso atual | **Concluída** | `feature/TASK-723a-weight-api` |
 | [TASK-723b](completed/TASK-723b-weight-invalidation-api.md) | Registro de peso (API): marcação de erro com motivo e correção atômica | **Concluída** | `feature/TASK-723b-weight-invalidation-api` |
 | [TASK-723c](completed/TASK-723c-weight-web.md) | Registro de peso (frontend): card na ficha e formulário | **Concluída** | `feature/TASK-723c-weight-web` |
-| [TASK-723d](TASK-723d-weight-history-web.md) | Registro de peso (frontend): histórico, marcação de erro e correção | Planejada | `feature/TASK-723d-weight-history-web` |
+| [TASK-723d](completed/TASK-723d-weight-history-web.md) | Registro de peso (frontend): histórico, marcação de erro e correção | **Concluída** | `feature/TASK-723d-weight-history-web` |
 | [TASK-724a](TASK-724a-resident-evolution-overview-api.md) | Relatório do residente (API): identificação e resumo do período | Planejada | `feature/TASK-724a-resident-evolution-overview-api` |
 | [TASK-724b](TASK-724b-resident-evolution-charts-api.md) | Relatório do residente (API): séries dos gráficos | Planejada | `feature/TASK-724b-resident-evolution-charts-api` |
 | [TASK-724c](TASK-724c-resident-evolution-medication-api.md) | Relatório do residente (API): medicação no período | Planejada | `feature/TASK-724c-resident-evolution-medication-api` |

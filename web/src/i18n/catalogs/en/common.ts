@@ -42,6 +42,7 @@ export default {
     // API field labels — the key is the snake_case field name sent by the
     // API (mirror of `../pt-BR/common.ts`).
     fields: {
+      reason: "Reason",
       measured_at: "Measurement date and time",
       weight_kg: "Weight",
       height_cm: "Height",

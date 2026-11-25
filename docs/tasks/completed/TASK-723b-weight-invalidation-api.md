@@ -3,7 +3,7 @@
 **Status:** Concluída\
 **Branch:** `feature/TASK-723b-weight-invalidation-api`\
 **Referências:** [TASK-723a](TASK-723a-weight-api.md).\
-**Continuação:** [TASK-723d](../TASK-723d-weight-history-web.md) (tela do histórico e da marcação).
+**Continuação:** [TASK-723d](TASK-723d-weight-history-web.md) (tela do histórico e da marcação).
 
 ## Objetivo
 
