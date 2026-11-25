@@ -50,6 +50,10 @@ export default {
     // módulo, porque `shared/errors.ts` precisa nomear o campo de qualquer
     // endpoint: é o vocabulário da API, não de uma tela.
     fields: {
+      measured_at: "Data e hora da pesagem",
+      weight_kg: "Peso",
+      height_cm: "Altura",
+      is_estimated: "Peso estimado",
       // `vital_signs.<campo>`: a API aninha os erros do objeto `vital_signs`
       vital_signs: {
         systolic_pressure: "Pressão sistólica",

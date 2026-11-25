@@ -21,6 +21,7 @@ import { ptBR as residents } from "@/modules/residentes/messages";
 import { ptBR as staffSchedule } from "@/modules/staff-schedule/messages";
 import { ptBR as users } from "@/modules/users/messages";
 import { ptBR as vitalSigns } from "@/modules/vital-signs/messages";
+import { ptBR as anthropometry } from "@/modules/anthropometry/messages";
 import { ptBR as wings } from "@/modules/wings/messages";
 import { ptBR as settings } from "@/modules/settings/messages";
 import common from "./common";
@@ -50,5 +51,6 @@ export const messages = {
   ...staffSchedule,
   ...users,
   ...vitalSigns,
+  ...anthropometry,
   ...wings,
 };

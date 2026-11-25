@@ -1,8 +1,8 @@
 # TASK-723c — Registro de peso (frontend): card na ficha e formulário
 
-**Status:** Planejada (depende da TASK-723a)  
-**Branch:** `feature/TASK-723c-weight-web`  
-**Referências:** [TASK-723a](completed/TASK-723a-weight-api.md), [TASK-721 — Sinais vitais no frontend](completed/TASK-721-vital-signs-web.md) (padrão do card na visão geral).
+**Status:** Concluída\
+**Branch:** `feature/TASK-723c-weight-web`\
+**Referências:** [TASK-723a](TASK-723a-weight-api.md), [TASK-721 — Sinais vitais no frontend](TASK-721-vital-signs-web.md) (padrão do card na visão geral).
 
 ## Objetivo
 
@@ -50,9 +50,14 @@ Mostrar o peso atual na visão geral da ficha do residente e permitir registrar 
 
 ## Critérios de aceite
 
-- [ ] O card mostra o peso atual, o IMC, a data, o autor e a variação.
-- [ ] O registro funciona no desktop e no celular.
-- [ ] `npm run test`, `npm run lint` e `npm run build` passam.
+- [x] O card mostra o peso atual, o IMC, a data, o autor e a variação.
+- [x] O registro funciona no desktop e no celular.
+- [x] `npm run test`, `npm run lint` e `npm run build` passam.
+
+## Validação
+
+- 1.661 testes passaram. Lint e build aprovados.
+- Fluxo verificado no Chromium em 360 px e 1280 px com respostas da API simuladas.
 
 ## Fora do escopo
 

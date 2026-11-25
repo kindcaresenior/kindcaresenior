@@ -2,7 +2,7 @@
 
 **Status:** Planejada (depende da TASK-723b e da TASK-723c)  
 **Branch:** `feature/TASK-723d-weight-history-web`  
-**Referências:** [TASK-723b](completed/TASK-723b-weight-invalidation-api.md), [TASK-723c](TASK-723c-weight-web.md).
+**Referências:** [TASK-723b](completed/TASK-723b-weight-invalidation-api.md), [TASK-723c](completed/TASK-723c-weight-web.md).
 
 ## Objetivo
 

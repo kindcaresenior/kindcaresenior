@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
 import { storeToRefs } from "pinia";
+import WeightCard from "@/modules/anthropometry/components/WeightCard.vue";
 import { useHealthRecordsStore } from "@/modules/health-records";
 import { useVitalSignsStore } from "@/modules/vital-signs";
 import VitalSignsList from "@/modules/vital-signs/components/VitalSignsList.vue";
@@ -237,7 +238,7 @@ const waHref = (phone: string): string => {
 
     <!-- Últimos Sinais Vitais -->
     <div
-      class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 md:col-span-3"
+      class="bg-surface-container-lowest rounded-2xl border border-outline-variant/30 shadow-sm p-4 min-w-0 md:col-span-3 lg:col-span-2"
     >
       <div class="flex items-center justify-between gap-2 flex-wrap mb-4">
         <div class="flex items-center gap-2">
@@ -315,6 +316,8 @@ const waHref = (phone: string): string => {
         </p>
       </div>
     </div>
+
+    <WeightCard :resident-id="residentId" class="md:col-span-3 lg:col-span-1" />
 
     <!-- Contato de Emergência -->
     <div
