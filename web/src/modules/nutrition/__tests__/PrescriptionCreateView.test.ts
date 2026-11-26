@@ -581,4 +581,73 @@ describe("PrescriptionCreateView", () => {
       "Select the diet type.",
     );
   });
+  describe("indicador de etapas", () => {
+    const states = (wrapper: Wrapper) =>
+      [1, 2, 3, 4].map((n) => {
+        const el = wrapper.find(`[data-test='wizard-step-${n}']`);
+        return {
+          disabled: el.attributes("disabled") !== undefined,
+          current: el.attributes("aria-current") === "step",
+        };
+      });
+
+    it("marca a etapa atual com aria-current e só habilita até ela", async () => {
+      const wrapper = await mountAt();
+      expect(states(wrapper)).toEqual([
+        { disabled: false, current: true },
+        { disabled: true, current: false },
+        { disabled: true, current: false },
+        { disabled: true, current: false },
+      ]);
+      expect(wrapper.find("[data-test='wizard-step-indicator']").classes()).toContain(
+        "sr-only",
+      );
+      expect(wrapper.find("[data-test='wizard-step-indicator']").text()).toBe(
+        "Etapa 1 de 4",
+      );
+    });
+
+    it("voltar da etapa 4 para a 2 desativa a 3 de novo", async () => {
+      const wrapper = await mountAt();
+      await fillToLastStep(wrapper);
+      expect(states(wrapper).map((s) => s.disabled)).toEqual([false, false, false, false]);
+      expect(states(wrapper)[3].current).toBe(true);
+
+      await wrapper.find("[data-test='wizard-step-2']").trigger("click");
+      expect(states(wrapper)).toEqual([
+        { disabled: false, current: false },
+        { disabled: false, current: true },
+        { disabled: true, current: false },
+        { disabled: true, current: false },
+      ]);
+    });
+
+    it("mostra por extenso o rótulo da etapa atual e o atualiza ao trocar de etapa", async () => {
+      const wrapper = await mountAt();
+      const label = () => wrapper.find("[data-test='wizard-current-step-label']");
+      expect(label().text()).toBe("Metas & Parâmetros");
+
+      await fillToLastStep(wrapper);
+      expect(label().text()).toBe("Itens & Adaptações");
+
+      await wrapper.find("[data-test='wizard-step-2']").trigger("click");
+      expect(label().text()).toBe("Especificação Clínica");
+    });
+
+    it("as etapas concluídas mantêm o número visível", async () => {
+      const wrapper = await mountAt();
+      await fillToLastStep(wrapper);
+      const numbers = [1, 2, 3, 4].map((n) =>
+        wrapper.find(`[data-test='wizard-step-${n}'] > span:first-child`).text(),
+      );
+      expect(numbers).toEqual(["1", "2", "3", "4"]);
+    });
+
+    it("cada etapa mantém o nome acessível completo", async () => {
+      const wrapper = await mountAt();
+      expect(wrapper.find("[data-test='wizard-step-4']").attributes("aria-label")).toBe(
+        "Itens & Adaptações",
+      );
+    });
+  });
 });

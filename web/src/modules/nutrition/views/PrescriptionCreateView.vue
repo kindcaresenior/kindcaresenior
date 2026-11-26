@@ -401,7 +401,7 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
       data-test="wizard-actions"
     >
       <div
-        class="px-4 md:px-10 py-4 max-w-4xl mx-auto w-full flex items-center justify-between gap-3"
+        class="px-4 md:px-10 py-3 md:py-4 max-w-4xl mx-auto w-full flex items-center justify-between gap-3 [&>button]:flex-1 md:[&>button]:flex-none"
       >
         <button
           v-if="step > 1"
@@ -413,7 +413,7 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
         >
           {{ t("nutrition.clinical.wizard.actions.back") }}
         </button>
-        <span v-else />
+        <span v-else class="hidden md:block" />
 
         <button
           v-if="step < PRESCRIPTION_STEPS.length"

@@ -122,6 +122,7 @@ export const ptBR = {
       wizard: {
         title: "Nova Prescrição Dietética",
         stepIndicator: "Etapa {current} de {total}",
+        stepsNav: "Etapas da prescrição",
         steps: {
           targets: "Metas & Parâmetros",
           specification: "Especificação Clínica",
@@ -503,6 +504,7 @@ export const en: typeof ptBR = {
       wizard: {
         title: "New Dietary Prescription",
         stepIndicator: "Step {current} of {total}",
+        stepsNav: "Prescription steps",
         steps: {
           targets: "Targets & Parameters",
           specification: "Clinical Specification",

@@ -40,7 +40,7 @@ const MEAL_TYPES: MealType[] = [
       class="rounded-xl border border-outline-variant/40 p-4 space-y-3"
       data-test="meal-row"
     >
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div class="grid grid-cols-1 min-[30rem]:grid-cols-2 sm:grid-cols-3 gap-3">
         <div class="form-group mb-0">
           <label class="field-label" :for="`meal-type-${index}`">{{
             t("nutrition.clinical.wizard.fields.mealType")
@@ -75,7 +75,9 @@ const MEAL_TYPES: MealType[] = [
             :data-test="`meal-time-${index}`"
           />
         </div>
-        <div class="form-group mb-0 flex flex-col justify-end">
+        <div
+          class="form-group mb-0 flex flex-col justify-end min-[30rem]:col-span-2 sm:col-span-1"
+        >
           <button
             type="button"
             class="btn text-error bg-transparent hover:bg-error-container hover:text-on-error-container self-start"
@@ -102,7 +104,7 @@ const MEAL_TYPES: MealType[] = [
 
     <button
       type="button"
-      class="btn-secondary"
+      class="btn-secondary w-full sm:w-auto"
       data-test="add-meal"
       @click="emit('addMeal')"
     >
