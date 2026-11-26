@@ -1,6 +1,6 @@
 # TASK-725b — Nova Prescrição Dietética: separar as etapas e o rascunho do modal
 
-**Status:** Planejada (depende da TASK-725a)\
+**Status:** Concluída\
 **Branch:** `feature/TASK-725b-prescription-wizard-steps`\
 **Referências:** `web/src/modules/nutrition/components/PrescriptionWizardModal.vue` (cerca de 800 linhas), `ClinicalNutritionView.vue`.
 

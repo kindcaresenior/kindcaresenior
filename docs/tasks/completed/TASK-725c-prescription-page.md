@@ -1,6 +1,6 @@
 # TASK-725c — Nova Prescrição Dietética: página própria no lugar do modal
 
-**Status:** Planejada (depende da TASK-725b)\
+**Status:** Concluída\
 **Branch:** `feature/TASK-725c-prescription-page`\
 **Referências:** [TASK-725b](TASK-725b-prescription-wizard-steps.md), `ClinicalNutritionView.vue`, `web/e2e/nutrition-flow.spec.ts`. Padrão de tela de criação: "Criar Agendamento" (`ScheduleCreateView.vue`).
 

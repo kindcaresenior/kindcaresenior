@@ -1,6 +1,6 @@
 # TASK-725d — Nova Prescrição Dietética: indicador de etapas e layout no celular
 
-**Status:** Planejada (depende da TASK-725c)\
+**Status:** Concluída\
 **Branch:** `feature/TASK-725d-prescription-page-layout`\
 **Referências:** [TASK-725c](TASK-725c-prescription-page.md).
 
