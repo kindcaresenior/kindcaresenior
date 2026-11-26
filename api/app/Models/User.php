@@ -2,31 +2,112 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\Status;
+use App\Enums\UserRole;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
+use Laravel\Sanctum\HasApiTokens;
+use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
+
+    protected $fillable = [
+        'name',
+        'email',
+        'phone',
+        'password',
+        'facility_id',
+        'status',
+        'photo_url',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    public function facility(): BelongsTo
+    {
+        return $this->belongsTo(Facility::class);
+    }
+
+    public function staffShifts(): HasMany
+    {
+        return $this->hasMany(StaffShift::class);
+    }
+
+    /** HR record of the employee, when this user was created from one. */
+    public function employee(): HasOne
+    {
+        return $this->hasOne(Employee::class);
+    }
+
+    public function scheduleCycle(): HasOne
+    {
+        return $this->hasOne(StaffScheduleCycle::class);
+    }
 
     /**
-     * Get the attributes that should be cast.
+     * Role names with `head_nurse` first: it also holds `nurse`, and clients
+     * read the first role as the user's main one.
      *
-     * @return array<string, string>
+     * @return Collection<int, string>
      */
+    public function orderedRoleNames(): Collection
+    {
+        return $this->roles
+            ->pluck('name')
+            ->sortBy(fn (string $role) => $role === UserRole::HeadNurse->value ? 0 : 1)
+            ->values();
+    }
+
+    /**
+     * Facility to use for people this user lists or saves: an admin may pick
+     * any facility; everyone else always uses their own.
+     */
+    public function facilityIdFor(mixed $requested): ?int
+    {
+        if ($requested !== null && $this->hasRole(UserRole::Admin->value)) {
+            return (int) $requested;
+        }
+
+        return $this->facility_id;
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'status' => Status::class,
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::created(function (User $user) {
+            if ($user->roles()->count() === 0) {
+                logger()->warning("User [{$user->id}] {$user->email} created without any role.", [
+                    'user_id' => $user->id,
+                    'facility_id' => $user->facility_id,
+                ]);
+
+                if (app()->environment('production')) {
+                    throw new \RuntimeException(
+                        "User [{$user->email}] was created without a role. Assign a role before saving."
+                    );
+                }
+            }
+        });
     }
 }

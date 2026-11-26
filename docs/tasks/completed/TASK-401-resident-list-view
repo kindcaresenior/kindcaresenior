@@ -1,0 +1,89 @@
+Entendido! Ajustando o escopo e a numeração para a convenção correta:
+# TASK-401
+
+## Contexto do projeto
+
+Você está trabalhando no repositório **KindCareSenior**, um software open-source de gestão para casas de repouso (ILPIs). Stack:
+
+* **Frontend**: Vue 3 + Vite + TypeScript + Pinia + Vue Router + Tailwind CSS, em `web/`
+* **Testes**: Vitest
+* **Padrão de código**: Composition API + `<script setup>` + ESLint
+
+Pressupostos já resolvidos (não refaça, não questione):
+
+* A API de `Resident` já existe e funciona: `GET /api/residents` (com paginação e busca por `?search=`).
+* `src/shared/http.ts` é o client HTTP central da aplicação.
+* Login, `useAuthStore` e o guard de rotas com `meta.roles` já existem e funcionam (`admin`, `nurse`, `caregiver`, `familiar`).
+* `AppLayout.vue` já centraliza a navegação/sidebar. A marcação do item de menu ativo é automática com base na rota atual.
+
+### Contexto de produto (referência visual)
+
+No design aprovado da tela "Listagem de Residentes" (Stitch/Design System), os residentes são exibidos em uma disposição **Bento Grid** responsiva (cards com borda superior destacada por status, foto ou avatar fallback com iniciais, badge de status traduzido, dados resumidos como idade, quarto e admissão, e ações de "Ficha" e "Editar").
+
+---
+
+## Tarefa: TASK-401 — Tela Vue: listagem de residentes (Bento Grid)
+
+### Objetivo
+
+Implementar a interface web responsiva em Vue 3 para listagem de residentes ativos da instituição, permitindo que usuários com papéis `admin`, `nurse` e `caregiver` visualizem os perfis em formato Bento Grid com suporte a busca e filtro.
+
+### Escopo
+
+1. **Módulo `src/modules/residentes/**`:
+* `api.ts`: função `listResidents(page?, options?: { status?: string; search?: string })` chamando `shared/http.ts`.
+* `store.ts` (Pinia, `useResidentsStore`): estado `residents`, `pagination`, `loading`, `error`; action `loadAll(page?, search?)`.
+
+
+2. **Componentes em `src/modules/residentes/components/**`:
+* `ResidentCard.vue`: Card visual do Bento Grid com borda superior colorida (de acordo com o status), avatar com iniciais (fallback), dados básicos e links de ação ("Ficha", "Editar").
+* `ResidentStatusBadge.vue`: Componente responsável por mapear os enums do backend em inglês para PT-BR (`active` -> "Ativo", `discharged` -> "Desligado", `transferred` -> "Transferido") com as respectivas classes do Design System (`badge-success`, `badge-muted`, `badge-warning`).
+
+> **Nota (enum de status):** o backend (`ResidentStatus` em `api/app/Enums/`) define apenas `active` e `discharged`. O `transferred` é aceito na interface do frontend por compatibilidade com o formulário, mas `observation` NÃO existe no backend e não deve ser usado.
+
+
+3. **View `src/views/residents/ResidentListView.vue**`:
+* Renderização da lista em grid responsivo (1 coluna em mobile, 2 em tablet, 3/4 em desktop).
+* Cabeçalho com título, subtítulo e botão "+ Adicionar Residente" (redirecionando para `/residentes/novo`, visível apenas para `admin` e `nurse`).
+* Campo de busca com *debounce* para filtrar por nome.
+* Estado de loading (skeleton) e tratamento de erros amigável caso a API falhe.
+
+
+4. **Rotas em `src/router/index.ts**`:
+* `/residentes` → `ResidentListView` (`meta: { requiresAuth: true, roles: ['admin', 'nurse', 'caregiver'] }`).
+
+
+5. **Testes Vitest**:
+* `ResidentListView.spec.ts`: renderiza os cards a partir da store mockada; oculta o botão "Adicionar Residente" quando o usuário logado for `caregiver`.
+* `ResidentStatusBadge.spec.ts`: valida a tradução e a classe CSS correta para cada status (`active`, `discharged`).
+* `useResidentsStore.spec.ts`: action `loadAll` atualiza o estado a partir das respostas mockadas da API.
+
+
+
+---
+
+### Critérios de aceite
+
+* [ ] `npm run test` passa sem falhas (Vitest).
+* [ ] `npm run lint` e `npm run build` passam sem erros.
+* [ ] O visual segue os tokens definidos em `src/style.css` (`@theme` — Tailwind v4) e o layout Bento Grid do Stitch.
+* [ ] Os valores do enum da API (em inglês) são exibidos traduzidos em PT-BR na interface.
+* [ ] Usuários com papel `familiar` são bloqueados de acessar `/residentes` pelo guard de rotas.
+
+---
+
+### O que NÃO fazer nesta tarefa
+
+* Não implemente os formulários de cadastro ou edição nesta tarefa (escopo restrito à **listagem e visualização**).
+* Não crie sidebar ou topbar própria dentro da view — a navegação é gerenciada exclusivamente pelo `AppLayout.vue`.
+* Não hardcode cores ou estilos fora dos tokens definidos em `src/style.css`. O repositório NÃO usa `tailwind.config.js` — os tokens vivem em `src/style.css` via `@theme` (Tailwind v4).
+
+---
+
+### Entrega
+
+Abra o trabalho como um único PR com o título `TASK-401: Resident listing grid screen`.
+
+---
+
+use: `git checkout -b feature/TASK-401-resident-list-view`

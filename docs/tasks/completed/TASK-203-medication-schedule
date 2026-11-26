@@ -1,0 +1,147 @@
+# TASK-203
+
+## Contexto do projeto
+
+Você está trabalhando no repositório **KindCareSenior**, um software open-source de
+gestão para casas de repouso (ILPIs). Stack:
+
+- **Backend/API**: PHP 8.3 + Laravel 13, em `api/`
+- **Banco de dados**: MySQL/MariaDB
+- **Testes**: Pest
+- **Padrão de código**: PSR-12
+
+Pressupostos já resolvidos (não refaça, não questione): `Prescription`
+existe com `frequency_times` (array de horários, ex.: `["08:00","20:00"]`)
+e `status`/`start_date`/`end_date` (TASK-202).
+
+### Contexto de produto (referência visual)
+
+Esta tarefa é a base de dados por trás da tela "Gestão de Medicamentos" já
+aprovada em design (Stitch) — a tabela "Aprazamento do Dia" daquela tela,
+com colunas Horário / Residente / Medicamento / Status / Ações, é
+exatamente o que a API desta tarefa precisa alimentar. Cada linha daquela
+tabela é um registro de `MedicationSchedule`.
+
+## Tarefa: TASK-203 — Model + Migration `MedicationSchedule`
+
+### Objetivo
+
+Gerar, a partir de cada `Prescription` ativa, as ocorrências de
+administração de medicamento por horário e por dia — é isso que permite
+responder "o que precisa ser administrado hoje, e o que já foi".
+
+### Modelo de dados
+
+**Migration `medication_schedules`**
+
+| campo | tipo | observação |
+|---|---|---|
+| id | bigIncrements | |
+| prescription_id | foreignId, constrained | |
+| resident_id | foreignId, constrained | denormalizado, para consulta rápida sem join |
+| medication_id | foreignId, constrained | denormalizado, mesmo motivo |
+| scheduled_at | datetime | data e horário previstos para a administração |
+| status | enum('pendente','administrado','atrasado','cancelado') default 'pendente' | |
+| administered_at | datetime, nullable | preenchido quando `status` vira `administrado` |
+| administered_by | foreignId, nullable, constrained('users') | quem registrou a administração |
+| notes | text, nullable | observação no momento da administração (ex.: "residente recusou") |
+| timestamps | | |
+
+Índices: `(resident_id, scheduled_at)` e `(status, scheduled_at)` — a
+consulta mais comum vai ser "tudo de hoje, agrupado por status".
+
+### Escopo
+
+1. Migration acima.
+2. Model `MedicationSchedule`: `$fillable`, `belongsTo(Prescription::class)`,
+   `belongsTo(Resident::class)`, `belongsTo(Medication::class)`,
+   `belongsTo(User::class, 'administered_by')`, casts de datetime.
+3. **Geração de ocorrências**: criar um `Service`
+   (`app/Services/MedicationScheduleGenerator.php`) com um método
+   `generateForDate(Carbon $date): int` que:
+   - Busca todas as `Prescription` com `status = 'ativa'` cuja vigência
+     cobre a data informada (`start_date <= $date` e (`end_date` nulo ou
+     `end_date >= $date`))
+   - Para cada prescrição, para cada horário em `frequency_times`, cria um
+     `MedicationSchedule` com `scheduled_at` = data + horário, **exceto se
+     já existir um registro para essa mesma combinação de prescription_id +
+     scheduled_at** (idempotência — rodar duas vezes no mesmo dia não deve
+     duplicar)
+   - Retorna a quantidade de registros criados
+4. **Comando Artisan** (`app/Console/Commands/GenerateMedicationSchedule.php`):
+   `php artisan medications:generate-schedule {--date=}` — sem `--date`,
+   gera para o dia atual; usado tanto manualmente quanto pelo agendador do
+   Laravel.
+5. **Agendamento**: registrar o comando para rodar automaticamente todo dia
+   à meia-noite (verificar a sintaxe de agendamento do Laravel 13 — pode ter
+   mudado de versões anteriores; usar o método atual, seja em
+   `bootstrap/app.php` via `->withSchedule(...)` ou o arquivo/local
+   equivalente da versão instalada).
+6. **API**:
+   - `GET /api/medication-schedules?date=YYYY-MM-DD` — lista as ocorrências
+     do dia informado (padrão: hoje), escopadas à facility do usuário
+     autenticado (via `resident.facility_id`), com filtro opcional por
+     `status` e por `resident_id`. Esta é a rota que alimenta a tabela
+     "Aprazamento do Dia" do design aprovado.
+   - `PATCH /api/medication-schedules/{medicationSchedule}` — atualiza o
+     `status`. Regras:
+     - `pendente → administrado`: preenche `administered_at` (agora) e
+       `administered_by` (usuário autenticado) automaticamente — não vêm do
+       payload do cliente
+     - `pendente → cancelado`: permitido, com `notes` explicando o motivo
+       (obrigar `notes` quando `status` for `cancelado`)
+     - Não permitir transição de um status já `administrado` ou `cancelado`
+       de volta para `pendente` diretamente por este endpoint (é um estado
+       final) — se isso for necessário no futuro, é uma tarefa separada de
+       correção/estorno
+7. `MedicationSchedulePolicy` (estendendo `BasePolicy`): `admin`,
+   `enfermeiro` e `cuidador` podem visualizar e marcar como
+   administrado/cancelado (é uma ação operacional do dia a dia, diferente
+   de criar/editar a prescrição em si, que continua restrita a
+   admin/enfermeiro); `familiar` sem acesso. Isolamento por facility.
+8. **Atualização de status para "atrasado"**: **não implemente isso nesta
+   tarefa** — é exatamente o escopo da TASK-205 (job de alerta de horário),
+   que vai rodar periodicamente e atualizar registros `pendente` cujo
+   `scheduled_at` já passou. Deixe um comentário `// TODO` no model
+   apontando para isso.
+9. Testes Pest:
+   - `MedicationScheduleGenerator::generateForDate` cria os registros
+     esperados a partir de uma prescrição de exemplo com múltiplos horários
+   - Rodar a geração duas vezes para a mesma data não duplica registros
+     (idempotência)
+   - Prescrição fora da vigência (data antes de `start_date` ou depois de
+     `end_date`) não gera ocorrência
+   - `PATCH` para `administrado` preenche `administered_at`/`administered_by`
+     automaticamente, ignorando esses campos se vierem no payload
+   - `PATCH` para `cancelado` sem `notes` retorna 422
+   - Transição de `administrado` para `pendente` via `PATCH` é rejeitada
+   - Matriz de permissão: `cuidador` consegue marcar como administrado, mas
+     não consegue... (não há restrição adicional aqui além da Policy geral,
+     já que a marcação é operacional — apenas confirme que `familiar`
+     recebe 403)
+   - Isolamento por facility no `index`
+
+### Critérios de aceite
+
+- [x] `php artisan test` — todos os testes passam, incluindo idempotência
+      da geração
+- [x] `administered_at`/`administered_by` nunca aceitos diretamente do
+      payload do cliente
+- [x] Transição de estado final (`administrado`/`cancelado`) de volta para
+      `pendente` é bloqueada
+
+### O que NÃO fazer nesta tarefa
+
+- Não implemente a atualização automática para `atrasado` (TASK-205)
+- Não implemente o alerta de estoque baixo (TASK-204)
+- Não crie tela Vue
+
+### Entrega
+
+Abra o trabalho como um único PR com o título `TASK-203: MedicationSchedule
+generation and API`, confirmando no corpo do PR a sintaxe de agendamento
+usada (compatível com Laravel 13) e que o teste de idempotência passou.
+
+---
+
+use: `git checkout -b feature/TASK-203-medication-schedule`

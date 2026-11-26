@@ -1,0 +1,394 @@
+import { createRouter, createWebHistory, type RouteLocationNormalized, type RouteLocationNormalizedLoaded } from "vue-router";
+import HomeView from "@/modules/home/views/Home.vue";
+import { useAuthStore } from "@/shared/stores/auth";
+import { usePermission } from "@/shared/composables/usePermission";
+import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import LoginView from "@/modules/auth/views/LoginView.vue";
+import LandingView from "@/modules/landing/views/LandingView.vue";
+
+const routes = [
+  { path: "/configuracoes", name: "settings", component: () => import("@/modules/settings/SettingsView.vue"), meta: { requiresAuth: true, roles: ["admin"] } },
+  {
+    path: "/",
+    name: "landing",
+    component: LandingView,
+    meta: { requiresAuth: false },
+  },
+  {
+    path: "/dashboard",
+    name: "dashboard",
+    component: HomeView,
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/dashboard/history",
+    name: "dashboard-history",
+    component: () => import("@/modules/home/views/HistoryView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/login",
+    name: "login",
+    component: LoginView,
+    meta: { requiresAuth: false },
+  },
+  // Instituições (TASK-714): rotas de admin, como exigido no AGENTS.md —
+  // os papéis espelham a `FacilityPolicy` do backend.
+  {
+    path: "/instituicoes",
+    name: "facilities",
+    component: () => import("@/modules/facilities/views/FacilityListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/instituicoes/nova",
+    name: "facilities-new",
+    component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/instituicoes/:id/editar",
+    name: "facilities-edit",
+    component: () => import("@/modules/facilities/views/FacilityFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/usuarios",
+    name: "users",
+    component: () => import("@/modules/users/views/UserListView.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/usuarios/novo",
+    name: "user-new",
+    component: () => import("@/modules/users/views/UserFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/usuarios/:id/editar",
+    name: "user-edit",
+    component: () => import("@/modules/users/views/UserFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/residentes",
+    name: "resident-list",
+    component: () => import("@/modules/residentes/views/ResidentListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/residentes/novo",
+    name: "resident-new",
+    component: () => import("@/modules/residentes/views/ResidentFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/residentes/:id/editar",
+    name: "resident-edit",
+    component: () => import("@/modules/residentes/views/ResidentFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/residentes/:id",
+    name: "resident-detail",
+    component: () => import("@/modules/residentes/views/ResidentDetailView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/evolucoes",
+    name: "daily-evolution",
+    component: () => import("@/modules/nursing-notes/views/DailyEvolutionView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/medicamentos",
+    name: "medications-hub",
+    component: () => import("@/modules/medications/views/MedicationsHubView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/medicamentos/agenda",
+    name: "medications-schedule",
+    component: () => import("@/modules/medications/views/MedicationsView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/medicamentos/farmacia",
+    name: "medications-pharmacy",
+    component: () => import("@/modules/medications/views/MedicationPharmacyView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/medicamentos/entrada-estoque",
+    name: "medications-stock-entry",
+    component: () => import("@/modules/medications/views/StockEntryView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/medicamentos/locais-armazenamento",
+    name: "storage-locations",
+    component: () => import("@/modules/medications/views/StorageLocationListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/medicamentos/novo",
+    name: "medication-new",
+    component: () => import("@/modules/medications/views/MedicationCreateView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/medicamentos/:id/editar",
+    name: "medication-edit",
+    component: () => import("@/modules/medications/views/MedicationEditView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/medicamentos/agendamento/novo",
+    name: "medication-schedule-new",
+    component: () => import("@/modules/medications/views/ScheduleCreateView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/medicamentos/agendamento/:residentId/:id/editar",
+    name: "medication-schedule-edit",
+    component: () => import("@/modules/medications/views/ScheduleEditView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  // Relatórios (TASK-312). Somente leitura; os `roles` espelham a
+  // `ReportPolicy` do backend. O hub exige viewAny;
+  // cada relatório tem a sua própria capacidade.
+  {
+    path: "/reports",
+    name: "reports",
+    component: () => import("@/modules/reports/views/ReportsHubView.vue"),
+    meta: { requiresAuth: true, roles: REPORTS_HUB_ROLES },
+  },
+  {
+    path: "/reports/resident-evolution",
+    name: "resident-evolution-report",
+    component: () => import("@/modules/reports/views/ResidentEvolutionReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver"] },
+  },
+  {
+    path: "/reports/nursing-evolutions",
+    name: "reports-nursing-evolutions",
+    component: () => import("@/modules/reports/views/NursingEvolutionReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/reports/occupancy",
+    name: "reports-occupancy",
+    component: () => import("@/modules/reports/views/OccupancyReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/reports/medication-adherence",
+    name: "reports-medication-adherence",
+    component: () =>
+      import("@/modules/reports/views/MedicationAdherenceReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/reports/stock",
+    name: "reports-stock",
+    component: () => import("@/modules/reports/views/StockReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/reports/nutrition",
+    name: "reports-nutrition",
+    component: () => import("@/modules/reports/views/NutritionReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse"] },
+  },
+  {
+    path: "/nutrition/dashboard",
+    name: "nutrition-dashboard",
+    component: () => import("@/modules/nutrition/views/SeniorNutriDashboardView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] },
+  },
+  // Visão Clínica (TASK-307). O NOME é `nutrition-prescription-new` de
+  // propósito: é o destino do atalho "Nova Prescrição" do dashboard
+  // (NUTRITION_ROUTES.prescriptionNew) — `router.hasRoute()` nele habilita
+  // o atalho. Escrita na API só para admin/nutritionist (NutritionalPrescriptionPolicy).
+  {
+    path: "/nutrition/clinical",
+    name: "nutrition-prescription-new",
+    component: () => import("@/modules/nutrition/views/ClinicalNutritionView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
+  },
+  // Nova Prescrição Dietética (TASK-725c): página do wizard. Papéis de escrita
+  // da `NutritionalPrescriptionPolicy` (create: admin e nutritionist).
+  {
+    path: "/nutrition/clinical/residents/:residentId/prescriptions/new",
+    name: "nutrition-prescription-create",
+    component: () => import("@/modules/nutrition/views/PrescriptionCreateView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
+  },
+  // Cozinha & Produção / KDS (TASK-308). NOME `nutrition-kitchen-map` de
+  // propósito: é o destino do atalho "Mapa de Substituições" do dashboard
+  // (NUTRITION_ROUTES.kitchenMap) — `router.hasRoute()` nele habilita o atalho.
+  // Papéis iguais à KitchenProductionPolicy do backend (admin/nutritionist/
+  // kitchen/nurse). O papel `kitchen` NÃO acessa `/nutrition/dashboard`.
+  {
+    path: "/nutrition/kitchen",
+    name: "nutrition-kitchen-map",
+    component: () => import("@/modules/nutrition/views/KitchenProductionView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "kitchen", "nurse"] },
+  },
+  // Registro do Cuidador mobile (TASK-309). O NOME `nutrition-intake-register`
+  // é de propósito: é o destino do atalho "Registrar Ingestão" do dashboard
+  // (NUTRITION_ROUTES.intakeRegister). Papéis iguais às polícias de escrita
+  // do backend (MealIngestionLogPolicy/HydrationLogPolicy): admin/nurse/
+  // caregiver/nutritionist — o papel `kitchen` fica de fora.
+  {
+    path: "/nutrition/caregiver",
+    name: "nutrition-intake-register",
+    component: () => import("@/modules/nutrition/views/CaregiverMobileView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] },
+  },
+  {
+    path: "/funcionarios",
+    name: "funcionarios-list",
+    component: () => import("@/modules/funcionarios/views/EmployeeListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/funcionarios/novo",
+    name: "funcionarios-new",
+    component: () => import("@/modules/funcionarios/views/EmployeeFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  {
+    path: "/funcionarios/:id",
+    name: "funcionarios-detail",
+    component: () => import("@/modules/funcionarios/views/EmployeeDetailView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+  },
+  {
+    path: "/funcionarios/:id/editar",
+    name: "funcionarios-edit",
+    component: () => import("@/modules/funcionarios/views/EmployeeFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin"] },
+  },
+  // Alas da unidade (TASK-711): mesmos papéis de `WingPolicy` (admin e nurse).
+  {
+    path: "/alas",
+    name: "wings",
+    component: () => import("@/modules/wings/views/WingListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/alas/nova",
+    name: "wings-new",
+    component: () => import("@/modules/wings/views/WingFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  {
+    path: "/alas/:id/editar",
+    name: "wings-edit",
+    component: () => import("@/modules/wings/views/WingFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  // Lista de profissionais para abrir a escala (item "Escalas" do menu).
+  {
+    path: "/escalas",
+    name: "staff-schedule-list",
+    component: () => import("@/modules/staff-schedule/views/StaffScheduleListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  // Escala semanal de um profissional (TASK-703). `:userId` é o id do USUÁRIO
+  // (a API de escala é por usuário); quem não tem cadastro de funcionário
+  // também pode ter escala.
+  {
+    path: "/escalas/:userId",
+    name: "staff-schedule",
+    component: () => import("@/modules/staff-schedule/views/StaffWeeklyScheduleView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
+  // Contatos de emergência e lista de plantão (TASK-706). Os papéis espelham a
+  // `EmergencyAccessPolicy`.
+  {
+    path: "/sos",
+    name: "emergency-sos",
+    component: () => import("@/modules/emergency/views/EmergencySosView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
+  },
+  {
+    path: "/sos/contatos",
+    name: "emergency-contacts",
+    component: () => import("@/modules/emergency/views/EmergencyContactsView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
+  },
+  {
+    path: "/sos/contatos/novo",
+    name: "emergency-contact-new",
+    component: () => import("@/modules/emergency/views/EmergencyContactFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse"] },
+  },
+  {
+    path: "/sos/contatos/:id/editar",
+    name: "emergency-contact-edit",
+    component: () => import("@/modules/emergency/views/EmergencyContactFormView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse"] },
+  },
+  {
+    path: "/sos/plantoes",
+    name: "on-call-list",
+    component: () => import("@/modules/emergency/views/OnCallListView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
+  },
+];
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes,
+});
+
+router.beforeEach(
+  async (
+    to: RouteLocationNormalized,
+    _from: RouteLocationNormalizedLoaded,
+  ) => {
+    const authStore = useAuthStore();
+    const { hasRole } = usePermission();
+
+    // Aguarda hidratação antes de qualquer decisão de navegação.
+    // Se o token existir, valida via /me; caso contrário resolve
+    // imediatamente. Idempotente — não duplica chamadas.
+    await authStore.hydrate();
+
+    // Se já estiver autenticado e tentar acessar login,
+    // redireciona para o dashboard
+    if (authStore.isAuthenticated && to.name === "login") {
+      return "/dashboard";
+    }
+
+    // Se a rota requer autenticação
+    if (to.meta.requiresAuth) {
+      if (!authStore.isAuthenticated) {
+        return {
+          name: "login",
+          query: {
+            redirect: to.path,
+          },
+        };
+      }
+
+      if (to.meta.roles && !hasRole(to.meta.roles)) {
+        return "/dashboard";
+      }
+    }
+
+    // Se a rota não requer autenticação
+    if (!to.meta.requiresAuth && authStore.isAuthenticated) {
+      return "/dashboard";
+    }
+
+    // Permite a navegação
+    return true;
+  },
+);
+
+export const useRouter = router;
+
+export default router;

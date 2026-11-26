@@ -1,0 +1,245 @@
+# Tarefas do KindCareSenior
+
+Bem-vindo ao repositório de tarefas do **KindCareSenior**. Este diretório contém as specificações de todas as tarefas do projeto, organizadas por funcionalidade.
+
+## Sumário
+
+### Módulo de Funcionários (Funcionários)
+
+> **Status:** Em desenvolvimento (MVP)
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-505](completed/TASK-505-funcionarios-module-structure.md) | Estrutura do módulo (rotas, store, API) | **Concluída** | `feature/TASK-505-funcionarios-module-structure` |
+| [TASK-506](completed/TASK-506-employee-list-view.md) | Tela de listagem | **Concluída** | `feature/TASK-506-employee-list-view` |
+| [TASK-507](completed/TASK-507-employee-form.md) | Formulário de cadastro e edição | **Concluída** | `feature/TASK-507-employee-form` |
+| [TASK-508](completed/TASK-508-employee-detail-view.md) | Ficha de detalhes | **Concluída** | `feature/TASK-508-employee-detail-view` |
+
+#### Resumo das Tarefas
+
+- **TASK-505**: Cria a estrutura do módulo `funcionarios` no frontend, incluindo `api.ts`, `store.ts` (Pinia) e `types.ts`. Define as rotas (`/funcionarios`, `/funcionarios/novo`, etc.) no `router/index.ts`, atualiza a sidebar e os breadcrumbs. **Pré-requisito para TASK-506, 507, 508.**
+- **TASK-506**: Implementa a view de listagem de funcionários. Inclui tabela com avatar, nome, email, cargo e status, além de filtros por nome/email e cargo. Trata estados de loading e lista vazia.
+- **TASK-507**: Implementa o formulário de cadastro e edição de funcionários. O formulário é reutilizável para ambos os modos e inclui validação client-side e persistência via API.
+- **TASK-508**: Implementa a ficha de detalhes do funcionário, mostrando todas as informações cadastrais e permitindo a alteração de status (Ativo/Inativo).
+
+#### Dependências
+
+```
+TASK-505
+   ├── TASK-506
+   ├── TASK-507
+   └── TASK-508
+```
+
+---
+
+### Módulo de Escala de Funcionários (Staff Schedule)
+
+> **Status:** Backend (701, 702, 704) e frontend (703) implementados. A série **7xx** evita colisão com os números 401–413 de outros módulos.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-701](completed/TASK-701-staff-shift-api.md) | Model, migration e API de blocos de escala (`StaffShift`) | **Concluída** | `feature/TASK-701-staff-shift-api` |
+| [TASK-702](completed/TASK-702-staff-coverage-api.md) | Serviço de cobertura diária e cópia de escalas | **Concluída** | `feature/TASK-702-staff-coverage-api` |
+| [TASK-704](completed/TASK-704-staff-schedule-cycle.md) | Ciclo de 1 ou 2 semanas: incorpora a escala **12x36** | **Concluída** | `feature/TASK-704-staff-schedule-cycle` |
+| [TASK-703](completed/TASK-703-frontend-staff-weekly-schedule.md) | Frontend: grade horária semanal (Semana A/B) | **Concluída** | `feature/TASK-703-frontend-staff-weekly-schedule` |
+
+> **Por que a TASK-704 existe:** as tarefas 701 e 702 modelaram uma grade semanal fixa, que atende 5x2 e 6x1 mas não a 12x36 (dia sim, dia não: os dias de trabalho se invertem a cada semana e o padrão só se repete a cada 14 dias). A 704 adiciona o ciclo por funcionário e a semana do ciclo em cada bloco. Deve ser concluída antes da 703.
+
+### Módulo de Botão SOS e Emergências
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-705](completed/TASK-705-emergency-backend.md) | Backend: contatos de emergência e lista de plantão médico | Concluída | `feature/TASK-705-emergency-backend` |
+| [TASK-706](completed/TASK-706-emergency-frontend.md) | Frontend: contatos, lista de plantão e novos papéis ([prompts do Stitch](completed/TASK-706-stitch-prompts.md)) | Concluída | `feature/TASK-706-emergency-frontend` |
+| [TASK-707](completed/TASK-707-sos-panel.md) | Painel de resposta rápida em `/sos`, com busca de contatos por residente | Concluída | `feature/TASK-707-sos-panel` |
+| [TASK-709](completed/TASK-709-facility-assignment.md) | Admin escolhe a unidade de usuários e funcionários | Concluída | `feature/TASK-709-facility-assignment` |
+| [TASK-710](completed/TASK-710-sos-pending-items.md) | Pendências do SOS: endereço da unidade, usuário sem unidade, médicos particulares na escala e ajustes da revisão | Concluída | `feature/TASK-710-sos-pending-items` |
+| [TASK-711](completed/TASK-711-wings-management.md) | Gestão de alas: tela por unidade, ala do funcionário na própria unidade e ala opcional do residente | Concluída | `feature/TASK-711-wings-management` |
+| [TASK-712](completed/TASK-712-facility-form.md) | Novo cadastro de unidades a partir do template, com dados jurídicos, endereço, contato, capacidade e vínculo de alas | Concluída | `feature/TASK-712-facility-form` |
+| [TASK-713](completed/TASK-713-wing-assignment-guards.md) | Proteções na atribuição de alas: ala inativa na edição e mudança de status concorrente ao desvínculo | Concluída | `feature/TASK-713-wing-assignment-guards` |
+| [TASK-714](completed/TASK-714-facility-list.md) | Nova listagem de unidades: resumo da rede, filtros, ocupação de leitos, paginação e confirmação ao excluir | Concluída | `feature/TASK-714-facility-list` |
+
+> **Ordem:** a TASK-711 depende da TASK-709; a TASK-712 depende das TASK-709, TASK-710 e TASK-711; a TASK-713 depende da TASK-712; a TASK-714 depende da TASK-712.
+
+### Módulo de Medicações: baixa de estoque e integridade dos agendamentos
+
+> **Convenção:** tarefas de **API** e de **Web** ficam em arquivos separados, e a **API sempre vem primeiro**. A tarefa de frontend depende da de API mergeada e parte de uma base que já a contém.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-715](completed/TASK-715-medication-stock-and-schedule-integrity.md) | **API:** `dose_quantity`, baixa automática de estoque na administração, transições estritas, proteção contra corrida (job de atraso e sync) e auditoria | **Concluída (mergeada na `develop`, `37e0166`)** | `feature/TASK-715a-dose-quantity-stock-and-transitions` |
+| [TASK-716](completed/TASK-716-frontend-dose-quantity-and-administration.md) | **Web:** campo "quantidade por dose" no formulário de prescrição e tratamento dos novos erros 422/409 | **Concluída (mergeada na `develop`, `e2418d1`)** | `feature/TASK-716-frontend-dose-quantity-and-administration` |
+| [TASK-717](completed/TASK-717-stock-entry-atomic-delta.md) | **API:** entrada de estoque por delta atômico (`POST /medications/{id}/stock-entries`) e trava otimista (`expected_stock_quantity`) no ajuste absoluto | **Concluída** (mergeada na `develop`, `722a21c`) | `feature/TASK-717-stock-entry-atomic-delta` |
+| [TASK-718](completed/TASK-718-frontend-stock-entry-and-medication-edit.md) | **Web:** telas de entrada de estoque e de edição no novo contrato, e correção do interruptor que impedia descontinuar medicamento (`inactive` → `discontinued`) | **Concluída** (mergeada na `develop`, `bef2f31`). A paginação do catálogo (web) da [ISSUE-003](../issues/ISSUE-003-catalogo-medicamentos-so-primeira-pagina.md) foi feita aqui; falta o desempate de ordenação na API | `feature/TASK-718-frontend-stock-entry-and-medication-edit` |
+
+> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (todas concluídas e na `develop`).
+> **Publicação:** seguir o plano coordenado da TASK-715. Preparar os pares 715/716 e 717/718 antes de publicar, interromper escritas durante a troca e atualizar clientes abertos. A proteção do saldo contra sobrescrita só fica completa com 717/718; não liberar o estado intermediário com baixas e edição absoluta concorrentes.
+
+---
+
+### Módulo de Residentes (Residentes)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-101](completed/TASK-101-model-resident.md) | Modelo de Residente | Concluída |
+| [TASK-102](completed/TASK-102-api-crud-resident.md) | API CRUD de Residentes | Concluída |
+| [TASK-103](completed/TASK-103-tela-vue-resident.md) | Tela Vue de Residente | Concluída |
+| [TASK-108](completed/TASK-108-resident-detail-view.md) | Visualização Detalhada do Residente | Concluída |
+| [TASK-401](completed/TASK-401-resident-list-view) | Tela de Listagem do Residente | Concluída |
+| [TASK-402](completed/TASK-402-resident-empty-state) | Estado Vazio do Residente | Concluída |
+| [TASK-403](completed/TASK-403-resident-care-status.md) | Status de Cuidados do Residente | Concluída |
+| [TASK-408](completed/TASK-408-resident-medications-tab.md) | Aba de Medicações do Residente | Concluída |
+| [TASK-409](completed/TASK-409-medications-view.md) | Visualização de Medicações | Concluída |
+| [TASK-501](completed/TASK-501-resident-domain-model.md) | Modelo de Domínio do Residente | Concluída |
+| [TASK-FIX-RESIDENT-DETAIL-TABS-005](completed/TASK-FIX-RESIDENT-DETAIL-TABS-005-load-and-save.md) | Carregamento e Salvamento das Abas do Detalhe | Concluída |
+
+### Módulo de Dashboard
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-FIX-DASHBOARD-006](completed/TASK-FIX-DASHBOARD-006-data.md) | Dados Reais do Dashboard | Concluída |
+
+### Módulo de Saúde (Saúde)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-104](completed/TASK-104-allergy.md) | Alergias | Concluída |
+| [TASK-105](completed/TASK-105-health-record.md) | Prontuários de Saúde | Concluída |
+| [TASK-106](completed/TASK-106-nursing-note.md) | Notas de Enfermagem | Concluída |
+| [TASK-720](completed/TASK-720-vital-signs-api.md) | Sinais vitais estruturados (API): tabela `vital_signs`, gravação junto da evolução, leitura e importação das notas antigas | **Concluída** (mergeada na `develop`, `25623f4`) | `feature/TASK-720-vital-signs-api` |
+| [TASK-721](completed/TASK-721-vital-signs-web.md) | Sinais vitais estruturados (frontend): formulário, lista da nota e card da ficha | **Concluída** (mergeada na `develop`, `2c24759`) | `feature/TASK-721-vital-signs-web` |
+| [TASK-719](completed/TASK-719-daily-nursing-evolution.md) | Evolução Diária dos Residentes: painel do dia com pendentes e registro rápido pelo celular | **Concluída** (mergeada na `develop`, `d51980b`) | `feature/TASK-719-daily-nursing-evolution` |
+| [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md) | Relatório de Evoluções de Enfermagem (API): listagem por período no fuso do sistema, resumo, CSV do índice com proteção contra fórmulas, policy e auditoria | **Concluída** (mergeada na `develop`, `3f643f4`) | `feature/TASK-722a-nursing-evolution-report-api` |
+| [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md) | Relatório de Evoluções de Enfermagem (frontend): tela com filtros e linha expandível, e acesso do `caregiver` ao hub | **Concluída** (E2E pendente) | `feature/TASK-722b-nursing-evolution-report-web` |
+
+### Peso e Relatório de Evolução do Residente
+
+> Recortes pequenos para facilitar o review. Os templates do Stitch são só referência visual: a tela usa os dados que a API tem.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-723a](completed/TASK-723a-weight-api.md) | Registro de peso (API): tabela imutável, registro, histórico e peso atual | **Concluída** | `feature/TASK-723a-weight-api` |
+| [TASK-723b](completed/TASK-723b-weight-invalidation-api.md) | Registro de peso (API): marcação de erro com motivo e correção atômica | **Concluída** | `feature/TASK-723b-weight-invalidation-api` |
+| [TASK-723c](completed/TASK-723c-weight-web.md) | Registro de peso (frontend): card na ficha e formulário | **Concluída** | `feature/TASK-723c-weight-web` |
+| [TASK-723d](completed/TASK-723d-weight-history-web.md) | Registro de peso (frontend): histórico, marcação de erro e correção | **Concluída** | `feature/TASK-723d-weight-history-web` |
+| [TASK-724a](completed/TASK-724a-resident-evolution-overview-api.md) | Relatório do residente (API): identificação e resumo do período | **Concluída** | `feature/TASK-724a-resident-evolution-overview-api` |
+| [TASK-724b](completed/TASK-724b-resident-evolution-charts-api.md) | Relatório do residente (API): séries dos gráficos | **Concluída** | `feature/TASK-724b-resident-evolution-charts-api` |
+| [TASK-724c](completed/TASK-724c-resident-evolution-medication-api.md) | Relatório do residente (API): medicação no período | **Concluída** | `feature/TASK-724c-resident-evolution-medication-api` |
+| [TASK-724d](completed/TASK-724d-resident-evolution-web.md) | Relatório do residente (frontend): tela, filtros, identificação e cards | **Concluída** | `feature/TASK-724d-resident-evolution-web` |
+| [TASK-724e](completed/TASK-724e-resident-evolution-charts-web.md) | Relatório do residente (frontend): gráficos em SVG | **Concluída** | `feature/TASK-724e-resident-evolution-charts-web` |
+| [TASK-724f](completed/TASK-724f-resident-evolution-medication-notes-web.md) | Relatório do residente (frontend): medicação e histórico de evoluções | **Concluída** | `feature/TASK-724f-resident-evolution-medication-notes-web` |
+| [TASK-724g](completed/TASK-724g-resident-evolution-export.md) | Relatório do residente: exportação CSV | **Concluída** | `feature/TASK-724g-resident-evolution-export` |
+
+#### Dependências
+
+```
+TASK-723a ─┬─ TASK-723b ─┬─ TASK-723d
+           └─ TASK-723c ─┘
+TASK-723b ── TASK-724a ─┬─ TASK-724b ── TASK-724e
+                        ├─ TASK-724c ── TASK-724f
+                        └─ TASK-724d ─┬─ TASK-724e
+                                      ├─ TASK-724f
+                                      └─ TASK-724g (também depende da 724b)
+```
+
+### Nova Prescrição Dietética em página
+
+> A prescrição sai do modal e ganha página própria, em recortes pequenos: primeiro as correções visuais, depois a extração das etapas sem mudança de comportamento, a página e o ajuste de layout.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-725a](completed/TASK-725a-prescription-wizard-fixes.md) | Prescrição: botão Remover legível e espaçamento dos campos | Concluída | `feature/TASK-725a-prescription-wizard-fixes` |
+| [TASK-725b](completed/TASK-725b-prescription-wizard-steps.md) | Prescrição: etapas e rascunho fora do modal (sem mudança visível) | Concluída | `feature/TASK-725b-prescription-wizard-steps` |
+| [TASK-725c](completed/TASK-725c-prescription-page.md) | Prescrição: página própria, aviso de alterações não salvas | Concluída | `feature/TASK-725c-prescription-page` |
+| [TASK-725d](completed/TASK-725d-prescription-page-layout.md) | Prescrição: indicador de etapas e layout no celular | Concluída | `feature/TASK-725d-prescription-page-layout` |
+
+#### Dependências
+
+```
+TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
+```
+
+### Módulo de Medicações (Medicações)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-201](completed/TASK-201-medication.md) | Medicação | Concluída |
+| [TASK-202](completed/TASK-202-prescription.md) | Prescrição | Concluída |
+| [TASK-202 v2](completed/TASK-202-prescription v2.md) | Prescrição (v2) | Concluída |
+| [TASK-203](completed/TASK-203-medication-schedule) | Agenda de Medicação | Concluída |
+| [TASK-204](completed/TASK-204-stock-alert.md) | Alerta de Estoque | Concluída |
+| [TASK-205](completed/TASK-205-overdue-medication-job.md) | Job de Medicação em Atraso | Concluída |
+| [TASK-410](completed/TASK-410-medications-api-fields-sync.md) | Sincronização de Campos de API de Medicações | Concluída |
+| [TASK-407](completed/TASK-407-nursing-notes-tab.md) | Aba de Notas de Enfermagem | Concluída |
+| [TASK-FIX-MEDICATIONS-MOBILE-003](completed/TASK-FIX-MEDICATIONS-MOBILE-003-agenda-responsive.md) | Ajuste Mobile da Agenda | Concluída |
+
+### Infraestrutura e Configuração (Infra/Scaffold)
+
+| Tarefa | Título | Status |
+|--------|--------|--------|
+| [TASK-001](completed/TASK-001-scaffold-laravel.md) | Scaffolding Laravel | Concluída |
+| [TASK-002](completed/TASK-002-scaffold-vue.md) | Scaffolding Vue | Concluída |
+| [TASK-003](completed/TASK-003-sanctum-auth.md) | Autenticação Sanctum | Concluída |
+| [TASK-004](completed/TASK-004.md) | Tarefa 4 | Concluída |
+| [TASK-005](completed/TASK-005.md) | Tarefa 5 | Concluída |
+| [TASK-006](completed/TASK-006.md) | Tarefa 6 | Concluída |
+| [TASK-007](completed/TASK-007.md) | Tarefa 7 | Concluída |
+| [TASK-012](completed/TASK-012-photo-upload.md) | Upload de Foto | Concluída |
+| [TASK-107](completed/TASK-107-audit-log.md) | Log de Auditoria | Concluída |
+| [TASK-502](completed/TASK-502-feature-boundaries.md) | Limites de Features | Concluída |
+| [TASK-503](completed/TASK-503-auth-pinia-store.md) | Store de Autenticação Pinia | Concluída |
+| [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
+| [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
+| [TASK-600](completed/TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Concluída (Fases 1–7) |
+
+### Internacionalização do Frontend (i18n)
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-601](completed/TASK-601-i18n-bootstrap-shell.md) | Bootstrap: vue-i18n, shell e seletor de idioma | Concluída | `feat/i18n` |
+| [TASK-602](completed/TASK-602-i18n-camada-shared.md) | Camada shared: erros da API, roles, datas | Concluída | `feat/i18n` |
+| [TASK-603](completed/TASK-603-i18n-modulo-residentes.md) | i18n do módulo Residentes (referência do padrão) | Concluída | `feat/i18n` |
+| [TASK-604](completed/TASK-604-i18n-modulo-medicacoes.md) | i18n do módulo de Medicações | Concluída | `feat/i18n` |
+| [TASK-605](completed/TASK-605-i18n-usuarios-funcionarios-instituicoes.md) | i18n de Usuários/Funcionários/Instituições + máscaras via `v-mask` | Concluída | `feat/i18n` |
+| [TASK-606](completed/TASK-606-i18n-home-historico-stores.md) | i18n do Home/Histórico, stores Pinia e telas públicas | Concluída | `feat/i18n` |
+| [TASK-607](completed/TASK-607-i18n-fechamento-guardrails.md) | Fechamento: conformidade do backend, guardrails e documentação | Concluída | `feat/i18n` |
+
+#### Dependências
+
+```
+TASK-601 ──┬── TASK-602 ──┬── TASK-603 ──┬── TASK-604
+           │              │              ├── TASK-605
+           │              └── TASK-606 ──┘
+           └── TASK-607 (após todas)
+```
+
+---
+
+## Como Executar os Testes
+
+### Backend (PHP Pest)
+
+```bash
+docker compose exec api php artisan test
+```
+
+Para executar um único teste:
+
+```bash
+docker compose exec api php artisan test --filter=Name
+```
+
+### Frontend (Vitest)
+
+```bash
+npm run test         # a partir de web/
+npm run test:watch   # modo observador
+npm run test:ui      # interface gráfica
+```
+
+## Convenções
+
+- Cada tarefa deve ser implementada em uma **branch única** (`feature/TASK-XXX-descricao`) e enviada como **um único Pull Request**.
+- Use **Conventional Commits** (`feat:`, `fix:`, `test:`, `docs:`).
+- Consulte `AGENTS.md` na raiz do projeto para detalhes sobre padrões de código, testes e regras de arquitetura.

@@ -1,0 +1,21 @@
+# Dependências (Consomem milhões de tokens atoa)
+node_modules/
+vendor/
+.venv/
+env/
+packages/
+
+# Pastas de Build e Cache
+dist/
+build/
+.next/
+.nuxt/
+.cache/
+
+# Arquivos de mídia e logs
+*.log
+*.mp4
+*.png
+*.jpg
+*.svg
+.git/

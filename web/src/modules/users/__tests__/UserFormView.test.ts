@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
+import { setUser } from "@/shared/stores/auth";
+
+const createUser = vi.fn();
+const updateUser = vi.fn();
+const fetchUser = vi.fn();
+const routeParams: { id?: string } = {};
+
+vi.mock("../api", () => ({
+  fetchUsers: vi.fn(),
+  createUser: (...args: unknown[]) => createUser(...args),
+  updateUser: (...args: unknown[]) => updateUser(...args),
+  fetchUser: (...args: unknown[]) => fetchUser(...args),
+  updateUserPhoto: vi.fn(),
+  deleteUserPhoto: vi.fn(),
+}));
+
+vi.mock("@/modules/facilities/api", () => ({
+  fetchFacilities: () => Promise.resolve([
+    { id: 1, name: "Unidade Centro" },
+    { id: 2, name: "Unidade Norte" },
+  ]),
+}));
+
+vi.mock("vue-router", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => ({ params: routeParams }),
+}));
+
+import UserFormView from "../views/UserFormView.vue";
+
+const admin = { id: 1, name: "Admin", email: "admin@test.com", facility_id: 1, status: "active", roles: ["admin"] };
+
+function mountForm() {
+  return mount(UserFormView, {
+    global: { stubs: { RouterLink: { template: "<a><slot /></a>", props: ["to"] } } },
+  });
+}
+
+describe("UserFormView facility", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    vi.clearAllMocks();
+    routeParams.id = undefined;
+    setUser(admin);
+  });
+
+  it("starts with the admin facility and sends the chosen one on create", async () => {
+    createUser.mockResolvedValue({ id: 9, name: "Maria", email: "maria@test.com", facility_id: 2, status: "active", roles: ["caregiver"] });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    const select = wrapper.get("[data-test='facility-select']");
+    expect((select.element as HTMLSelectElement).value).toBe("1");
+    await select.setValue("2");
+
+    await wrapper.get("#name").setValue("Maria Souza");
+    await wrapper.get("#email").setValue("maria@test.com");
+    await wrapper.get("#password").setValue("senha-segura-123");
+    await wrapper.get("#password-confirmation").setValue("senha-segura-123");
+    await wrapper.get("input[type='radio'][value='caregiver']").setValue(true);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ facility_id: 2 }));
+  });
+
+  it("loads the user facility when editing", async () => {
+    routeParams.id = "5";
+    fetchUser.mockResolvedValue({ id: 5, name: "Rita", email: "rita@test.com", facility_id: 2, status: "active", roles: ["nurse"] });
+    updateUser.mockResolvedValue({ id: 5, name: "Rita", email: "rita@test.com", facility_id: 2, status: "active", roles: ["nurse"] });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect((wrapper.get("[data-test='facility-select']").element as HTMLSelectElement).value).toBe("2");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateUser).toHaveBeenCalledWith(5, expect.objectContaining({ facility_id: 2 }));
+  });
+});

@@ -8,16 +8,20 @@ os agentes trabalhando sobre uma base estável.
 Objetivo: repositório rodável, autenticação e RBAC funcionando, sem nenhuma
 funcionalidade de negócio ainda.
 
-- [ ] TASK-001: Scaffold do projeto Laravel (`api/`) + Docker Compose (mysql, redis)
-- [ ] TASK-002: Scaffold do projeto Vue 3 + Vite (`web/`) com router e Pinia
-- [ ] TASK-003: Instalar e configurar Sanctum (login/logout/me)
-- [ ] TASK-004: Instalar Spatie Permission + seed dos papéis (admin, enfermeiro, cuidador, familiar)
-- [ ] TASK-005: CRUD de instituição (Facility) e usuário (User) vinculado a papel
-- [ ] TASK-006: Middleware/Policy base + tela de login no Vue
-- [ ] TASK-007: CI (GitHub Actions): lint + Pest + Vitest
+- [x] TASK-001: Scaffold do projeto Laravel (`api/`) + Docker Compose (mysql, redis)
+- [x] TASK-002: Scaffold do projeto Vue 3 + Vite (`web/`) com router e Pinia
+- [x] TASK-003: Instalar e configurar Sanctum (login/logout/me)
+- [x] TASK-004: Instalar Spatie Permission + seed dos papéis (admin, enfermeiro, cuidador, familiar)
+- [x] TASK-005: CRUD de instituição (Facility) e usuário (User) vinculado a papel
+- [x] TASK-006: Middleware/Policy base + tela de login no Vue
+  - Backend: BasePolicy, AuthServiceProvider, Handler 401/403, rate limit throttle:6,1, 45 Pest tests passing
+  - Frontend: Login flow, usePermission composable, route guards, AppLayout header (build-compatible)
+- [x] TASK-007: CI (GitHub Actions): lint + Pest + Vitest
+  - .github/workflows/backend.yml e frontend.yml com path optimization
+  - Badges no README.md, documentação de proteção de branch
 
 ## Fase 1 — Residentes e Prontuário básico
-- [ ] TASK-101: Model + migration `Resident`
+- [x] TASK-101: Model + migration `Resident`
 - [ ] TASK-102: API CRUD de `Resident` (com Policy)
 - [ ] TASK-103: Tela Vue: listagem e cadastro de residente
 - [ ] TASK-104: Model + migration `Allergy` (N:N com Resident)

@@ -1,0 +1,1734 @@
+<!doctype html>
+
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+      name="viewport"
+    />
+    <meta content="mobile_tab" name="shell-type" />
+    <link href="https://fonts.googleapis.com" rel="preconnect" />
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,300..800;1,6..12,300..800&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@100..900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "on-surface": "#1a1c1c",
+              "secondary-fixed": "#ffdadb",
+              "on-tertiary-fixed-variant": "#653e00",
+              "inverse-on-surface": "#f1f1f0",
+              "primary-container": "#00685f",
+              "on-secondary-fixed-variant": "#920029",
+              "on-primary": "#ffffff",
+              surface: "#f9f9f8",
+              "secondary-container": "#dc2c4e",
+              "surface-container-highest": "#e2e2e2",
+              "surface-container-low": "#f3f4f3",
+              outline: "#6e7977",
+              "tertiary-fixed": "#ffddb8",
+              tertiary: "#623c00",
+              "inverse-surface": "#2f3130",
+              "on-primary-fixed-variant": "#005049",
+              "surface-tint": "#066a61",
+              secondary: "#b90538",
+              "surface-bright": "#f9f9f8",
+              "surface-container": "#eeeeed",
+              "secondary-fixed-dim": "#ffb2b7",
+              "on-secondary-fixed": "#40000d",
+              "on-primary-fixed": "#00201d",
+              error: "#ba1a1a",
+              "on-secondary": "#ffffff",
+              "primary-fixed": "#a1f1e5",
+              "outline-variant": "#bcc9c6",
+              "tertiary-container": "#825100",
+              "surface-variant": "#e2e2e2",
+              "surface-container-lowest": "#ffffff",
+              "surface-dim": "#dadad9",
+              "surface-container-high": "#e8e8e7",
+              "on-error": "#ffffff",
+              "tertiary-fixed-dim": "#fcba66",
+              "on-tertiary-container": "#ffcb8f",
+              "on-secondary-container": "#fffbff",
+              "on-error-container": "#93000a",
+              primary: "#004e47",
+              "error-container": "#ffdad6",
+              "on-primary-container": "#93e4d8",
+              "on-background": "#1a1c1c",
+              "on-surface-variant": "#3e4947",
+              "primary-fixed-dim": "#85d5c9",
+              "on-tertiary-fixed": "#2a1700",
+              "on-tertiary": "#ffffff",
+              background: "#f9f9f8",
+              "inverse-primary": "#85d5c9",
+            },
+            borderRadius: {
+              DEFAULT: "0.125rem",
+              lg: "0.25rem",
+              xl: "0.5rem",
+              full: "0.75rem",
+            },
+            spacing: {
+              "margin-mobile": "16px",
+              xs: "4px",
+              "margin-desktop": "40px",
+              lg: "24px",
+              md: "16px",
+              sm: "8px",
+              gutter: "24px",
+              xl: "32px",
+            },
+            fontFamily: {
+              "headline-md": ["Nunito Sans"],
+              "headline-lg": ["Nunito Sans"],
+              "body-sm": ["Nunito Sans"],
+              "label-md": ["Nunito Sans"],
+              "headline-lg-mobile": ["Nunito Sans"],
+              "display-lg": ["Nunito Sans"],
+              "body-md": ["Nunito Sans"],
+              "body-lg": ["Nunito Sans"],
+            },
+            fontSize: {
+              "headline-md": [
+                "24px",
+                { lineHeight: "32px", fontWeight: "600" },
+              ],
+              "headline-lg": [
+                "32px",
+                { lineHeight: "40px", fontWeight: "700" },
+              ],
+              "body-sm": ["14px", { lineHeight: "20px", fontWeight: "400" }],
+              "label-md": [
+                "14px",
+                {
+                  lineHeight: "20px",
+                  letterSpacing: "0.01em",
+                  fontWeight: "600",
+                },
+              ],
+              "headline-lg-mobile": [
+                "28px",
+                { lineHeight: "36px", fontWeight: "700" },
+              ],
+              "display-lg": [
+                "40px",
+                {
+                  lineHeight: "48px",
+                  letterSpacing: "-0.02em",
+                  fontWeight: "700",
+                },
+              ],
+              "body-md": ["16px", { lineHeight: "24px", fontWeight: "400" }],
+              "body-lg": ["18px", { lineHeight: "28px", fontWeight: "400" }],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      @layer base {
+        html,
+        body {
+          width: 100vw;
+          margin: 0;
+          padding: 0;
+        }
+        body {
+          overscroll-behavior: none;
+          font-family: "Nunito Sans", sans-serif;
+        }
+        .pb-safe {
+          padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .pt-safe {
+          padding-top: env(safe-area-inset-top, 0px);
+        }
+        main > :first-child {
+          margin-top: 0 !important;
+        }
+        main > :last-child {
+          margin-bottom: 0 !important;
+        }
+      }
+      ::-webkit-scrollbar {
+        display: none;
+      }
+    </style>
+  </head>
+  <body class="bg-surface text-on-surface flex flex-col min-h-screen">
+    <header
+      class="fixed top-0 w-full z-50 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe"
+    >
+      <div class="h-16 px-margin-mobile flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div
+            class="w-9 h-9 rounded-full bg-primary-container/15 flex items-center justify-center text-primary"
+          >
+            <span class="material-symbols-outlined text-[22px]"
+              >volunteer_activism</span
+            >
+          </div>
+          <div class="flex flex-col">
+            <span
+              class="font-headline-md text-headline-md tracking-tight text-primary leading-none text-[18px]"
+              >KindCareSenior</span
+            ><span
+              class="font-label-md text-label-md text-on-surface-variant text-[11px] leading-tight"
+              >Evoluções</span
+            >
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            aria-label="Notificações"
+            class="w-11 h-11 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors"
+          >
+            <span class="material-symbols-outlined text-[22px]"
+              >notifications</span
+            >
+          </button>
+          <div
+            class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-sm"
+          >
+            <span class="material-symbols-outlined text-on-primary text-[18px]"
+              >person</span
+            >
+          </div>
+        </div>
+      </div>
+    </header>
+    <main
+      class="flex flex-col relative w-full px-margin-mobile pt-16 pb-24 bg-surface min-h-screen"
+    >
+      <div class="flex flex-col w-full gap-5 pb-6">
+        <!-- 1. Topo: Título, Seletor e Ação -->
+        <section class="flex flex-col gap-3">
+          <div class="flex flex-col">
+            <h1
+              class="font-headline-lg-mobile text-headline-lg-mobile text-on-surface tracking-tight"
+            >
+              Evolução do residente
+            </h1>
+            <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+              Sinais vitais, peso, alimentação, medicação e evoluções do
+              residente no período.
+            </p>
+          </div>
+          <!-- Seletor do residente com busca/dropdown -->
+          <div class="relative w-full">
+            <button
+              class="w-full min-h-[48px] px-3.5 py-2.5 bg-surface-container-lowest rounded-xl shadow-sm flex items-center justify-between text-left transition-colors active:bg-surface-container"
+              type="button"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span
+                  class="material-symbols-outlined text-primary text-[22px] flex-shrink-0"
+                  >search</span
+                >
+                <div class="flex flex-col min-w-0">
+                  <span
+                    class="font-label-md text-label-md text-on-surface truncate"
+                    >Dona Helena Moreira · 87 anos</span
+                  >
+                  <span
+                    class="font-body-sm text-[12px] text-on-surface-variant leading-none"
+                    >Trocar residente selecionado</span
+                  >
+                </div>
+              </div>
+              <span
+                class="material-symbols-outlined text-on-surface-variant text-[20px] flex-shrink-0"
+                >unfold_more</span
+              >
+            </button>
+          </div>
+          <!-- Botão Exportar CSV -->
+          <button
+            class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface-container-highest text-primary font-label-md text-label-md flex items-center justify-center gap-2 shadow-sm active:bg-surface-container-high transition-colors"
+            type="button"
+          >
+            <span class="material-symbols-outlined text-[20px]">download</span>
+            <span>Exportar CSV</span>
+          </button>
+        </section>
+        <!-- 2. Período: Segmentado & Seletor de Datas -->
+        <section class="flex flex-col gap-2">
+          <!-- Controle Segmentado de Período -->
+          <div
+            class="w-full grid grid-cols-3 p-1 bg-surface-container rounded-xl gap-1"
+          >
+            <button
+              class="min-h-[44px] flex items-center justify-center font-label-md text-label-md rounded-lg text-on-surface-variant transition-colors hover:text-on-surface"
+              type="button"
+            >
+              7 dias
+            </button>
+            <button
+              class="min-h-[44px] flex items-center justify-center font-label-md text-label-md rounded-lg bg-surface-container-lowest text-primary shadow-sm font-semibold"
+              type="button"
+            >
+              30 dias
+            </button>
+            <button
+              class="min-h-[44px] flex items-center justify-center font-label-md text-label-md rounded-lg text-on-surface-variant transition-colors hover:text-on-surface"
+              type="button"
+            >
+              90 dias
+            </button>
+          </div>
+          <!-- Seletor de Datas Recolhidas -->
+          <button
+            class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-surface-container-lowest shadow-sm flex items-center justify-between text-on-surface active:bg-surface-container transition-colors"
+            type="button"
+          >
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[20px]"
+                >calendar_today</span
+              >
+              <span class="font-label-md text-label-md"
+                >Período: 26/10 a 24/11</span
+              >
+            </div>
+            <span
+              class="material-symbols-outlined text-on-surface-variant text-[20px]"
+              >expand_more</span
+            >
+          </button>
+        </section>
+        <!-- 3. Card de Identificação do Residente -->
+        <section
+          class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-3.5"
+        >
+          <!-- Cabeçalho -->
+          <div class="flex items-start gap-3">
+            <div
+              class="w-12 h-12 rounded-full bg-primary-container/15 text-primary flex items-center justify-center font-headline-md text-[18px] font-bold flex-shrink-0"
+            >
+              HM
+            </div>
+            <div class="flex flex-col min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                <span
+                  class="font-headline-md text-[18px] text-on-surface font-semibold truncate"
+                  >Dona Helena Moreira</span
+                >
+                <span
+                  class="px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-[11px] font-bold"
+                  >Estável</span
+                >
+              </div>
+              <span
+                class="font-body-sm text-[13px] text-on-surface-variant mt-0.5"
+                >87 anos (24/05/1939)</span
+              >
+              <span class="font-body-sm text-[13px] text-on-surface-variant"
+                >Quarto 308-A · Ala Sul</span
+              >
+            </div>
+          </div>
+          <!-- Diagnósticos ativos -->
+          <div class="flex flex-col gap-1.5">
+            <span
+              class="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold"
+              >Diagnósticos ativos</span
+            >
+            <div class="flex flex-wrap gap-1.5">
+              <span
+                class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-body-sm text-[12px]"
+                >Hipertensão arterial sistêmica</span
+              >
+              <span
+                class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-body-sm text-[12px]"
+                >Osteoartrose fêmoro-tibial</span
+              >
+              <span
+                class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-body-sm text-[12px]"
+                >Declínio cognitivo leve</span
+              >
+            </div>
+          </div>
+          <!-- Alergias -->
+          <div class="flex flex-col gap-1.5">
+            <span
+              class="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold"
+              >Alergias</span
+            >
+            <div class="flex flex-wrap gap-1.5">
+              <span
+                class="px-2.5 py-1 rounded-full bg-[#FFDAD6] text-[#BA1A1A] font-label-md text-[12px] font-semibold flex items-center gap-1"
+              >
+                <span class="material-symbols-outlined text-[14px]"
+                  >warning</span
+                >
+                Dipirona · grave
+              </span>
+              <span
+                class="px-2.5 py-1 rounded-full bg-surface-container-low text-[#3D4947] font-body-sm text-[12px]"
+                >Penicilina · moderada</span
+              >
+              <span
+                class="px-2.5 py-1 rounded-full bg-surface-container-low text-[#3D4947] font-body-sm text-[12px]"
+                >Amendoim · leve</span
+              >
+            </div>
+          </div>
+          <!-- Contato de Emergência -->
+          <div class="pt-2 flex items-center justify-between">
+            <div class="flex flex-col">
+              <span
+                class="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold"
+                >Contato de emergência</span
+              >
+              <span
+                class="font-body-md text-[14px] text-on-surface font-semibold"
+                >Marcos Moreira</span
+              >
+            </div>
+            <a
+              class="min-h-[44px] px-3.5 py-2 rounded-xl bg-primary text-on-primary flex items-center gap-1.5 shadow-sm active:bg-primary-container transition-colors"
+              href="tel:11987654321"
+            >
+              <span class="material-symbols-outlined text-[18px]">call</span>
+              <span class="font-label-md text-label-md font-semibold"
+                >(11) 98765-4321</span
+              >
+            </a>
+          </div>
+        </section>
+        <!-- 4. Cards do Período em Carrossel Horizontal -->
+        <section class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span
+              class="font-label-md text-label-md text-on-surface-variant font-semibold"
+              >Resumo dos 30 dias</span
+            >
+            <span class="font-body-sm text-[12px] text-on-surface-variant"
+              >Arraste para o lado →</span
+            >
+          </div>
+          <div
+            class="flex overflow-x-auto snap-x snap-mandatory gap-3 pb-2 -mx-margin-mobile px-margin-mobile no-scrollbar"
+            style="scrollbar-width: none"
+          >
+            <!-- Card 1: Evoluções -->
+            <div
+              class="snap-center flex-shrink-0 w-[240px] p-3.5 bg-surface-container-lowest rounded-xl shadow-sm flex flex-col justify-between"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-label-md text-[12px] text-on-surface-variant"
+                  >Evoluções registradas</span
+                >
+                <span class="material-symbols-outlined text-primary text-[20px]"
+                  >description</span
+                >
+              </div>
+              <div class="mt-2">
+                <span
+                  class="font-headline-lg-mobile text-[32px] text-on-surface font-bold leading-none"
+                  >64</span
+                >
+              </div>
+              <span
+                class="font-body-sm text-[12px] text-on-surface-variant mt-2"
+                >Média de 2,1 registros/dia</span
+              >
+            </div>
+            <!-- Card 2: PA Média -->
+            <div
+              class="snap-center flex-shrink-0 w-[240px] p-3.5 bg-surface-container-lowest rounded-xl shadow-sm flex flex-col justify-between"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-label-md text-[12px] text-on-surface-variant"
+                  >Pressão Arterial Média</span
+                >
+                <span class="material-symbols-outlined text-primary text-[20px]"
+                  >monitor_heart</span
+                >
+              </div>
+              <div class="mt-2">
+                <span
+                  class="font-headline-lg-mobile text-[26px] text-on-surface font-bold leading-tight"
+                  >124/82</span
+                >
+                <span class="font-body-sm text-[13px] text-on-surface-variant">
+                  mmHg</span
+                >
+              </div>
+              <span
+                class="font-body-sm text-[12px] text-on-surface-variant mt-2"
+                >Pico 145/95 em 14/10</span
+              >
+            </div>
+            <!-- Card 3: Glicemia Média -->
+            <div
+              class="snap-center flex-shrink-0 w-[240px] p-3.5 bg-surface-container-lowest rounded-xl shadow-sm flex flex-col justify-between"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-label-md text-[12px] text-on-surface-variant"
+                  >Glicemia Média</span
+                >
+                <span class="material-symbols-outlined text-primary text-[20px]"
+                  >bloodtype</span
+                >
+              </div>
+              <div class="mt-2">
+                <span
+                  class="font-headline-lg-mobile text-[26px] text-on-surface font-bold leading-tight"
+                  >112</span
+                >
+                <span class="font-body-sm text-[13px] text-on-surface-variant">
+                  mg/dL</span
+                >
+              </div>
+              <span
+                class="font-body-sm text-[12px] text-on-surface-variant mt-2"
+                >Mín 88 · Máx 164 mg/dL</span
+              >
+            </div>
+            <!-- Card 4: SpO2 Média -->
+            <div
+              class="snap-center flex-shrink-0 w-[240px] p-3.5 bg-surface-container-lowest rounded-xl shadow-sm flex flex-col justify-between"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-label-md text-[12px] text-on-surface-variant"
+                  >SpO2 Média</span
+                >
+                <span class="material-symbols-outlined text-primary text-[20px]"
+                  >air</span
+                >
+              </div>
+              <div class="mt-2">
+                <span
+                  class="font-headline-lg-mobile text-[26px] text-on-surface font-bold leading-tight"
+                  >97%</span
+                >
+              </div>
+              <span
+                class="font-body-sm text-[12px] text-on-surface-variant mt-2"
+                >Mínima: 94%</span
+              >
+            </div>
+            <!-- Card 5: Peso Estimado -->
+            <div
+              class="snap-center flex-shrink-0 w-[240px] p-3.5 bg-surface-container-lowest rounded-xl shadow-sm flex flex-col justify-between"
+            >
+              <div class="flex items-center justify-between">
+                <span class="font-label-md text-[12px] text-on-surface-variant"
+                  >Peso · Estimado</span
+                >
+                <span class="material-symbols-outlined text-primary text-[20px]"
+                  >trending_down</span
+                >
+              </div>
+              <div class="mt-1">
+                <span
+                  class="font-headline-lg-mobile text-[26px] text-on-surface font-bold leading-tight"
+                  >57,5</span
+                >
+                <span class="font-body-sm text-[13px] text-on-surface-variant">
+                  kg</span
+                >
+              </div>
+              <div class="flex flex-col gap-0.5 mt-1">
+                <span class="font-body-sm text-[11px] text-on-surface-variant"
+                  >IMC 23,0 · 18/11/26</span
+                >
+                <span class="font-body-sm text-[11px] text-on-surface-variant"
+                  >−1,2 kg (−2,0%) em 30 dias</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- 5. Os Quatro Gráficos Analíticos Empilhados -->
+        <section class="flex flex-col gap-4">
+          <!-- Gráfico 1: Pressão Arterial e FC -->
+          <div
+            class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-2"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="font-label-md text-label-md text-on-surface font-semibold"
+                >Pressão Arterial e FC</span
+              >
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1">
+                  <span class="w-2.5 h-0.5 bg-primary rounded-full"></span>
+                  <span class="text-[10px] text-on-surface-variant">PAS</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span
+                    class="w-2.5 h-0.5 bg-primary-fixed-dim rounded-full"
+                  ></span>
+                  <span class="text-[10px] text-on-surface-variant">PAD</span>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="w-2.5 h-0.5 bg-secondary rounded-full"></span>
+                  <span class="text-[10px] text-on-surface-variant">FC</span>
+                </div>
+              </div>
+            </div>
+            <!-- SVG Chart -->
+            <div class="w-full h-44 relative mt-1">
+              <svg
+                class="w-full h-full overflow-visible"
+                preserveaspectratio="none"
+                viewbox="0 0 350 160"
+              >
+                <!-- Linhas horizontais sutis -->
+                <line
+                  stroke="#eeeeed"
+                  stroke-width="1"
+                  x1="20"
+                  x2="340"
+                  y1="20"
+                  y2="20"
+                ></line>
+                <line
+                  stroke="#eeeeed"
+                  stroke-width="1"
+                  x1="20"
+                  x2="340"
+                  y1="60"
+                  y2="60"
+                ></line>
+                <line
+                  stroke="#eeeeed"
+                  stroke-width="1"
+                  x1="20"
+                  x2="340"
+                  y1="100"
+                  y2="100"
+                ></line>
+                <line
+                  stroke="#eeeeed"
+                  stroke-width="1"
+                  x1="20"
+                  x2="340"
+                  y1="140"
+                  y2="140"
+                ></line>
+                <!-- Eixos labels verticais -->
+                <text
+                  fill="#6e7977"
+                  font-family="Nunito Sans"
+                  font-size="9"
+                  x="5"
+                  y="24"
+                >
+                  160
+                </text>
+                <text
+                  fill="#6e7977"
+                  font-family="Nunito Sans"
+                  font-size="9"
+                  x="5"
+                  y="64"
+                >
+                  120
+                </text>
+                <text
+                  fill="#6e7977"
+                  font-family="Nunito Sans"
+                  font-size="9"
+                  x="5"
+                  y="104"
+                >
+                  80
+                </text>
+                <text
+                  fill="#6e7977"
+                  font-family="Nunito Sans"
+                  font-size="9"
+                  x="5"
+                  y="144"
+                >
+                  40
+                </text>
+                <!-- Linha FC (Secondary Crimson) -->
+                <polyline
+                  fill="none"
+                  points="30,108 65,102 100,105 135,110 170,95 205,104 240,106 275,101 310,103 335,100"
+                  stroke="#b90538"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                ></polyline>
+                <!-- Linha Diastólica (Teal suave) -->
+                <polyline
+                  fill="none"
+                  points="30,98 65,96 100,94 135,100 170,82 205,97 240,95 275,98 310,96 335,97"
+                  stroke="#85d5c9"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                ></polyline>
+                <!-- Linha Sistólica (Primary Teal) -->
+                <polyline
+                  fill="none"
+                  points="30,58 65,54 100,56 135,62 170,32 205,57 240,55 275,60 310,56 335,58"
+                  stroke="#004e47"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2.5"
+                ></polyline>
+                <!-- Ponto de Pico (14/10) -->
+                <circle
+                  cx="170"
+                  cy="32"
+                  fill="#004e47"
+                  r="4"
+                  stroke="#ffffff"
+                  stroke-width="1.5"
+                ></circle>
+                <circle
+                  cx="170"
+                  cy="82"
+                  fill="#85d5c9"
+                  r="3.5"
+                  stroke="#ffffff"
+                  stroke-width="1.5"
+                ></circle>
+                <!-- Callout do Pico -->
+                <rect
+                  fill="#1a1c1c"
+                  fill-opacity="0.85"
+                  height="18"
+                  rx="4"
+                  width="120"
+                  x="110"
+                  y="8"
+                ></rect>
+                <text
+                  fill="#ffffff"
+                  font-family="Nunito Sans"
+                  font-size="8.5"
+                  font-weight="600"
+                  text-anchor="middle"
+                  x="170"
+                  y="20"
+                >
+                  Pico 145/95 mmHg em 14/10
+                </text>
+              </svg>
+            </div>
+            <div
+              class="flex justify-between text-[10px] text-on-surface-variant px-4 pt-1"
+            >
+              <span>26/10</span>
+              <span>02/11</span>
+              <span>09/11</span>
+              <span>16/11</span>
+              <span>24/11</span>
+            </div>
+          </div>
+          <!-- Gráfico 2: Evolução do Peso Corporal -->
+          <div
+            class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-2"
+          >
+            <div class="flex items-center justify-between">
+              <div class="flex flex-col">
+                <span
+                  class="font-label-md text-label-md text-on-surface font-semibold"
+                  >Evolução do Peso Corporal</span
+                >
+                <span class="font-body-sm text-[12px] text-on-surface-variant"
+                  >Valor recente: 57,5 kg</span
+                >
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1">
+                  <span class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+                  <span class="text-[10px] text-on-surface-variant"
+                    >Balança</span
+                  >
+                </div>
+                <div class="flex items-center gap-1">
+                  <span
+                    class="w-2.5 h-2.5 rounded-full border border-primary bg-surface-container-lowest"
+                  ></span>
+                  <span class="text-[10px] text-on-surface-variant"
+                    >Estimado</span
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="w-full h-36 relative mt-1">
+              <svg
+                class="w-full h-full overflow-visible"
+                preserveaspectratio="none"
+                viewbox="0 0 350 130"
+              >
+                <line
+                  stroke="#eeeeed"
+                  stroke-width="1"
+                  x1="20"
+                  x2="340"
+                  y1="20"
+                  y2="20"
+                ></line>
+                <line
+                  stroke="#eeeeed"
+                  stroke-width="1"
+                  x1="20"
+                  x2="340"
+                  y1="60"
+                  y2="60"
+                ></line>
+                <line
+                  stroke="#eeeeed"
+                  stroke-width="1"
+                  x1="20"
+                  x2="340"
+                  y1="100"
+                  y2="100"
+                ></line>
+                <text
+                  fill="#6e7977"
+                  font-family="Nunito Sans"
+                  font-size="9"
+                  x="5"
+                  y="24"
+                >
+                  60kg
+                </text>
+                <text
+                  fill="#6e7977"
+                  font-family="Nunito Sans"
+                  font-size="9"
+                  x="5"
+                  y="64"
+                >
+                  58kg
+                </text>
+                <text
+                  fill="#6e7977"
+                  font-family="Nunito Sans"
+                  font-size="9"
+                  x="5"
+                  y="104"
+                >
+                  56kg
+                </text>
+                <!-- Linha de peso -->
+                <polyline
+                  fill="none"
+                  points="35,46 95,50 155,58 215,64 275,68 330,70"
+                  stroke="#004e47"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                ></polyline>
+                <!-- Pontos Balança (cheios) -->
+                <circle cx="35" cy="46" fill="#004e47" r="4.5"></circle>
+                <circle cx="155" cy="58" fill="#004e47" r="4.5"></circle>
+                <circle cx="275" cy="68" fill="#004e47" r="4.5"></circle>
+                <!-- Pontos Estimados (círculo vazado) -->
+                <circle
+                  cx="95"
+                  cy="50"
+                  fill="#ffffff"
+                  r="4"
+                  stroke="#004e47"
+                  stroke-width="2"
+                ></circle>
+                <circle
+                  cx="215"
+                  cy="64"
+                  fill="#ffffff"
+                  r="4"
+                  stroke="#004e47"
+                  stroke-width="2"
+                ></circle>
+                <circle
+                  cx="330"
+                  cy="70"
+                  fill="#ffffff"
+                  r="4"
+                  stroke="#004e47"
+                  stroke-width="2"
+                ></circle>
+              </svg>
+            </div>
+            <div
+              class="flex justify-between text-[10px] text-on-surface-variant px-4 pt-1"
+            >
+              <span>26/10</span>
+              <span>02/11</span>
+              <span>09/11</span>
+              <span>16/11</span>
+              <span>24/11</span>
+            </div>
+          </div>
+          <!-- Gráfico 3: Hidratação Diária (ml) -->
+          <div
+            class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-2"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="font-label-md text-label-md text-on-surface font-semibold"
+                >Hidratação Diária (ml)</span
+              >
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="w-4 h-0.5 border-t border-dashed border-primary"
+                ></span>
+                <span class="text-[11px] text-on-surface-variant"
+                  >Meta 1.500 ml</span
+                >
+              </div>
+            </div>
+            <div class="w-full h-36 relative mt-1">
+              <svg
+                class="w-full h-full"
+                preserveaspectratio="none"
+                viewbox="0 0 330 110"
+              >
+                <!-- Linha de meta 1500ml (y = 40) -->
+                <line
+                  opacity="0.8"
+                  stroke="#004e47"
+                  stroke-dasharray="4 3"
+                  stroke-width="1.5"
+                  x1="0"
+                  x2="330"
+                  y1="40"
+                  y2="40"
+                ></line>
+                <!-- 30 barras de hidratação -->
+                <!-- Dias 1 a 30 -->
+                <g fill="#00685f" rx="1">
+                  <rect height="68" opacity="0.8" width="6" x="5" y="32"></rect>
+                  <rect height="72" width="6" x="16" y="28"></rect>
+                  <rect
+                    height="62"
+                    opacity="0.8"
+                    width="6"
+                    x="27"
+                    y="38"
+                  ></rect>
+                  <rect
+                    fill="#825100"
+                    height="56"
+                    opacity="0.8"
+                    width="6"
+                    x="38"
+                    y="44"
+                  ></rect>
+                  <rect height="70" width="6" x="49" y="30"></rect>
+                  <rect height="65" width="6" x="60" y="35"></rect>
+                  <rect height="74" width="6" x="71" y="26"></rect>
+                  <rect
+                    fill="#825100"
+                    height="48"
+                    opacity="0.8"
+                    width="6"
+                    x="82"
+                    y="52"
+                  ></rect>
+                  <rect height="66" width="6" x="93" y="34"></rect>
+                  <rect height="76" width="6" x="104" y="24"></rect>
+                  <rect height="68" width="6" x="115" y="32"></rect>
+                  <rect
+                    fill="#825100"
+                    height="52"
+                    opacity="0.8"
+                    width="6"
+                    x="126"
+                    y="48"
+                  ></rect>
+                  <rect height="64" width="6" x="137" y="36"></rect>
+                  <rect height="78" width="6" x="148" y="22"></rect>
+                  <rect height="70" width="6" x="159" y="30"></rect>
+                  <rect height="62" width="6" x="170" y="38"></rect>
+                  <rect height="74" width="6" x="181" y="26"></rect>
+                  <rect
+                    fill="#825100"
+                    height="54"
+                    opacity="0.8"
+                    width="6"
+                    x="192"
+                    y="46"
+                  ></rect>
+                  <rect height="67" width="6" x="203" y="33"></rect>
+                  <rect height="72" width="6" x="214" y="28"></rect>
+                  <rect height="80" width="6" x="225" y="20"></rect>
+                  <rect
+                    fill="#825100"
+                    height="50"
+                    opacity="0.8"
+                    width="6"
+                    x="236"
+                    y="50"
+                  ></rect>
+                  <rect height="68" width="6" x="247" y="32"></rect>
+                  <rect height="66" width="6" x="258" y="34"></rect>
+                  <rect
+                    fill="#825100"
+                    height="46"
+                    opacity="0.8"
+                    width="6"
+                    x="269"
+                    y="54"
+                  ></rect>
+                  <rect height="70" width="6" x="280" y="30"></rect>
+                  <rect height="75" width="6" x="291" y="25"></rect>
+                  <rect
+                    fill="#825100"
+                    height="51"
+                    opacity="0.8"
+                    width="6"
+                    x="302"
+                    y="49"
+                  ></rect>
+                  <rect height="64" width="6" x="313" y="36"></rect>
+                  <rect height="72" width="6" x="324" y="28"></rect>
+                </g>
+              </svg>
+            </div>
+            <span
+              class="font-body-sm text-[13px] text-on-surface-variant mt-0.5"
+              >Meta atingida em 22 de 30 dias</span
+            >
+          </div>
+          <!-- Gráfico 4: Aceitação Média das Refeições (%) -->
+          <div
+            class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-2"
+          >
+            <div class="flex items-center justify-between">
+              <span
+                class="font-label-md text-label-md text-on-surface font-semibold"
+                >Aceitação Média das Refeições (%)</span
+              >
+              <div class="flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-sm bg-secondary"></span>
+                <span class="text-[11px] text-on-surface-variant">Recusas</span>
+              </div>
+            </div>
+            <div class="w-full h-32 relative mt-1">
+              <svg
+                class="w-full h-full"
+                preserveaspectratio="none"
+                viewbox="0 0 330 90"
+              >
+                <!-- Barras de aceitação (30 dias) -->
+                <g rx="1">
+                  <rect
+                    fill="#00685f"
+                    height="75"
+                    width="6"
+                    x="5"
+                    y="15"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="70"
+                    width="6"
+                    x="16"
+                    y="20"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="80"
+                    width="6"
+                    x="27"
+                    y="10"
+                  ></rect>
+                  <rect
+                    fill="#ba1a1a"
+                    height="20"
+                    width="6"
+                    x="38"
+                    y="70"
+                  ></rect>
+                  <!-- Recusa 1 -->
+                  <rect
+                    fill="#00685f"
+                    height="72"
+                    width="6"
+                    x="49"
+                    y="18"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="65"
+                    width="6"
+                    x="60"
+                    y="25"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="75"
+                    width="6"
+                    x="71"
+                    y="15"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="68"
+                    width="6"
+                    x="82"
+                    y="22"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="78"
+                    width="6"
+                    x="93"
+                    y="12"
+                  ></rect>
+                  <rect
+                    fill="#ba1a1a"
+                    height="22"
+                    width="6"
+                    x="104"
+                    y="68"
+                  ></rect>
+                  <!-- Recusa 2 -->
+                  <rect
+                    fill="#00685f"
+                    height="74"
+                    width="6"
+                    x="115"
+                    y="16"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="70"
+                    width="6"
+                    x="126"
+                    y="20"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="75"
+                    width="6"
+                    x="137"
+                    y="15"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="80"
+                    width="6"
+                    x="148"
+                    y="10"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="66"
+                    width="6"
+                    x="159"
+                    y="24"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="72"
+                    width="6"
+                    x="170"
+                    y="18"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="75"
+                    width="6"
+                    x="181"
+                    y="15"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="62"
+                    width="6"
+                    x="192"
+                    y="28"
+                  ></rect>
+                  <rect
+                    fill="#ba1a1a"
+                    height="18"
+                    width="6"
+                    x="203"
+                    y="72"
+                  ></rect>
+                  <!-- Recusa 3 -->
+                  <rect
+                    fill="#00685f"
+                    height="74"
+                    width="6"
+                    x="214"
+                    y="16"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="78"
+                    width="6"
+                    x="225"
+                    y="12"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="70"
+                    width="6"
+                    x="236"
+                    y="20"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="75"
+                    width="6"
+                    x="247"
+                    y="15"
+                  ></rect>
+                  <rect
+                    fill="#ba1a1a"
+                    height="24"
+                    width="6"
+                    x="258"
+                    y="66"
+                  ></rect>
+                  <!-- Recusa 4 -->
+                  <rect
+                    fill="#00685f"
+                    height="76"
+                    width="6"
+                    x="269"
+                    y="14"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="72"
+                    width="6"
+                    x="280"
+                    y="18"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="80"
+                    width="6"
+                    x="291"
+                    y="10"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="68"
+                    width="6"
+                    x="302"
+                    y="22"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="74"
+                    width="6"
+                    x="313"
+                    y="16"
+                  ></rect>
+                  <rect
+                    fill="#00685f"
+                    height="78"
+                    width="6"
+                    x="324"
+                    y="12"
+                  ></rect>
+                </g>
+              </svg>
+            </div>
+            <span
+              class="font-body-sm text-[13px] text-on-surface-variant mt-0.5"
+              >4 recusas no período</span
+            >
+          </div>
+        </section>
+        <!-- 6. Bloco 'Medicação no Período' -->
+        <section
+          class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-3.5"
+        >
+          <div class="flex flex-col">
+            <h2
+              class="font-headline-md text-[18px] text-on-surface font-semibold"
+            >
+              Medicação no Período
+            </h2>
+            <p class="font-body-sm text-[13px] text-on-surface-variant">
+              Doses previstas no período e uso de medicamentos se necessário
+            </p>
+          </div>
+          <!-- Três Contadores -->
+          <div class="grid grid-cols-1 gap-2.5">
+            <!-- Doses administradas -->
+            <div
+              class="p-3 bg-surface-container-low rounded-xl flex items-center justify-between"
+            >
+              <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-primary text-[22px]"
+                  >check_circle</span
+                >
+                <span class="font-label-md text-label-md text-on-surface"
+                  >Doses administradas</span
+                >
+              </div>
+              <span class="font-headline-md text-[20px] font-bold text-primary"
+                >186</span
+              >
+            </div>
+            <!-- Doses canceladas -->
+            <div
+              class="p-3 bg-surface-container-low rounded-xl flex flex-col gap-2"
+            >
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span
+                    class="material-symbols-outlined text-[#BA1A1A] text-[22px]"
+                    >cancel</span
+                  >
+                  <span class="font-label-md text-label-md text-on-surface"
+                    >Doses canceladas</span
+                  >
+                </div>
+                <span
+                  class="font-headline-md text-[20px] font-bold text-[#BA1A1A]"
+                  >4</span
+                >
+              </div>
+              <div
+                class="flex flex-col gap-1 pl-8 text-[12px] text-on-surface-variant font-body-sm"
+              >
+                <span>• 20/11 · Residente recusou</span>
+                <span>• 15/11 · Jejum para exame</span>
+              </div>
+            </div>
+            <!-- Doses não administradas -->
+            <div
+              class="p-3 bg-surface-container-low rounded-xl flex items-center justify-between"
+            >
+              <div class="flex items-center gap-2.5">
+                <span
+                  class="material-symbols-outlined text-tertiary text-[22px]"
+                  >pending_actions</span
+                >
+                <div class="flex flex-col">
+                  <span class="font-label-md text-label-md text-on-surface"
+                    >Doses não administradas</span
+                  >
+                  <span class="font-body-sm text-[11px] text-on-surface-variant"
+                    >horário vencido sem registro</span
+                  >
+                </div>
+              </div>
+              <span class="font-headline-md text-[20px] font-bold text-tertiary"
+                >2</span
+              >
+            </div>
+          </div>
+          <!-- Lista SOS / Se necessário -->
+          <div class="flex flex-col gap-2 pt-1">
+            <span
+              class="font-label-md text-[12px] text-on-surface-variant uppercase tracking-wider font-bold"
+              >Medicamentos se necessário (SOS)</span
+            >
+            <div class="flex flex-col gap-1.5">
+              <div
+                class="p-2.5 bg-surface-container rounded-lg flex items-center justify-between"
+              >
+                <span
+                  class="font-body-sm text-[13px] text-on-surface font-medium"
+                  >Dipirona 500mg/ml gotas</span
+                >
+                <span class="font-label-md text-[13px] font-bold text-primary"
+                  >5 vezes</span
+                >
+              </div>
+              <div
+                class="p-2.5 bg-surface-container rounded-lg flex items-center justify-between"
+              >
+                <span
+                  class="font-body-sm text-[13px] text-on-surface font-medium"
+                  >Paracetamol 750mg</span
+                >
+                <span class="font-label-md text-[13px] font-bold text-primary"
+                  >2 vezes</span
+                >
+              </div>
+              <div
+                class="p-2.5 bg-surface-container rounded-lg flex items-center justify-between"
+              >
+                <span
+                  class="font-body-sm text-[13px] text-on-surface font-medium"
+                  >Bromoprida 10mg</span
+                >
+                <span class="font-label-md text-[13px] font-bold text-primary"
+                  >1 vez</span
+                >
+              </div>
+            </div>
+          </div>
+        </section>
+        <!-- 7. Histórico de Evoluções -->
+        <section class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2
+              class="font-headline-md text-[18px] text-on-surface font-semibold"
+            >
+              Histórico de Evoluções
+            </h2>
+            <span
+              class="font-label-md text-[12px] text-on-surface-variant font-bold"
+              >64 registros</span
+            >
+          </div>
+          <!-- Filtro de Turno como controle segmentado -->
+          <div
+            class="w-full grid grid-cols-4 p-1 bg-surface-container rounded-xl gap-1"
+          >
+            <button
+              class="min-h-[44px] flex items-center justify-center font-label-md text-label-md rounded-lg bg-surface-container-lowest text-primary shadow-sm font-semibold"
+              type="button"
+            >
+              Todos
+            </button>
+            <button
+              class="min-h-[44px] flex items-center justify-center font-label-md text-label-md rounded-lg text-on-surface-variant transition-colors hover:text-on-surface"
+              type="button"
+            >
+              Manhã
+            </button>
+            <button
+              class="min-h-[44px] flex items-center justify-center font-label-md text-label-md rounded-lg text-on-surface-variant transition-colors hover:text-on-surface"
+              type="button"
+            >
+              Tarde
+            </button>
+            <button
+              class="min-h-[44px] flex items-center justify-center font-label-md text-label-md rounded-lg text-on-surface-variant transition-colors hover:text-on-surface"
+              type="button"
+            >
+              Noite
+            </button>
+          </div>
+          <!-- Lista de Cards -->
+          <div class="flex flex-col gap-3">
+            <!-- Card Demonstrativo Aberto / Expandido -->
+            <div
+              class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-3"
+            >
+              <!-- Linha do cabeçalho da anotação -->
+              <div class="flex items-start justify-between">
+                <div class="flex flex-col">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="font-label-md text-label-md text-on-surface font-bold"
+                      >24/11 · 08:30</span
+                    >
+                    <span
+                      class="px-2 py-0.5 rounded-full bg-surface-container font-label-md text-[11px] text-on-surface-variant"
+                      >Manhã</span
+                    >
+                  </div>
+                  <span
+                    class="font-body-sm text-[13px] text-on-surface-variant mt-0.5"
+                    >Carla Mendes</span
+                  >
+                </div>
+                <!-- Botão expandir/recolher 44px -->
+                <button
+                  aria-label="Recolher evolução"
+                  class="min-w-[44px] min-h-[44px] flex items-center justify-center text-primary rounded-lg hover:bg-surface-container transition-colors"
+                  type="button"
+                >
+                  <span class="material-symbols-outlined text-[24px]"
+                    >expand_less</span
+                  >
+                </button>
+              </div>
+              <!-- Resumo Clínico em linha -->
+              <div
+                class="p-2 bg-surface-container-low rounded-lg font-body-sm text-[13px] text-on-surface font-medium"
+              >
+                PA 120/80 mmHg · FC 74 bpm · SpO2 98%
+              </div>
+              <!-- Conteúdo expandido: chips categoria, estado, consciência -->
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <span
+                  class="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-label-md text-[11px] font-semibold"
+                  >Rotina</span
+                >
+                <span
+                  class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-[11px]"
+                  >Estado: Bom</span
+                >
+                <span
+                  class="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-md text-[11px]"
+                  >Consciência: Lúcido</span
+                >
+              </div>
+              <!-- Grade 2x3 dos 6 Sinais Vitais (Sem classificação clínica, apenas valores) -->
+              <div
+                class="grid grid-cols-3 gap-2 p-2.5 bg-surface-container rounded-xl"
+              >
+                <div class="flex flex-col">
+                  <span
+                    class="font-label-md text-[11px] text-on-surface-variant"
+                    >PA</span
+                  >
+                  <span
+                    class="font-headline-md text-[15px] font-bold text-on-surface"
+                    >120/80
+                    <span
+                      class="text-[10px] font-normal text-on-surface-variant"
+                      >mmHg</span
+                    ></span
+                  >
+                </div>
+                <div class="flex flex-col">
+                  <span
+                    class="font-label-md text-[11px] text-on-surface-variant"
+                    >FC</span
+                  >
+                  <span
+                    class="font-headline-md text-[15px] font-bold text-on-surface"
+                    >74
+                    <span
+                      class="text-[10px] font-normal text-on-surface-variant"
+                      >bpm</span
+                    ></span
+                  >
+                </div>
+                <div class="flex flex-col">
+                  <span
+                    class="font-label-md text-[11px] text-on-surface-variant"
+                    >Tax</span
+                  >
+                  <span
+                    class="font-headline-md text-[15px] font-bold text-on-surface"
+                    >36,4
+                    <span
+                      class="text-[10px] font-normal text-on-surface-variant"
+                      >°C</span
+                    ></span
+                  >
+                </div>
+                <div class="flex flex-col">
+                  <span
+                    class="font-label-md text-[11px] text-on-surface-variant"
+                    >SpO2</span
+                  >
+                  <span
+                    class="font-headline-md text-[15px] font-bold text-on-surface"
+                    >98
+                    <span
+                      class="text-[10px] font-normal text-on-surface-variant"
+                      >%</span
+                    ></span
+                  >
+                </div>
+                <div class="flex flex-col">
+                  <span
+                    class="font-label-md text-[11px] text-on-surface-variant"
+                    >FR</span
+                  >
+                  <span
+                    class="font-headline-md text-[15px] font-bold text-on-surface"
+                    >18
+                    <span
+                      class="text-[10px] font-normal text-on-surface-variant"
+                      >irpm</span
+                    ></span
+                  >
+                </div>
+                <div class="flex flex-col">
+                  <span
+                    class="font-label-md text-[11px] text-on-surface-variant"
+                    >Glicemia</span
+                  >
+                  <span
+                    class="font-headline-md text-[15px] font-bold text-on-surface"
+                    >104
+                    <span
+                      class="text-[10px] font-normal text-on-surface-variant"
+                      >mg/dL</span
+                    ></span
+                  >
+                </div>
+              </div>
+              <!-- Texto da Anotação -->
+              <div class="flex flex-col gap-1">
+                <span
+                  class="font-label-md text-[11px] text-on-surface-variant uppercase tracking-wider font-bold"
+                  >Anotação de enfermagem</span
+                >
+                <p
+                  class="font-body-sm text-[13px] text-on-surface leading-relaxed"
+                >
+                  Residente acordou comunicativa e colaborativa. Deambulou pelo
+                  corredor com auxílio leve. Aceitou 100% do desjejum matinal e
+                  hidratação oferecida. Sinais vitais aferidos dentro da
+                  estabilidade sem queixas álgicas.
+                </p>
+              </div>
+            </div>
+            <!-- Card Fechado 2 -->
+            <div
+              class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-2.5"
+            >
+              <div class="flex items-start justify-between">
+                <div class="flex flex-col">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="font-label-md text-label-md text-on-surface font-bold"
+                      >23/11 · 20:15</span
+                    >
+                    <span
+                      class="px-2 py-0.5 rounded-full bg-surface-container font-label-md text-[11px] text-on-surface-variant"
+                      >Noite</span
+                    >
+                  </div>
+                  <span
+                    class="font-body-sm text-[13px] text-on-surface-variant mt-0.5"
+                    >Carla Mendes</span
+                  >
+                </div>
+                <button
+                  aria-label="Expandir evolução"
+                  class="min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface-variant rounded-lg hover:bg-surface-container transition-colors"
+                  type="button"
+                >
+                  <span class="material-symbols-outlined text-[24px]"
+                    >expand_more</span
+                  >
+                </button>
+              </div>
+              <div
+                class="p-2 bg-surface-container-low rounded-lg font-body-sm text-[13px] text-on-surface font-medium"
+              >
+                PA 125/85 mmHg · FC 78 bpm · SpO2 96%
+              </div>
+            </div>
+            <!-- Card Fechado 3 -->
+            <div
+              class="w-full bg-surface-container-lowest rounded-xl shadow-sm p-4 flex flex-col gap-2.5"
+            >
+              <div class="flex items-start justify-between">
+                <div class="flex flex-col">
+                  <div class="flex items-center gap-2">
+                    <span
+                      class="font-label-md text-label-md text-on-surface font-bold"
+                      >23/11 · 14:00</span
+                    >
+                    <span
+                      class="px-2 py-0.5 rounded-full bg-surface-container font-label-md text-[11px] text-on-surface-variant"
+                      >Tarde</span
+                    >
+                  </div>
+                  <span
+                    class="font-body-sm text-[13px] text-on-surface-variant mt-0.5"
+                    >Carla Mendes</span
+                  >
+                </div>
+                <button
+                  aria-label="Expandir evolução"
+                  class="min-w-[44px] min-h-[44px] flex items-center justify-center text-on-surface-variant rounded-lg hover:bg-surface-container transition-colors"
+                  type="button"
+                >
+                  <span class="material-symbols-outlined text-[24px]"
+                    >expand_more</span
+                  >
+                </button>
+              </div>
+              <div
+                class="p-2 bg-surface-container-low rounded-lg font-body-sm text-[13px] text-on-surface font-medium"
+              >
+                PA 118/78 mmHg · FC 72 bpm · SpO2 97%
+              </div>
+            </div>
+          </div>
+          <!-- Paginação no rodapé -->
+          <div class="pt-2 flex flex-col items-center gap-3">
+            <span class="font-body-sm text-[13px] text-on-surface-variant"
+              >Mostrando 1 a 10 de 64 registros</span
+            >
+            <div class="w-full grid grid-cols-2 gap-3">
+              <button
+                class="min-h-[44px] px-4 py-2 bg-surface-container-highest text-on-surface-variant rounded-xl font-label-md text-label-md flex items-center justify-center gap-1.5 opacity-60 cursor-not-allowed"
+                type="button"
+              >
+                <span class="material-symbols-outlined text-[18px]"
+                  >chevron_left</span
+                >
+                <span>Anterior</span>
+              </button>
+              <button
+                class="min-h-[44px] px-4 py-2 bg-surface-container rounded-xl text-primary font-label-md text-label-md flex items-center justify-center gap-1.5 active:bg-surface-container-high transition-colors"
+                type="button"
+              >
+                <span>Próxima</span>
+                <span class="material-symbols-outlined text-[18px]"
+                  >chevron_right</span
+                >
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <nav
+      class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-2px_12px_rgba(0,0,0,0.05)]"
+      data-active-classes="text-primary font-bold"
+    >
+      <div class="flex justify-between items-center h-16 px-xs">
+        <a
+          class="flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 text-on-surface-variant transition-colors hover:text-primary"
+          data-path="inicio"
+          href="#"
+          ><span class="material-symbols-outlined text-[22px]">home</span
+          ><span class="font-label-md text-[11px] leading-tight mt-0.5"
+            >Início</span
+          ></a
+        ><a
+          class="flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 text-on-surface-variant transition-colors hover:text-primary"
+          data-path="residentes"
+          href="#"
+          ><span class="material-symbols-outlined text-[22px]">elderly</span
+          ><span class="font-label-md text-[11px] leading-tight mt-0.5"
+            >Residentes</span
+          ></a
+        ><a
+          class="flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 text-on-surface-variant transition-colors hover:text-primary"
+          data-path="evolucoes"
+          href="#"
+          ><span class="material-symbols-outlined text-[22px]">assignment</span
+          ><span class="font-label-md text-[11px] leading-tight mt-0.5"
+            >Evoluções</span
+          ></a
+        ><a
+          class="flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 text-on-surface-variant transition-colors hover:text-primary"
+          data-path="medicamentos"
+          href="#"
+          ><span class="material-symbols-outlined text-[22px]">medication</span
+          ><span class="font-label-md text-[11px] leading-tight mt-0.5"
+            >Medicamentos</span
+          ></a
+        ><a
+          class="flex-1 flex flex-col items-center justify-center min-h-[44px] py-1 text-on-surface-variant transition-colors hover:text-primary"
+          data-path="mais"
+          href="#"
+          ><span class="material-symbols-outlined text-[22px]">more_horiz</span
+          ><span class="font-label-md text-[11px] leading-tight mt-0.5"
+            >Mais</span
+          ></a
+        >
+      </div>
+    </nav>
+  </body>
+</html>

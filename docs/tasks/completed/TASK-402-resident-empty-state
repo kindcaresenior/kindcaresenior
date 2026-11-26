@@ -1,0 +1,138 @@
+# TASK-402
+
+## Contexto do projeto
+
+Você está trabalhando no repositório **KindCareSenior**, um software open-source de gestão para casas de repouso (ILPIs). Stack:
+
+* **Frontend**: Vue 3 + Vite + TypeScript + Pinia + Vue Router + Tailwind CSS, em `web/`
+* **Testes**: Vitest
+* **Padrão de código**: Composition API + `<script setup>` + ESLint
+
+Pressupostos já resolvidos (não refaça, não questione):
+
+* A view `ResidentListView.vue` e o módulo de residentes já existem (TASK-401) em `src/modules/residentes/`.
+* O Design System com os tokens de cores (`primary`, `surface`, `on-surface`, `outline`, etc.) e ícones (Material Symbols / Lucide) já está configurado em `src/style.css` (`@theme` — Tailwind v4) e `docs/system_design.md`.
+* Permissões (`usePermission`) e rotas autenticadas já estão integradas.
+
+### Contexto de produto (referência visual)
+
+Conforme a imagem aprovada da tela "Listagem de Residentes - Estado Vazio", quando a busca ou a listagem inicial não retornar nenhum registro, o container principal do Bento Grid deve dar lugar a um **Card Container de Empty State**. O card possui um ícone circular centralizado (usuário com lupa), um título direto, uma mensagem explicativa de instrução e um botão de ação rápida "Adicionar Primeiro Residente" estilizado em contorno (*outlined* em cor primária).
+
+---
+
+## Tarefa: TASK-402 — Componente Vue: Empty State de Residentes
+
+### Objetivo
+
+Criar o componente `ResidentEmptyState.vue` e integrá-lo na página `ResidentListView.vue` para ser exibido quando a API retornar uma lista de residentes vazia (`residents.length === 0`).
+
+### Escopo
+
+1. **Componente `src/modules/residentes/components/ResidentEmptyState.vue**`:
+* **Estrutura Visual**:
+* Container branco arredondado (`bg-surface-container-lowest` / `bg-white`, `rounded-2xl` ou `rounded-3xl`, borda suave/sombra mínima, preenchimento interno amplo `p-12` a `p-16`).
+* **Ícone central**: Círculo cinza suave/teal claro (`bg-surface-container-low` ou `bg-primary/5`) contendo o ícone em tom teal/primary (ex: `person_search` ou `group_add` do Material Symbols).
+* **Título**: "Nenhum residente cadastrado" (`text-headline-md` ou `text-lg font-bold`, cor `text-on-surface`).
+* **Subtítulo/Descrição**: "Comece adicionando seu primeiro residente para gerenciar prontuários, medicamentos e cuidados de forma eficiente e humanizada." (`text-body-md`, `text-on-surface-variant`, centralizado, largura máxima para legibilidade).
+* **Botão CTA Primário/Outlined**: `+ Adicionar Primeiro Residente` com borda teal (`border-2 border-primary`), texto teal (`text-primary`), cantos arredondados (`rounded-xl` ou `rounded-lg`) e efeito hover suave (`hover:bg-primary/5`).
+
+
+* **Eventos (`emits`)**:
+* Emitir o evento `@add` ao clicar no botão de adicionar residente.
+
+
+* **Controle de Acesso Visual**:
+* Exibir o botão "Adicionar Primeiro Residente" apenas se o usuário possuir o papel permitido (`admin` ou `nurse`). Se for `caregiver`, ocultar o botão CTA e manter apenas a mensagem explicativa.
+
+
+
+
+2. **Integração em `ResidentListView.vue**`:
+* Renderizar o `ResidentEmptyState` condicionalmente quando `!loading && residents.length === 0`.
+* Tratar o evento `@add` para navegar para `/residentes/novo`.
+
+
+3. **Testes Vitest (`src/modules/residentes/components/ResidentEmptyState.spec.ts`)**:
+* Garantir que o componente renderiza o título e a mensagem de suporte corretamente.
+* Testar emissão do evento `@add` ao clicar no botão CTA.
+* Testar se o botão CTA fica oculto para o papel `caregiver`.
+
+
+
+---
+
+### Referência de Código do Componente (Snippet Guia)
+
+```vue
+<script setup lang="ts">
+import { usePermission } from '@/composables/usePermission' // Ajustar para o seu composable de permissão
+
+const emit = defineEmits<{
+  (e: 'add'): void
+}>()
+
+const { hasRole } = usePermission()
+const canCreate = hasRole(['admin', 'nurse'])
+</script>
+
+<template>
+  <div class="w-full bg-white dark:bg-inverse-surface rounded-2xl p-8 sm:p-16 flex flex-col items-center justify-center text-center shadow-sm border border-outline-variant/20 min-h-[400px]">
+    <!-- Icon Enclosure -->
+    <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-surface-container-low flex items-center justify-center mb-6">
+      <span class="material-symbols-outlined text-4xl sm:text-5xl text-primary/70">
+        person_search
+      </span>
+    </div>
+
+    <!-- Title -->
+    <h3 class="text-xl sm:text-2xl font-bold text-on-surface mb-2">
+      Nenhum residente cadastrado
+    </h3>
+
+    <!-- Description -->
+    <p class="text-on-surface-variant text-sm sm:text-base max-w-md mb-8 leading-relaxed">
+      Comece adicionando seu primeiro residente para gerenciar prontuários, medicamentos e cuidados de forma eficiente e humanizada.
+    </p>
+
+    <!-- Action Button -->
+    <button
+      v-if="canCreate"
+      type="button"
+      class="inline-flex items-center gap-2 px-6 py-3 rounded-xl border-2 border-primary text-primary hover:bg-primary/5 font-semibold text-sm sm:text-base transition-colors duration-200"
+      @click="emit('add')"
+    >
+      <span class="material-symbols-outlined text-xl">add</span>
+      Adicionar Primeiro Residente
+    </button>
+  </div>
+</template>
+
+```
+
+---
+
+### Critérios de aceite
+
+* [ ] `npm run test` passa sem falhas, incluindo os testes do `ResidentEmptyState.spec.ts`.
+* [ ] `npm run lint` e `npm run build` passam sem erros de TypeScript ou linter.
+* [ ] O visual do componente reproduz fielmente as proporções, cores e tipografia da imagem enviada (Design System).
+* [ ] O botão "+ Adicionar Primeiro Residente" não é renderizado para perfis sem permissão de escrita (`caregiver`).
+* [ ] Ao clicar no botão, o fluxo redireciona para a rota `/residentes/novo`.
+
+---
+
+### O que NÃO fazer nesta tarefa
+
+* Não altere o cabeçalho superior da página `ResidentListView.vue` — apenas altere a área de conteúdo onde o grid de cards seria renderizado.
+* Não crie lógicas adicionais de busca dentro do Empty State; se for um resultado de busca sem retorno, este componente reusa a mensagem ou é extendido sem duplicar chamadas de API.
+* Não utilize cores em hexadecimal hardcoded (`#00685f`), utilize as classes utilitárias do Tailwind vinculadas ao tema (`src/style.css` — o repositório NÃO usa `tailwind.config.js`).
+
+---
+
+### Entrega
+
+Abra o trabalho como um único PR com o título `TASK-402: Resident list empty state component`.
+
+---
+
+use: `git checkout -b feature/TASK-402-resident-empty-state`

@@ -6,13 +6,15 @@ de comunicação com familiares.
 
 ## Stack
 
-- **Backend / API**: PHP 8.3 + Laravel 12
-- **Frontend**: Vue 3 + Vite + Pinia + Vue Router
+- **Backend / API**: PHP 8.3 + Laravel 13
+- **Frontend**: Vue 3 + Vite + TypeScript + Pinia + Vue Router
 - **Banco de dados**: MySQL / MariaDB
 - **Autenticação**: Laravel Sanctum
 - **Autorização**: Spatie Laravel-Permission (roles: admin, enfermeiro, cuidador, familiar)
 - **Testes**: Pest (backend) + Vitest (frontend)
-- **Licença**: MIT (ou GPLv3 — a definir, ver `docs/LICENSING.md`)
+- **Lint backend**: Laravel Pint (PSR-12)
+- **Lint frontend**: ESLint + Prettier
+- **Integração Contínua**: GitHub Actions (backend + frontend)
 
 ## Estrutura do repositório
 
@@ -74,3 +76,24 @@ dados sensíveis segundo a LGPD (Lei 13.709/2018). Desde a Fase 0, todo módulo 
 toca esses dados precisa prever: log de auditoria de acesso, controle de acesso por
 papel, e mecanismo de exportação/anonimização. Isso está formalizado nas tarefas
 de agente correspondentes.
+
+---
+
+### Badges de Status
+
+![Backend CI](https://github.com/<org>/<repo>/actions/workflows/backend.yml/badge.svg)
+![Frontend CI](https://github.com/<org>/<repo>/actions/workflows/frontend.yml/badge.svg)
+
+### Como contribuir
+
+Este repositório segue o fluxo de **TASK-007: CI pipeline (lint + Pest + Vitest)**.
+Cada PR deve:
+
+1. Manter os workflows do GitHub Actions passando (`backend.yml` e `frontend.yml`)
+2. Observar a proteção de branch main (exigir passing dos checks `backend` e `frontend`)
+3. Não conter segredos (senhas, chaves de API) nos commits — usar apenas valores de teste
+
+Para mais detalhes, consulte `docs/agent-tasks/fase-0/TASK-007-CI-pipeline-lint-Pest-Vitest.md`.
+
+---
+*Repositório open-source para gestão de casas de repouso (ILPIs).*
