@@ -6,12 +6,15 @@ use App\Models\HydrationLog;
 use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
+    // The cases below were written in UTC; the time zone cases set their own.
+    SystemSetting::create(['key' => 'default_timezone', 'value' => 'UTC']);
 
     $this->facilityA = Facility::factory()->create();
     $this->facilityB = Facility::factory()->create();
@@ -176,6 +179,58 @@ it('dispatches the dehydration alert when ingestion is below 60% of the target a
         ->assertJsonPath('data.alerts.hydration_risk.0.hydration_target_ml', 2000)
         ->assertJsonPath('data.alerts.hydration_risk.0.total_ml_today', 800)
         ->assertJsonPath('data.alerts.hydration_risk.0.percentage', 40);
+});
+
+it('evaluates dehydration at 22:00 local time when the server clock is already past midnight UTC', function () {
+    SystemSetting::query()->where('key', 'default_timezone')->firstOrFail()->update(['value' => 'America/Sao_Paulo']);
+    // 2026-10-07 22:00 in America/Sao_Paulo.
+    Carbon::setTestNow('2026-10-08 01:00:00');
+
+    ($this->prescription)($this->residentA, ['hydration_target_ml' => 2000]);
+    ($this->hydrationLog)(['amount_ml' => 500, 'recorded_at' => '2026-10-07 13:00:00']);
+    // 21:30 local, still on 10/07.
+    ($this->hydrationLog)(['amount_ml' => 300, 'recorded_at' => '2026-10-08 00:30:00']);
+    // 23:00 local on 10/06: the previous local day.
+    ($this->hydrationLog)(['amount_ml' => 1000, 'recorded_at' => '2026-10-07 02:00:00']);
+
+    ($this->dashboard)($this->caregiverA)
+        ->assertStatus(200)
+        ->assertJsonCount(1, 'data.alerts.hydration_risk')
+        ->assertJsonPath('data.alerts.hydration_risk.0.total_ml_today', 800)
+        ->assertJsonPath('data.alerts.hydration_risk.0.percentage', 40);
+});
+
+it('counts meals and incidents by the local day', function () {
+    SystemSetting::query()->where('key', 'default_timezone')->firstOrFail()->update(['value' => 'America/Sao_Paulo']);
+    // 2026-10-07 22:00 in America/Sao_Paulo.
+    Carbon::setTestNow('2026-10-08 01:00:00');
+
+    // 17:00 local on 10/07: today, although on the previous UTC date.
+    ($this->mealLog)([
+        'ingestion_status' => IngestionStatus::FULL_100->value,
+        'has_incident' => true,
+        'incident_type' => 'coughing',
+        'recorded_at' => '2026-10-07 20:00:00',
+    ]);
+    // 21:30 local on 10/07: today.
+    ($this->mealLog)([
+        'ingestion_status' => IngestionStatus::HALF_50->value,
+        'recorded_at' => '2026-10-08 00:30:00',
+    ]);
+    // 23:00 local on 10/06: yesterday.
+    ($this->mealLog)([
+        'ingestion_status' => IngestionStatus::REFUSED->value,
+        'has_incident' => true,
+        'incident_type' => 'choking',
+        'recorded_at' => '2026-10-07 02:00:00',
+    ]);
+
+    ($this->dashboard)($this->caregiverA)
+        ->assertStatus(200)
+        ->assertJsonPath('data.kpis.meals_served_today', 2)
+        ->assertJsonPath('data.kpis.average_acceptance_percentage', 75)
+        ->assertJsonCount(1, 'data.alerts.incidents')
+        ->assertJsonPath('data.alerts.incidents.0.incident_type', 'coughing');
 });
 
 it('does not evaluate dehydration risk before 15:00', function () {
