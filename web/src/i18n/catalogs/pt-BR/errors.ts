@@ -58,6 +58,8 @@ export default {
     // (`{max}`, `{min}`, `{date}`, ...) vêm do que a API interpolate.
     validation: {
       accepted: "O campo {field} deve ser aceito.",
+      after: "O campo {field} deve conter uma data posterior a {date}.",
+      before: "O campo {field} deve conter uma data anterior a {date}.",
       afterOrEqual: "O campo {field} deve conter uma data igual ou posterior a {date}.",
       array: "O campo {field} deve ser uma lista.",
       beforeOrEqual: "O campo {field} deve conter uma data anterior ou igual a {date}.",

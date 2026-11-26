@@ -15,6 +15,11 @@ class StoreResidentRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->mergeIfMissing(['admission_date' => now()->toDateString()]);
+    }
+
     public function rules(): array
     {
         return [
@@ -22,7 +27,8 @@ class StoreResidentRequest extends FormRequest
             'birth_date' => ['required', 'date', 'before_or_equal:today'],
             'cpf' => ['sometimes', 'nullable', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
             'admission_date' => ['sometimes', 'date', 'before_or_equal:today'],
-            'discharge_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:admission_date'],
+            // Discharge is at least one day after admission.
+            'discharge_date' => ['sometimes', 'nullable', 'date', 'after:admission_date'],
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
             'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],

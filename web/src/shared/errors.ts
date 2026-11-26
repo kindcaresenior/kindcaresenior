@@ -307,9 +307,14 @@ export function translateValidationMessage(
     const match = pattern.exec(text);
     if (!match) continue;
 
+    const values = params?.(match) ?? {};
+    if (values.date) {
+      const referencedField = values.date.toLowerCase().replace(/\s+/g, "_");
+      values.date = fieldLabel(translator, referencedField, values.date);
+    }
     return translator.t(key, {
       field: fieldLabel(translator, field, match[1]),
-      ...(params?.(match) ?? {}),
+      ...values,
     });
   }
 

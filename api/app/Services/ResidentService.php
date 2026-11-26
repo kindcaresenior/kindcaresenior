@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Resident;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 
 class ResidentService
 {
@@ -23,7 +24,25 @@ class ResidentService
         return DB::transaction(function () use ($resident, $data) {
             // The final facility is the reloaded record's (residents never move).
             [$resident, $data] = WingAssignment::lockForUpdate($resident, $data);
-            $resident->update($data);
+            $resident->fill($data);
+
+            // Discharge is at least one day after admission. The effective
+            // dates on the locked record are compared, also when a legacy
+            // discharge date was not touched: the form shows the field, so the
+            // update must correct or clear it. The error goes to the admission
+            // date only when that is the date being changed.
+            if ($resident->discharge_date !== null && $resident->discharge_date->lte($resident->admission_date)) {
+                $rule = $resident->isDirty('admission_date') && ! $resident->isDirty('discharge_date')
+                    ? ['admission_date' => 'before:discharge_date']
+                    : ['discharge_date' => 'after:admission_date'];
+
+                Validator::make([
+                    'admission_date' => $resident->admission_date->toDateString(),
+                    'discharge_date' => $resident->discharge_date->toDateString(),
+                ], $rule)->validate();
+            }
+
+            $resident->save();
 
             return $resident;
         }, attempts: 3);

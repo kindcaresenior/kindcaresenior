@@ -47,14 +47,14 @@
     </section>
 
     <section
-      v-else-if="error"
+      v-if="!loading && (error || submitError)"
       class="rounded-lg p-4 bg-error-container text-on-error-container body-md mb-6"
       role="alert"
     >
-      {{ error }}
+      {{ error || submitError }}
     </section>
 
-    <form v-else @submit.prevent="onSubmit" class="max-w-4xl mx-auto space-y-6" novalidate>
+    <form v-if="!loading && !error" @submit.prevent="onSubmit" class="max-w-4xl mx-auto space-y-6" novalidate>
       <template v-if="isEditing">
         <input type="hidden" name="id" :value="currentResident?.id" />
       </template>
@@ -178,6 +178,25 @@
                 required
                 :disabled="!canEdit"
               />
+            </div>
+
+            <div class="form-group">
+              <label class="field-label" for="data-alta">{{ t("residents.form.fields.dischargeDate") }}</label>
+              <input
+                id="data-alta"
+                v-model="formData.discharge_date"
+                type="date"
+                class="field"
+                :min="dischargeMin"
+                :disabled="!canEdit"
+                :aria-invalid="dischargeDateError || undefined"
+                :aria-describedby="datesOutOfOrder || legacyNotice ? 'alta-validacao' : undefined"
+              />
+              <p v-if="datesOutOfOrder || legacyNotice" id="alta-validacao" class="body-sm mt-1 text-error" role="alert">
+                {{ datesOutOfOrder
+                  ? t("errors.validation.after", { field: t("common.fields.discharge_date"), date: t("common.fields.admission_date") })
+                  : t("residents.form.fields.legacyDischargeDate", { date: legacyDischarge }) }}
+              </p>
             </div>
 
             <div class="form-group">
@@ -326,7 +345,7 @@ import { useRoute, useRouter } from "vue-router";
 import { usePermission } from "../../../shared/composables/usePermission";
 import { useToast } from "../../../shared/composables/useToast";
 import { vMask, maskCpf, maskPhoneBR } from "../../../shared/directives/mask";
-import { useTranslator } from "@/i18n";
+import { useLocale, useTranslator } from "@/i18n";
 import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
 import { listWings, type Wing } from "@/modules/wings";
 
@@ -336,6 +355,7 @@ const { hasRole } = usePermission();
 const { push } = useToast();
 const translator = useTranslator();
 const { t } = translator;
+const { d } = useLocale();
 const store = useResidentsStore();
 
 // Rótulos dos <select> saem de `residents.status.<valor>` /
@@ -357,6 +377,10 @@ const canEdit = computed(() => hasRole(["admin", "nurse"]));
 
 const loading = ref(false);
 const error = ref<string | null>(null);
+const submitError = ref<string | null>(null);
+// Saved legacy discharge (formatted) that was not after admission; the field
+// opens empty and the notice stays until a date is filled in.
+const legacyDischarge = ref<string | null>(null);
 
 const uploading = ref(false);
 const deletingPhoto = ref(false);
@@ -370,6 +394,7 @@ const emptyForm = () => ({
   birth_date: "",
   cpf: "",
   admission_date: "",
+  discharge_date: "",
   room: "",
   wing_id: "",
   status: "active" as ResidentStatus,
@@ -418,6 +443,8 @@ const toDateInputValue = (value: string | null | undefined): string => {
 };
 
 const resetForm = () => {
+  submitError.value = null;
+  legacyDischarge.value = null;
   clearPendingPhoto();
   Object.assign(formData, emptyForm());
   store.clearCurrent();
@@ -435,13 +462,24 @@ const clearPendingPhoto = () => {
 const loadResident = async (id: number) => {
   loading.value = true;
   error.value = null;
-try {
+  submitError.value = null;
+  try {
       const resident = await store.loadOne(id);
       if (resident) {
         formData.name = resident.name;
         formData.birth_date = toDateInputValue(resident.birth_date);
         formData.cpf = resident.cpf ?? "";
         formData.admission_date = toDateInputValue(resident.admission_date);
+        formData.discharge_date = toDateInputValue(resident.discharge_date);
+        // A legacy discharge that is not after admission opens empty: the
+        // message shows the saved value so it can be filled in correctly.
+        legacyDischarge.value = null;
+        if (formData.discharge_date && formData.discharge_date <= formData.admission_date) {
+          legacyDischarge.value = d(new Date(`${formData.discharge_date}T00:00:00Z`), {
+            day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC",
+          });
+          formData.discharge_date = "";
+        }
         formData.room = resident.room ?? "";
         formData.wing_id = resident.wing ? String(resident.wing.id) : "";
         formData.status = resident.status.value;
@@ -485,6 +523,22 @@ const birthDateError = computed(() => {
   const birth = new Date(formData.birth_date);
   return birth > new Date();
 });
+
+const admissionChanged = computed(() => formData.admission_date !== toDateInputValue(currentResident.value?.admission_date));
+const dischargeChanged = computed(() => formData.discharge_date !== toDateInputValue(currentResident.value?.discharge_date));
+// Discharge is at least one day after admission (same rule as the API).
+const dischargeMin = computed(() => {
+  if (!formData.admission_date) return undefined;
+  const next = new Date(`${formData.admission_date}T00:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+});
+const datesOutOfOrder = computed(() => Boolean(
+  formData.admission_date && formData.discharge_date && formData.discharge_date <= formData.admission_date,
+));
+// An invalid discharge date never saves.
+const dischargeDateError = datesOutOfOrder;
+const legacyNotice = computed(() => Boolean(legacyDischarge.value && !formData.discharge_date));
 
 watch(
   () => photoUrl.value,
@@ -558,7 +612,12 @@ async function handlePhotoDelete() {
 const onSubmit = async (e: Event) => {
   e.preventDefault();
 
+  submitError.value = null;
   if (birthDateError.value) return;
+  if (dischargeDateError.value) {
+    document.getElementById("data-alta")?.focus();
+    return;
+  }
 
   const payload = {
     name: formData.name,
@@ -571,13 +630,18 @@ const onSubmit = async (e: Event) => {
     care_status: formData.care_status,
     emergency_contact_name: formData.emergency_contact_name || null,
     emergency_contact_phone: formData.emergency_contact_phone || null,
-    discharge_date: isEditing.value ? currentResident.value?.discharge_date ?? null : null,
+    discharge_date: formData.discharge_date || null,
   };
 
   try {
     let createdResident: Awaited<ReturnType<typeof store.create>> | null = null;
     if (isEditing.value && currentResident.value?.id) {
-      await store.update(currentResident.value.id, payload);
+      const { admission_date, discharge_date, ...fields } = payload;
+      await store.update(currentResident.value.id, {
+        ...fields,
+        ...(admissionChanged.value ? { admission_date } : {}),
+        ...(dischargeChanged.value ? { discharge_date } : {}),
+      });
     } else {
       createdResident = await store.create(payload);
     }
@@ -599,13 +663,13 @@ const onSubmit = async (e: Event) => {
     )?.response?.data?.errors;
 
     if (apiErrors) {
-      error.value = Object.entries(apiErrors)
+      submitError.value = Object.entries(apiErrors)
         .map(([field, messages]) =>
           translateValidationMessage(translator, field, messages?.[0]),
         )
         .join(" ");
     } else {
-      error.value = extractApiErrorLocalized(translator, e, "errors.api.unknown");
+      submitError.value = extractApiErrorLocalized(translator, e, "errors.api.unknown");
     }
   }
 };

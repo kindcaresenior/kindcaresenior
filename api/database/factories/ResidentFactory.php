@@ -26,7 +26,7 @@ class ResidentFactory extends Factory
             'birth_date' => $faker->date('Y-m-d', 'now'),
             'cpf' => $faker->cpf(false),
             'admission_date' => $faker->date('Y-m-d', 'now'),
-            'discharge_date' => $faker->optional()->date('Y-m-d'),
+            'discharge_date' => null,
             'room' => $faker->optional()->randomElement(['101', '102', '103', '104', '105', '201', '202', '203']),
             'status' => 'active',
             'care_status' => 'stable',

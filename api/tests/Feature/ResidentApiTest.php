@@ -583,3 +583,64 @@ it('keeps the active-only list restriction for nutritionists', function () {
     $this->actingAs($this->nutritionistA)->getJson('/api/residents?status=hospitalized')
         ->assertOk()->assertJsonMissing(['id' => $resident->id]);
 });
+
+it('validates discharge against the effective dates in partial updates', function () {
+    $this->residentA->update(['admission_date' => '2020-01-01', 'discharge_date' => '2020-06-01']);
+    $url = '/api/residents/'.$this->residentA->id;
+    $this->actingAs($this->nurseA);
+
+    $this->putJson($url, ['discharge_date' => '2019-12-31'])
+        ->assertUnprocessable()->assertJsonValidationErrors('discharge_date');
+    $this->putJson($url, ['admission_date' => '2020-06-02'])
+        ->assertUnprocessable()->assertJsonValidationErrors('admission_date');
+    // Same day is not enough: discharge is at least admission + 1 day.
+    $this->putJson($url, ['discharge_date' => '2020-01-01'])
+        ->assertUnprocessable()->assertJsonValidationErrors('discharge_date');
+    $this->putJson($url, ['admission_date' => '2020-06-01'])
+        ->assertUnprocessable()->assertJsonValidationErrors('admission_date');
+
+    expect($this->residentA->fresh()->admission_date->toDateString())->toBe('2020-01-01')
+        ->and($this->residentA->fresh()->discharge_date->toDateString())->toBe('2020-06-01');
+
+    $this->putJson($url, ['admission_date' => '2020-06-02', 'discharge_date' => '2020-06-02'])
+        ->assertUnprocessable()->assertJsonValidationErrors('discharge_date');
+    $this->putJson($url, ['admission_date' => '2020-06-02', 'discharge_date' => '2020-06-03'])->assertOk();
+    expect($this->residentA->fresh()->discharge_date->toDateString())->toBe('2020-06-03');
+});
+
+it('requires correcting a legacy discharge date before admission on any update', function () {
+    $this->residentA->update(['admission_date' => '2023-07-16', 'discharge_date' => '2013-09-05', 'room' => '119']);
+    $url = '/api/residents/'.$this->residentA->id;
+    $this->actingAs($this->adminA);
+
+    $this->putJson($url, ['room' => '120'])
+        ->assertUnprocessable()->assertJsonValidationErrors('discharge_date');
+    $this->putJson($url, ['room' => '121', 'admission_date' => '2023-07-16', 'discharge_date' => '2013-09-05T00:00:00.000000Z'])
+        ->assertUnprocessable()->assertJsonValidationErrors('discharge_date');
+    expect($this->residentA->fresh()->room)->toBe('119');
+
+    $this->putJson($url, ['room' => '122', 'discharge_date' => '2023-07-20'])->assertOk()->assertJsonPath('data.room', '122');
+    expect($this->residentA->fresh()->discharge_date->toDateString())->toBe('2023-07-20');
+
+    $this->residentA->update(['discharge_date' => '2013-09-05']);
+    $this->putJson($url, ['discharge_date' => null])->assertOk()->assertJsonPath('data.discharge_date', null);
+    expect($this->residentA->fresh()->discharge_date)->toBeNull();
+});
+
+it('rejects a discharge date on the admission day on creation', function () {
+    $this->actingAs($this->adminA)->postJson('/api/residents', [
+        'name' => 'Resident',
+        'birth_date' => '1950-01-01',
+        'admission_date' => '2026-01-10',
+        'discharge_date' => '2026-01-10',
+    ])->assertUnprocessable()->assertJsonValidationErrors('discharge_date');
+});
+
+it('rejects a discharge date before the default admission date on creation', function () {
+    $this->travelTo(Carbon::parse('2026-11-25 12:00:00'));
+    $this->actingAs($this->adminA)->postJson('/api/residents', [
+        'name' => 'Resident',
+        'birth_date' => '1950-01-01',
+        'discharge_date' => '2026-11-24',
+    ])->assertUnprocessable()->assertJsonValidationErrors('discharge_date');
+});
