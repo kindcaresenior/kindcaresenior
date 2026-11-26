@@ -43,6 +43,16 @@ beforeEach(function () {
             'is_active' => true,
         ], $overrides);
     };
+
+    $this->prescriptionForUpdate = fn (array $overrides = []) => NutritionalPrescription::factory()->create(array_merge([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+        'dietitian_id' => $this->nutritionistA->id,
+        'is_active' => true,
+        'valid_from' => now()->subDay(),
+        'valid_until' => null,
+        'notes' => 'Manter postura sentada.',
+    ], $overrides));
 });
 
 it('admin of facility A lists nutritional prescriptions of facility A', function () {
@@ -379,43 +389,169 @@ it('missing required fields return 422', function () {
 });
 
 it('admin of facility A updates a facility A prescription', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
+    $prescription = ($this->prescriptionForUpdate)();
 
     $response = $this->actingAs($this->adminA)
         ->putJson("/api/nutritional-prescriptions/{$prescription->id}", [
-            'caloric_target_kcal' => 2500,
-            'hydration_target_ml' => 2500,
             'is_active' => false,
+            'notes' => 'Encerrada após revisão.',
         ]);
 
     $response->assertStatus(200)
         ->assertJsonFragment([
-            'caloric_target_kcal' => 2500,
-            'hydration_target_ml' => 2500,
+            'caloric_target_kcal' => $prescription->caloric_target_kcal,
+            'hydration_target_ml' => $prescription->hydration_target_ml,
             'is_active' => false,
+            'notes' => 'Encerrada após revisão.',
         ]);
 });
 
 it('nutritionist updates a facility A prescription', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
+    $prescription = ($this->prescriptionForUpdate)(['is_active' => false, 'valid_until' => now()]);
 
     $response = $this->actingAs($this->nutritionistA)
         ->putJson("/api/nutritional-prescriptions/{$prescription->id}", [
-            'diet_type' => DietType::Soft->value,
             'notes' => 'Atualizado',
         ]);
 
     $response->assertStatus(200)
         ->assertJsonFragment([
-            'diet_type' => DietType::Soft->value,
+            'diet_type' => $prescription->diet_type->value,
             'notes' => 'Atualizado',
         ]);
+
+    expect($prescription->fresh()->is_active)->toBeFalse()
+        ->and($prescription->fresh()->valid_until->eq($prescription->valid_until))->toBeTrue();
+});
+
+it('closes an active prescription at the current time and returns meals and items', function (string $actor) {
+    $this->freezeSecond(function ($now) use ($actor) {
+        $prescription = ($this->prescriptionForUpdate)();
+        $meal = PrescribedMeal::factory()->create(['nutritional_prescription_id' => $prescription->id]);
+        $item = PrescribedMealItem::factory()->create(['prescribed_meal_id' => $meal->id]);
+
+        $this->actingAs($this->{$actor})
+            ->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['is_active' => false])
+            ->assertOk()
+            ->assertJsonPath('data.id', $prescription->id)
+            ->assertJsonPath('data.is_active', false)
+            ->assertJsonPath('data.valid_until', $now->toISO8601String())
+            ->assertJsonPath('data.notes', $prescription->notes)
+            ->assertJsonPath('data.resident.id', $this->residentA->id)
+            ->assertJsonPath('data.dietitian.id', $this->nutritionistA->id)
+            ->assertJsonPath('data.meals.0.items.0.id', $item->id);
+
+        $closed = $prescription->fresh();
+        expect($closed->is_active)->toBeFalse()
+            ->and($closed->valid_until->eq($now))->toBeTrue()
+            ->and($closed->notes)->toBe($prescription->notes);
+    });
+})->with(['adminA', 'nutritionistA']);
+
+it('closes a future prescription with an end date equal to its start date', function () {
+    $prescription = ($this->prescriptionForUpdate)(['valid_from' => now()->addDay()->startOfDay()]);
+
+    $this->actingAs($this->nutritionistA)
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['is_active' => false])
+        ->assertOk()
+        ->assertJsonPath('data.is_active', false)
+        ->assertJsonPath('data.valid_until', $prescription->valid_from->toISO8601String());
+
+    expect($prescription->fresh()->valid_until->eq($prescription->valid_from))->toBeTrue();
+});
+
+it('rejects a repeated closure without changing notes or dispatching an audit event', function () {
+    $prescription = ($this->prescriptionForUpdate)(['is_active' => false, 'valid_until' => now()]);
+    Event::fake([RecordModified::class]);
+
+    $this->actingAs($this->adminA)
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}", [
+            'is_active' => false,
+            'notes' => 'Observação nova',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('is_active');
+
+    $this->assertDatabaseHas('nutritional_prescriptions', $prescription->getRawOriginal());
+    Event::assertNotDispatched(RecordModified::class);
+});
+
+it('allows notes to be cleared without changing the active status or dates', function () {
+    $prescription = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->nutritionistA)
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['notes' => null])
+        ->assertOk()
+        ->assertJsonPath('data.notes', null)
+        ->assertJsonPath('data.is_active', true)
+        ->assertJsonPath('data.valid_from', $prescription->valid_from->toISO8601String())
+        ->assertJsonPath('data.valid_until', null);
+});
+
+it('rejects is_active values other than JSON false', function (mixed $value) {
+    $prescription = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->adminA)
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['is_active' => $value])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('is_active');
+
+    expect($prescription->fresh()->is_active)->toBeTrue();
+})->with([[true], [0], ['false'], [null]]);
+
+it('rejects a body with no changes even when a permitted field is supplied in the query', function () {
+    $prescription = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->adminA)
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}?notes=Other")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('prescription');
+
+    expect($prescription->fresh()->notes)->toBe($prescription->notes);
+});
+
+it('rejects extra fields even with null values and keeps the prescription intact', function (string $field, mixed $value, bool $useNull) {
+    $prescription = ($this->prescriptionForUpdate)();
+    Event::fake([RecordModified::class]);
+
+    $this->actingAs($this->adminA)
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}", [
+            'is_active' => false,
+            $field => $useNull ? null : $value,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($field);
+
+    $this->assertDatabaseHas('nutritional_prescriptions', $prescription->getRawOriginal());
+    Event::assertNotDispatched(RecordModified::class);
+})->with([
+    'diet type' => ['diet_type', 'soft'],
+    'route' => ['route', 'oral'],
+    'thickening' => ['thickening_level', 'none'],
+    'calories' => ['caloric_target_kcal', 1800],
+    'hydration' => ['hydration_target_ml', 1500],
+    'start date' => ['valid_from', '2026-11-01'],
+    'end date' => ['valid_until', '2026-11-28'],
+    'unknown field' => ['unexpected', 'value'],
+])->with(['non-null value' => false, 'null value' => true]);
+
+it('denies closing for a read-only role before validating the body', function (string $actor) {
+    $prescription = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->{$actor})
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['is_active' => false])
+        ->assertForbidden();
+
+    $this->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['caloric_target_kcal' => null])
+        ->assertForbidden();
+})->with(['nurseA', 'caregiverA', 'kitchenA', 'familiar']);
+
+it('denies closing a prescription from another facility before validating the body', function () {
+    $prescription = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->adminB)
+        ->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['caloric_target_kcal' => null])
+        ->assertForbidden();
 });
 
 it('caregiver cannot update a prescription (403)', function () {
@@ -557,20 +693,20 @@ it('dispatches RecordModified on creation', function () {
 });
 
 it('dispatches RecordModified on update', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
+    $prescription = ($this->prescriptionForUpdate)();
     Event::fake();
 
     $this->actingAs($this->adminA)
         ->putJson("/api/nutritional-prescriptions/{$prescription->id}", [
-            'caloric_target_kcal' => 2500,
-        ]);
+            'is_active' => false,
+        ])->assertOk();
 
     Event::assertDispatched(RecordModified::class, function (RecordModified $event) use ($prescription) {
         return $event->action === 'update'
-            && $event->modelId == $prescription->id;
+            && $event->modelClass === NutritionalPrescription::class
+            && $event->modelId === (string) $prescription->id
+            && $event->residentId === (string) $prescription->resident_id
+            && $event->userId === (string) $this->adminA->id;
     });
 });
 

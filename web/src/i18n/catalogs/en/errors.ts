@@ -3,6 +3,7 @@
 export default {
   errors: {
     api: {
+      nutritionalPrescriptionAlreadyClosed: "This dietary prescription is already closed.",
       measurementAlreadyInvalidated: "This measurement has already been marked as entered in error.",
       measurementTooFarInFuture: "The measurement time cannot be more than five minutes in the future.",
       doseTooEarly: "This dose cannot be administered yet.",

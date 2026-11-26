@@ -2,48 +2,56 @@
 
 namespace App\Http\Requests;
 
-use App\Enums\AdministrationRoute;
-use App\Enums\DietType;
-use App\Enums\ThickeningLevel;
+use App\Models\NutritionalPrescription;
+use App\Policies\NutritionalPrescriptionPolicy;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdateNutritionalPrescriptionRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $prescription = $this->route('nutritional_prescription');
+
+        return $prescription instanceof NutritionalPrescription
+            && app(NutritionalPrescriptionPolicy::class)->update($this->user(), $prescription);
+    }
+
+    public function validationData(): array
+    {
+        return $this->isJson() ? $this->json()->all() : $this->request->all();
     }
 
     public function rules(): array
     {
         return [
-            'resident_id' => ['prohibited'],
-            'diet_type' => ['sometimes', 'in:'.implode(',', DietType::values())],
-            'route' => ['sometimes', 'in:'.implode(',', AdministrationRoute::values())],
-            'thickening_level' => ['sometimes', 'in:'.implode(',', ThickeningLevel::values())],
-            'caloric_target_kcal' => ['nullable', 'integer', 'min:0'],
-            'hydration_target_ml' => ['nullable', 'integer', 'min:0'],
-            'valid_from' => ['sometimes', 'date'],
-            'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
-            'is_active' => ['sometimes', 'boolean'],
-            'notes' => ['nullable', 'string'],
-            'facility_id' => ['prohibited'],
-            'dietitian_id' => ['prohibited'],
+            'is_active' => [
+                'sometimes',
+                'required',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($value !== false) {
+                        $fail('The is active field must be false.');
+                    }
+                },
+            ],
+            'notes' => ['sometimes', 'nullable', 'string'],
         ];
     }
 
-    public function messages(): array
+    public function after(): array
     {
         return [
-            'diet_type.in' => 'The diet type must be one of: '.implode(', ', DietType::values()).'.',
-            'route.in' => 'The route must be one of: '.implode(', ', AdministrationRoute::values()).'.',
-            'thickening_level.in' => 'The thickening level must be one of: '.implode(', ', ThickeningLevel::values()).'.',
-            'caloric_target_kcal.min' => 'The caloric target must not be negative.',
-            'hydration_target_ml.min' => 'The hydration target must not be negative.',
-            'valid_until.after_or_equal' => 'The valid until date must be on or after the valid from date.',
-            'resident_id.prohibited' => 'The resident id cannot be changed.',
-            'facility_id.prohibited' => 'The facility id is derived from the authenticated user and cannot be changed.',
-            'dietitian_id.prohibited' => 'The dietitian id is derived from the authenticated user and cannot be changed.',
+            function (Validator $validator): void {
+                $fields = array_keys($validator->getData());
+                if ($fields === []) {
+                    $validator->errors()->add('prescription', 'Provide is_active or notes to update the prescription.');
+                }
+
+                foreach (array_diff($fields, ['is_active', 'notes']) as $field) {
+                    $validator->errors()->add((string) $field, 'This field is not allowed.');
+                }
+            },
         ];
     }
 }

@@ -229,6 +229,14 @@ export async function getNutritionalPrescription(
   return data.data;
 }
 
+export async function closeNutritionalPrescription(id: number): Promise<NutritionalPrescription> {
+  const { data } = await api.put<{ data: NutritionalPrescription }>(
+    `/nutritional-prescriptions/${id}`,
+    { is_active: false },
+  );
+  return data.data;
+}
+
 // ---------------------------------------------------------------------------
 // Produção da Cozinha (TASK-308 — KDS / Mapa de Copa).
 //
