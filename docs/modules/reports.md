@@ -268,7 +268,10 @@ contra fórmulas dos demais relatórios.
 Mesmos filtros do relatório correspondente. Resposta:
 
 - `Content-Type: text/csv; charset=UTF-8`
-- `Content-Disposition: attachment; filename="<slug>-<to>.csv"`
+- `Content-Disposition: attachment; filename="<slug>-<to>.csv"`. O SPA baixa
+  o arquivo por axios (com token) e lê esse nome; por isso `config/cors.php`
+  expõe o cabeçalho (`exposed_headers`). Sem isso o navegador o esconde e o
+  download cai no nome reserva `<slug>.csv`.
 - Delimitador `;`, BOM UTF-8, linhas separadas por `\n`.
 - Cabeçalhos em inglês, datas ISO, decimais com ponto.
 - Proteção contra fórmulas (TASK-722a): uma célula de texto que começa com
