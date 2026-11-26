@@ -9,6 +9,7 @@ import type { NutritionalPrescription } from "../api";
 const getResident = vi.fn();
 const listNutritionalPrescriptions = vi.fn();
 const createNutritionalPrescription = vi.fn();
+const getNutritionalPrescription = vi.fn();
 
 vi.mock("@/modules/residentes/api", () => ({
   getResident: (...args: unknown[]) => getResident(...args),
@@ -19,6 +20,8 @@ vi.mock("../api", () => ({
     listNutritionalPrescriptions(...args),
   createNutritionalPrescription: (...args: unknown[]) =>
     createNutritionalPrescription(...args),
+  getNutritionalPrescription: (...args: unknown[]) =>
+    getNutritionalPrescription(...args),
 }));
 
 import PrescriptionCreateView from "../views/PrescriptionCreateView.vue";
@@ -94,6 +97,11 @@ describe("PrescriptionCreateView", () => {
         name: "nutrition-prescription-create",
         component: PrescriptionCreateView,
       },
+      {
+        path: "/nutrition/clinical/residents/:residentId/prescriptions/:prescriptionId(\\d+)?",
+        name: "nutrition-prescription-view",
+        component: { template: "<div data-test='view-page'>view</div>" },
+      },
     ],
   });
 
@@ -109,11 +117,12 @@ describe("PrescriptionCreateView", () => {
     createNutritionalPrescription
       .mockReset()
       .mockResolvedValue({ id: 99, is_active: true });
+    getNutritionalPrescription.mockReset();
     await router.push("/");
   });
 
-  async function mountAt(id = 7) {
-    await router.push(createPath(id));
+  async function mountAt(id: number | string = 7) {
+    await router.push(typeof id === "number" ? createPath(id) : id);
     const wrapper = mount({ components: { RouterView }, template: "<RouterView />" }, {
       global: { plugins: [router] },
     });
@@ -198,6 +207,7 @@ describe("PrescriptionCreateView", () => {
       caloric_target_kcal: 1800,
       hydration_target_ml: null,
       valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      notes: null,
       meals: [
         {
           meal_type: "lunch",
@@ -648,6 +658,318 @@ describe("PrescriptionCreateView", () => {
       expect(wrapper.find("[data-test='wizard-step-4']").attributes("aria-label")).toBe(
         "Itens & Adaptações",
       );
+    });
+  });
+
+  describe("nova versão (TASK-726b)", () => {
+    // Prescrição de origem com tudo preenchido; `HH:MM:SS` como no MySQL.
+    const sourcePrescription = (id = 12, residentId = 7): NutritionalPrescription => ({
+      ...activePrescription(id),
+      resident_id: residentId,
+      caloric_target_kcal: 1500 + id,
+      notes: `Observação da origem ${id}`,
+      meals: [
+        {
+          meal_type: "lunch",
+          scheduled_time: "12:30:00",
+          caregiver_instructions: "Manter sentado.",
+          items: [
+            { item_description: "Purê de abóbora", preparation_notes: null, is_substitution: true },
+          ],
+        },
+      ],
+    });
+
+    // A ativa consultada (carga e reconsulta) acompanha `active`.
+    let active: NutritionalPrescription | null;
+    beforeEach(() => {
+      active = sourcePrescription(12);
+      listNutritionalPrescriptions.mockImplementation(async () => page(active ? [active] : []));
+      getNutritionalPrescription.mockImplementation(async (id: number) => sourcePrescription(id));
+    });
+
+    const versionPath = (from: number | string, residentId = 7) =>
+      `${createPath(residentId)}?from=${from}`;
+    const caloric = (wrapper: Wrapper) =>
+      (wrapper.find("[data-test='field-caloric']").element as HTMLInputElement).value;
+
+    async function toLastStep(wrapper: Wrapper) {
+      for (let i = 0; i < 3; i++) {
+        await wrapper.find("[data-test='wizard-next']").trigger("click");
+      }
+      expect(wrapper.find("[data-test='wizard-save']").exists()).toBe(true);
+    }
+
+    it("abre o wizard com os dados da origem e a vigência de hoje, sem pedir para sair", async () => {
+      const wrapper = await mountAt(versionPath(12));
+
+      expect(getNutritionalPrescription).toHaveBeenCalledExactlyOnceWith(12);
+      expect(wrapper.find("[data-test='wizard-title']").text()).toBe("Nova versão da prescrição");
+      expect(wrapper.find("[data-test='wizard-source']").text()).toBe(
+        "Baseada na prescrição vigente desde 01/09/2026",
+      );
+      expect(caloric(wrapper)).toBe("1512");
+      const today = (
+        wrapper.find("[data-test='field-valid-from']").element as HTMLInputElement
+      ).value;
+      expect(today).not.toBe("2026-09-01");
+      expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+      await wrapper.find("[data-test='wizard-next']").trigger("click");
+      expect(
+        (wrapper.find("[data-test='field-notes']").element as HTMLTextAreaElement).value,
+      ).toBe("Observação da origem 12");
+      await wrapper.find("[data-test='wizard-next']").trigger("click");
+      expect(
+        (wrapper.find("[data-test='meal-time-0']").element as HTMLInputElement).value,
+      ).toBe("12:30");
+
+      await router.push("/nutrition/clinical");
+      await flushPromises();
+      expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(false);
+      expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+    });
+
+    it("alterar só a meta calórica envia as observações originais e abre a nova prescrição", async () => {
+      const wrapper = await mountAt(versionPath(12));
+      await wrapper.find("[data-test='field-caloric']").setValue(1700);
+      await toLastStep(wrapper);
+      await save(wrapper);
+
+      // A ativa (a origem) será encerrada: a confirmação vem antes do POST.
+      expect(wrapper.text()).toContain(CONFIRM_MESSAGE);
+      expect(createNutritionalPrescription).not.toHaveBeenCalled();
+      await wrapper.find("[data-test='confirm-action']").trigger("click");
+      await flushPromises();
+
+      expect(createNutritionalPrescription).toHaveBeenCalledExactlyOnceWith({
+        resident_id: 7,
+        diet_type: "pureed",
+        route: "oral",
+        thickening_level: "level_2",
+        caloric_target_kcal: 1700,
+        hydration_target_ml: 1600,
+        valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        notes: "Observação da origem 12",
+        meals: [
+          {
+            meal_type: "lunch",
+            scheduled_time: "12:30",
+            caregiver_instructions: "Manter sentado.",
+            items: [
+              {
+                item_description: "Purê de abóbora",
+                preparation_notes: null,
+                is_substitution: true,
+              },
+            ],
+          },
+        ],
+      });
+      expect(router.currentRoute.value.path).toBe(
+        "/nutrition/clinical/residents/7/prescriptions/99",
+      );
+    });
+
+    it("sem alteração efetiva, Salvar mostra o erro e não envia", async () => {
+      const wrapper = await mountAt(versionPath(12));
+      // Mesmo valor digitado de novo: o payload não muda.
+      await wrapper.find("[data-test='field-caloric']").setValue("1512");
+      await toLastStep(wrapper);
+      const checks = listNutritionalPrescriptions.mock.calls.length;
+      await save(wrapper);
+
+      expect(wrapper.find("[data-test='wizard-step-error']").text()).toBe(
+        "Nenhuma alteração em relação à prescrição atual.",
+      );
+      expect(listNutritionalPrescriptions).toHaveBeenCalledTimes(checks);
+      expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(false);
+      expect(createNutritionalPrescription).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["de outro residente", "12", () => getNutritionalPrescription.mockResolvedValue(sourcePrescription(12, 8))],
+      ["encerrada (não é a ativa)", "11", () => undefined],
+      [
+        "inexistente",
+        "404",
+        () => getNutritionalPrescription.mockRejectedValue({ response: { status: 404 } }),
+      ],
+      ["com ID inválido", "abc", () => undefined],
+      ["com ID vazio", "", () => undefined],
+      ["com ID zero", "0", () => undefined],
+    ])("origem %s mostra o erro sem o wizard", async (_label, from, arrange) => {
+      arrange();
+      const wrapper = await mountAt(versionPath(from));
+
+      expect(wrapper.find("[data-test='wizard-source-error']").text()).toContain(
+        "Não é possível criar uma nova versão a partir desta prescrição",
+      );
+      expect(wrapper.find("[data-test='wizard-source-back']").attributes("href")).toBe(
+        "/nutrition/clinical/residents/7/prescriptions",
+      );
+      expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(false);
+      expect(wrapper.find("[data-test='wizard-actions']").exists()).toBe(false);
+    });
+
+    it("origem que o detalhe já mostra encerrada é recusada mesmo com o ID da ativa", async () => {
+      // A lista respondeu antes de outra sessão encerrar a prescrição; o
+      // detalhe, depois.
+      getNutritionalPrescription.mockResolvedValue({
+        ...sourcePrescription(12),
+        is_active: false,
+        valid_until: "2026-11-26T10:00:00+00:00",
+      });
+      const wrapper = await mountAt(versionPath(12));
+      expect(wrapper.find("[data-test='wizard-source-error']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(false);
+    });
+
+    it("remover um ?from sem valor sai do erro e abre a criação em branco", async () => {
+      const wrapper = await mountAt(`${createPath(7)}?from`);
+      expect(router.currentRoute.value.query.from).toBeNull();
+      expect(wrapper.find("[data-test='wizard-source-error']").exists()).toBe(true);
+
+      await router.push(createPath(7));
+      await flushPromises();
+      expect(router.currentRoute.value.query.from).toBeUndefined();
+      expect(wrapper.find("[data-test='wizard-source-error']").exists()).toBe(false);
+      expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='wizard-title']").text()).toBe("Nova Prescrição Dietética");
+    });
+
+    it("acrescentar espaços às observações não cria uma versão idêntica", async () => {
+      const wrapper = await mountAt(versionPath(12));
+      await wrapper.find("[data-test='wizard-next']").trigger("click");
+      await wrapper.find("[data-test='field-notes']").setValue("Observação da origem 12 ");
+      await wrapper.find("[data-test='wizard-next']").trigger("click");
+      await wrapper.find("[data-test='wizard-next']").trigger("click");
+      await save(wrapper);
+
+      expect(wrapper.find("[data-test='wizard-step-error']").text()).toBe(
+        "Nenhuma alteração em relação à prescrição atual.",
+      );
+      expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(false);
+      expect(createNutritionalPrescription).not.toHaveBeenCalled();
+    });
+
+    it("from repetido na URL é inválido e não consulta a origem", async () => {
+      const wrapper = await mountAt(`${createPath(7)}?from=12&from=13`);
+      expect(wrapper.find("[data-test='wizard-source-error']").exists()).toBe(true);
+      expect(getNutritionalPrescription).not.toHaveBeenCalled();
+    });
+
+    it("trocar a origem com alterações: cancelar mantém a URL e o rascunho", async () => {
+      const wrapper = await mountAt(versionPath(12));
+      await wrapper.find("[data-test='field-caloric']").setValue(1700);
+
+      const navigation = router.push(versionPath(13));
+      await flushPromises();
+      expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(true);
+      await wrapper.find("[data-test='cancel-action']").trigger("click");
+      await navigation;
+      await flushPromises();
+
+      expect(router.currentRoute.value.query.from).toBe("12");
+      expect(getNutritionalPrescription).toHaveBeenCalledTimes(1);
+      expect(caloric(wrapper)).toBe("1700");
+    });
+
+    it("trocar a origem com alterações: aceitar carrega a nova origem", async () => {
+      const wrapper = await mountAt(versionPath(12));
+      await wrapper.find("[data-test='field-caloric']").setValue(1700);
+
+      active = sourcePrescription(13);
+      const navigation = router.push(versionPath(13));
+      await flushPromises();
+      await wrapper.find("[data-test='confirm-action']").trigger("click");
+      await navigation;
+      await flushPromises();
+
+      expect(getNutritionalPrescription).toHaveBeenLastCalledWith(13);
+      expect(caloric(wrapper)).toBe("1513");
+      expect(wrapper.find("[data-test='wizard-panel-1']").exists()).toBe(true);
+    });
+
+    it("remover from com alterações pede confirmação e abre a criação em branco", async () => {
+      const wrapper = await mountAt(versionPath(12));
+      await wrapper.find("[data-test='field-caloric']").setValue(1700);
+
+      const navigation = router.push(createPath(7));
+      await flushPromises();
+      expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(true);
+      await wrapper.find("[data-test='confirm-action']").trigger("click");
+      await navigation;
+      await flushPromises();
+
+      expect(wrapper.find("[data-test='wizard-title']").text()).toBe("Nova Prescrição Dietética");
+      expect(wrapper.find("[data-test='wizard-source']").exists()).toBe(false);
+      expect(caloric(wrapper)).toBe("");
+    });
+
+    it("adicionar from a uma criação com alterações pede confirmação; cancelar mantém o rascunho", async () => {
+      const wrapper = await mountAt(7);
+      await wrapper.find("[data-test='field-caloric']").setValue(1800);
+
+      const navigation = router.push(versionPath(12));
+      await flushPromises();
+      expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(true);
+      await wrapper.find("[data-test='cancel-action']").trigger("click");
+      await navigation;
+      await flushPromises();
+
+      expect(router.currentRoute.value.query.from).toBeUndefined();
+      expect(getNutritionalPrescription).not.toHaveBeenCalled();
+      expect(caloric(wrapper)).toBe("1800");
+    });
+
+    it("descarta a resposta atrasada da origem anterior", async () => {
+      let resolveOld: (value: NutritionalPrescription) => void = () => {};
+      getNutritionalPrescription.mockImplementationOnce(
+        () => new Promise((resolve) => (resolveOld = resolve)),
+      );
+      const wrapper = await mountAt(versionPath(12));
+      expect(wrapper.find("[data-test='wizard-loading']").exists()).toBe(true);
+
+      // Ainda carregando, sem alterações: a troca é aceita direto.
+      active = sourcePrescription(13);
+      await router.push(versionPath(13));
+      await flushPromises();
+      expect(caloric(wrapper)).toBe("1513");
+
+      resolveOld(sourcePrescription(12));
+      await flushPromises();
+      expect(caloric(wrapper)).toBe("1513");
+      expect(wrapper.find("[data-test='wizard-source-error']").exists()).toBe(false);
+    });
+
+    it("trocar a origem com a consulta antes do POST pendente não envia", async () => {
+      const wrapper = await mountAt(versionPath(12));
+      await wrapper.find("[data-test='field-caloric']").setValue(1700);
+      await toLastStep(wrapper);
+
+      let resolveCheck: (value: ReturnType<typeof page>) => void = () => {};
+      listNutritionalPrescriptions.mockImplementationOnce(
+        () => new Promise((resolve) => (resolveCheck = resolve)),
+      );
+      await wrapper.find("[data-test='wizard-save']").trigger("click");
+      await flushPromises();
+
+      const navigation = router.push(versionPath(13));
+      await flushPromises();
+      expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(true);
+
+      resolveCheck(page([sourcePrescription(12)]));
+      await flushPromises();
+      expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(false);
+
+      await wrapper.find("[data-test='leave-confirm'] [data-test='cancel-action']").trigger("click");
+      await navigation;
+      await flushPromises();
+      expect(router.currentRoute.value.query.from).toBe("12");
+      expect(createNutritionalPrescription).not.toHaveBeenCalled();
+      // Ficou na página: o rascunho continua editável e "Salvar" volta a funcionar.
+      expect(wrapper.find("[data-test='wizard-save']").attributes("disabled")).toBeUndefined();
     });
   });
 });

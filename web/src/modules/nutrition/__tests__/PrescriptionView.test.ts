@@ -365,4 +365,21 @@ describe("PrescriptionView", () => {
       `${basePath(8)}/22`,
     ]);
   });
+
+  it("oferece Nova versão só quando a selecionada é a ativa", async () => {
+    const closed = { ...makePrescription(11), is_active: false, valid_until: "2026-11-25T10:00:00+00:00" };
+    listPrescriptions.mockResolvedValue(page([makePrescription(12), closed]));
+    getPrescription.mockImplementation(async (id: number) =>
+      id === 11 ? closed : makePrescription(12)
+    );
+    const wrapper = await mountAt(`${basePath(7)}/12`);
+    const link = "[data-test='prescription-new-version-link']";
+    expect(wrapper.get(link).attributes("href")).toBe(`${basePath(7)}/new?from=12`);
+
+    await router.push(`${basePath(7)}/11`);
+    await flushPromises();
+    expect(wrapper.find(detailSelector).text()).toContain("Encerrada");
+    expect(wrapper.find(link).exists()).toBe(false);
+    expect(wrapper.find("[data-test='prescription-create-link']").exists()).toBe(true);
+  });
 });
