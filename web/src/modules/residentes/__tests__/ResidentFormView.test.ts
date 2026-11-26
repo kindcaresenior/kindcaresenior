@@ -225,6 +225,46 @@ describe("ResidentFormView", () => {
     expect(push).toHaveBeenCalledWith({ name: "resident-list" });
   });
 
+  it("opens a legacy discharge date empty, names it in the notice and validates a new one", async () => {
+    setUser({ id: 1, name: "Admin", email: "admin@test.com", facility_id: 1, status: "active", roles: ["admin"] });
+    routeParams.id = "17";
+    const resident = {
+      id: 17, name: "Residente", birth_date: "1950-01-01", cpf: null,
+      admission_date: "2023-07-16", discharge_date: "2013-09-05T00:00:00.000000Z",
+      room: "12", status: "active", care_status: "stable", photo_url: null,
+      emergency_contact_name: null, emergency_contact_phone: null,
+    };
+    getResident.mockResolvedValue(resident);
+    updateResident.mockResolvedValue(resident);
+    const wrapper = mount(ResidentFormView, { global: { plugins: [pinia] } });
+    await flushPromises();
+
+    const discharge = wrapper.get<HTMLInputElement>("#data-alta");
+    expect(discharge.element.value).toBe("");
+    expect(wrapper.get("#alta-validacao").text()).toBe("A alta cadastrada \"05/09/2013\" não é posterior à admissão! Preencher corretamente!");
+    expect(discharge.attributes("min")).toBe("2023-07-17");
+    await wrapper.get("#quarto").setValue("13");
+
+    for (const invalid of ["2023-07-15", "2023-07-16"]) {
+      await discharge.setValue(invalid);
+      expect(wrapper.get("#alta-validacao").text()).toContain("posterior a Data de admissão");
+      await wrapper.get("form").trigger("submit");
+      expect(updateResident).not.toHaveBeenCalled();
+    }
+
+    await discharge.setValue("2023-07-20");
+    expect(wrapper.find("#alta-validacao").exists()).toBe(false);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(updateResident).toHaveBeenLastCalledWith(17, expect.objectContaining({ room: "13", discharge_date: "2023-07-20" }));
+    expect(updateResident.mock.lastCall?.[1]).not.toHaveProperty("admission_date");
+
+    await discharge.setValue("");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(updateResident).toHaveBeenLastCalledWith(17, expect.objectContaining({ discharge_date: null }));
+  });
+
   it("normalizes ISO date fields to YYYY-MM-DD when editing", async () => {
     setUser({
       id: 1,

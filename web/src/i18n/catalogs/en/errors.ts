@@ -42,6 +42,8 @@ export default {
     },
     validation: {
       accepted: "The {field} field must be accepted.",
+      after: "The {field} field must be a date after {date}.",
+      before: "The {field} field must be a date before {date}.",
       afterOrEqual: "The {field} field must contain a date on or after {date}.",
       array: "The {field} field must be a list.",
       beforeOrEqual: "The {field} field must contain a date on or before {date}.",

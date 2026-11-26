@@ -127,7 +127,7 @@ export const useResidentsStore = defineStore("residents", () => {
     }
   };
 
-  const update = async (id: number, payload: ResidentPayload) => {
+  const update = async (id: number, payload: Partial<ResidentPayload>) => {
     const current = detailScope.snapshot();
     loading.value = true;
     error.value = null;

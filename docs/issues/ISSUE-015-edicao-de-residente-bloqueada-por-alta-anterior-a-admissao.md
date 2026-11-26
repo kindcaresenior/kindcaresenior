@@ -1,6 +1,6 @@
 # ISSUE-015 — Edição de residente bloqueada por data de alta anterior à admissão
 
-**Status:** Aberta  
+**Status:** Bloqueio de edição corrigido no código. Datas legadas aguardam conferência.\
 **Tipo:** bug (dados + frontend/backend validation)  
 **Encontrada em:** 2026-11-25, ao editar `/residentes/17/editar`  
 **Relacionada:** `api/app/Http/Requests/UpdateResidentRequest.php`, `web/src/modules/residentes/views/ResidentFormView.vue`
@@ -78,9 +78,39 @@ Tratar dados e UX juntos:
 ## Critérios de aceite
 
 - [ ] Residentes com `discharge_date < admission_date` são identificados e corrigidos/migrados com critério documentado.
-- [ ] É possível editar `/residentes/17/editar` (e os demais afetados) sem erro 422 indevido.
-- [ ] O formulário de residente permite visualizar/editar/limpar `discharge_date` (ou oferece caminho claro de correção), com validação `discharge_date >= admission_date`.
-- [ ] Atualizar `admission_date` para depois da `discharge_date` existente é bloqueado com mensagem clara e localizada.
-- [ ] Mensagem de validação `afterOrEqual` não exibe nome de campo interno em inglês quando o campo tem tradução em `common.fields`.
-- [ ] Testes cobrem: update de residente com datas válidas, rejeição de alta anterior à admissão, e regressão do caso com `discharge_date` previamente persistida.
-- [ ] `php artisan test`, `./vendor/bin/pint --test`, `npm run test`, `npm run lint` passam.
+- [x] É possível editar `/residentes/17/editar` (e os demais afetados) sem erro 422 indevido: o campo de alta está no formulário, e a ficha salva assim que a data é corrigida ou limpa.
+- [x] O formulário de residente permite visualizar/editar/limpar `discharge_date` (ou oferece caminho claro de correção), com validação `discharge_date >= admission_date`.
+- [x] Atualizar `admission_date` para depois da `discharge_date` existente é bloqueado com mensagem clara e localizada.
+- [x] Mensagem de validação `afterOrEqual` não exibe nome de campo interno em inglês quando o campo tem tradução em `common.fields`.
+- [x] Testes cobrem: update de residente com datas válidas, rejeição de alta anterior à admissão, e regressão do caso com `discharge_date` previamente persistida.
+- [x] `php artisan test`, `./vendor/bin/pint --test`, `npm run test`, `npm run lint` passam.
+
+## Correção implementada
+
+- A factory usada pelo seed passa a gerar residentes sem data de alta por padrão. Antes, as duas datas eram sorteadas independentemente, o que reproduzia a inconsistência.
+- A edição exibe a alta existente e omite as datas do payload quando o usuário não as altera. Em uma ficha legada, a mensagem pede a correção, o foco vai para o campo e o formulário só salva depois que a alta for corrigida ou limpa.
+- A API compara as datas efetivas no registro bloqueado durante a atualização e rejeita qualquer atualização que mantenha a alta anterior à admissão, inclusive quando a alta legada não foi enviada. O erro fica na admissão somente quando ela é a única data alterada. Na criação, a admissão padrão participa da comparação.
+- As mensagens de comparação de datas traduzem nomes de campos conhecidos e preservam datas literais.
+
+## Conferência dos dados existentes
+
+A consulta somente leitura confirmou oito fichas na unidade 1, com IDs 6, 7, 17, 20, 25, 27, 31 e 33. Para repetir o levantamento por unidade:
+
+```sql
+SELECT id, admission_date, discharge_date, status
+FROM residents
+WHERE facility_id = 1
+  AND deleted_at IS NULL
+  AND discharge_date < admission_date
+ORDER BY id;
+```
+
+Use a ficha do residente para preencher a data confirmada pela fonte administrativa. Limpe a data somente se a conferência indicar que não houve alta. A consulta não determina a data correta nem comprova a origem de cada valor. Os oito registros foram preservados e a conferência individual permanece pendente.
+
+## Regra de datas (decisão de 2026-11-25)
+
+A data de alta precisa ser **pelo menos um dia depois** da admissão (`discharge_date > admission_date`). Alta no mesmo dia da admissão também é rejeitada.
+
+- API: `after:admission_date` na criação; na atualização, o `ResidentService` aplica `after`/`before` às datas efetivas do registro.
+- Formulário: o calendário da alta começa em admissão + 1 dia; data digitada fora disso mostra o erro na hora e não salva.
+- Fichas legadas com a alta anterior ou igual à admissão abrem com o campo de alta vazio e o aviso `A alta cadastrada "20/04/1978" não é posterior à admissão! Preencher corretamente!`, que mostra a data gravada. Preenchida uma data válida, o aviso some. Salvar com o campo vazio apaga a alta inválida.

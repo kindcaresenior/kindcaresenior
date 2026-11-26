@@ -99,7 +99,6 @@ class ResidentController extends Controller
         $validated = $request->validated();
 
         $validated['facility_id'] = $request->user()->facility_id;
-        $validated['admission_date'] = $validated['admission_date'] ?? now()->toDateString();
 
         $resident = $this->service->create($validated);
 

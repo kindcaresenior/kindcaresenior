@@ -111,7 +111,7 @@ export async function createResident(payload: ResidentPayload): Promise<Resident
 
 export async function updateResident(
   id: number,
-  payload: ResidentPayload
+  payload: Partial<ResidentPayload>
 ): Promise<Resident> {
   const { data } = await api.put<{ data: Resident }>(`/residents/${id}`, payload);
   return data.data;

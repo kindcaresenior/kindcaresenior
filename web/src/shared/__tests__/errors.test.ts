@@ -40,6 +40,16 @@ describe("TASK-716 API messages", () => {
 });
 
 describe("translateValidationMessage", () => {
+  it.each(["after", "before", "after or equal to", "before or equal to"])(
+    "localizes date references to known fields for %s",
+    (relation) => {
+      expect(translateValidationMessage(pt, "discharge_date", `The discharge date field must be a date ${relation} admission date.`))
+        .toContain("Data de admissão");
+      expect(translateValidationMessage(pt, "discharge_date", `The discharge date field must be a date ${relation} 2026-11-25.`))
+        .toContain("2026-11-25");
+    },
+  );
+
   it("traduz o caso real do CPF (regex do Laravel)", () => {
     // Bug reportado: a tela mostrava "The cpf field format is invalid."
     expect(translateValidationMessage(pt, "cpf", "The cpf format is invalid.")).toBe(
