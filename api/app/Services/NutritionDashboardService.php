@@ -9,16 +9,35 @@ use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
 use App\Support\IngestionAcceptance;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
+/**
+ * "Today" and the 15:00 hydration cut-off follow the system time zone
+ * (SystemSettingsService), not the server clock (UTC): the day bounds are
+ * computed locally and converted to UTC for the queries.
+ */
 class NutritionDashboardService
 {
+    public function __construct(private readonly SystemSettingsService $settings) {}
+
+    /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: CarbonImmutable} local now, start and end of the local day in UTC */
+    private function localDay(): array
+    {
+        $now = CarbonImmutable::now($this->settings->timezone());
+        $start = $now->startOfDay();
+
+        return [$now, $start->utc(), $start->addDay()->utc()];
+    }
+
     public function getKpis(int $facilityId): array
     {
+        [, $dayStart, $dayEnd] = $this->localDay();
+
         $statusCounts = MealIngestionLog::query()
             ->where('facility_id', $facilityId)
-            ->where('recorded_at', '>=', today())
-            ->where('recorded_at', '<', today()->addDay())
+            ->where('recorded_at', '>=', $dayStart)
+            ->where('recorded_at', '<', $dayEnd)
             ->selectRaw('ingestion_status, COUNT(*) as total')
             ->groupBy('ingestion_status')
             ->pluck('total', 'ingestion_status');
@@ -94,7 +113,9 @@ class NutritionDashboardService
 
     private function hydrationRiskAlerts(int $facilityId): array
     {
-        if (now()->hour < 15) {
+        [$now, $dayStart, $dayEnd] = $this->localDay();
+
+        if ($now->hour < 15) {
             return [];
         }
 
@@ -113,8 +134,8 @@ class NutritionDashboardService
 
         $totals = HydrationLog::query()
             ->where('facility_id', $facilityId)
-            ->where('recorded_at', '>=', today())
-            ->where('recorded_at', '<', today()->addDay())
+            ->where('recorded_at', '>=', $dayStart)
+            ->where('recorded_at', '<', $dayEnd)
             ->selectRaw('resident_id, SUM(amount_ml) as total_ml')
             ->groupBy('resident_id')
             ->pluck('total_ml', 'resident_id')
@@ -151,11 +172,13 @@ class NutritionDashboardService
 
     private function incidentsToday(int $facilityId): array
     {
+        [, $dayStart, $dayEnd] = $this->localDay();
+
         return MealIngestionLog::query()
             ->where('facility_id', $facilityId)
             ->where('has_incident', true)
-            ->where('recorded_at', '>=', today())
-            ->where('recorded_at', '<', today()->addDay())
+            ->where('recorded_at', '>=', $dayStart)
+            ->where('recorded_at', '<', $dayEnd)
             ->with('resident:id,name,room')
             ->orderByDesc('recorded_at')
             ->get()

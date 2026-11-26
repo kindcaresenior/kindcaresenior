@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 
 class SeniorNutriDashboardController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, NutritionDashboardService $service): JsonResponse
     {
         $user = $request->user();
 
@@ -19,7 +19,6 @@ class SeniorNutriDashboardController extends Controller
         }
 
         $facilityId = (int) $user->facility_id;
-        $service = new NutritionDashboardService;
 
         return response()->json([
             'data' => [
