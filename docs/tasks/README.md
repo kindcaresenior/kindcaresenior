@@ -160,6 +160,23 @@ TASK-723b ── TASK-724a ─┬─ TASK-724b ── TASK-724e
 TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
 ```
 
+### Prescrição Dietética: visualização, nova versão e encerramento
+
+> Depois da TASK-725, a prescrição é criada numa página, mas não há onde vê-la nem alterá-la. Alterar cria uma **nova versão** (a anterior fica no histórico como encerrada), em vez de editar no lugar.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-726a](TASK-726a-prescription-view.md) | Prescrição: visualização e histórico do residente | Planejada | `feature/TASK-726a-prescription-view` |
+| [TASK-726b](TASK-726b-prescription-new-version.md) | Prescrição: nova versão a partir da ativa | Planejada | `feature/TASK-726b-prescription-new-version` |
+| [TASK-726c](TASK-726c-prescription-close.md) | Prescrição: encerrar sem substituir e restringir o `PUT` | Planejada | `feature/TASK-726c-prescription-close` |
+
+#### Dependências
+
+```
+TASK-726a ─┬─ TASK-726b
+           └─ TASK-726c
+```
+
 ### Módulo de Medicações (Medicações)
 
 | Tarefa | Título | Status |
