@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
+import { setTestLocale } from "@/test/i18n";
 import type { Resident } from "@/modules/residentes/api";
 import type { NutritionalPrescription } from "../api";
 
@@ -158,6 +160,22 @@ describe("PrescriptionWizardModal", () => {
           .element as HTMLInputElement
       ).value,
     ).toBe("Frango desfiado");
+  });
+
+  it("traduz o erro da etapa no idioma atual, mesmo após trocar o idioma", async () => {
+    const wrapper = mountWizard();
+
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    expect(wrapper.find("[data-test='wizard-step-error']").text()).toBe(
+      "Selecione o tipo de dieta.",
+    );
+
+    setTestLocale("en");
+    await nextTick();
+    expect(wrapper.find("[data-test='wizard-step-error']").text()).toBe(
+      "Select the diet type.",
+    );
   });
 
   it("impede avançar a etapa 2 com o tipo de dieta vazio", async () => {
