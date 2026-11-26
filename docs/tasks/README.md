@@ -143,6 +143,23 @@ TASK-723b ── TASK-724a ─┬─ TASK-724b ── TASK-724e
                                       └─ TASK-724g (também depende da 724b)
 ```
 
+### Nova Prescrição Dietética em página
+
+> A prescrição sai do modal e ganha página própria, em recortes pequenos: primeiro as correções visuais, depois a extração das etapas sem mudança de comportamento, a página e o ajuste de layout.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-725a](TASK-725a-prescription-wizard-fixes.md) | Prescrição: botão Remover legível e espaçamento dos campos | Planejada | `feature/TASK-725a-prescription-wizard-fixes` |
+| [TASK-725b](TASK-725b-prescription-wizard-steps.md) | Prescrição: etapas e rascunho fora do modal (sem mudança visível) | Planejada | `feature/TASK-725b-prescription-wizard-steps` |
+| [TASK-725c](TASK-725c-prescription-page.md) | Prescrição: página própria, aviso de alterações não salvas | Planejada | `feature/TASK-725c-prescription-page` |
+| [TASK-725d](TASK-725d-prescription-page-layout.md) | Prescrição: indicador de etapas e layout no celular | Planejada | `feature/TASK-725d-prescription-page-layout` |
+
+#### Dependências
+
+```
+TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
+```
+
 ### Módulo de Medicações (Medicações)
 
 | Tarefa | Título | Status |
