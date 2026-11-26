@@ -1,12 +1,12 @@
 # TASK-725a — Nova Prescrição Dietética: correções visuais no wizard atual
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-725a-prescription-wizard-fixes`\
-**Referências:** [wizard atual](../../web/src/modules/nutrition/components/PrescriptionWizardModal.vue), [testes do wizard](../../web/src/modules/nutrition/__tests__/PrescriptionWizardModal.test.ts), [tokens e utilitários de estilo](../../web/src/style.css).
+**Referências:** [wizard atual](../../../web/src/modules/nutrition/components/PrescriptionWizardModal.vue), [testes do wizard](../../../web/src/modules/nutrition/__tests__/PrescriptionWizardModal.test.ts), [tokens e utilitários de estilo](../../../web/src/style.css).
 
 ## Objetivo
 
-Corrigir a legibilidade da ação “Remover” e o espaçamento dos cartões de refeição e item no modal atual. A [TASK-725b](TASK-725b-prescription-wizard-steps.md) reaproveitará as etapas corrigidas.
+Corrigir a legibilidade da ação “Remover” e o espaçamento dos cartões de refeição e item no modal atual. A [TASK-725b](../TASK-725b-prescription-wizard-steps.md) reaproveitará as etapas corrigidas.
 
 ## Problemas
 
@@ -36,10 +36,10 @@ Corrigir a legibilidade da ação “Remover” e o espaçamento dos cartões de
 
 ## Critérios de aceite
 
-- [ ] Capturas no desktop (1440×900) e no celular (360×800) mostram o cartão com uma refeição adicionada na etapa 3 e o cartão com um item adicionado na etapa 4. Registrar o caminho das capturas na entrega. Os mesmos tamanhos são usados na TASK-725c e entre os da TASK-725d, para comparar as capturas.
-- [ ] Os dois botões estão legíveis em repouso e no hover, têm foco visível ao navegar com Tab e mantêm a altura mínima de 48 px do `btn`, conferida no navegador.
-- [ ] A etapa 3 mantém os campos e a ação alinhados no desktop e espaçados no celular. Na etapa 4, o cartão do item usa `space-y-3` e o botão fica à direita, separado do checkbox, nas duas larguras.
-- [ ] Os testes de remoção e os testes existentes passam. Executar `npm run test`, `npm run lint` e `npm run build` em `web/` e registrar os resultados. Se alguma verificação ficar pendente, informar qual e o motivo.
+- [x] Capturas no desktop (1440×900) e no celular (360×800) mostram o cartão com uma refeição adicionada na etapa 3 e o cartão com um item adicionado na etapa 4. Registrar o caminho das capturas na entrega. Os mesmos tamanhos são usados na TASK-725c e entre os da TASK-725d, para comparar as capturas.
+- [x] Os dois botões estão legíveis em repouso e no hover, têm foco visível ao navegar com Tab e mantêm a altura mínima de 48 px do `btn`, conferida no navegador.
+- [x] A etapa 3 mantém os campos e a ação alinhados no desktop e espaçados no celular. Na etapa 4, o cartão do item usa `space-y-3` e o botão fica à direita, separado do checkbox, nas duas larguras.
+- [x] Os testes de remoção e os testes existentes passam. Executar `npm run test`, `npm run lint` e `npm run build` em `web/` e registrar os resultados. Se alguma verificação ficar pendente, informar qual e o motivo.
 
 ## Fora do escopo
 

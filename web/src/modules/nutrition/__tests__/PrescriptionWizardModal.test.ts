@@ -98,6 +98,68 @@ describe("PrescriptionWizardModal", () => {
     ).toBe("lunch");
   });
 
+  it("remove somente a refeição escolhida e preserva os dados da outra", async () => {
+    const wrapper = mountWizard();
+
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='field-diet-type']").setValue("soft");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='add-meal']").trigger("click");
+    await wrapper.find("[data-test='meal-type-0']").setValue("breakfast");
+    await wrapper.find("[data-test='meal-time-0']").setValue("08:00");
+    await wrapper.find("[data-test='add-meal']").trigger("click");
+    await wrapper.find("[data-test='meal-type-1']").setValue("lunch");
+    await wrapper.find("[data-test='meal-time-1']").setValue("12:30");
+
+    const removeButtons = wrapper.findAll("[data-test^='remove-meal-']");
+    expect(removeButtons[0].classes()).toContain("btn");
+    expect(removeButtons[0].classes()).not.toContain("btn-tertiary");
+    await removeButtons[0].trigger("click");
+
+    expect(wrapper.findAll("[data-test='meal-row']")).toHaveLength(1);
+    expect(
+      (wrapper.find("[data-test='meal-type-0']").element as HTMLSelectElement)
+        .value,
+    ).toBe("lunch");
+    expect(
+      (wrapper.find("[data-test='meal-time-0']").element as HTMLInputElement)
+        .value,
+    ).toBe("12:30");
+  });
+
+  it("remove somente o item escolhido e preserva a descrição restante", async () => {
+    const wrapper = mountWizard();
+
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='field-diet-type']").setValue("soft");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='add-meal']").trigger("click");
+    await wrapper.find("[data-test='meal-type-0']").setValue("lunch");
+    await wrapper.find("[data-test='meal-time-0']").setValue("12:30");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='add-item-0']").trigger("click");
+    await wrapper
+      .find("[data-test='item-description-0-0']")
+      .setValue("Purê de abóbora");
+    await wrapper.find("[data-test='add-item-0']").trigger("click");
+    await wrapper
+      .find("[data-test='item-description-0-1']")
+      .setValue("Frango desfiado");
+
+    const removeButtons = wrapper.findAll("[data-test^='remove-item-']");
+    expect(removeButtons[0].classes()).toContain("btn");
+    expect(removeButtons[0].classes()).not.toContain("btn-tertiary");
+    await removeButtons[0].trigger("click");
+
+    expect(wrapper.findAll("[data-test^='item-row-']")).toHaveLength(1);
+    expect(
+      (
+        wrapper.find("[data-test='item-description-0-0']")
+          .element as HTMLInputElement
+      ).value,
+    ).toBe("Frango desfiado");
+  });
+
   it("impede avançar a etapa 2 com o tipo de dieta vazio", async () => {
     const wrapper = mountWizard();
 

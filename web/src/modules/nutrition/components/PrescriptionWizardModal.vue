@@ -637,7 +637,7 @@ function submit() {
               <div class="form-group mb-0 flex flex-col justify-end">
                 <button
                   type="button"
-                  class="btn-tertiary text-error self-start"
+                  class="btn text-error bg-transparent hover:bg-error-container hover:text-on-error-container self-start"
                   :data-test="`remove-meal-${index}`"
                   @click="removeMeal(index)"
                 >
@@ -693,10 +693,10 @@ function submit() {
             <div
               v-for="(item, itemIndex) in meal.items"
               :key="itemIndex"
-              class="rounded-lg bg-surface-container-low p-3 space-y-2 border border-outline-variant/30"
+              class="rounded-lg bg-surface-container-low p-3 space-y-3 border border-outline-variant/30"
               :data-test="`item-row-${mealIndex}-${itemIndex}`"
             >
-              <div class="form-group mb-0">
+              <div class="flex flex-col gap-2">
                 <label
                   class="field-label"
                   :for="`item-description-${mealIndex}-${itemIndex}`"
@@ -712,7 +712,7 @@ function submit() {
                   :data-test="`item-description-${mealIndex}-${itemIndex}`"
                 />
               </div>
-              <div class="form-group mb-0">
+              <div class="flex flex-col gap-2">
                 <label
                   class="field-label"
                   :for="`item-notes-${mealIndex}-${itemIndex}`"
@@ -739,14 +739,16 @@ function submit() {
                 />
                 {{ t("nutrition.clinical.wizard.fields.isSubstitution") }}
               </label>
-              <button
-                type="button"
-                class="btn-tertiary text-error"
-                :data-test="`remove-item-${mealIndex}-${itemIndex}`"
-                @click="removeItem(mealIndex, itemIndex)"
-              >
-                {{ t("nutrition.clinical.wizard.items.remove") }}
-              </button>
+              <div class="flex justify-end pt-1">
+                <button
+                  type="button"
+                  class="btn text-error bg-transparent hover:bg-error-container hover:text-on-error-container"
+                  :data-test="`remove-item-${mealIndex}-${itemIndex}`"
+                  @click="removeItem(mealIndex, itemIndex)"
+                >
+                  {{ t("nutrition.clinical.wizard.items.remove") }}
+                </button>
+              </div>
             </div>
 
             <button
