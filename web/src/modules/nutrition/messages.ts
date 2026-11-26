@@ -116,6 +116,7 @@ export const ptBR = {
         historyError: "Não foi possível carregar o histórico de prescrições.",
         wrongResident: "Esta prescrição não pertence a este residente.",
         backToHistory: "Ver histórico deste residente",
+        newVersion: "Nova versão",
         loadMore: "Carregar mais",
         active: "Ativa",
         closed: "Encerrada",
@@ -181,6 +182,7 @@ export const ptBR = {
           itemDescriptionPlaceholder: "Ex.: Arroz integral com legumes",
           preparationNotes: "Instruções de preparo",
           isSubstitution: "Substituição do cardápio geral",
+          notes: "Observações",
         },
         meals: {
           sectionTitle: "Refeições previstas",
@@ -208,6 +210,7 @@ export const ptBR = {
           atLeastOneMeal: "Adicione pelo menos uma refeição ao cronograma.",
           mealIncomplete: "Cada refeição precisa de tipo e horário.",
           itemIncomplete: "Cada item precisa de uma descrição.",
+          noChanges: "Nenhuma alteração em relação à prescrição atual.",
         },
         confirm: {
           title: "Confirmar prescrição",
@@ -217,6 +220,13 @@ export const ptBR = {
             "A prescrição ativa do residente mudou desde que você abriu a página. Revise o contexto da etapa 1 e confirme para salvar.",
           activeReplaced:
             "A prescrição ativa do residente mudou. Salvar agora encerrará a prescrição ativa atual: {diet}, vigente desde {since}.",
+        },
+        version: {
+          title: "Nova versão da prescrição",
+          basedOn: "Baseada na prescrição vigente desde {since}",
+          invalidSource:
+            "Não é possível criar uma nova versão a partir desta prescrição: ela não existe, não pertence a este residente ou não é mais a prescrição ativa.",
+          backToPrescriptions: "Ver prescrições do residente",
         },
         page: {
           back: "Voltar para a Visão Clínica",
@@ -530,6 +540,7 @@ export const en: typeof ptBR = {
         historyError: "Could not load the prescription history.",
         wrongResident: "This prescription does not belong to this resident.",
         backToHistory: "View this resident's history",
+        newVersion: "New version",
         loadMore: "Load more",
         active: "Active",
         closed: "Closed",
@@ -593,6 +604,7 @@ export const en: typeof ptBR = {
           itemDescriptionPlaceholder: "E.g. Brown rice with vegetables",
           preparationNotes: "Preparation notes",
           isSubstitution: "Substitution of the general menu",
+          notes: "Notes",
         },
         meals: {
           sectionTitle: "Scheduled meals",
@@ -619,6 +631,7 @@ export const en: typeof ptBR = {
           atLeastOneMeal: "Add at least one meal to the schedule.",
           mealIncomplete: "Each meal needs a type and a time.",
           itemIncomplete: "Each item needs a description.",
+          noChanges: "No changes from the current prescription.",
         },
         confirm: {
           title: "Confirm prescription",
@@ -628,6 +641,13 @@ export const en: typeof ptBR = {
             "The resident's active prescription changed since you opened this page. Review the context in step 1 and confirm to save.",
           activeReplaced:
             "The resident's active prescription changed. Saving now will close the current active prescription: {diet}, in effect since {since}.",
+        },
+        version: {
+          title: "New prescription version",
+          basedOn: "Based on the prescription in effect since {since}",
+          invalidSource:
+            "A new version cannot be created from this prescription: it does not exist, does not belong to this resident or is no longer the active prescription.",
+          backToPrescriptions: "View the resident's prescriptions",
         },
         page: {
           back: "Back to Clinical View",

@@ -144,6 +144,7 @@ export interface NutritionalPrescriptionPayload {
   caloric_target_kcal: number | null;
   hydration_target_ml: number | null;
   valid_from: string;
+  notes: string | null;
   meals: Array<{
     meal_type: MealType;
     scheduled_time: string;

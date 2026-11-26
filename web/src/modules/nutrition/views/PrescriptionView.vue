@@ -247,14 +247,28 @@ onBeforeUnmount(() => {
         </p>
       </div>
 
-      <RouterLink
-        v-if="resident"
-        :to="{ name: NUTRITION_ROUTES.prescriptionCreate, params: { residentId } }"
-        class="btn-primary"
-        data-test="prescription-create-link"
-      >
-        {{ t("nutrition.clinical.row.prescribe") }}
-      </RouterLink>
+      <div v-if="resident" class="flex flex-wrap gap-2">
+        <!-- Only the active prescription is a base for a new version (TASK-726b). -->
+        <RouterLink
+          v-if="selected?.is_active"
+          :to="{
+            name: NUTRITION_ROUTES.prescriptionCreate,
+            params: { residentId },
+            query: { from: selected.id },
+          }"
+          class="btn-secondary"
+          data-test="prescription-new-version-link"
+        >
+          {{ t("nutrition.clinical.prescriptionView.newVersion") }}
+        </RouterLink>
+        <RouterLink
+          :to="{ name: NUTRITION_ROUTES.prescriptionCreate, params: { residentId } }"
+          class="btn-primary"
+          data-test="prescription-create-link"
+        >
+          {{ t("nutrition.clinical.row.prescribe") }}
+        </RouterLink>
+      </div>
     </header>
 
     <p v-if="residentLoading" class="body-md text-on-surface-variant" role="status">
