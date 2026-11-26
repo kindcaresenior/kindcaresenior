@@ -100,6 +100,36 @@ export const ptBR = {
 
       row: {
         prescribe: "Nova prescrição",
+        viewPrescription: "Ver prescrição",
+      },
+
+      prescriptionView: {
+        title: "Prescrição Dietética",
+        back: "Voltar para a Visão Clínica",
+        history: "Histórico de prescrições",
+        empty: "Nenhuma prescrição encontrada para este residente.",
+        loadingResident: "Carregando residente…",
+        loadingDetail: "Carregando prescrição…",
+        loadingHistory: "Carregando histórico…",
+        residentError: "Não foi possível carregar o residente.",
+        detailError: "Não foi possível carregar a prescrição.",
+        historyError: "Não foi possível carregar o histórico de prescrições.",
+        wrongResident: "Esta prescrição não pertence a este residente.",
+        backToHistory: "Ver histórico deste residente",
+        loadMore: "Carregar mais",
+        active: "Ativa",
+        closed: "Encerrada",
+        validity: "Vigência",
+        currentPeriod: "Desde {start} · em vigor",
+        openPeriod: "Desde {start}",
+        closedPeriod: "{start} a {end}",
+        prescribedBy: "Prescrito por",
+        prescribedAt: "Prescrito em",
+        notes: "Observações",
+        meals: "Refeições",
+        noMeals: "Nenhuma refeição prescrita.",
+        kcal: "{value} kcal",
+        ml: "{value} ml",
       },
 
       // Enums compartilhados: a linha da tabela, o filtro e o wizard exibem
@@ -484,6 +514,36 @@ export const en: typeof ptBR = {
 
       row: {
         prescribe: "New prescription",
+        viewPrescription: "View prescription",
+      },
+
+      prescriptionView: {
+        title: "Dietary Prescription",
+        back: "Back to Clinical View",
+        history: "Prescription history",
+        empty: "No prescriptions were found for this resident.",
+        loadingResident: "Loading resident…",
+        loadingDetail: "Loading prescription…",
+        loadingHistory: "Loading history…",
+        residentError: "Could not load the resident.",
+        detailError: "Could not load the prescription.",
+        historyError: "Could not load the prescription history.",
+        wrongResident: "This prescription does not belong to this resident.",
+        backToHistory: "View this resident's history",
+        loadMore: "Load more",
+        active: "Active",
+        closed: "Closed",
+        validity: "Validity",
+        currentPeriod: "In effect since {start}",
+        openPeriod: "Since {start}",
+        closedPeriod: "{start} to {end}",
+        prescribedBy: "Prescribed by",
+        prescribedAt: "Prescribed on",
+        notes: "Notes",
+        meals: "Meals",
+        noMeals: "No meals were prescribed.",
+        kcal: "{value} kcal",
+        ml: "{value} ml",
       },
 
       dietTypes: {
