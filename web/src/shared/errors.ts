@@ -33,6 +33,7 @@ export interface Translator {
 // ---------------------------------------------------------------------------
 
 const API_MESSAGE_KEYS: Record<string, string> = {
+  "This dietary prescription is already closed.": "errors.api.nutritionalPrescriptionAlreadyClosed",
   "The measurement has already been marked as entered in error.": "errors.api.measurementAlreadyInvalidated",
   "The measurement time cannot be more than five minutes in the future.": "errors.api.measurementTooFarInFuture",
   "This dose cannot be administered before its scheduled time.": "errors.api.doseTooEarly",

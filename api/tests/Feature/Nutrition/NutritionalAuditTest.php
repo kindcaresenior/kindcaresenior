@@ -61,7 +61,6 @@ it('dispatches RecordModified with the correct payload when updating a dietary p
 
     $this->actingAs($this->dietitian)
         ->putJson("/api/nutritional-prescriptions/{$prescription->id}", [
-            'caloric_target_kcal' => 2500,
             'notes' => 'Reajustado',
         ])
         ->assertStatus(200);

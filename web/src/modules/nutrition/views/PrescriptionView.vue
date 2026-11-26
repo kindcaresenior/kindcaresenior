@@ -4,9 +4,13 @@ import { useRoute } from "vue-router";
 import { useLocale, useTranslator } from "@/i18n";
 import { getResident, type Resident } from "@/modules/residentes/api";
 import { extractApiErrorLocalized } from "@/shared/errors";
+import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
+import { usePermission } from "@/shared/composables/usePermission";
+import { useToast } from "@/shared/composables/useToast";
 import { parseDate } from "@/shared/utils";
 import { ageFromBirthDate } from "@/shared/utils/age";
 import {
+  closeNutritionalPrescription,
   getNutritionalPrescription,
   listNutritionalPrescriptions,
   type NutritionalPrescription,
@@ -18,6 +22,9 @@ import PrescriptionDetails from "./components/PrescriptionDetails.vue";
 const route = useRoute();
 const { t, d } = useLocale();
 const translator = useTranslator();
+const { hasRole } = usePermission();
+const { push: toast } = useToast();
+const canClose = computed(() => hasRole(["admin", "nutritionist"]));
 const residentId = computed(() => Number(route.params.residentId));
 const prescriptionId = computed(() =>
   route.params.prescriptionId ? Number(route.params.prescriptionId) : null
@@ -48,6 +55,10 @@ let firstHistoryPage: Promise<PaginatedResult<NutritionalPrescription> | null>;
 
 let residentVersion = 0;
 let detailVersion = 0;
+let historyVersion = 0;
+
+const closeTarget = ref<NutritionalPrescription | null>(null);
+const closing = ref(false);
 
 function formatDate(value: string): string {
   const date = parseDate(value);
@@ -71,7 +82,7 @@ function validity(prescription: NutritionalPrescription): string {
 }
 
 async function loadHistory(page: number) {
-  const version = residentVersion;
+  const version = ++historyVersion;
   historyLoading.value = true;
   historyError.value = "";
   try {
@@ -80,7 +91,7 @@ async function loadHistory(page: number) {
       page,
       per_page: 20,
     });
-    if (version !== residentVersion) return null;
+    if (version !== historyVersion) return null;
     const rows = new Map(history.value.map((row) => [row.id, row]));
     for (const row of result.items) rows.set(row.id, row);
     history.value = [...rows.values()];
@@ -88,7 +99,7 @@ async function loadHistory(page: number) {
     historyLastPage.value = result.lastPage;
     return result;
   } catch (error) {
-    if (version === residentVersion) {
+    if (version === historyVersion) {
       historyError.value = extractApiErrorLocalized(
         translator,
         error,
@@ -97,7 +108,7 @@ async function loadHistory(page: number) {
     }
     return null;
   } finally {
-    if (version === residentVersion) historyLoading.value = false;
+    if (version === historyVersion) historyLoading.value = false;
   }
 }
 
@@ -169,6 +180,15 @@ async function loadDetail() {
   }
 }
 
+function clearHistory() {
+  historyVersion++;
+  history.value = [];
+  historyPage.value = 0;
+  historyLastPage.value = 1;
+  historyError.value = "";
+  historyLoading.value = false;
+}
+
 async function loadResident() {
   const version = ++residentVersion;
   detailVersion++;
@@ -177,12 +197,7 @@ async function loadResident() {
   residentError.value = "";
   residentLoading.value = true;
   selected.value = null;
-  history.value = [];
-  historyPage.value = 0;
-  historyLastPage.value = 1;
-  historyError.value = "";
-  historyLoading.value = false;
-
+  clearHistory();
   try {
     const loadedResident = await getResident(id);
     if (version !== residentVersion) return;
@@ -202,10 +217,50 @@ async function loadResident() {
   }
 }
 
+function openCloseDialog() {
+  if (canClose.value && selected.value?.is_active && !closing.value) {
+    closeTarget.value = selected.value;
+  }
+}
+
+async function confirmClose() {
+  const target = closeTarget.value;
+  if (!canClose.value || !target || closing.value) return;
+  const version = residentVersion;
+  closeTarget.value = null;
+  closing.value = true;
+
+  try {
+    const updated = await closeNutritionalPrescription(target.id);
+    toast(t("nutrition.clinical.prescriptionView.closeSuccess"));
+    if (version !== residentVersion || residentId.value !== target.resident_id) return;
+
+    const stillSelected = selected.value?.id === target.id || prescriptionId.value === target.id;
+    if (stillSelected) {
+      detailVersion++;
+      selected.value = updated;
+      detailLoading.value = false;
+      detailError.value = "";
+      wrongResident.value = false;
+    }
+    clearHistory();
+    firstHistoryPage = loadHistory(1);
+    if (!stillSelected && prescriptionId.value === null) void loadDetail();
+  } catch (error) {
+    toast(
+      extractApiErrorLocalized(translator, error, "nutrition.clinical.prescriptionView.closeError"),
+      "error"
+    );
+  } finally {
+    closing.value = false;
+  }
+}
+
 watch(
   [residentId, prescriptionId],
   ([id], [previousId]) => {
     if (route.name !== NUTRITION_ROUTES.prescriptionView) return;
+    closeTarget.value = null;
     if (id !== previousId) void loadResident();
     else if (resident.value) void loadDetail();
   },
@@ -215,6 +270,7 @@ watch(
 onBeforeUnmount(() => {
   residentVersion++;
   detailVersion++;
+  historyVersion++;
 });
 </script>
 
@@ -248,9 +304,26 @@ onBeforeUnmount(() => {
       </div>
 
       <div v-if="resident" class="flex flex-wrap gap-2">
-        <!-- Only the active prescription is a base for a new version (TASK-726b). -->
+        <button
+          v-if="canClose && selected?.is_active"
+          type="button"
+          class="btn-tertiary"
+          :disabled="closing"
+          data-test="prescription-close"
+          @click="openCloseDialog"
+        >
+          {{
+            t(
+              closing
+                ? "nutrition.clinical.prescriptionView.closing"
+                : "nutrition.clinical.prescriptionView.close"
+            )
+          }}
+        </button>
+        <!-- Only the active prescription is a base for a new version (TASK-726b);
+             hidden while it is being closed, since it will stop being active. -->
         <RouterLink
-          v-if="selected?.is_active"
+          v-if="selected?.is_active && !closing"
           :to="{
             name: NUTRITION_ROUTES.prescriptionCreate,
             params: { residentId },
@@ -403,5 +476,15 @@ onBeforeUnmount(() => {
         </button>
       </section>
     </div>
+    <AppConfirmDialog
+      :open="closeTarget !== null"
+      :title="t('nutrition.clinical.prescriptionView.closeTitle')"
+      :message="t('nutrition.clinical.prescriptionView.closeMessage')"
+      :confirm-text="t('nutrition.clinical.prescriptionView.close')"
+      tone="danger"
+      data-test="prescription-close-dialog"
+      @confirm="confirmClose"
+      @close="closeTarget = null"
+    />
   </section>
 </template>

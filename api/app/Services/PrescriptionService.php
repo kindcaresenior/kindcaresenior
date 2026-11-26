@@ -8,9 +8,36 @@ use App\Models\PrescribedMealItem;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class PrescriptionService
 {
+    /**
+     * @param  array{is_active?: false, notes?: string|null}  $data
+     */
+    public function updatePrescription(NutritionalPrescription $prescription, array $data): NutritionalPrescription
+    {
+        $changes = Arr::only($data, ['notes']);
+
+        if (($data['is_active'] ?? null) === false) {
+            if (! $prescription->is_active) {
+                throw ValidationException::withMessages([
+                    'is_active' => 'This dietary prescription is already closed.',
+                ]);
+            }
+
+            $now = now();
+            $changes['is_active'] = false;
+            $changes['valid_until'] = $prescription->valid_from->gt($now)
+                ? $prescription->valid_from
+                : $now;
+        }
+
+        $prescription->update($changes);
+
+        return $prescription;
+    }
+
     public function createPrescription(array $data, User $dietitian): NutritionalPrescription
     {
         return DB::transaction(function () use ($data, $dietitian) {

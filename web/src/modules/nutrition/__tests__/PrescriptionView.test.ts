@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { useToast } from "@/shared/composables/useToast";
 import type { Resident } from "@/modules/residentes/api";
 import type {
   NutritionalPrescription,
@@ -12,12 +13,19 @@ import PrescriptionView from "../views/PrescriptionView.vue";
 const getResident = vi.fn();
 const getPrescription = vi.fn();
 const listPrescriptions = vi.fn();
+const closePrescription = vi.fn();
+const hasRole = vi.fn();
+
+vi.mock("@/shared/composables/usePermission", () => ({
+  usePermission: () => ({ hasRole }),
+}));
 
 vi.mock("@/modules/residentes/api", () => ({
   getResident: (...args: unknown[]) => getResident(...args),
 }));
 
 vi.mock("../api", () => ({
+  closeNutritionalPrescription: (...args: unknown[]) => closePrescription(...args),
   getNutritionalPrescription: (...args: unknown[]) => getPrescription(...args),
   listNutritionalPrescriptions: (...args: unknown[]) => listPrescriptions(...args),
 }));
@@ -81,6 +89,9 @@ const detailSelector = "[data-test='prescription-detail']";
 const moreSelector = "[data-test='prescription-more']";
 const emptySelector = "[data-test='prescription-empty']";
 const detailErrorSelector = "[data-test='prescription-detail-error']";
+const closeSelector = "[data-test='prescription-close']";
+const dialogSelector = "[data-test='prescription-close-dialog']";
+const confirmSelector = `${dialogSelector} [data-test='confirm-action']`;
 
 describe("PrescriptionView", () => {
   const router = createRouter({
@@ -106,6 +117,9 @@ describe("PrescriptionView", () => {
   });
 
   beforeEach(async () => {
+    useToast().toasts.value = [];
+    hasRole.mockReset().mockReturnValue(true);
+    closePrescription.mockReset();
     getResident.mockReset().mockImplementation(async (id: number) => makeResident(id));
     getPrescription.mockReset().mockImplementation(async (id: number) => makePrescription(id));
     listPrescriptions.mockReset().mockResolvedValue(page([]));
@@ -118,6 +132,115 @@ describe("PrescriptionView", () => {
     await flushPromises();
     return wrapper;
   }
+
+  it.each(["admin", "nutritionist", "nurse", "caregiver", "kitchen", "familiar"])(
+    "restringe o encerramento aos papéis de escrita para %s",
+    async (role) => {
+      hasRole.mockImplementation((roles: string[]) => roles.includes(role));
+      const wrapper = await mountAt(`${basePath(7)}/12`);
+      expect(wrapper.find(closeSelector).exists()).toBe(
+        role === "admin" || role === "nutritionist"
+      );
+    }
+  );
+
+  it("não oferece encerramento para uma prescrição encerrada", async () => {
+    getPrescription.mockResolvedValue({ ...makePrescription(12), is_active: false });
+    const wrapper = await mountAt(`${basePath(7)}/12`);
+    expect(wrapper.find(closeSelector).exists()).toBe(false);
+  });
+
+  it("cancelar a confirmação não encerra a prescrição", async () => {
+    const wrapper = await mountAt(`${basePath(7)}/12`);
+    await wrapper.get(closeSelector).trigger("click");
+    expect(wrapper.get(dialogSelector).text()).toContain("produção da cozinha");
+    await wrapper.get(`${dialogSelector} [data-test='cancel-action']`).trigger("click");
+
+    expect(wrapper.find(dialogSelector).exists()).toBe(false);
+    expect(closePrescription).not.toHaveBeenCalled();
+    expect(wrapper.get(detailSelector).text()).toContain("Ativa");
+  });
+
+  it("envia uma vez, atualiza o detalhe pela resposta e recarrega o histórico", async () => {
+    const active = makePrescription(12);
+    const closed = { ...active, is_active: false, valid_until: "2026-11-30" };
+    const response = deferred<NutritionalPrescription>();
+    closePrescription.mockReturnValue(response.promise);
+    listPrescriptions.mockResolvedValue(page([active]));
+    const wrapper = await mountAt(`${basePath(7)}/12`);
+    await wrapper.get(closeSelector).trigger("click");
+    const button = wrapper.get(confirmSelector).element as HTMLButtonElement;
+    button.click();
+    button.click();
+    await flushPromises();
+
+    expect(closePrescription).toHaveBeenCalledExactlyOnceWith(12);
+    expect(wrapper.get(closeSelector).attributes("disabled")).toBeDefined();
+    expect(wrapper.find("[data-test='prescription-new-version-link']").exists()).toBe(false);
+
+    listPrescriptions.mockResolvedValue(page([closed]));
+    response.resolve(closed);
+    await flushPromises();
+
+    expect(getPrescription).toHaveBeenCalledExactlyOnceWith(12);
+    expect(listPrescriptions.mock.calls).toEqual([
+      [{ resident_id: 7, page: 1, per_page: 20 }],
+      [{ resident_id: 7, page: 1, per_page: 20 }],
+    ]);
+    expect(wrapper.get(detailSelector).text()).toContain("Encerrada");
+    expect(wrapper.get(historySelector).text()).toContain("Encerrada");
+    expect(wrapper.find(closeSelector).exists()).toBe(false);
+    expect(useToast().toasts.value).toContainEqual(
+      expect.objectContaining({ message: "Prescrição encerrada.", type: "success" })
+    );
+  });
+
+  it("traduz a rejeição da API e permite tentar novamente", async () => {
+    closePrescription.mockRejectedValue({
+      response: {
+        status: 422,
+        data: { errors: { is_active: ["This dietary prescription is already closed."] } },
+      },
+    });
+    const wrapper = await mountAt(`${basePath(7)}/12`);
+    await wrapper.get(closeSelector).trigger("click");
+    await wrapper.get(confirmSelector).trigger("click");
+    await flushPromises();
+
+    expect(useToast().toasts.value).toContainEqual(
+      expect.objectContaining({
+        message: "Esta prescrição dietética já está encerrada.",
+        type: "error",
+      })
+    );
+    expect(wrapper.get(closeSelector).attributes("disabled")).toBeUndefined();
+    expect(listPrescriptions).toHaveBeenCalledTimes(1);
+  });
+
+  it("descarta a atualização de detalhe e histórico após trocar de residente", async () => {
+    const response = deferred<NutritionalPrescription>();
+    closePrescription.mockReturnValue(response.promise);
+    getPrescription.mockImplementation(async (id: number) =>
+      id === 13
+        ? { ...makePrescription(13, 8), notes: "Prescrição do residente 8." }
+        : makePrescription(12)
+    );
+    listPrescriptions.mockImplementation(async ({ resident_id }: ListParams) =>
+      page([resident_id === 8 ? makePrescription(13, 8) : makePrescription(12)])
+    );
+    const wrapper = await mountAt(`${basePath(7)}/12`);
+    await wrapper.get(closeSelector).trigger("click");
+    await wrapper.get(confirmSelector).trigger("click");
+    await router.push(`${basePath(8)}/13`);
+    await flushPromises();
+
+    response.resolve({ ...makePrescription(12), is_active: false });
+    await flushPromises();
+
+    expect(wrapper.get(detailSelector).text()).toContain("Prescrição do residente 8.");
+    expect(wrapper.get(historySelector).attributes("href")).toBe(`${basePath(8)}/13`);
+    expect(listPrescriptions).toHaveBeenCalledTimes(2);
+  });
 
   it("consulta a ativa por filtro próprio e exibe o detalhe auditável completo", async () => {
     const active = {
@@ -367,7 +490,11 @@ describe("PrescriptionView", () => {
   });
 
   it("oferece Nova versão só quando a selecionada é a ativa", async () => {
-    const closed = { ...makePrescription(11), is_active: false, valid_until: "2026-11-25T10:00:00+00:00" };
+    const closed = {
+      ...makePrescription(11),
+      is_active: false,
+      valid_until: "2026-11-25T10:00:00+00:00",
+    };
     listPrescriptions.mockResolvedValue(page([makePrescription(12), closed]));
     getPrescription.mockImplementation(async (id: number) =>
       id === 11 ? closed : makePrescription(12)
