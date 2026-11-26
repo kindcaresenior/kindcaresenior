@@ -103,7 +103,7 @@ function mealHeading(meal: MealDraft): string {
 
       <button
         type="button"
-        class="btn-secondary"
+        class="btn-secondary w-full sm:w-auto"
         :data-test="`add-item-${mealIndex}`"
         @click="emit('addItem', mealIndex)"
       >
