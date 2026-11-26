@@ -54,6 +54,10 @@ vi.mock("@/modules/nutrition/views/ClinicalNutritionView.vue", () => ({
   default: { template: "<div>nutrition-clinical</div>" },
 }));
 
+vi.mock("@/modules/nutrition/views/PrescriptionCreateView.vue", () => ({
+  default: { template: "<div>nutrition-prescription-create</div>" },
+}));
+
 // Evita carregar o componente real (com store/api) na navegação ao KDS/cozinha
 vi.mock("@/modules/nutrition/views/KitchenProductionView.vue", () => ({
   default: { template: "<div>nutrition-kitchen</div>" },
@@ -413,6 +417,25 @@ describe("router navigation guards", () => {
     await router.push("/nutrition/clinical");
     expect(router.currentRoute.value.name).toBe("nutrition-prescription-new");
   });
+
+  it.each(["admin", "nutritionist"])(
+    "permite %s na página de nova prescrição (TASK-725c)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/clinical/residents/7/prescriptions/new");
+      expect(router.currentRoute.value.name).toBe("nutrition-prescription-create");
+      expect(router.currentRoute.value.params.residentId).toBe("7");
+    },
+  );
+
+  it.each(["nurse", "caregiver", "kitchen"])(
+    "redireciona %s da página de nova prescrição para /dashboard (TASK-725c)",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/clinical/residents/7/prescriptions/new");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
 
   it("redireciona nurse de /nutrition/clinical para /dashboard (papel não permitido)", async () => {
     loginAs(["nurse"]);

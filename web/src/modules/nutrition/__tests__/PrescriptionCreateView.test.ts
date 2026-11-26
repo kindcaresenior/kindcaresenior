@@ -1,0 +1,584 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { enableAutoUnmount, flushPromises, mount } from "@vue/test-utils";
+import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { setTestLocale } from "@/test/i18n";
+import { useToast } from "@/shared/composables/useToast";
+import type { Resident } from "@/modules/residentes/api";
+import type { NutritionalPrescription } from "../api";
+
+const getResident = vi.fn();
+const listNutritionalPrescriptions = vi.fn();
+const createNutritionalPrescription = vi.fn();
+
+vi.mock("@/modules/residentes/api", () => ({
+  getResident: (...args: unknown[]) => getResident(...args),
+}));
+
+vi.mock("../api", () => ({
+  listNutritionalPrescriptions: (...args: unknown[]) =>
+    listNutritionalPrescriptions(...args),
+  createNutritionalPrescription: (...args: unknown[]) =>
+    createNutritionalPrescription(...args),
+}));
+
+import PrescriptionCreateView from "../views/PrescriptionCreateView.vue";
+
+const makeResident = (id: number, name: string): Resident => ({
+  id,
+  name,
+  birth_date: "1948-03-12",
+  cpf: null,
+  admission_date: "2025-06-01",
+  discharge_date: null,
+  room: `20${id}`,
+  status: "active",
+  care_status: "stable",
+  photo_url: null,
+  emergency_contact_name: null,
+  emergency_contact_phone: null,
+});
+
+const activePrescription = (id: number): NutritionalPrescription => ({
+  id,
+  facility_id: 1,
+  resident_id: 7,
+  dietitian_id: 3,
+  diet_type: "pureed",
+  route: "oral",
+  thickening_level: "level_2",
+  caloric_target_kcal: 1500,
+  hydration_target_ml: 1600,
+  valid_from: "2026-09-01T00:00:00.000000Z",
+  valid_until: null,
+  is_active: true,
+  notes: null,
+  created_at: "2026-09-01T10:00:00.000000Z",
+});
+
+const page = (items: NutritionalPrescription[]) => ({
+  items,
+  currentPage: 1,
+  perPage: 15,
+  lastPage: 1,
+  total: items.length,
+});
+
+enableAutoUnmount(afterEach);
+
+// Another session's prescription, distinguishable from `activePrescription(12)`.
+const replacedPrescription = (): NutritionalPrescription => ({
+  ...activePrescription(55),
+  diet_type: "soft",
+  valid_from: "2026-11-20T00:00:00.000000Z",
+});
+const REPLACED_MESSAGE =
+  "A prescrição ativa do residente mudou. Salvar agora encerrará a prescrição ativa atual: Mole, vigente desde 20/11/2026.";
+
+const CONFIRM_MESSAGE =
+  "Atenção: Salvar esta nova prescrição encerrará a prescrição ativa anterior do residente.";
+
+describe("PrescriptionCreateView", () => {
+  const { toasts } = useToast();
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/", component: { template: "<div />" } },
+      {
+        path: "/nutrition/clinical",
+        name: "nutrition-prescription-new",
+        component: { template: "<div data-test='clinical-page'>clinical</div>" },
+      },
+      {
+        path: "/nutrition/clinical/residents/:residentId/prescriptions/new",
+        name: "nutrition-prescription-create",
+        component: PrescriptionCreateView,
+      },
+    ],
+  });
+
+  const createPath = (id: number) =>
+    `/nutrition/clinical/residents/${id}/prescriptions/new`;
+
+  beforeEach(async () => {
+    toasts.value = [];
+    getResident
+      .mockReset()
+      .mockImplementation(async (id: number) => makeResident(id, `Residente ${id}`));
+    listNutritionalPrescriptions.mockReset().mockResolvedValue(page([]));
+    createNutritionalPrescription
+      .mockReset()
+      .mockResolvedValue({ id: 99, is_active: true });
+    await router.push("/");
+  });
+
+  async function mountAt(id = 7) {
+    await router.push(createPath(id));
+    const wrapper = mount({ components: { RouterView }, template: "<RouterView />" }, {
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+    return wrapper;
+  }
+
+  type Wrapper = Awaited<ReturnType<typeof mountAt>>;
+
+  async function fillToLastStep(wrapper: Wrapper) {
+    await wrapper.find("[data-test='field-caloric']").setValue(1800);
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='field-diet-type']").setValue("soft");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='add-meal']").trigger("click");
+    await wrapper.find("[data-test='meal-type-0']").setValue("lunch");
+    await wrapper.find("[data-test='meal-time-0']").setValue("12:30");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='add-item-0']").trigger("click");
+    await wrapper
+      .find("[data-test='item-description-0-0']")
+      .setValue("Frango desfiado");
+  }
+
+  async function save(wrapper: Wrapper) {
+    await wrapper.find("[data-test='wizard-save']").trigger("click");
+    await flushPromises();
+  }
+
+  it("carrega o residente e a prescrição ativa e mostra o cabeçalho", async () => {
+    listNutritionalPrescriptions.mockResolvedValue(page([activePrescription(12)]));
+    const wrapper = await mountAt();
+
+    expect(getResident).toHaveBeenCalledWith(7);
+    expect(listNutritionalPrescriptions).toHaveBeenCalledWith({
+      resident_id: 7,
+      is_active: true,
+    });
+    expect(wrapper.find("[data-test='wizard-title']").text()).toBe(
+      "Nova Prescrição Dietética",
+    );
+    const header = wrapper.find("[data-test='wizard-resident']").text();
+    expect(header).toContain("Residente 7");
+    expect(header).toContain("Quarto 207");
+    expect(header).toMatch(/\d+ anos/);
+    expect(wrapper.find("[data-test='wizard-back-link']").text()).toContain(
+      "Voltar para a Visão Clínica",
+    );
+    expect(wrapper.find("[data-test='context-will-close']").exists()).toBe(true);
+  });
+
+  it("mostra o erro da carga e permite tentar novamente", async () => {
+    getResident
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockImplementation(async (id: number) => makeResident(id, "Maria"));
+    const wrapper = await mountAt();
+
+    expect(wrapper.find("[data-test='wizard-load-error']").text()).toContain(
+      "Não foi possível carregar o residente.",
+    );
+    expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(false);
+
+    await wrapper.find("[data-test='wizard-retry']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='wizard-load-error']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(true);
+  });
+
+  it("salva sem confirmação quando não há prescrição ativa e volta para a Visão Clínica", async () => {
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+    await save(wrapper);
+
+    expect(wrapper.find("[data-test='confirm-action']").exists()).toBe(false);
+    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
+    expect(createNutritionalPrescription).toHaveBeenCalledWith({
+      resident_id: 7,
+      diet_type: "soft",
+      route: "oral",
+      thickening_level: "none",
+      caloric_target_kcal: 1800,
+      hydration_target_ml: null,
+      valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      meals: [
+        {
+          meal_type: "lunch",
+          scheduled_time: "12:30",
+          caregiver_instructions: null,
+          items: [
+            {
+              item_description: "Frango desfiado",
+              preparation_notes: null,
+              is_substitution: false,
+            },
+          ],
+        },
+      ],
+    });
+    expect(
+      toasts.value.some(
+        (toast) =>
+          toast.type === "success" &&
+          toast.message === "Prescrição criada com sucesso.",
+      ),
+    ).toBe(true);
+    // Depois de salvar sai sem perguntar.
+    expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+    expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(false);
+  });
+
+  it("com prescrição ativa pede a confirmação antes do POST", async () => {
+    listNutritionalPrescriptions.mockResolvedValue(page([activePrescription(12)]));
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+    await save(wrapper);
+
+    expect(wrapper.text()).toContain(CONFIRM_MESSAGE);
+    expect(createNutritionalPrescription).not.toHaveBeenCalled();
+
+    await wrapper.find("[data-test='confirm-action']").trigger("click");
+    await flushPromises();
+
+    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+  });
+
+  it("se a ativa mudou entre a carga e o envio, atualiza o contexto, pede confirmação e não envia", async () => {
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+
+    // Outra sessão criou uma prescrição ativa depois da carga.
+    listNutritionalPrescriptions.mockResolvedValue(page([replacedPrescription()]));
+    await save(wrapper);
+
+    expect(listNutritionalPrescriptions).toHaveBeenCalledTimes(2);
+    expect(wrapper.text()).toContain(REPLACED_MESSAGE);
+    expect(createNutritionalPrescription).not.toHaveBeenCalled();
+
+    // Contexto da etapa 1 reflete a ativa atual.
+    await wrapper.find("[data-test='cancel-action']").trigger("click");
+    await wrapper.find("[data-test='wizard-step-1']").trigger("click");
+    expect(wrapper.find("[data-test='context-will-close']").exists()).toBe(true);
+  });
+
+  it("se a ativa sumiu entre a carga e o envio, pede confirmação com aviso próprio", async () => {
+    listNutritionalPrescriptions.mockResolvedValueOnce(page([activePrescription(12)]));
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+
+    listNutritionalPrescriptions.mockResolvedValue(page([]));
+    await save(wrapper);
+
+    expect(wrapper.text()).toContain("A prescrição ativa do residente mudou");
+    expect(createNutritionalPrescription).not.toHaveBeenCalled();
+  });
+
+  it("se a ativa mudou com o diálogo aberto, confirmar consulta de novo, atualiza e não envia", async () => {
+    listNutritionalPrescriptions.mockResolvedValue(page([activePrescription(12)]));
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+    await save(wrapper);
+    expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(true);
+
+    expect(wrapper.text()).toContain(CONFIRM_MESSAGE);
+
+    // Outra sessão criou uma prescrição enquanto o diálogo estava aberto.
+    listNutritionalPrescriptions.mockResolvedValue(page([replacedPrescription()]));
+    await wrapper.find("[data-test='confirm-action']").trigger("click");
+    await flushPromises();
+
+    expect(createNutritionalPrescription).not.toHaveBeenCalled();
+    expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(true);
+    // A nova confirmação mostra a prescrição que será encerrada agora.
+    expect(wrapper.text()).toContain(REPLACED_MESSAGE);
+    expect(wrapper.text()).not.toContain(CONFIRM_MESSAGE);
+
+    // Confirmar de novo, agora com o contexto atual, envia.
+    await wrapper.find("[data-test='confirm-action']").trigger("click");
+    await flushPromises();
+    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+  });
+
+  it("bloqueia os campos durante a consulta antes do POST e envia o rascunho como estava", async () => {
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+
+    let resolveCheck: (value: ReturnType<typeof page>) => void = () => {};
+    listNutritionalPrescriptions.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCheck = resolve)),
+    );
+    await wrapper.find("[data-test='wizard-save']").trigger("click");
+    await flushPromises();
+
+    expect(
+      wrapper.find("[data-test='wizard-fields']").attributes("disabled"),
+    ).toBeDefined();
+    expect(
+      wrapper.find("[data-test='item-description-0-0']").element.matches(":disabled"),
+    ).toBe(true);
+
+    resolveCheck(page([]));
+    await flushPromises();
+    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
+    expect(
+      createNutritionalPrescription.mock.calls[0][0].meals[0].items[0].item_description,
+    ).toBe("Frango desfiado");
+  });
+
+  it("a consulta antes do POST que termina com “Descartar alterações?” aberto não envia", async () => {
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+
+    let resolveCheck: (value: ReturnType<typeof page>) => void = () => {};
+    listNutritionalPrescriptions.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCheck = resolve)),
+    );
+    await wrapper.find("[data-test='wizard-save']").trigger("click");
+    await flushPromises();
+
+    const navigation = router.push("/nutrition/clinical");
+    await flushPromises();
+    expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(true);
+
+    // A consulta termina enquanto a pessoa ainda decide.
+    resolveCheck(page([]));
+    await flushPromises();
+    expect(createNutritionalPrescription).not.toHaveBeenCalled();
+    expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(false);
+
+    // Ficar na página: o rascunho continua e "Salvar" funciona de novo.
+    await wrapper
+      .find("[data-test='leave-confirm'] [data-test='cancel-action']")
+      .trigger("click");
+    await navigation;
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe(createPath(7));
+    expect(
+      wrapper.find("[data-test='item-description-0-0']").element.matches(":disabled"),
+    ).toBe(false);
+
+    await save(wrapper);
+    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+  });
+
+  it("com o POST em andamento, sair é adiado até a resposta, que volta para a Visão Clínica", async () => {
+    const wrapper = await mountAt();
+    await fillToLastStep(wrapper);
+
+    let resolvePost: (value: unknown) => void = () => {};
+    createNutritionalPrescription.mockImplementationOnce(
+      () => new Promise((resolve) => (resolvePost = resolve)),
+    );
+    await wrapper.find("[data-test='wizard-save']").trigger("click");
+    await flushPromises();
+    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
+
+    await router.push(createPath(8));
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe(createPath(7));
+    expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(false);
+
+    resolvePost({ id: 99, is_active: true });
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+  });
+
+  it("trocar de residente com a consulta antes do POST pendente não envia o rascunho de A", async () => {
+    const wrapper = await mountAt(7);
+    await fillToLastStep(wrapper);
+
+    let resolveCheck: (value: ReturnType<typeof page>) => void = () => {};
+    listNutritionalPrescriptions.mockImplementationOnce(
+      () => new Promise((resolve) => (resolveCheck = resolve)),
+    );
+    await wrapper.find("[data-test='wizard-save']").trigger("click");
+    await flushPromises();
+
+    const navigation = router.push(createPath(8));
+    await flushPromises();
+    await wrapper
+      .find("[data-test='leave-confirm'] [data-test='confirm-action']")
+      .trigger("click");
+    await navigation;
+    await flushPromises();
+
+    resolveCheck(page([]));
+    await flushPromises();
+
+    expect(createNutritionalPrescription).not.toHaveBeenCalled();
+    expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='wizard-resident']").text()).toContain("Residente 8");
+    expect(wrapper.find("[data-test='wizard-panel-1']").exists()).toBe(true);
+  });
+
+  it("trocar de residente com o diálogo de encerramento aberto descarta a tentativa de A", async () => {
+    listNutritionalPrescriptions.mockResolvedValue(page([activePrescription(12)]));
+    const wrapper = await mountAt(7);
+    await fillToLastStep(wrapper);
+    await save(wrapper);
+    expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(true);
+
+    const navigation = router.push(createPath(8));
+    await flushPromises();
+    await wrapper
+      .find("[data-test='leave-confirm'] [data-test='confirm-action']")
+      .trigger("click");
+    await navigation;
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='close-previous-confirm']").exists()).toBe(false);
+    expect(createNutritionalPrescription).not.toHaveBeenCalled();
+    expect(wrapper.find("[data-test='wizard-resident']").text()).toContain("Residente 8");
+  });
+
+  it("sair com alterações pede confirmação; cancelar mantém a página e o rascunho", async () => {
+    const wrapper = await mountAt();
+    await wrapper.find("[data-test='field-caloric']").setValue(1800);
+
+    const navigation = router.push("/nutrition/clinical");
+    await flushPromises();
+    expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(true);
+
+    await wrapper.find("[data-test='cancel-action']").trigger("click");
+    await navigation;
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe(createPath(7));
+    expect(
+      (wrapper.find("[data-test='field-caloric']").element as HTMLInputElement)
+        .value,
+    ).toBe("1800");
+
+    const second = router.push("/nutrition/clinical");
+    await flushPromises();
+    await wrapper.find("[data-test='confirm-action']").trigger("click");
+    await second;
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+  });
+
+  it("sair sem alterações não pede confirmação", async () => {
+    const wrapper = await mountAt();
+
+    await router.push("/nutrition/clinical");
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe("/nutrition/clinical");
+    expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(false);
+  });
+
+  it("troca de residente na URL com alterações: cancelar mantém A e o rascunho", async () => {
+    const wrapper = await mountAt(7);
+    await wrapper.find("[data-test='field-caloric']").setValue(1800);
+
+    const navigation = router.push(createPath(8));
+    await flushPromises();
+    expect(wrapper.find("[data-test='leave-confirm']").exists()).toBe(true);
+
+    await wrapper.find("[data-test='cancel-action']").trigger("click");
+    await navigation;
+    await flushPromises();
+
+    expect(router.currentRoute.value.params.residentId).toBe("7");
+    expect(getResident).toHaveBeenCalledTimes(1);
+    expect(wrapper.find("[data-test='wizard-resident']").text()).toContain(
+      "Residente 7",
+    );
+    expect(
+      (wrapper.find("[data-test='field-caloric']").element as HTMLInputElement)
+        .value,
+    ).toBe("1800");
+  });
+
+  it("troca de residente na URL com alterações: confirmar carrega B com o rascunho vazio", async () => {
+    const wrapper = await mountAt(7);
+    await wrapper.find("[data-test='field-caloric']").setValue(1800);
+
+    const navigation = router.push(createPath(8));
+    await flushPromises();
+    await wrapper.find("[data-test='confirm-action']").trigger("click");
+    await navigation;
+    await flushPromises();
+
+    expect(getResident).toHaveBeenLastCalledWith(8);
+    expect(wrapper.find("[data-test='wizard-resident']").text()).toContain(
+      "Residente 8",
+    );
+    expect(
+      (wrapper.find("[data-test='field-caloric']").element as HTMLInputElement)
+        .value,
+    ).toBe("");
+    expect(wrapper.find("[data-test='wizard-panel-1']").exists()).toBe(true);
+  });
+
+  it("descarta a resposta atrasada do residente anterior", async () => {
+    let resolveA: (resident: Resident) => void = () => {};
+    getResident.mockImplementation((id: number) =>
+      id === 7
+        ? new Promise<Resident>((resolve) => {
+            resolveA = resolve;
+          })
+        : Promise.resolve(makeResident(id, `Residente ${id}`)),
+    );
+
+    await router.push(createPath(7));
+    const wrapper = mount({ components: { RouterView }, template: "<RouterView />" }, {
+      global: { plugins: [router] },
+    });
+    await flushPromises();
+    expect(wrapper.find("[data-test='wizard-loading']").exists()).toBe(true);
+
+    // Sem alterações: a troca é aceita direto, enquanto A ainda carrega.
+    await router.push(createPath(8));
+    await flushPromises();
+    expect(wrapper.find("[data-test='wizard-resident']").text()).toContain(
+      "Residente 8",
+    );
+
+    resolveA(makeResident(7, "Residente 7"));
+    await flushPromises();
+    expect(wrapper.find("[data-test='wizard-resident']").text()).toContain(
+      "Residente 8",
+    );
+    expect(wrapper.find("[data-test='wizard-resident']").text()).not.toContain(
+      "Residente 7",
+    );
+  });
+
+  it("remove somente a refeição escolhida e preserva os dados da outra", async () => {
+    const wrapper = await mountAt();
+
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='field-diet-type']").setValue("soft");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='add-meal']").trigger("click");
+    await wrapper.find("[data-test='meal-type-0']").setValue("breakfast");
+    await wrapper.find("[data-test='meal-time-0']").setValue("08:00");
+    await wrapper.find("[data-test='add-meal']").trigger("click");
+    await wrapper.find("[data-test='meal-type-1']").setValue("lunch");
+    await wrapper.find("[data-test='meal-time-1']").setValue("12:30");
+
+    await wrapper.findAll("[data-test^='remove-meal-']")[0].trigger("click");
+
+    expect(wrapper.findAll("[data-test='meal-row']")).toHaveLength(1);
+    expect(
+      (wrapper.find("[data-test='meal-type-0']").element as HTMLSelectElement)
+        .value,
+    ).toBe("lunch");
+  });
+
+  it("traduz o erro da etapa no idioma atual, mesmo após trocar o idioma", async () => {
+    const wrapper = await mountAt();
+
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    expect(wrapper.find("[data-test='wizard-step-error']").text()).toBe(
+      "Selecione o tipo de dieta.",
+    );
+
+    setTestLocale("en");
+    await flushPromises();
+    expect(wrapper.find("[data-test='wizard-step-error']").text()).toBe(
+      "Select the diet type.",
+    );
+  });
+});

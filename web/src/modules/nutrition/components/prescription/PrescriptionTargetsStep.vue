@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { parseDate } from "@/shared/utils";
+import { ageFromBirthDate } from "@/shared/utils/age";
 import type { NutritionalPrescription } from "../../api";
 import { useLocale } from "@/i18n";
 import type { PrescriptionDraft } from "../../composables/usePrescriptionDraft";
@@ -12,22 +12,7 @@ const props = defineProps<{
 const form = defineModel<PrescriptionDraft>({ required: true });
 const { t } = useLocale();
 
-const age = computed(() => {
-  const birthDate = props.birthDate
-    ? parseDate(props.birthDate)
-    : null;
-  if (!birthDate) return null;
-  const today = new Date();
-  let value = today.getFullYear() - birthDate.getFullYear();
-  const monthDiff = today.getMonth() - birthDate.getMonth();
-  if (
-    monthDiff < 0 ||
-    (monthDiff === 0 && today.getDate() < birthDate.getDate())
-  ) {
-    value--;
-  }
-  return Math.max(0, value);
-});
+const age = computed(() => ageFromBirthDate(props.birthDate));
 </script>
 
 <template>

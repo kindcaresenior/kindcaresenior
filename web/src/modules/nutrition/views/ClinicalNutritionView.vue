@@ -1,25 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted } from "vue";
+import { useRouter } from "vue-router";
 import { useClinicalNutritionStore } from "../clinicalStore";
-import {
-  createNutritionalPrescription,
-  type DietType,
-  type NutritionalPrescription,
-  type NutritionalPrescriptionPayload,
-} from "../api";
-import PrescriptionWizardModal from "../components/PrescriptionWizardModal.vue";
-import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
+import { NUTRITION_ROUTES } from "../constants";
+import type { DietType } from "../api";
 import type { Resident } from "@/modules/residentes/api";
 import { useTranslator } from "@/i18n";
-import { extractApiErrorLocalized } from "@/shared/errors";
-import { useToast } from "@/shared/composables/useToast";
 
 // Visão Clínica (TASK-307): lista de residentes cruzada com as prescrições
-// ATIVAS + wizard de criação. O POST e a confirmação de encerramento vivem
-// aqui; o wizard só monta e emite o payload.
+// ATIVAS. A criação da prescrição acontece na página própria da TASK-725c.
 const { t } = useTranslator();
-const translator = useTranslator();
-const { push: toast } = useToast();
+const router = useRouter();
 const store = useClinicalNutritionStore();
 
 const DIET_FILTER_OPTIONS: Array<DietType | ""> = [
@@ -31,27 +22,9 @@ const DIET_FILTER_OPTIONS: Array<DietType | ""> = [
   "enteral",
 ];
 
-const wizardOpen = ref(false);
-const wizardResident = ref<Resident | null>(null);
-const confirmOpen = ref(false);
-const submitting = ref(false);
-const pendingPayload = ref<NutritionalPrescriptionPayload | null>(null);
-
 onMounted(() => {
   store.load();
 });
-
-// Função (não `computed`): lê `store.rows`, que já é reativo — a chamada no
-// template reavalia o card quando a lista recarrega após um POST.
-function activePrescriptionFor(
-  residentId: number | null,
-): NutritionalPrescription | null {
-  if (residentId === null) return null;
-  return (
-    store.rows.find((row) => row.resident.id === residentId)?.prescription ??
-    null
-  );
-}
 
 function initials(name: string): string {
   return name
@@ -63,61 +36,11 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-function openWizard(resident: Resident) {
-  wizardResident.value = resident;
-  wizardOpen.value = true;
-}
-
-function closeWizard() {
-  wizardOpen.value = false;
-  wizardResident.value = null;
-  pendingPayload.value = null;
-}
-
-// Só há o que confirmar quando existe prescrição ativa a ser encerrada
-// (aceite da task: "Confirmação explícita antes do encerramento").
-function onWizardSubmit(payload: NutritionalPrescriptionPayload) {
-  const resident = wizardResident.value;
-  const hasActive = resident
-    ? activePrescriptionFor(resident.id) !== null
-    : false;
-  if (hasActive) {
-    pendingPayload.value = payload;
-    confirmOpen.value = true;
-    return;
-  }
-  void save(payload);
-}
-
-function onConfirm() {
-  const payload = pendingPayload.value;
-  pendingPayload.value = null;
-  confirmOpen.value = false;
-  if (payload) {
-    void save(payload);
-  }
-}
-
-async function save(payload: NutritionalPrescriptionPayload) {
-  submitting.value = true;
-  try {
-    await createNutritionalPrescription(payload);
-    toast(t("nutrition.clinical.wizard.messages.created"), "success");
-    closeWizard();
-    // Recarrega a página atual: o novo status (Ativa/Pendente) muda o card.
-    await store.load(store.currentPage);
-  } catch (e) {
-    toast(
-      extractApiErrorLocalized(
-        translator,
-        e,
-        "nutrition.clinical.wizard.messages.createError",
-      ),
-      "error",
-    );
-  } finally {
-    submitting.value = false;
-  }
+function prescribe(resident: Resident) {
+  void router.push({
+    name: NUTRITION_ROUTES.prescriptionCreate,
+    params: { residentId: resident.id },
+  });
 }
 </script>
 
@@ -325,7 +248,7 @@ async function save(payload: NutritionalPrescriptionPayload) {
               type="button"
               class="btn-primary w-full mt-auto"
               data-test="row-prescribe"
-              @click="openWizard(row.resident)"
+              @click="prescribe(row.resident)"
             >
               <span class="material-symbols-outlined text-lg">note_add</span>
               {{ t("nutrition.clinical.row.prescribe") }}
@@ -371,31 +294,5 @@ async function save(payload: NutritionalPrescriptionPayload) {
         </div>
       </template>
     </div>
-
-    <PrescriptionWizardModal
-      :open="wizardOpen"
-      :resident="wizardResident"
-      :active-prescription="
-        wizardResident ? activePrescriptionFor(wizardResident.id) : null
-      "
-      :submitting="submitting"
-      :locked="confirmOpen"
-      @close="closeWizard"
-      @submit="onWizardSubmit"
-    />
-
-    <AppConfirmDialog
-      :open="confirmOpen"
-      :title="t('nutrition.clinical.wizard.confirm.title')"
-      :message="t('nutrition.clinical.wizard.confirm.message')"
-      :confirm-text="t('nutrition.clinical.wizard.actions.save')"
-      tone="danger"
-      data-test="close-previous-confirm"
-      @confirm="onConfirm"
-      @close="
-        confirmOpen = false;
-        pendingPayload = null;
-      "
-    />
   </section>
 </template>
