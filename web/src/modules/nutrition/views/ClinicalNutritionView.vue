@@ -244,15 +244,24 @@ function prescribe(resident: Resident) {
               </div>
             </dl>
 
-            <button
-              type="button"
-              class="btn-primary w-full mt-auto"
-              data-test="row-prescribe"
-              @click="prescribe(row.resident)"
-            >
-              <span class="material-symbols-outlined text-lg">note_add</span>
-              {{ t("nutrition.clinical.row.prescribe") }}
-            </button>
+            <div class="mt-auto grid gap-2">
+              <RouterLink
+                :to="{ name: NUTRITION_ROUTES.prescriptionView, params: { residentId: row.resident.id } }"
+                class="btn-secondary w-full"
+                data-test="row-view-prescription"
+              >
+                {{ t("nutrition.clinical.row.viewPrescription") }}
+              </RouterLink>
+              <button
+                type="button"
+                class="btn-primary w-full"
+                data-test="row-prescribe"
+                @click="prescribe(row.resident)"
+              >
+                <span class="material-symbols-outlined text-lg">note_add</span>
+                {{ t("nutrition.clinical.row.prescribe") }}
+              </button>
+            </div>
           </article>
         </div>
 

@@ -224,6 +224,12 @@ const routes = [
     component: () => import("@/modules/nutrition/views/PrescriptionCreateView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
   },
+  {
+    path: "/nutrition/clinical/residents/:residentId/prescriptions/:prescriptionId(\\d+)?",
+    name: "nutrition-prescription-view",
+    component: () => import("@/modules/nutrition/views/PrescriptionView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
+  },
   // Cozinha & Produção / KDS (TASK-308). NOME `nutrition-kitchen-map` de
   // propósito: é o destino do atalho "Mapa de Substituições" do dashboard
   // (NUTRITION_ROUTES.kitchenMap) — `router.hasRoute()` nele habilita o atalho.

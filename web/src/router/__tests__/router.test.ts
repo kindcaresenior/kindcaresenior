@@ -58,6 +58,10 @@ vi.mock("@/modules/nutrition/views/PrescriptionCreateView.vue", () => ({
   default: { template: "<div>nutrition-prescription-create</div>" },
 }));
 
+vi.mock("@/modules/nutrition/views/PrescriptionView.vue", () => ({
+  default: { template: "<div>nutrition-prescription-view</div>" },
+}));
+
 // Evita carregar o componente real (com store/api) na navegação ao KDS/cozinha
 vi.mock("@/modules/nutrition/views/KitchenProductionView.vue", () => ({
   default: { template: "<div>nutrition-kitchen</div>" },
@@ -433,6 +437,31 @@ describe("router navigation guards", () => {
     async (role) => {
       loginAs([role]);
       await router.push("/nutrition/clinical/residents/7/prescriptions/new");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
+
+  it.each(["admin", "nutritionist"])(
+    "permite %s consultar prescrição com ou sem ID sem interceptar a criação",
+    async (role) => {
+      loginAs([role]);
+      const base = "/nutrition/clinical/residents/7/prescriptions";
+      await router.push(base);
+      expect(router.currentRoute.value.name).toBe("nutrition-prescription-view");
+      expect(router.currentRoute.value.params.prescriptionId).toBeFalsy();
+      await router.push(`${base}/12`);
+      expect(router.currentRoute.value.name).toBe("nutrition-prescription-view");
+      expect(router.currentRoute.value.params.prescriptionId).toBe("12");
+      await router.push(`${base}/new`);
+      expect(router.currentRoute.value.name).toBe("nutrition-prescription-create");
+    },
+  );
+
+  it.each(["nurse", "caregiver", "kitchen", "familiar"])(
+    "redireciona %s da página de visualização de prescrição",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/clinical/residents/7/prescriptions/12");
       expect(router.currentRoute.value.name).toBe("dashboard");
     },
   );

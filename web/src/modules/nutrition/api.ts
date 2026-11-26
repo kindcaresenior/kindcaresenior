@@ -128,6 +128,7 @@ export interface NutritionalPrescription {
   notes: string | null;
   created_at: string;
   resident?: NutritionalPrescriptionResident;
+  dietitian?: { id: number; name: string; email: string } | null;
   meals?: PrescribedMeal[];
 }
 
