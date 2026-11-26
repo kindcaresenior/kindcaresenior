@@ -1,8 +1,8 @@
 # TASK-726b — Prescrição Dietética: nova versão a partir da prescrição ativa
 
-**Status:** Planejada (depende da TASK-726a)\
+**Status:** Concluída\
 **Branch:** `feature/TASK-726b-prescription-new-version`\
-**Referências:** [TASK-726a](TASK-726a-prescription-view.md), [TASK-725c](completed/TASK-725c-prescription-page.md), `usePrescriptionDraft.ts`, `PrescriptionCreateView.vue`, `PrescriptionSpecificationStep.vue`, `StoreNutritionalPrescriptionRequest` e `PrescriptionService::createPrescription` (API).
+**Referências:** [TASK-726a](TASK-726a-prescription-view.md), [TASK-725c](TASK-725c-prescription-page.md), `usePrescriptionDraft.ts`, `PrescriptionCreateView.vue`, `PrescriptionSpecificationStep.vue`, `StoreNutritionalPrescriptionRequest` e `PrescriptionService::createPrescription` (API).
 
 ## Objetivo
 

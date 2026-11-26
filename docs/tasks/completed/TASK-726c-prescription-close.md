@@ -1,6 +1,6 @@
 # TASK-726c — Prescrição Dietética: encerrar sem substituir e restringir o `PUT`
 
-**Status:** Planejada (depende da TASK-726a)\
+**Status:** Concluída\
 **Branch:** `feature/TASK-726c-prescription-close`\
 **Referências:** [TASK-726a](TASK-726a-prescription-view.md), `NutritionalPrescriptionController::update`, `UpdateNutritionalPrescriptionRequest`, `NutritionalPrescriptionPolicy`, `PrescriptionService`, `api/tests/Feature/NutritionalPrescriptionApiTest.php`, `api/tests/Feature/Nutrition/NutritionalAuditTest.php`, `api/tests/Feature/Nutrition/MultiTenantIsolationTest.php`.
 

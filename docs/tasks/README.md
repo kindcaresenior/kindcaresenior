@@ -166,9 +166,9 @@ TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-726a](TASK-726a-prescription-view.md) | Prescrição: visualização e histórico do residente | Planejada | `feature/TASK-726a-prescription-view` |
-| [TASK-726b](TASK-726b-prescription-new-version.md) | Prescrição: nova versão a partir da ativa | Planejada | `feature/TASK-726b-prescription-new-version` |
-| [TASK-726c](TASK-726c-prescription-close.md) | Prescrição: encerrar sem substituir e restringir o `PUT` | Planejada | `feature/TASK-726c-prescription-close` |
+| [TASK-726a](completed/TASK-726a-prescription-view.md) | Prescrição: visualização e histórico do residente | Concluída | `feature/TASK-726a-prescription-view` |
+| [TASK-726b](completed/TASK-726b-prescription-new-version.md) | Prescrição: nova versão a partir da ativa | Concluída | `feature/TASK-726b-prescription-new-version` |
+| [TASK-726c](completed/TASK-726c-prescription-close.md) | Prescrição: encerrar sem substituir e restringir o `PUT` | Concluída | `feature/TASK-726c-prescription-close` |
 
 #### Dependências
 

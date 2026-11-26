@@ -1,8 +1,8 @@
 # TASK-726a — Prescrição Dietética: visualização e histórico do residente
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-726a-prescription-view`\
-**Referências:** [TASK-725c](completed/TASK-725c-prescription-page.md) (página de criação), `ClinicalNutritionView.vue`, `PrescriptionCreateView.vue`, `web/src/modules/nutrition/api.ts`, `NutritionalPrescriptionController`, `NutritionalPrescriptionPolicy` e `ResidentPolicy` (API).
+**Referências:** [TASK-725c](TASK-725c-prescription-page.md) (página de criação), `ClinicalNutritionView.vue`, `PrescriptionCreateView.vue`, `web/src/modules/nutrition/api.ts`, `NutritionalPrescriptionController`, `NutritionalPrescriptionPolicy` e `ResidentPolicy` (API).
 
 ## Objetivo
 
