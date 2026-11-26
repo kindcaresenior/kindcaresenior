@@ -7,9 +7,8 @@ import type { IngestionStatus, MealIngestionLogPayload } from "../../api";
 import type { Resident } from "@/modules/residentes/api";
 
 // Registro rápido de refeição à beira do leito (TASK-309). O formulário é
-// DUMBO de propósito: emite o payload pronto e a view pai faz o POST + toast
-// (mesma convenção do PrescriptionWizardModal), passando `submitting` para o
-// botão não duplique envio.
+// DUMBO de propósito: emite o payload pronto e a view pai faz o POST + toast,
+// passando `submitting` para que o botão não duplique o envio.
 const props = defineProps<{
   open: boolean;
   resident: Resident | null;
