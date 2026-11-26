@@ -1,13 +1,12 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import { useToast } from "@/shared/composables/useToast";
+import { createRouter, createMemoryHistory } from "vue-router";
 import type { Resident } from "@/modules/residentes/api";
 import type { NutritionalPrescription } from "../api";
 
 const listResidents = vi.fn();
 const listNutritionalPrescriptions = vi.fn();
-const createNutritionalPrescription = vi.fn();
 
 vi.mock("@/modules/residentes/api", () => ({
   listResidents: (...args: unknown[]) => listResidents(...args),
@@ -16,8 +15,6 @@ vi.mock("@/modules/residentes/api", () => ({
 vi.mock("../api", () => ({
   listNutritionalPrescriptions: (...args: unknown[]) =>
     listNutritionalPrescriptions(...args),
-  createNutritionalPrescription: (...args: unknown[]) =>
-    createNutritionalPrescription(...args),
 }));
 
 import ClinicalNutritionView from "../views/ClinicalNutritionView.vue";
@@ -88,53 +85,41 @@ const activePrescriptionsResult = () => ({
   total: 1,
 });
 
-const CONFIRM_MESSAGE =
-  "Atenção: Salvar esta nova prescrição encerrará a prescrição ativa anterior do residente.";
-
 describe("ClinicalNutritionView", () => {
-  const { toasts } = useToast();
   let pinia: ReturnType<typeof createPinia>;
 
   beforeEach(() => {
-    toasts.value = [];
     pinia = createPinia();
     setActivePinia(pinia);
     listResidents.mockReset().mockResolvedValue(pageOfResidents());
     listNutritionalPrescriptions
       .mockReset()
       .mockResolvedValue(activePrescriptionsResult());
-    createNutritionalPrescription
-      .mockReset()
-      .mockResolvedValue({ id: 99, is_active: true });
+  });
+
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/", component: { template: "<div />" } },
+      {
+        path: "/nutrition/clinical",
+        name: "nutrition-prescription-new",
+        component: ClinicalNutritionView,
+      },
+      {
+        path: "/nutrition/clinical/residents/:residentId/prescriptions/new",
+        name: "nutrition-prescription-create",
+        component: { template: "<div>create</div>" },
+      },
+    ],
   });
 
   async function mountView() {
     const wrapper = mount(ClinicalNutritionView, {
-      global: { plugins: [pinia] },
+      global: { plugins: [pinia, router] },
     });
     await flushPromises();
     return wrapper;
-  }
-
-  async function fillWizard(wrapper: Awaited<ReturnType<typeof mountView>>) {
-    await wrapper.find("[data-test='field-caloric']").setValue(1800);
-    await wrapper.find("[data-test='field-hydration']").setValue(2000);
-    await wrapper.find("[data-test='wizard-next']").trigger("click");
-
-    await wrapper.find("[data-test='field-diet-type']").setValue("soft");
-    await wrapper.find("[data-test='wizard-next']").trigger("click");
-
-    await wrapper.find("[data-test='add-meal']").trigger("click");
-    await wrapper.find("[data-test='meal-type-0']").setValue("lunch");
-    await wrapper.find("[data-test='meal-time-0']").setValue("12:30");
-    await wrapper.find("[data-test='wizard-next']").trigger("click");
-
-    await wrapper.find("[data-test='add-item-0']").trigger("click");
-    await wrapper
-      .find("[data-test='item-description-0-0']")
-      .setValue("Frango desfiado");
-    await wrapper.find("[data-test='wizard-save']").trigger("click");
-    await flushPromises();
   }
 
   it("cruza residentes com prescrições ativas exibindo dieta, espessamento e status", async () => {
@@ -178,77 +163,17 @@ describe("ClinicalNutritionView", () => {
     );
   });
 
-  it("pede confirmação com o texto exato antes de encerrar a prescrição ativa e envia o payload", async () => {
-    const wrapper = await mountView();
-
-    await wrapper.find("[data-test='row-prescribe']").trigger("click");
-    expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(
-      true,
-    );
-
-    await fillWizard(wrapper);
-
-    // Salvou com prescrição ativa → abre a confirmação, AINDA sem POST.
-    expect(wrapper.find("[data-test='confirm-action']").exists()).toBe(true);
-    expect(wrapper.text()).toContain(CONFIRM_MESSAGE);
-    expect(createNutritionalPrescription).not.toHaveBeenCalled();
-
-    await wrapper.find("[data-test='confirm-action']").trigger("click");
-    await flushPromises();
-
-    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
-    expect(createNutritionalPrescription).toHaveBeenCalledWith({
-      resident_id: 1,
-      diet_type: "soft",
-      route: "oral",
-      thickening_level: "none",
-      caloric_target_kcal: 1800,
-      hydration_target_ml: 2000,
-      valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
-      meals: [
-        {
-          meal_type: "lunch",
-          scheduled_time: "12:30",
-          caregiver_instructions: null,
-          items: [
-            {
-              item_description: "Frango desfiado",
-              preparation_notes: null,
-              is_substitution: false,
-            },
-          ],
-        },
-      ],
-    });
-
-    expect(
-      toasts.value.some(
-        (toast) =>
-          toast.type === "success" &&
-          toast.message === "Prescrição criada com sucesso.",
-      ),
-    ).toBe(true);
-    expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(
-      false,
-    );
-    // Recarrega a lista após salvar.
-    expect(listResidents).toHaveBeenCalledTimes(2);
-  });
-
-  it("salva sem confirmação quando o residente não tem prescrição ativa", async () => {
+  it("o botão de prescrever leva à página de nova prescrição do residente", async () => {
     const wrapper = await mountView();
 
     const rows = wrapper.findAll("[data-test='resident-row']");
     await rows[1].find("[data-test='row-prescribe']").trigger("click");
+    await flushPromises();
 
-    await fillWizard(wrapper);
-
-    // Sem prescrição anterior: nenhum modal de confirmação.
-    expect(wrapper.find("[data-test='confirm-action']").exists()).toBe(false);
-    expect(createNutritionalPrescription).toHaveBeenCalledTimes(1);
-    expect(createNutritionalPrescription).toHaveBeenCalledWith(
-      expect.objectContaining({ resident_id: 2 }),
+    expect(router.currentRoute.value.name).toBe(
+      "nutrition-prescription-create",
     );
+    expect(router.currentRoute.value.params.residentId).toBe("2");
   });
 
   it("acumula as prescrições ativas de todas as páginas do backend", async () => {

@@ -11,6 +11,7 @@
 export const NUTRITION_ROUTES = {
   dashboard: "nutrition-dashboard",
   prescriptionNew: "nutrition-prescription-new",
+  prescriptionCreate: "nutrition-prescription-create",
   kitchenMap: "nutrition-kitchen-map",
   intakeRegister: "nutrition-intake-register",
 } as const;

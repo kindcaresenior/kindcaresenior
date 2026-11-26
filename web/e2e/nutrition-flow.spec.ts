@@ -111,6 +111,7 @@ test.describe("SeniorNutri — jornada E2E completa (TASK-311)", () => {
     const row = nutri.locator("[data-test='resident-row']").filter({ hasText: RESIDENT_NAME });
     await expect(row).toBeVisible();
     await row.locator("[data-test='row-prescribe']").click();
+    await nutri.waitForURL(`**/nutrition/clinical/residents/${residentId}/prescriptions/new`);
     await expect(nutri.locator("[data-test='prescription-wizard']")).toBeVisible();
 
     // Passo 1 — Metas
@@ -139,14 +140,21 @@ test.describe("SeniorNutri — jornada E2E completa (TASK-311)", () => {
     await nutri.locator("[data-test='item-substitution-0-0']").check();
     await nutri.locator("[data-test='wizard-save']").click();
 
-    // Como existe prescrição ATIVA anterior, o wizard emite para a caixa de
-    // confirmação de encerramento (não POSTa diretamente). Confirmar:
+    // Como existe prescrição ATIVA anterior, a página pede a confirmação de
+    // encerramento (não POSTa diretamente). A espera do POST é registrada
+    // ANTES do clique que o dispara, para não perder a resposta.
     await expect(nutri.locator("[data-test='close-previous-confirm']")).toBeVisible();
-    await nutri.locator("[data-test='close-previous-confirm']").locator("[data-test='confirm-action']").click();
-
-    await nutri.waitForResponse(
-      (r) => r.url().includes("/api/nutritional-prescriptions") && r.status() === 201,
+    const created = nutri.waitForResponse(
+      (r) =>
+        r.url().includes("/api/nutritional-prescriptions") &&
+        r.request().method() === "POST" &&
+        r.status() === 201,
     );
+    await nutri.locator("[data-test='close-previous-confirm']").locator("[data-test='confirm-action']").click();
+    await created;
+
+    // Salvou: volta para a Visão Clínica.
+    await nutri.waitForURL("**/nutrition/clinical");
     await expect(nutri.locator("[data-test='prescription-wizard']")).not.toBeVisible();
 
     // Encerramento automático: a prescrição ANTERIOR foi desativada.

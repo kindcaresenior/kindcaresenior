@@ -182,6 +182,22 @@ export const ptBR = {
           title: "Confirmar prescrição",
           message:
             "Atenção: Salvar esta nova prescrição encerrará a prescrição ativa anterior do residente.",
+          activeChanged:
+            "A prescrição ativa do residente mudou desde que você abriu a página. Revise o contexto da etapa 1 e confirme para salvar.",
+          activeReplaced:
+            "A prescrição ativa do residente mudou. Salvar agora encerrará a prescrição ativa atual: {diet}, vigente desde {since}.",
+        },
+        page: {
+          back: "Voltar para a Visão Clínica",
+          loading: "Carregando o residente…",
+          loadError: "Não foi possível carregar o residente.",
+        },
+        leave: {
+          title: "Descartar alterações?",
+          message:
+            "Você tem alterações não salvas nesta prescrição. Se sair agora, elas serão perdidas.",
+          confirm: "Descartar e sair",
+          cancel: "Continuar editando",
         },
         messages: {
           created: "Prescrição criada com sucesso.",
@@ -546,6 +562,22 @@ export const en: typeof ptBR = {
           title: "Confirm prescription",
           message:
             "Attention: Saving this new prescription will close the resident's current active prescription.",
+          activeChanged:
+            "The resident's active prescription changed since you opened this page. Review the context in step 1 and confirm to save.",
+          activeReplaced:
+            "The resident's active prescription changed. Saving now will close the current active prescription: {diet}, in effect since {since}.",
+        },
+        page: {
+          back: "Back to Clinical View",
+          loading: "Loading resident…",
+          loadError: "Could not load the resident.",
+        },
+        leave: {
+          title: "Discard changes?",
+          message:
+            "You have unsaved changes in this prescription. If you leave now, they will be lost.",
+          confirm: "Discard and leave",
+          cancel: "Keep editing",
         },
         messages: {
           created: "Prescription created successfully.",
