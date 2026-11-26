@@ -14,14 +14,16 @@ const missing = computed(() => t("reports.terms.unknownValue"));
 const pressure = (systolic: number | null, diastolic: number | null) =>
   t("reports.residentEvolution.pressureValue", { systolic: systolic ?? missing.value, diastolic: diastolic ?? missing.value });
 
-const cardClass = "min-w-56 shrink-0 snap-start rounded-xl bg-surface p-4 shadow-sm md:min-w-0";
+// Phone: two cards per row, no horizontal scroll; the fifth (weight) takes
+// the whole row so it is not left half-empty.
+const cardClass = "min-w-0 rounded-xl bg-surface p-3 shadow-sm sm:p-4";
 </script>
 
 <template>
-  <section class="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 md:mx-0 md:scroll-px-0 md:grid md:grid-cols-3 md:px-0 xl:grid-cols-5" data-test="summary-cards">
+  <section class="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-5" data-test="summary-cards">
     <article :class="cardClass" data-test="summary-notes">
       <h2 class="label-md text-on-surface-variant">{{ t("reports.residentEvolution.notes") }}</h2>
-      <p class="headline-md mt-2 text-on-surface">{{ n(summary.notes.total) }}</p>
+      <p class="headline-sm mt-2 sm:headline-md text-on-surface">{{ n(summary.notes.total) }}</p>
       <p class="body-sm text-on-surface-variant">
         {{ t("reports.residentEvolution.perDay", { value: decimal(summary.notes.per_day) }) }}
       </p>
@@ -30,7 +32,7 @@ const cardClass = "min-w-56 shrink-0 snap-start rounded-xl bg-surface p-4 shadow
     <article :class="cardClass" data-test="summary-pressure">
       <h2 class="label-md text-on-surface-variant">{{ t("reports.residentEvolution.pressure") }}</h2>
       <template v-if="summary.blood_pressure">
-        <p class="headline-md mt-2 text-on-surface">{{ pressure(summary.blood_pressure.avg_systolic, summary.blood_pressure.avg_diastolic) }}</p>
+        <p class="headline-sm mt-2 sm:headline-md text-on-surface">{{ pressure(summary.blood_pressure.avg_systolic, summary.blood_pressure.avg_diastolic) }}</p>
         <p v-if="summary.blood_pressure.peak" class="body-sm text-on-surface-variant">
           {{ t("reports.residentEvolution.peak", {
             value: pressure(summary.blood_pressure.peak.systolic, summary.blood_pressure.peak.diastolic),
@@ -44,7 +46,7 @@ const cardClass = "min-w-56 shrink-0 snap-start rounded-xl bg-surface p-4 shadow
     <article :class="cardClass" data-test="summary-glucose">
       <h2 class="label-md text-on-surface-variant">{{ t("reports.residentEvolution.glucose") }}</h2>
       <template v-if="summary.blood_glucose">
-        <p class="headline-md mt-2 text-on-surface">{{ t("reports.residentEvolution.glucoseValue", { value: n(summary.blood_glucose.avg) }) }}</p>
+        <p class="headline-sm mt-2 sm:headline-md text-on-surface">{{ t("reports.residentEvolution.glucoseValue", { value: n(summary.blood_glucose.avg) }) }}</p>
         <p class="body-sm text-on-surface-variant">
           {{ t("reports.residentEvolution.range", { min: n(summary.blood_glucose.min), max: n(summary.blood_glucose.max) }) }}
         </p>
@@ -55,7 +57,7 @@ const cardClass = "min-w-56 shrink-0 snap-start rounded-xl bg-surface p-4 shadow
     <article :class="cardClass" data-test="summary-oxygen">
       <h2 class="label-md text-on-surface-variant">{{ t("reports.residentEvolution.oxygen") }}</h2>
       <template v-if="summary.oxygen_saturation">
-        <p class="headline-md mt-2 text-on-surface">{{ t("reports.residentEvolution.percentValue", { value: n(summary.oxygen_saturation.avg) }) }}</p>
+        <p class="headline-sm mt-2 sm:headline-md text-on-surface">{{ t("reports.residentEvolution.percentValue", { value: n(summary.oxygen_saturation.avg) }) }}</p>
         <p class="body-sm text-on-surface-variant">
           {{ t("reports.residentEvolution.minimum", { value: t("reports.residentEvolution.percentValue", { value: n(summary.oxygen_saturation.min) }) }) }}
         </p>
@@ -63,10 +65,10 @@ const cardClass = "min-w-56 shrink-0 snap-start rounded-xl bg-surface p-4 shadow
       <p v-else class="body-sm mt-2 text-on-surface-variant">{{ t("reports.residentEvolution.noMeasurements") }}</p>
     </article>
 
-    <article :class="cardClass" data-test="summary-weight">
+    <article :class="[cardClass, 'col-span-2 md:col-span-1']" data-test="summary-weight">
       <h2 class="label-md text-on-surface-variant">{{ t("reports.residentEvolution.weight") }}</h2>
       <template v-if="summary.weight.current">
-        <p class="headline-md mt-2 flex flex-wrap items-center gap-2 text-on-surface">
+        <p class="headline-sm mt-2 sm:headline-md flex flex-wrap items-center gap-2 text-on-surface">
           {{ t("reports.residentEvolution.weightValue", { value: decimal(summary.weight.current.weight_kg) }) }}
           <span v-if="summary.weight.current.is_estimated" class="label-sm rounded-full bg-tertiary-container px-2 py-0.5 text-on-tertiary-container" data-test="summary-weight-estimated">
             {{ t("reports.residentEvolution.estimated") }}
