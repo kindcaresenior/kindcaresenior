@@ -696,7 +696,7 @@ function submit() {
               class="rounded-lg bg-surface-container-low p-3 space-y-3 border border-outline-variant/30"
               :data-test="`item-row-${mealIndex}-${itemIndex}`"
             >
-              <div class="form-group mb-0">
+              <div class="flex flex-col gap-2">
                 <label
                   class="field-label"
                   :for="`item-description-${mealIndex}-${itemIndex}`"
@@ -712,7 +712,7 @@ function submit() {
                   :data-test="`item-description-${mealIndex}-${itemIndex}`"
                 />
               </div>
-              <div class="form-group mb-0">
+              <div class="flex flex-col gap-2">
                 <label
                   class="field-label"
                   :for="`item-notes-${mealIndex}-${itemIndex}`"
