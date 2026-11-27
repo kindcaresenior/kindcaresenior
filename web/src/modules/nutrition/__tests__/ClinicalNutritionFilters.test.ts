@@ -165,8 +165,9 @@ describe("ClinicalNutritionView filters (TASK-728a)", () => {
     serveResidents(3);
   });
 
-  async function mountView() {
+  async function mountView(attachTo?: HTMLElement) {
     const wrapper = mount(ClinicalNutritionView, {
+      attachTo,
       global: { plugins: [pinia, router] },
     });
     await flushPromises();
@@ -175,6 +176,59 @@ describe("ClinicalNutritionView filters (TASK-728a)", () => {
 
   const names = (w: Awaited<ReturnType<typeof mountView>>) =>
     w.findAll("[data-test='resident-row'] h3").map((h) => h.text());
+
+  it("busca por nome em todas as páginas e limpa a busca e os demais filtros", async () => {
+    const all = Array.from({ length: 45 }, (_, i) => resident(i + 1));
+    all[44].name = "João da Silva";
+    listResidents.mockImplementation(async (page: number) => ({
+      data: all.slice((page - 1) * 20, page * 20),
+      total: all.length,
+      per_page: 20,
+      last_page: 3,
+      current_page: page,
+    }));
+    servePrescriptions([prescription(45, "soft")]);
+    serveAllergies({ 45: ["Lactose"] });
+    getNutritionDashboard.mockResolvedValue(dashboard([45]));
+    const wrapper = await mountView();
+    const search = wrapper.get<HTMLInputElement>("[data-test='filter-resident-search']");
+    const diet = wrapper.get<HTMLSelectElement>("[data-test='filter-diet-type']");
+    const chips = ["only-active", "allergies", "attention"].map((filter) =>
+      wrapper.get<HTMLInputElement>(`[data-test='filter-${filter}']`),
+    );
+
+    await wrapper.get("[data-test='page-next']").trigger("click");
+    expect(wrapper.text()).toContain("Página 2 de 3");
+    await search.setValue("J");
+    expect(wrapper.text()).toContain("Página 2 de 3");
+    await search.setValue("  JO  ");
+    expect(wrapper.text()).toContain("Página 2 de 3");
+    await search.setValue("JO-");
+    expect(wrapper.text()).toContain("Página 2 de 3");
+    await search.setValue("  JOA  ");
+    expect(names(wrapper)).toEqual(["João da Silva"]);
+    await search.setValue("JO");
+    expect(wrapper.text()).toContain("Página 1 de 3");
+    await wrapper.get("[data-test='page-next']").trigger("click");
+    await search.setValue("Resident");
+    expect(wrapper.text()).toContain("Página 1 de 3");
+    await search.setValue("  JOAO  ");
+    expect(names(wrapper)).toEqual(["João da Silva"]);
+
+    await diet.setValue("general");
+    expect(names(wrapper)).toEqual([]);
+    await diet.setValue("soft");
+    for (const chip of chips) await chip.setValue(true);
+    expect(names(wrapper)).toEqual(["João da Silva"]);
+
+    await wrapper.get("[data-test='clear-clinical-filters']").trigger("click");
+    expect(search.element.value).toBe("");
+    expect(diet.element.value).toBe("");
+    expect(chips.every((chip) => !chip.element.checked)).toBe(true);
+    expect(wrapper.text()).toContain("Página 1 de 3");
+    expect(names(wrapper)).toHaveLength(20);
+    expect(listResidents).toHaveBeenCalledTimes(3);
+  });
 
   it("filters by diet over the whole list and paginates the filtered result", async () => {
     serveResidents(45);
@@ -348,7 +402,7 @@ describe("ClinicalNutritionView filters (TASK-728a)", () => {
 
   it("shows attention reasons, one entry for a resident in both groups", async () => {
     getNutritionDashboard.mockResolvedValue(dashboard([1, 2], [2]));
-    const wrapper = await mountView();
+    const wrapper = await mountView(document.body);
 
     const rows = wrapper.findAll("[data-test='resident-row']");
     expect(rows[0].find("[data-test='row-attention-low_intake']").text()).toBe("Baixa ingestão");
@@ -361,8 +415,16 @@ describe("ClinicalNutritionView filters (TASK-728a)", () => {
 
     await wrapper.find("[data-test='filter-attention']").setValue(true);
     expect(names(wrapper)).toEqual(["Resident 1", "Resident 2"]);
-    expect(wrapper.text()).toContain("dia local");
-    expect(wrapper.text()).toContain("15h");
+    const info = wrapper.get("[data-test='filter-attention-info']");
+    const details = wrapper.get("[data-test='filter-attention-details']");
+    expect(details.isVisible()).toBe(false);
+    await info.trigger("click");
+    expect(details.isVisible()).toBe(true);
+    expect(details.text()).toContain("dia local");
+    expect(details.text()).toContain("15h");
+    await info.trigger("click");
+    expect(details.isVisible()).toBe(false);
+    wrapper.unmount();
   });
 
   it("an empty successful dashboard enables the filter", async () => {

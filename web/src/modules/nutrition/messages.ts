@@ -91,11 +91,15 @@ export const ptBR = {
 
       filters: {
         sectionTitle: "Filtros",
+        clear: "Limpar filtros",
+        searchResident: "Buscar residente",
+        searchPlaceholder: "Nome do residente…",
         dietType: "Tipo de dieta",
         allDiets: "Todas as dietas",
         onlyActive: "Apenas prescrições ativas",
         allergies: "Com alergia ou intolerância",
         attention: "Em atenção",
+        attentionCriteria: "Critério “Em atenção”",
         attentionHint:
           "Baixa ingestão: dois ou mais registros de refeição recusada ou com consumo de 25% nas últimas 24 horas. Hidratação abaixo da meta: consumo inferior a 60% da meta no dia local, avaliado a partir das 15h no fuso do sistema.",
         attentionLoading: "Carregando alertas…",
@@ -567,11 +571,15 @@ export const en: typeof ptBR = {
 
       filters: {
         sectionTitle: "Filters",
+        clear: "Clear filters",
+        searchResident: "Search for a resident",
+        searchPlaceholder: "Resident name…",
         dietType: "Diet type",
         allDiets: "All diets",
         onlyActive: "Active prescriptions only",
         allergies: "With allergy or intolerance",
         attention: "Needs attention",
+        attentionCriteria: "“Needs attention” criteria",
         attentionHint:
           "Low intake: two or more refused or 25%-eaten meal records in the last 24 hours. Hydration below target: less than 60% of the target on the local day, evaluated from 3 pm system time.",
         attentionLoading: "Loading alerts…",

@@ -8,6 +8,7 @@ import {
 } from "./api";
 import type { Resident } from "@/modules/residentes/api";
 import type { AllergyName } from "@/modules/allergies/api";
+import { normalizeSearch } from "@/shared/utils/text";
 import {
   fetchAllResidents,
   fetchAllergyBatch,
@@ -98,6 +99,12 @@ export const useClinicalNutritionStore = defineStore(
     let generation = 0;
 
     // Filters (all combine with AND).
+    const residentSearch = ref("");
+    const residentSearchQuery = computed(() => {
+      const query = normalizeSearch(residentSearch.value);
+      const letters = query.match(/\p{L}/gu)?.length ?? 0;
+      return letters >= 3 ? query : "";
+    });
     const dietFilter = ref<DietType | "">("");
     const onlyActive = ref(false);
     const allergyFilter = ref(false);
@@ -125,6 +132,12 @@ export const useClinicalNutritionStore = defineStore(
 
     const filteredRows = computed<ClinicalRow[]>(() => {
       let result = rows.value;
+      const query = residentSearchQuery.value;
+      if (query) {
+        result = result.filter(({ resident }) =>
+          normalizeSearch(resident.name).includes(query),
+        );
+      }
       if (onlyActive.value) {
         result = result.filter((row) => row.prescription !== null);
       }
@@ -162,9 +175,21 @@ export const useClinicalNutritionStore = defineStore(
     };
 
     // A filter change restarts at page 1.
-    watch([dietFilter, onlyActive, allergyFilter, attentionFilter], () => {
+    watch(
+      [residentSearchQuery, dietFilter, onlyActive, allergyFilter, attentionFilter],
+      () => {
+        requestedPage.value = 1;
+      },
+    );
+
+    function clearFilters() {
+      residentSearch.value = "";
+      dietFilter.value = "";
+      onlyActive.value = false;
+      allergyFilter.value = false;
+      attentionFilter.value = false;
       requestedPage.value = 1;
-    });
+    }
     // Allergies or alerts still arriving can shrink the results for a moment
     // (a reload clears confirmed allergies first). `currentPage` already clamps
     // what is shown; the requested page is only rewritten once the data has
@@ -317,6 +342,7 @@ export const useClinicalNutritionStore = defineStore(
       currentPage,
       lastPage,
       total,
+      residentSearch,
       dietFilter,
       onlyActive,
       allergyFilter,
@@ -330,6 +356,7 @@ export const useClinicalNutritionStore = defineStore(
       unavailableAllergyCount,
       retryingAllergies,
       goToPage,
+      clearFilters,
       load,
       retryAllergies,
     };

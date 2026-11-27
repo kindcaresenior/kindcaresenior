@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import { Popover, PopoverButton, PopoverPanel } from "@headlessui/vue";
 import { useClinicalNutritionStore, type ClinicalRow } from "../clinicalStore";
 import { NUTRITION_ROUTES } from "../constants";
 import type { DietType } from "../api";
@@ -23,6 +24,19 @@ const DIET_FILTER_OPTIONS: Array<DietType | ""> = [
 ];
 
 const MAX_VISIBLE_ALLERGIES = 2;
+const filterChipClasses = [
+  "inline-flex min-h-10 items-center gap-2 rounded-field border px-3 py-2",
+  "bg-surface-container-low text-sm font-semibold text-on-surface-variant transition-colors",
+  "border-outline-variant/60",
+  "peer-enabled:hover:bg-surface-container",
+  "peer-checked:border-primary",
+  "peer-checked:bg-primary/10",
+  "peer-checked:text-primary",
+  "peer-focus-visible:outline-2",
+  "peer-focus-visible:outline-offset-2",
+  "peer-focus-visible:outline-primary",
+  "peer-disabled:opacity-60",
+];
 
 function visibleAllergies(allergies: ClinicalRow["allergies"]) {
   return (allergies ?? []).slice(0, MAX_VISIBLE_ALLERGIES);
@@ -81,23 +95,54 @@ function prescribe(resident: Resident) {
         </p>
       </header>
 
-      <!-- Filtros rápidos -->
-      <div
-        class="bg-surface-container-lowest rounded-md shadow-sm p-4 md:p-6 mb-6"
+      <section
+        aria-labelledby="clinical-filters-title"
+        class="relative mb-6 rounded-lg border border-outline-variant/40 bg-surface-container-lowest p-4 shadow-sm sm:p-5"
         data-test="clinical-filters"
       >
-        <h2 class="title-sm text-on-surface mb-4">
-          {{ t("nutrition.clinical.filters.sectionTitle") }}
-        </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-          <div class="form-group mb-0">
-            <label class="field-label" for="filter-diet">{{
-              t("nutrition.clinical.filters.dietType")
-            }}</label>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/30 pb-3">
+          <h2 id="clinical-filters-title" class="title-sm flex items-center gap-2 text-on-surface">
+            <span
+              class="material-symbols-outlined grid size-8 place-items-center rounded-field bg-primary/10 text-lg leading-none text-primary"
+              aria-hidden="true"
+            >filter_list</span>
+            {{ t("nutrition.clinical.filters.sectionTitle") }}
+          </h2>
+          <button
+            type="button"
+            class="rounded-sm px-1 py-2 text-sm font-semibold text-on-surface-variant hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            data-test="clear-clinical-filters"
+            @click="store.clearFilters()"
+          >
+            {{ t("nutrition.clinical.filters.clear") }}
+          </button>
+        </div>
+
+        <div class="grid items-end gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(10rem,1fr)_minmax(9rem,1fr)_minmax(0,auto)]">
+          <div class="min-w-0">
+            <label class="field-label" for="filter-resident-search">
+              {{ t("nutrition.clinical.filters.searchResident") }}
+            </label>
+            <div class="relative">
+              <span class="material-symbols-outlined form-icon text-lg" aria-hidden="true">search</span>
+              <input
+                id="filter-resident-search"
+                v-model="store.residentSearch"
+                type="search"
+                class="field form-field-icon min-h-10"
+                :placeholder="t('nutrition.clinical.filters.searchPlaceholder')"
+                data-test="filter-resident-search"
+              />
+            </div>
+          </div>
+          <div class="min-w-0">
+            <label class="field-label" for="filter-diet">
+              {{ t("nutrition.clinical.filters.dietType") }}
+            </label>
             <select
               id="filter-diet"
               v-model="store.dietFilter"
-              class="field appearance-none"
+              class="field form-field-select min-h-10"
               data-test="filter-diet-type"
             >
               <option
@@ -113,85 +158,96 @@ function prescribe(resident: Resident) {
               </option>
             </select>
           </div>
-          <label
-            class="flex items-end gap-2 body-md text-on-surface cursor-pointer pb-2"
-            for="filter-only-active"
-          >
-            <input
-              id="filter-only-active"
-              v-model="store.onlyActive"
-              type="checkbox"
-              class="w-4 h-4 accent-primary"
-              data-test="filter-only-active"
-            />
-            {{ t("nutrition.clinical.filters.onlyActive") }}
-          </label>
-          <div class="flex flex-col gap-1">
-            <label
-              class="flex items-center gap-2 body-md text-on-surface cursor-pointer"
-              for="filter-allergies"
-            >
+
+          <div class="flex min-w-0 flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-1">
+            <label class="cursor-pointer">
               <input
-                id="filter-allergies"
+                v-model="store.onlyActive"
+                type="checkbox"
+                class="peer sr-only"
+                data-test="filter-only-active"
+              />
+              <span :class="filterChipClasses">
+                <span class="size-2 shrink-0 rounded-full bg-current opacity-60" aria-hidden="true"></span>
+                {{ t("nutrition.clinical.filters.onlyActive") }}
+              </span>
+            </label>
+            <label class="cursor-pointer">
+              <input
                 v-model="store.allergyFilter"
                 type="checkbox"
-                class="w-4 h-4 accent-primary"
+                class="peer sr-only"
                 data-test="filter-allergies"
               />
-              {{ t("nutrition.clinical.filters.allergies") }}
+              <span :class="filterChipClasses">
+                <span class="size-2 shrink-0 rounded-full bg-current opacity-60" aria-hidden="true"></span>
+                {{ t("nutrition.clinical.filters.allergies") }}
+              </span>
             </label>
-            <p
-              v-if="checkingAllergies"
-              class="body-sm text-on-surface-variant"
-              data-test="allergies-checking"
-              role="status"
-            >
-              {{ t("nutrition.clinical.allergies.checking") }}
-            </p>
-          </div>
-          <div class="flex flex-col gap-1">
-            <label
-              class="flex items-center gap-2 body-md text-on-surface"
-              :class="store.attentionAvailable ? 'cursor-pointer' : 'opacity-60'"
-              for="filter-attention"
-            >
-              <input
-                id="filter-attention"
-                v-model="store.attentionFilter"
-                type="checkbox"
-                class="w-4 h-4 accent-primary"
-                :disabled="!store.attentionAvailable"
-                aria-describedby="filter-attention-hint"
-                data-test="filter-attention"
-              />
-              {{ t("nutrition.clinical.filters.attention") }}
-            </label>
-            <p
-              id="filter-attention-hint"
-              class="body-sm text-on-surface-variant"
-              data-test="filter-attention-hint"
-            >
-              {{ t("nutrition.clinical.filters.attentionHint") }}
-            </p>
-            <p
-              v-if="store.alertsStatus === 'pending' && !store.loading && !store.error"
-              class="body-sm text-on-surface-variant"
-              data-test="attention-loading"
-              role="status"
-            >
-              {{ t("nutrition.clinical.filters.attentionLoading") }}
-            </p>
-            <p
-              v-else-if="store.alertsStatus === 'failed'"
-              class="body-sm text-error"
-              data-test="attention-error"
-              role="alert"
-            >
-              {{ t("nutrition.clinical.filters.attentionError") }}
-            </p>
+            <div class="inline-flex items-center gap-1">
+              <label :class="store.attentionAvailable ? 'cursor-pointer' : 'cursor-not-allowed'">
+                <input
+                  v-model="store.attentionFilter"
+                  type="checkbox"
+                  class="peer sr-only"
+                  :disabled="!store.attentionAvailable"
+                  aria-describedby="filter-attention-hint"
+                  data-test="filter-attention"
+                />
+                <span :class="filterChipClasses">
+                  <span class="size-2 shrink-0 rounded-full bg-current opacity-60" aria-hidden="true"></span>
+                  {{ t("nutrition.clinical.filters.attention") }}
+                </span>
+              </label>
+
+              <Popover class="xl:relative">
+                <PopoverButton
+                  class="grid size-8 place-items-center rounded-full text-on-surface-variant hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  :aria-label="t('nutrition.clinical.filters.attentionCriteria')"
+                  data-test="filter-attention-info"
+                >
+                  <span class="material-symbols-outlined text-lg leading-none" aria-hidden="true">info</span>
+                </PopoverButton>
+                <PopoverPanel
+                  :unmount="false"
+                  class="absolute inset-x-4 top-full z-20 mt-2 rounded-field bg-inverse-surface p-3 text-sm text-inverse-on-surface shadow-md xl:inset-x-auto xl:right-0 xl:w-72"
+                  data-test="filter-attention-details"
+                >
+                  <p class="mb-1 font-semibold">{{ t("nutrition.clinical.filters.attentionCriteria") }}</p>
+                  <p id="filter-attention-hint" data-test="filter-attention-hint">
+                    {{ t("nutrition.clinical.filters.attentionHint") }}
+                  </p>
+                </PopoverPanel>
+              </Popover>
+            </div>
           </div>
         </div>
-      </div>
+
+        <p
+          v-if="checkingAllergies"
+          class="mt-3 body-sm text-on-surface-variant"
+          data-test="allergies-checking"
+          role="status"
+        >
+          {{ t("nutrition.clinical.allergies.checking") }}
+        </p>
+        <p
+          v-if="store.alertsStatus === 'pending' && !store.loading && !store.error"
+          class="mt-3 body-sm text-on-surface-variant"
+          data-test="attention-loading"
+          role="status"
+        >
+          {{ t("nutrition.clinical.filters.attentionLoading") }}
+        </p>
+        <p
+          v-else-if="store.alertsStatus === 'failed'"
+          class="mt-3 body-sm text-error"
+          data-test="attention-error"
+          role="alert"
+        >
+          {{ t("nutrition.clinical.filters.attentionError") }}
+        </p>
+      </section>
 
       <!-- Banner de erro -->
       <div
