@@ -17,6 +17,7 @@ import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
 import {
   createNutritionalPrescription,
   getNutritionalPrescription,
+  getSystemToday,
   listNutritionalPrescriptions,
   type NutritionalPrescription,
   type NutritionalPrescriptionPayload,
@@ -46,6 +47,8 @@ const router = useRouter();
 
 const {
   form,
+  referenceDate,
+  setReferenceDate,
   step,
   stepErrorKey,
   isDirty,
@@ -122,15 +125,20 @@ async function load() {
   source.value = null;
   sourceInvalid.value = false;
   try {
-    const [loadedResident, active, loadedSource] = await Promise.all([
+    const [loadedResident, active, today, loadedSource] = await Promise.all([
       getResident(id),
       fetchActive(id),
+      getSystemToday(),
       typeof from === "number" ? fetchSource(from) : null,
     ]);
     if (version !== loadVersion) return;
     resident.value = loadedResident;
     activePrescription.value = active;
-    if (from === null) return;
+    setReferenceDate(today);
+    if (from === null) {
+      reset();
+      return;
+    }
     // Only the active prescription of this resident can be the base. The
     // detail may answer after the list, so it must be active too. If the
     // active one changes later, the save re-check (TASK-725c) handles it.
@@ -144,7 +152,7 @@ async function load() {
       return;
     }
     source.value = loadedSource;
-    reset(draftFromPrescription(loadedSource));
+    reset(draftFromPrescription(loadedSource, today));
   } catch (e) {
     if (version !== loadVersion) return;
     loadError.value = extractApiErrorLocalized(
@@ -479,6 +487,7 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
               v-if="step === 1"
               v-model="form"
               :birth-date="resident.birth_date"
+              :max-date="referenceDate"
               :active-prescription="activePrescription"
             />
             <PrescriptionSpecificationStep v-else-if="step === 2" v-model="form" />

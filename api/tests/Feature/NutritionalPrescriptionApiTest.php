@@ -10,7 +10,9 @@ use App\Models\NutritionalPrescription;
 use App\Models\PrescribedMeal;
 use App\Models\PrescribedMealItem;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\SystemSettingsService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Event;
 
@@ -39,8 +41,7 @@ beforeEach(function () {
             'thickening_level' => ThickeningLevel::None->value,
             'caloric_target_kcal' => 2000,
             'hydration_target_ml' => 2000,
-            'valid_from' => now()->toDateString(),
-            'is_active' => true,
+            'valid_from' => now(app(SystemSettingsService::class)->timezone())->toDateString(),
         ], $overrides);
     };
 
@@ -272,7 +273,7 @@ it('nutritionist creates prescription with route and thickening_level defaults',
             'diet_type' => DietType::Soft->value,
             'caloric_target_kcal' => 1800,
             'hydration_target_ml' => 1800,
-            'valid_from' => now()->toDateString(),
+            'valid_from' => now(app(SystemSettingsService::class)->timezone())->toDateString(),
         ]);
 
     $response->assertStatus(201)
@@ -362,17 +363,6 @@ it('rejects invalid thickening_level (422)', function () {
         ->assertJsonValidationErrors(['thickening_level']);
 });
 
-it('rejects valid_until before valid_from (422)', function () {
-    $response = $this->actingAs($this->adminA)
-        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
-            'valid_from' => now()->addDays(10)->toDateString(),
-            'valid_until' => now()->toDateString(),
-        ]));
-
-    $response->assertStatus(422)
-        ->assertJsonValidationErrors(['valid_until']);
-});
-
 it('rejects resident_id from another facility (422)', function () {
     $response = $this->actingAs($this->adminA)
         ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentB->id));
@@ -448,16 +438,16 @@ it('closes an active prescription at the current time and returns meals and item
     });
 })->with(['adminA', 'nutritionistA']);
 
-it('closes a future prescription with an end date equal to its start date', function () {
+it('closes a future prescription at the first instant of its start date in the system time zone', function () {
     $prescription = ($this->prescriptionForUpdate)(['valid_from' => now()->addDay()->startOfDay()]);
 
     $this->actingAs($this->nutritionistA)
         ->putJson("/api/nutritional-prescriptions/{$prescription->id}", ['is_active' => false])
         ->assertOk()
         ->assertJsonPath('data.is_active', false)
-        ->assertJsonPath('data.valid_until', $prescription->valid_from->toISO8601String());
+        ->assertJsonPath('data.valid_until', localStartOfDay($prescription->valid_from)->toISO8601String());
 
-    expect($prescription->fresh()->valid_until->eq($prescription->valid_from))->toBeTrue();
+    expect($prescription->fresh()->valid_until->eq(localStartOfDay($prescription->valid_from)))->toBeTrue();
 });
 
 it('rejects a repeated closure without changing notes or dispatching an audit event', function () {
@@ -863,3 +853,148 @@ it('API soft delete does not remove meals (prescription remains in database)', f
 
     expect(PrescribedMeal::where('id', $meal->id)->exists())->toBeTrue();
 });
+
+it('reports the system day in the system time zone', function () {
+    $this->travelTo(Carbon\Carbon::parse('2026-11-27 01:30:00', 'UTC'));
+
+    $this->actingAs($this->nurseA)
+        ->getJson('/api/system/today')
+        ->assertOk()
+        ->assertExactJson(['data' => ['date' => '2026-11-26', 'timezone' => 'America/Sao_Paulo']]);
+});
+
+it('lets every authenticated role read the system day and rejects anonymous callers', function (string $role) {
+    $user = User::factory()->withRole($role)->create(['facility_id' => $this->facilityA->id]);
+
+    $this->actingAs($user)->getJson('/api/system/today')->assertOk()->assertJsonStructure(['data' => ['date', 'timezone']]);
+})->with(['admin', 'nurse', 'caregiver', 'familiar', 'nutritionist', 'kitchen']);
+
+it('rejects anonymous access to the system day', function () {
+    $this->getJson('/api/system/today')->assertUnauthorized();
+});
+
+it('accepts today and rejects tomorrow in the system time zone', function () {
+    $this->travelTo(Carbon\Carbon::parse('2026-11-27 01:30:00', 'UTC'));
+
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, ['valid_from' => '2026-11-26']))
+        ->assertCreated();
+
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, ['valid_from' => '2026-11-27']))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('valid_from')
+        ->assertJsonPath('errors.valid_from.0', 'The valid from date cannot be in the future.');
+});
+
+it('does not close the active prescription when the start date is in the future', function () {
+    $active = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
+            'valid_from' => now(app(SystemSettingsService::class)->timezone())->addDay()->toDateString(),
+        ]))
+        ->assertStatus(422);
+
+    expect($active->fresh()->is_active)->toBeTrue()
+        ->and($active->fresh()->valid_until)->toBeNull()
+        ->and(NutritionalPrescription::where('resident_id', $this->residentA->id)->count())->toBe(1);
+});
+
+it('accepts a past start date', function () {
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [
+            'valid_from' => now(app(SystemSettingsService::class)->timezone())->subDays(30)->toDateString(),
+        ]))
+        ->assertCreated();
+});
+
+it('rejects a malformed valid_from on create', function (string $value) {
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, ['valid_from' => $value]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('valid_from');
+
+    expect(NutritionalPrescription::count())->toBe(0);
+})->with(['2026-11-26T23:00:00', '2026-11-26 23:00', '2026-02-30', '26/11/2026']);
+
+it('stores valid_from at midnight UTC of the sent date', function () {
+    $response = $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, ['valid_from' => '2026-01-15']))
+        ->assertCreated();
+
+    expect(NutritionalPrescription::find($response->json('data.id'))->valid_from->utc()->format('Y-m-d H:i:s'))
+        ->toBe('2026-01-15 00:00:00');
+});
+
+it('rejects is_active and valid_until on create without touching the active prescription', function (string $field, mixed $value) {
+    $active = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, [$field => $value]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors($field);
+
+    expect($active->fresh()->is_active)->toBeTrue()
+        ->and($active->fresh()->valid_until)->toBeNull()
+        ->and(NutritionalPrescription::where('resident_id', $this->residentA->id)->count())->toBe(1);
+})->with([
+    'is_active true' => ['is_active', true],
+    'is_active false' => ['is_active', false],
+    'is_active null' => ['is_active', null],
+    'valid_until value' => ['valid_until', '2026-11-28'],
+    'valid_until null' => ['valid_until', null],
+]);
+
+it('closes a previous prescription that has not started on its own start date', function () {
+    $future = ($this->prescriptionForUpdate)(['valid_from' => now()->addDays(3)->startOfDay()]);
+
+    $this->actingAs($this->adminA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id))
+        ->assertCreated();
+
+    $future->refresh();
+    expect($future->is_active)->toBeFalse()
+        ->and($future->valid_until->eq(localStartOfDay($future->valid_from)))->toBeTrue();
+});
+
+it('decides whether the previous prescription started by date in the system time zone', function (string $zone, string $now, string $validFrom, ?string $expectedEnd) {
+    SystemSetting::create(['key' => 'default_timezone', 'value' => $zone]);
+    $this->travelTo(Carbon\Carbon::parse($now, 'UTC'));
+    $today = now($zone)->toDateString();
+
+    foreach (['post', 'put'] as $via) {
+        $previous = ($this->prescriptionForUpdate)(['valid_from' => Carbon\Carbon::parse($validFrom, 'UTC')->startOfDay(), 'is_active' => true, 'valid_until' => null]);
+
+        if ($via === 'post') {
+            $this->actingAs($this->adminA)
+                ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id, ['valid_from' => $today]))
+                ->assertCreated();
+        } else {
+            $this->actingAs($this->nutritionistA)
+                ->putJson("/api/nutritional-prescriptions/{$previous->id}", ['is_active' => false])
+                ->assertOk();
+        }
+
+        $previous->refresh();
+        expect($previous->is_active)->toBeFalse()
+            ->and($previous->valid_until->eq($expectedEnd === null ? now() : Carbon\Carbon::parse($expectedEnd, 'UTC')))->toBeTrue("{$via}: {$previous->valid_until->toIso8601String()}");
+
+        NutritionalPrescription::query()->delete();
+    }
+})->with([
+    // `null` = started: ends now. Otherwise the first instant of the start
+    // date in the system time zone, in UTC.
+    'Sao Paulo, date not reached' => ['America/Sao_Paulo', '2026-11-27 01:30:00', '2026-11-27', '2026-11-27 03:00:00'],
+    'Tokyo, date not reached' => ['Asia/Tokyo', '2026-11-26 10:00:00', '2026-11-27', '2026-11-26 15:00:00'],
+    'Tokyo, date already reached' => ['Asia/Tokyo', '2026-11-26 16:00:00', '2026-11-27', null],
+]);
+
+// First instant of a prescription's start date in the system time zone, in UTC.
+function localStartOfDay(Carbon\Carbon $validFrom): Carbon\Carbon
+{
+    return Carbon\Carbon::parse(
+        $validFrom->copy()->utc()->toDateString(),
+        app(SystemSettingsService::class)->timezone()
+    )->startOfDay()->utc();
+}

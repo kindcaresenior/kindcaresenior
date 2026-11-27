@@ -8,6 +8,7 @@ use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
 use App\Models\User;
+use App\Services\SystemSettingsService;
 use Database\Seeders\PermissionSeeder;
 
 beforeEach(function () {
@@ -53,7 +54,7 @@ it('accepts a prescription with the 6 required meals in one day', function () {
             'thickening_level' => 'none',
             'caloric_target_kcal' => 2000,
             'hydration_target_ml' => 2000,
-            'valid_from' => now()->toDateString(),
+            'valid_from' => now(app(SystemSettingsService::class)->timezone())->toDateString(),
             'meals' => $meals,
         ]);
 
@@ -71,7 +72,7 @@ it('rejects a meal outside the 6 required types (422)', function () {
             'diet_type' => DietType::General->value,
             'route' => 'oral',
             'thickening_level' => 'none',
-            'valid_from' => now()->toDateString(),
+            'valid_from' => now(app(SystemSettingsService::class)->timezone())->toDateString(),
             'meals' => [
                 ['meal_type' => 'brunch', 'scheduled_time' => '11:00'], // invalid
             ],

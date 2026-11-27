@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\SeniorNutriDashboardController;
 use App\Http\Controllers\Api\StaffShiftController;
 use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\SystemSettingsController;
+use App\Http\Controllers\Api\SystemTodayController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\VitalSignController;
@@ -56,6 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', 'destroy')->name('logout');
     });
 
+    Route::get('/system/today', SystemTodayController::class);
     Route::get('/settings', [SystemSettingsController::class, 'index']);
     Route::put('/settings', [SystemSettingsController::class, 'update']);
 

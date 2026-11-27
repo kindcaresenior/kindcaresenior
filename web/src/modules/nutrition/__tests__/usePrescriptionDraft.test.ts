@@ -17,6 +17,8 @@ function mountDraft() {
       return () => null;
     },
   });
+  draft.setReferenceDate("2026-11-26");
+  draft.reset();
   return draft;
 }
 
@@ -24,6 +26,7 @@ describe("usePrescriptionDraft", () => {
   it("valida data e metas na primeira etapa e limpa o erro após edição", async () => {
     const draft = mountDraft();
     const initialDate = draft.form.value.valid_from;
+    expect(initialDate).toBe("2026-11-26");
 
     draft.form.value.valid_from = "";
     draft.next();
@@ -40,6 +43,18 @@ describe("usePrescriptionDraft", () => {
     expect(draft.stepErrorKey.value).toBe("nutrition.clinical.wizard.errors.invalidTarget");
 
     draft.form.value.hydration_target_ml = 0;
+    draft.next();
+    expect(draft.step.value).toBe(2);
+  });
+
+  it("recusa vigência posterior ao dia de referência e aceita o próprio dia", async () => {
+    const draft = mountDraft();
+    draft.form.value.valid_from = "2026-11-27";
+    draft.next();
+    expect(draft.step.value).toBe(1);
+    expect(draft.stepErrorKey.value).toBe("nutrition.clinical.wizard.errors.futureDate");
+
+    draft.form.value.valid_from = "2026-11-26";
     draft.next();
     expect(draft.step.value).toBe(2);
   });
@@ -192,7 +207,7 @@ describe("usePrescriptionDraft", () => {
 
     function filledDraft() {
       const draft = mountDraft();
-      const initial = draftFromPrescription(source());
+      const initial = draftFromPrescription(source(), "2026-11-26");
       draft.reset(initial);
       return { draft, initial };
     }
@@ -206,7 +221,7 @@ describe("usePrescriptionDraft", () => {
 
     it("copia a origem com vigência de hoje, horários em HH:MM e começa limpo", () => {
       const { draft } = filledDraft();
-      const today = mountDraft().form.value.valid_from;
+      const today = "2026-11-26";
 
       expect(draft.form.value).toEqual({
         valid_from: today,
@@ -274,9 +289,9 @@ describe("usePrescriptionDraft", () => {
 
     it("uma data editada conta como alteração", () => {
       const { draft } = filledDraft();
-      draft.form.value.valid_from = "2026-12-01";
+      draft.form.value.valid_from = "2026-11-20";
       toLastStep(draft);
-      expect(draft.buildPayload(7)?.valid_from).toBe("2026-12-01");
+      expect(draft.buildPayload(7)?.valid_from).toBe("2026-11-20");
     });
 
     it("mudar só a meta calórica mantém as observações da origem no payload", () => {
