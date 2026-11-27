@@ -1,8 +1,8 @@
 # TASK-728c — Prescrição Dietética: sem exclusão pela API
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-728c-prescription-no-delete`\
-**Referências:** [TASK-726a](completed/TASK-726a-prescription-view.md) (histórico), [TASK-726c](completed/TASK-726c-prescription-close.md) (encerrar), [documentação do SeniorNutri](../modules/senior-nutri.md), `api/routes/api.php` (`apiResource('nutritional-prescriptions')`), `NutritionalPrescriptionController::destroy`, `NutritionalPrescriptionPolicy::delete`/`forceDelete`, testes em `api/tests/Feature/NutritionalPrescriptionApiTest.php`, `Nutrition/MealScheduleComplianceTest.php` e `Nutrition/MultiTenantIsolationTest.php`.
+**Referências:** [TASK-726a](TASK-726a-prescription-view.md) (histórico), [TASK-726c](TASK-726c-prescription-close.md) (encerrar), [documentação do SeniorNutri](../../modules/senior-nutri.md), `api/routes/api.php` (`apiResource('nutritional-prescriptions')`), `NutritionalPrescriptionController::destroy`, `NutritionalPrescriptionPolicy::delete`/`forceDelete`, testes em `api/tests/Feature/NutritionalPrescriptionApiTest.php`, `Nutrition/MealScheduleComplianceTest.php` e `Nutrition/MultiTenantIsolationTest.php`.
 
 ## Objetivo
 
