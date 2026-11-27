@@ -183,14 +183,19 @@ TASK-726a ─┬─ TASK-726b
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-727a](TASK-727a-prescription-start-date.md) | Prescrição: vigência no POST (dia de referência do sistema, sem início futuro, sem `is_active`/`valid_until` do cliente) | Planejada | `feature/TASK-727a-prescription-start-date` |
-| [TASK-727b](TASK-727b-caregiver-allergies.md) | Cuidador: alergias em lote e sinalizadas quando indisponíveis | Planejada | `feature/TASK-727b-caregiver-allergies` |
-| [TASK-727c](TASK-727c-kitchen-hydration-day.md) | Cozinha: residentes ativos no consolidado; hidratação no dia local | Planejada | `feature/TASK-727c-kitchen-hydration-day` |
+| [TASK-727a](completed/TASK-727a-prescription-start-date.md) | Prescrição: vigência no POST (dia de referência do sistema, sem início futuro, sem `is_active`/`valid_until` do cliente) | Concluída | `feature/TASK-727a-prescription-start-date` |
+| [TASK-727b](completed/TASK-727b-caregiver-allergies.md) | Cuidador: alergias em lote e sinalizadas quando indisponíveis | Concluída | `feature/TASK-727b-caregiver-allergies` |
+| [TASK-727c](completed/TASK-727c-kitchen-hydration-day.md) | Cozinha: residentes ativos no consolidado; hidratação no dia local | Concluída | `feature/TASK-727c-kitchen-hydration-day` |
 | [TASK-727d](TASK-727d-meal-link-nutrition-menu.md) | Ingestão ligada à refeição prescrita e menu "Nutrição" por papel | Planejada | `feature/TASK-727d-meal-link-nutrition-menu` |
 
 #### Dependências
 
 A 727d usa o endpoint de dia e fuso do sistema da 727a para sugerir a refeição. A validação da ingestão e o menu da 727d podem avançar em paralelo. A 727b e a 727c são independentes. Ordem sugerida pela gravidade: 727a e 727b (segurança da dieta e das alergias), depois 727c e 727d. "Mostrar o que já foi registrado no dia" no modal de ingestão fica para depois da 727c.
+
+**Pendências registradas:**
+
+- E2E da TASK-727a (`nutrition-flow.spec.ts`) ainda não rodou: depende de `migrate:fresh --seed`.
+- O relatório nutricional agrupa os dias de hidratação pela data UTC de `recorded_at` (`Reports/NutritionReportService.php`, ao montar `hydration_days_keys`). Deve usar o dia local do sistema (`SystemSettingsService::localDay()`), como o total diário e o dashboard depois da TASK-727c. Abrir tarefa própria.
 
 ### Módulo de Medicações (Medicações)
 

@@ -1,6 +1,6 @@
 # TASK-727b — Cuidador: alergias sempre visíveis ou sinalizadas como indisponíveis
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-727b-caregiver-allergies`\
 **Referências:** `web/src/modules/nutrition/caregiverStore.ts`, `CaregiverResidentCard.vue`, `CaregiverMobileView.vue`, `AllergyController::index`, `AllergyPolicy`, `AllergyResource`, `api/routes/api.php` (rotas de alergias em `residents/{resident}`).
 
@@ -77,12 +77,12 @@ Um cartão sem tag de alergia precisa significar "consultado e sem alergias", e 
 
 ## Critérios de aceite
 
-- [ ] Nenhum cartão aparece "sem alergias" sem uma resposta válida com lista vazia para aquele residente.
-- [ ] Nenhum cartão aparece "Sem prescrição ativa" quando a lista de prescrições veio incompleta.
-- [ ] As alergias de todos os residentes carregados são consultadas, sem o limite de 100.
-- [ ] A nutricionista vê os nomes das alergias na tela do cuidador e nada além disso (a rota da ficha continua negada).
-- [ ] Policy, isolamento entre unidades e auditoria da consulta em lote cobertos por testes.
-- [ ] Testes, Pint, lint e build passam.
+- [x] Nenhum cartão aparece "sem alergias" sem uma resposta válida com lista vazia para aquele residente.
+- [x] Nenhum cartão aparece "Sem prescrição ativa" quando a lista de prescrições veio incompleta.
+- [x] As alergias de todos os residentes carregados são consultadas, sem o limite de 100.
+- [x] A nutricionista vê os nomes das alergias na tela do cuidador e nada além disso (a rota da ficha continua negada).
+- [x] Policy, isolamento entre unidades e auditoria da consulta em lote cobertos por testes.
+- [x] Testes, Pint, lint e build passam.
 
 ## Fora do escopo
 
