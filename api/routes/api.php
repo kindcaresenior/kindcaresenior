@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AllergyController;
+use App\Http\Controllers\Api\AllergyNamesController;
 use App\Http\Controllers\Api\AnthropometricMeasurementController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\DashboardSummaryController;
@@ -58,6 +59,7 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 
     Route::get('/system/today', SystemTodayController::class);
+    Route::get('/allergies', AllergyNamesController::class);
     Route::get('/settings', [SystemSettingsController::class, 'index']);
     Route::put('/settings', [SystemSettingsController::class, 'update']);
 

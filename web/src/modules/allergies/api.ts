@@ -17,6 +17,26 @@ export type AllergyPayload = {
   identified_at?: string | null;
 };
 
+// Only the name, for the caregiver card (TASK-727b): severity, notes and
+// dates stay on the resident's allergy record.
+export interface AllergyName {
+  id: number;
+  name: string;
+}
+
+// Batch lookup (`GET /api/allergies`, up to 100 residents). The answer is
+// keyed by resident id; a resident the API could not read (missing, deleted,
+// another facility) is left out of it, never answered with an empty list.
+export async function listAllergyNames(
+  residentIds: number[],
+): Promise<Record<string, AllergyName[]>> {
+  const { data } = await api.get<{ data: Record<string, AllergyName[]> }>(
+    "/allergies",
+    { params: { resident_ids: residentIds } },
+  );
+  return data.data;
+}
+
 export async function listAllergies(residentId: number): Promise<Allergy[]> {
   const { data } = await api.get<{ data: Allergy[] }>(
     `/residents/${residentId}/allergies`,

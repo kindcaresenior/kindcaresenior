@@ -188,6 +188,44 @@ async function onHydrationSubmit(amountMl: number) {
 
       <!-- Lista -->
       <template v-else>
+        <!-- Incomplete data warnings (TASK-727b): a card without allergy
+             tags or without a prescription only counts with complete data. -->
+        <div
+          v-if="store.allergiesUnavailable"
+          class="mb-4 flex flex-col md:flex-row md:items-center gap-3 bg-error-container/40 border border-error/30 rounded-md p-4 text-error"
+          data-test="caregiver-allergies-warning"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-[22px] flex-shrink-0">warning</span>
+          <p class="body-md flex-1">{{ t("nutrition.caregiver.notices.allergiesUnavailable") }}</p>
+          <button
+            type="button"
+            class="btn-secondary self-start md:self-auto min-h-[48px]"
+            :disabled="store.retryingAllergies"
+            data-test="caregiver-allergies-retry"
+            @click="store.retryAllergies()"
+          >
+            <span class="material-symbols-outlined">refresh</span>
+            {{ t("nutrition.caregiver.retry") }}
+          </button>
+        </div>
+        <p
+          v-if="store.residentsTruncated"
+          class="mb-4 rounded-md border border-outline-variant/40 bg-surface-container-low p-4 body-md text-on-surface"
+          data-test="caregiver-residents-truncated"
+          role="status"
+        >
+          {{ t("nutrition.caregiver.notices.residentsTruncated", { count: store.residents.length }) }}
+        </p>
+        <p
+          v-if="store.prescriptionsTruncated"
+          class="mb-4 rounded-md border border-outline-variant/40 bg-surface-container-low p-4 body-md text-on-surface"
+          data-test="caregiver-prescriptions-truncated"
+          role="status"
+        >
+          {{ t("nutrition.caregiver.notices.prescriptionsTruncated") }}
+        </p>
+
         <p
           v-if="store.filteredCards.length === 0"
           class="body-md text-on-surface-variant text-center py-10"

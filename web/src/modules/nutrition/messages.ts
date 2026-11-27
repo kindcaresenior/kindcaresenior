@@ -389,6 +389,13 @@ export const ptBR = {
         },
       },
 
+      notices: {
+        allergiesUnavailable:
+          "Não foi possível carregar as alergias de alguns residentes. Os cartões marcados como “Alergias indisponíveis” não confirmam a ausência de alergia.",
+        residentsTruncated: "A lista mostra apenas os primeiros {count} residentes.",
+        prescriptionsTruncated: "Não foi possível carregar todas as prescrições ativas.",
+      },
+
       card: {
         room: "Quarto {room}",
         noRoom: "Sem quarto",
@@ -396,6 +403,9 @@ export const ptBR = {
         moreAllergies: "+{total}",
         thickenedTag: "Espessado: {level}",
         noPrescription: "Sem prescrição ativa",
+        prescriptionUnconfirmed: "Prescrição não confirmada",
+        allergiesUnavailable: "Alergias indisponíveis",
+        allergiesPending: "Verificando alergias…",
         registerMeal: "Registrar Refeição",
         registerHydration: "Registrar Hidratação",
         todayHydration: "Hoje: {ml} ml",
@@ -801,6 +811,13 @@ export const en: typeof ptBR = {
         },
       },
 
+      notices: {
+        allergiesUnavailable:
+          "Could not load the allergies of some residents. Cards marked “Allergies unavailable” do not confirm that there are no allergies.",
+        residentsTruncated: "The list shows only the first {count} residents.",
+        prescriptionsTruncated: "Could not load all active prescriptions.",
+      },
+
       card: {
         room: "Room {room}",
         noRoom: "No room",
@@ -808,6 +825,9 @@ export const en: typeof ptBR = {
         moreAllergies: "+{total}",
         thickenedTag: "Thickened: {level}",
         noPrescription: "No active prescription",
+        prescriptionUnconfirmed: "Prescription not confirmed",
+        allergiesUnavailable: "Allergies unavailable",
+        allergiesPending: "Checking allergies…",
         registerMeal: "Log Meal",
         registerHydration: "Log Hydration",
         todayHydration: "Today: {ml} ml",

@@ -33,11 +33,12 @@ const initials = computed(() =>
 
 // Máximo de duas tags de alergia visíveis; o resto vira "+N".
 const MAX_VISIBLE_ALLERGIES = 2;
+// `null` = unknown (the lookup failed): no tags, but the "unavailable" warning.
 const visibleAllergies = computed(() =>
-  props.card.allergies.slice(0, MAX_VISIBLE_ALLERGIES),
+  (props.card.allergies ?? []).slice(0, MAX_VISIBLE_ALLERGIES),
 );
 const extraAllergies = computed(
-  () => props.card.allergies.length - MAX_VISIBLE_ALLERGIES,
+  () => (props.card.allergies?.length ?? 0) - MAX_VISIBLE_ALLERGIES,
 );
 
 const dietLabel = computed(() =>
@@ -104,6 +105,20 @@ const thickeningLabel = computed(() => {
             {{ t("nutrition.caregiver.card.allergyTag", { name: allergy.name }) }}
           </span>
           <span
+            v-if="card.allergies === null && card.allergiesPending"
+            class="badge badge-muted label-sm"
+            data-test="caregiver-card-allergies-pending"
+          >
+            {{ t("nutrition.caregiver.card.allergiesPending") }}
+          </span>
+          <span
+            v-else-if="card.allergies === null"
+            class="badge badge-warning label-sm"
+            data-test="caregiver-card-allergies-unavailable"
+          >
+            {{ t("nutrition.caregiver.card.allergiesUnavailable") }}
+          </span>
+          <span
             v-if="extraAllergies > 0"
             class="badge badge-danger label-sm"
             data-test="caregiver-card-allergies-more"
@@ -125,12 +140,21 @@ const thickeningLabel = computed(() => {
           >
             {{ t("nutrition.caregiver.card.thickenedTag", { level: thickeningLabel }) }}
           </span>
+          <!-- The no-prescription tag only when the list of active
+               prescriptions came complete; otherwise, "not confirmed". -->
           <span
-            v-if="!card.prescription"
+            v-if="!card.prescription && card.prescriptionConfirmed"
             class="badge badge-muted label-sm"
             data-test="caregiver-card-no-prescription"
           >
             {{ t("nutrition.caregiver.card.noPrescription") }}
+          </span>
+          <span
+            v-else-if="!card.prescription"
+            class="badge badge-warning label-sm"
+            data-test="caregiver-card-prescription-unconfirmed"
+          >
+            {{ t("nutrition.caregiver.card.prescriptionUnconfirmed") }}
           </span>
         </div>
       </div>
