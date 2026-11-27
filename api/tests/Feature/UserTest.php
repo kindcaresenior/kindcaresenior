@@ -4,6 +4,8 @@ use App\Models\Employee;
 use App\Models\Facility;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -35,6 +37,41 @@ it('allows admin to create a user with a role', function () {
         ->and($response->json('data.roles'))->toContain('caregiver')
         ->and($response->json('data.facility_id'))->toBe($admin->facility_id)
         ->and(User::where('email', 'maria@saolucas.com.br')->first()->hasRole('caregiver'))->toBeTrue();
+});
+
+it('creates a user in the production environment', function () {
+    // The role is assigned right after the insert (UserService): the model must
+    // not refuse the user in between, or every creation fails in production.
+    $admin = User::factory()->withRole('admin')->create();
+    app()->detectEnvironment(fn () => 'production');
+
+    try {
+        $response = $this->actingAs($admin)->postJson('/api/users', userPayload());
+    } finally {
+        // Back to testing before teardown (production asks to confirm DB commands).
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    $response->assertStatus(201);
+    expect(User::where('email', 'maria@saolucas.com.br')->sole()->hasRole('caregiver'))->toBeTrue();
+});
+
+it('logs a warning for a user saved without any role', function () {
+    Log::spy();
+
+    $user = User::factory()->create();
+
+    Log::shouldHaveReceived('warning')
+        ->withArgs(fn (string $message) => str_contains($message, "User [{$user->id}]"))
+        ->once();
+});
+
+it('does not warn when the role is assigned in the same transaction', function () {
+    Log::spy();
+
+    DB::transaction(fn () => User::factory()->create()->assignRole('caregiver'));
+
+    Log::shouldNotHaveReceived('warning');
 });
 
 it('rejects user creation without a role', function () {

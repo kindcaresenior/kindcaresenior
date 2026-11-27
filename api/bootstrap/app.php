@@ -18,6 +18,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Support\Facades\Artisan;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -63,6 +64,13 @@ return Application::configure(basePath: dirname(__DIR__))
             $zone = 'UTC'; // e.g. the settings table does not exist yet (fresh install).
         }
 
-        $schedule->command('medications:generate-schedule')->dailyAt('00:00')->timezone($zone);
+        // Everything runs inside the `schedule:run` process: shared hosting
+        // (Hostinger) disables proc_open, so `$schedule->command()` (a child
+        // process) fails there. Use call()/job() for new entries too.
+        $schedule->call(fn () => Artisan::call('medications:generate-schedule'))
+            ->name('medications:generate-schedule')
+            ->dailyAt('00:00')
+            ->timezone($zone)
+            ->withoutOverlapping();
         $schedule->job(new MarkOverdueMedicationSchedulesJob)->everyFiveMinutes();
     })->create();

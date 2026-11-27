@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -95,19 +96,19 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
+        // Roles are assigned right after the insert (UserService, seeders) and
+        // the requests already require one, so the check waits for the
+        // surrounding transaction and only warns: refusing here would break
+        // every user creation.
         static::created(function (User $user) {
-            if ($user->roles()->count() === 0) {
-                logger()->warning("User [{$user->id}] {$user->email} created without any role.", [
-                    'user_id' => $user->id,
-                    'facility_id' => $user->facility_id,
-                ]);
-
-                if (app()->environment('production')) {
-                    throw new \RuntimeException(
-                        "User [{$user->email}] was created without a role. Assign a role before saving."
-                    );
+            DB::afterCommit(function () use ($user) {
+                if ($user->roles()->count() === 0) {
+                    logger()->warning("User [{$user->id}] {$user->email} created without any role.", [
+                        'user_id' => $user->id,
+                        'facility_id' => $user->facility_id,
+                    ]);
                 }
-            }
+            });
         });
     }
 }
