@@ -1,8 +1,8 @@
 # TASK-727a — Prescrição Dietética: vigência no POST
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-727a-prescription-start-date`\
-**Referências:** [TASK-726c](completed/TASK-726c-prescription-close.md) (regra de `valid_until` no `PUT`), `StoreNutritionalPrescriptionRequest`, `PrescriptionService::createPrescription`, `SystemSettingsService::timezone()`, `SystemSettingsController`, `PrescriptionCreateView.vue`, `PrescriptionTargetsStep.vue`, `usePrescriptionDraft.ts`, `web/e2e/nutrition-flow.spec.ts`.
+**Referências:** [TASK-726c](TASK-726c-prescription-close.md) (regra de `valid_until` no `PUT`), `StoreNutritionalPrescriptionRequest`, `PrescriptionService::createPrescription`, `SystemSettingsService::timezone()`, `SystemSettingsController`, `PrescriptionCreateView.vue`, `PrescriptionTargetsStep.vue`, `usePrescriptionDraft.ts`, `web/e2e/nutrition-flow.spec.ts`.
 
 ## Objetivo
 
@@ -91,12 +91,12 @@ Esta tarefa não migra nem encerra prescrições com início futuro que já exis
 
 ## Critérios de aceite
 
-- [ ] Nenhuma prescrição **criada a partir desta tarefa** começa no futuro, nem com horário; a cozinha e o cuidador nunca recebem uma dieta nova que ainda não vale.
-- [ ] O wizard e a API usam o mesmo dia de referência, o carregado na abertura da página: nesse dia, nenhuma data aceita pela API é bloqueada no wizard, e o valor inicial nunca é recusado pela API. Depois da meia-noite com a página aberta, o dia carregado continua aceito; o dia novo exige recarregar a página.
-- [ ] A prescrição encerrada nunca tem fim antes do primeiro instante do seu dia de início no fuso do sistema, e uma prescrição encerrada antes de começar não cobre nenhum instante do dia de início.
-- [ ] O POST não aceita `is_active` nem `valid_until` do cliente.
-- [ ] POST e `PUT` usam o mesmo cálculo de encerramento, que decide "já começou" pela data no fuso do sistema, inclusive em fusos à frente de UTC.
-- [ ] Testes, Pint, lint, build e E2E passam.
+- [x] Nenhuma prescrição **criada a partir desta tarefa** começa no futuro, nem com horário; a cozinha e o cuidador nunca recebem uma dieta nova que ainda não vale.
+- [x] O wizard e a API usam o mesmo dia de referência, o carregado na abertura da página: nesse dia, nenhuma data aceita pela API é bloqueada no wizard, e o valor inicial nunca é recusado pela API. Depois da meia-noite com a página aberta, o dia carregado continua aceito; o dia novo exige recarregar a página.
+- [x] A prescrição encerrada nunca tem fim antes do primeiro instante do seu dia de início no fuso do sistema, e uma prescrição encerrada antes de começar não cobre nenhum instante do dia de início.
+- [x] O POST não aceita `is_active` nem `valid_until` do cliente.
+- [x] POST e `PUT` usam o mesmo cálculo de encerramento, que decide "já começou" pela data no fuso do sistema, inclusive em fusos à frente de UTC.
+- [ ] Testes, Pint, lint, build e E2E passam. *(Testes, Pint, lint e build passaram; o E2E está pendente porque exige `migrate:fresh --seed`, que apaga o banco local.)*
 
 ## Fora do escopo
 

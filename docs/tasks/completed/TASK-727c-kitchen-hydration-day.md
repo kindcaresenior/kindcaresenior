@@ -1,6 +1,6 @@
 # TASK-727c — Cozinha e hidratação: residentes ativos no consolidado e dia local no total diário
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-727c-kitchen-hydration-day`\
 **Referências:** `KitchenProductionService`, `HydrationLogController::dailyTotal`, `HydrationDailyTotalRequest`, `NutritionDashboardService::localDay()`, `SystemSettingsService::timezone()`, `ResidentService`.
 
@@ -25,6 +25,11 @@ Duas correções pequenas na API, cada uma com testes:
 - A resposta continua com `date` (agora a data local) e `total_ml`.
 - Conferir no PR se outros endpoints do cuidador usam `today()` ou `whereDate` para "hoje" e listar o que fica para outra tarefa.
 
+### Resultado da conferência
+
+- O resumo de ingestão do cuidador retorna os últimos registros por `recorded_at`, sem filtro de dia. Os endpoints de criação registram o instante informado ou o instante atual.
+- O relatório nutricional ainda agrupa dias de hidratação pela data UTC de `recorded_at` em `NutritionReportService`. A revisão desse agrupamento fica em outra tarefa. O relatório de evolução do residente já agrupa os registros no fuso do período.
+
 ## Testes (Pest)
 
 ### Cozinha
@@ -48,10 +53,10 @@ Duas correções pequenas na API, cada uma com testes:
 
 ## Critérios de aceite
 
-- [ ] Consolidado, exceções e etiquetas da cozinha consideram só residentes ativos.
-- [ ] O total diário de hidratação do cuidador e o do dashboard usam o mesmo dia local, inclusive quando a data em UTC já é a do dia seguinte.
-- [ ] Uma consulta com `date` inclui a meia-noite local da data solicitada e exclui a meia-noite local seguinte.
-- [ ] Testes e Pint passam.
+- [x] Consolidado, exceções e etiquetas da cozinha consideram só residentes ativos.
+- [x] O total diário de hidratação do cuidador e o do dashboard usam o mesmo dia local, inclusive quando a data em UTC já é a do dia seguinte.
+- [x] Uma consulta com `date` inclui a meia-noite local da data solicitada e exclui a meia-noite local seguinte.
+- [x] Testes e Pint passam.
 
 ## Fora do escopo
 

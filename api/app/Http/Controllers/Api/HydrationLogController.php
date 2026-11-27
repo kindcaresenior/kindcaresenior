@@ -11,6 +11,7 @@ use App\Http\Resources\HydrationLogResource;
 use App\Models\HydrationLog;
 use App\Models\Resident;
 use App\Policies\HydrationLogPolicy;
+use App\Services\SystemSettingsService;
 use Illuminate\Http\JsonResponse;
 
 class HydrationLogController extends Controller
@@ -44,17 +45,18 @@ class HydrationLogController extends Controller
         return (new HydrationLogResource($log))->response()->setStatusCode(201);
     }
 
-    public function dailyTotal(HydrationDailyTotalRequest $request, Resident $resident): JsonResponse
+    public function dailyTotal(HydrationDailyTotalRequest $request, Resident $resident, SystemSettingsService $settings): JsonResponse
     {
         $this->authorizeAbility('viewAny');
         $this->ensureSameFacility($resident);
 
-        $date = $request->filled('date') ? $request->date('date') : today();
+        ['date' => $date, 'start' => $dayStart, 'end' => $dayEnd] = $settings->localDay($request->validated('date'));
 
         $totalMl = HydrationLog::query()
             ->where('facility_id', auth()->user()->facility_id)
             ->where('resident_id', $resident->id)
-            ->whereDate('recorded_at', $date->toDateString())
+            ->where('recorded_at', '>=', $dayStart)
+            ->where('recorded_at', '<', $dayEnd)
             ->sum('amount_ml');
 
         RecordAccessed::dispatch(
@@ -68,7 +70,7 @@ class HydrationLogController extends Controller
         return response()->json([
             'data' => [
                 'resident_id' => $resident->id,
-                'date' => $date->toDateString(),
+                'date' => $date,
                 'total_ml' => $totalMl,
             ],
         ]);

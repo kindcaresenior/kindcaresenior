@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\IngestionStatus;
+use App\Enums\ResidentStatus;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Models\Facility;
@@ -9,7 +10,9 @@ use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
 use App\Models\PrescribedMeal;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 
 function makePrescribedMeal(Resident $resident): PrescribedMeal
@@ -177,40 +180,88 @@ it('respects the record limit on the summary', function () {
 });
 
 it('calculates the daily hydration total accurately', function () {
+    SystemSetting::query()->updateOrCreate(['key' => 'default_timezone'], ['value' => 'America/Sao_Paulo']);
+    $this->travelTo(CarbonImmutable::parse('2026-11-27 01:30:00', 'UTC'));
+    $this->residentA->update(['status' => ResidentStatus::Active->value]);
+    NutritionalPrescription::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+        'is_active' => true,
+        'hydration_target_ml' => 1000,
+    ]);
+
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
         'logged_by_user_id' => $this->caregiverA->id,
         'amount_ml' => 200,
-        'recorded_at' => now()->setTime(9, 0),
+        'recorded_at' => '2026-11-26 13:00:00',
     ]);
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
         'logged_by_user_id' => $this->caregiverA->id,
         'amount_ml' => 300,
-        'recorded_at' => now()->setTime(14, 0),
+        'recorded_at' => '2026-11-27 01:00:00',
     ]);
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
         'logged_by_user_id' => $this->caregiverA->id,
         'amount_ml' => 150,
-        'recorded_at' => now()->subDay()->setTime(10, 0),
+        'recorded_at' => '2026-11-26 02:00:00',
+    ]);
+
+    $dailyTotalUrl = '/api/caregiver/hydrations/resident/'.$this->residentA->id.'/daily-total';
+    $total = $this->actingAs($this->caregiverA)
+        ->getJson($dailyTotalUrl)
+        ->assertStatus(200)
+        ->assertJsonPath('data.resident_id', $this->residentA->id)
+        ->assertJsonPath('data.date', '2026-11-26')
+        ->assertJsonPath('data.total_ml', 500)
+        ->json('data.total_ml');
+
+    $this->getJson($dailyTotalUrl.'?date=2026-11-25')
+        ->assertStatus(200)
+        ->assertJsonPath('data.date', '2026-11-25')
+        ->assertJsonPath('data.total_ml', 150);
+
+    $this->actingAs($this->nutritionistA)
+        ->getJson('/api/nutrition/dashboard')
+        ->assertOk()
+        ->assertJsonCount(1, 'data.alerts.hydration_risk')
+        ->assertJsonPath('data.alerts.hydration_risk.0.resident_id', $this->residentA->id)
+        ->assertJsonPath('data.alerts.hydration_risk.0.total_ml_today', $total);
+});
+
+it('includes the requested local midnight and excludes the next local midnight', function (string $zone, string $date, string $startUtc, string $endUtc) {
+    SystemSetting::query()->updateOrCreate(['key' => 'default_timezone'], ['value' => $zone]);
+    $this->travelTo(CarbonImmutable::parse('2026-11-28 12:00:00', 'UTC'));
+
+    HydrationLog::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+        'logged_by_user_id' => $this->caregiverA->id,
+        'recorded_at' => $startUtc,
+        'amount_ml' => 200,
+    ]);
+    HydrationLog::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+        'logged_by_user_id' => $this->caregiverA->id,
+        'recorded_at' => $endUtc,
+        'amount_ml' => 300,
     ]);
 
     $this->actingAs($this->caregiverA)
-        ->getJson('/api/caregiver/hydrations/resident/'.$this->residentA->id.'/daily-total')
-        ->assertStatus(200)
-        ->assertJsonPath('data.resident_id', $this->residentA->id)
-        ->assertJsonPath('data.date', now()->toDateString())
-        ->assertJsonPath('data.total_ml', 500);
-
-    $this->actingAs($this->caregiverA)
-        ->getJson('/api/caregiver/hydrations/resident/'.$this->residentA->id.'/daily-total?date='.now()->subDay()->toDateString())
-        ->assertStatus(200)
-        ->assertJsonPath('data.total_ml', 150);
-});
+        ->getJson('/api/caregiver/hydrations/resident/'.$this->residentA->id.'/daily-total?date='.$date)
+        ->assertOk()
+        ->assertJsonPath('data.date', $date)
+        ->assertJsonPath('data.total_ml', 200);
+})->with([
+    'São Paulo' => ['America/Sao_Paulo', '2026-11-26', '2026-11-26 03:00:00', '2026-11-27 03:00:00'],
+    '23-hour day in New York' => ['America/New_York', '2026-03-08', '2026-03-08 05:00:00', '2026-03-09 04:00:00'],
+]);
 
 it('allows admin, nurse, caregiver and nutritionist to register and view', function () {
     foreach ([$this->adminA, $this->nurseA, $this->caregiverA, $this->nutritionistA] as $user) {

@@ -9,7 +9,6 @@ use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
 use App\Support\IngestionAcceptance;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,18 +20,9 @@ class NutritionDashboardService
 {
     public function __construct(private readonly SystemSettingsService $settings) {}
 
-    /** @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: CarbonImmutable} local now, start and end of the local day in UTC */
-    private function localDay(): array
-    {
-        $now = CarbonImmutable::now($this->settings->timezone());
-        $start = $now->startOfDay();
-
-        return [$now, $start->utc(), $start->addDay()->utc()];
-    }
-
     public function getKpis(int $facilityId): array
     {
-        [, $dayStart, $dayEnd] = $this->localDay();
+        ['start' => $dayStart, 'end' => $dayEnd] = $this->settings->localDay();
 
         $statusCounts = MealIngestionLog::query()
             ->where('facility_id', $facilityId)
@@ -113,7 +103,7 @@ class NutritionDashboardService
 
     private function hydrationRiskAlerts(int $facilityId): array
     {
-        [$now, $dayStart, $dayEnd] = $this->localDay();
+        ['now' => $now, 'start' => $dayStart, 'end' => $dayEnd] = $this->settings->localDay();
 
         if ($now->hour < 15) {
             return [];
@@ -172,7 +162,7 @@ class NutritionDashboardService
 
     private function incidentsToday(int $facilityId): array
     {
-        [, $dayStart, $dayEnd] = $this->localDay();
+        ['start' => $dayStart, 'end' => $dayEnd] = $this->settings->localDay();
 
         return MealIngestionLog::query()
             ->where('facility_id', $facilityId)

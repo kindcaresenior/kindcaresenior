@@ -4,7 +4,7 @@
 **Branch:** `feature/TASK-727d-meal-link-nutrition-menu`\
 **Referências:** `MealIngestionModal.vue`, `CaregiverMobileView.vue`, `caregiverStore.ts`, `StoreMealIngestionLogRequest`, `MealIngestionLogController`, `ResidentEvolutionReportService`, `AppSidebar.vue`, `AppBottomNav.vue`, `MobileSecondaryMenu.vue`, `web/src/router/index.ts`, `NUTRITION_ROUTES` (`constants.ts`).
 
-**Dependência:** a sugestão de refeição usa o fuso retornado por `GET /api/system/today`, entregue pela [TASK-727a](TASK-727a-prescription-start-date.md). A validação da API de ingestão e o menu podem ser implementados sem esse endpoint.
+**Dependência:** a sugestão de refeição usa o fuso retornado por `GET /api/system/today`, entregue pela [TASK-727a](completed/TASK-727a-prescription-start-date.md). A validação da API de ingestão e o menu podem ser implementados sem esse endpoint.
 
 ## Objetivo
 
