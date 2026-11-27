@@ -134,8 +134,9 @@ export interface NutritionalPrescription {
 
 // Payload de POST /api/nutritional-prescriptions. NUNCA enviar
 // `facility_id`/`dietitian_id` (regras `prohibited` → 422) e sempre manter
-// `is_active` fora do payload (o service assume `true` por padrão; enviá-lo
-// como `false` criaria a nova inativa SEM ativar nenhuma).
+// `is_active` e `valid_until` fora do payload (a API os recusa com 422: toda
+// prescrição nova nasce ativa e sem fim). `valid_from` é `YYYY-MM-DD`, nunca
+// posterior ao dia de hoje no fuso do sistema.
 export interface NutritionalPrescriptionPayload {
   resident_id: number;
   diet_type: DietType;
@@ -218,6 +219,16 @@ export async function createNutritionalPrescription(
     payload,
   );
   return data.data;
+}
+
+// Current day in the system time zone (`GET /api/system/today`): the only
+// reference for "today" in the prescription wizard (the browser clock and
+// time zone may differ from the API's).
+export async function getSystemToday(): Promise<string> {
+  const { data } = await api.get<{ data: { date: string; timezone: string } }>(
+    "/system/today",
+  );
+  return data.data.date;
 }
 
 export async function getNutritionalPrescription(

@@ -31,6 +31,14 @@ class SystemSettingsService
     }
 
     /**
+     * The current calendar day (Y-m-d) in the system time zone.
+     */
+    public function today(): string
+    {
+        return now()->setTimezone($this->timezone())->toDateString();
+    }
+
+    /**
      * Saves only the settings whose value actually changed, and audits just
      * those rows (saved row id, never the key name).
      */

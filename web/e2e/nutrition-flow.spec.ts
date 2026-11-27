@@ -21,7 +21,10 @@ const ADMIN_PASSWORD = "K!ndCar3Admin";
 const USER_PASSWORD = "Senha311!";
 const RESIDENT_NAME = "Residente TASK-311";
 
-const today = (): string => new Date().toISOString().slice(0, 10);
+// Reference day of the API (system time zone), loaded once in `beforeAll`:
+// the browser/UTC day may differ from the one the API accepts.
+let referenceDay = "";
+const today = (): string => referenceDay;
 
 /** Login real pela UI; garante token em localStorage e redirect ao dashboard. */
 async function loginViaUI(page: Page, email: string, password: string): Promise<void> {
@@ -78,6 +81,10 @@ test.describe("SeniorNutri — jornada E2E completa (TASK-311)", () => {
     });
     const jsonHeaders = { "Content-Type": "application/json" };
 
+    const todayRes = await adminApi.get(`${API}/system/today`);
+    expect(todayRes.status(), "dia de referência da API").toBe(200);
+    referenceDay = (await todayRes.json()).data.date;
+
     const residentRes = await adminApi.post(`${API}/residents`, {
       data: { name: RESIDENT_NAME, birth_date: "1950-05-15", room: "Apt 311" },
       headers: jsonHeaders,
@@ -94,7 +101,6 @@ test.describe("SeniorNutri — jornada E2E completa (TASK-311)", () => {
         caloric_target_kcal: 1500,
         hydration_target_ml: 1500,
         valid_from: today(),
-        is_active: true,
       },
       headers: jsonHeaders,
     });
@@ -109,6 +115,15 @@ test.describe("SeniorNutri — jornada E2E completa (TASK-311)", () => {
 
     await nutri.locator("[data-test='clinical-list']").waitFor({ state: "visible" });
     const row = nutri.locator("[data-test='resident-row']").filter({ hasText: RESIDENT_NAME });
+    // A Visão Clínica é paginada e não tem busca: com o seed padrão o
+    // residente do cenário pode estar depois da página 1. Avança até achá-lo.
+    const next = nutri.locator("[data-test='page-next']");
+    for (let guard = 0; guard < 20 && !(await row.isVisible()); guard++) {
+      if (!(await next.isVisible()) || (await next.isDisabled())) break;
+      const firstRow = await nutri.locator("[data-test='resident-row']").first().textContent();
+      await next.click();
+      await expect(nutri.locator("[data-test='resident-row']").first()).not.toHaveText(firstRow ?? "");
+    }
     await expect(row).toBeVisible();
     await row.locator("[data-test='row-prescribe']").click();
     await nutri.waitForURL(`**/nutrition/clinical/residents/${residentId}/prescriptions/new`);

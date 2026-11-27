@@ -10,6 +10,7 @@ const getResident = vi.fn();
 const listNutritionalPrescriptions = vi.fn();
 const createNutritionalPrescription = vi.fn();
 const getNutritionalPrescription = vi.fn();
+const getSystemToday = vi.fn();
 
 vi.mock("@/modules/residentes/api", () => ({
   getResident: (...args: unknown[]) => getResident(...args),
@@ -22,6 +23,7 @@ vi.mock("../api", () => ({
     createNutritionalPrescription(...args),
   getNutritionalPrescription: (...args: unknown[]) =>
     getNutritionalPrescription(...args),
+  getSystemToday: (...args: unknown[]) => getSystemToday(...args),
 }));
 
 import PrescriptionCreateView from "../views/PrescriptionCreateView.vue";
@@ -118,6 +120,7 @@ describe("PrescriptionCreateView", () => {
       .mockReset()
       .mockResolvedValue({ id: 99, is_active: true });
     getNutritionalPrescription.mockReset();
+    getSystemToday.mockReset().mockResolvedValue("2026-11-26");
     await router.push("/");
   });
 
@@ -174,6 +177,53 @@ describe("PrescriptionCreateView", () => {
     expect(wrapper.find("[data-test='context-will-close']").exists()).toBe(true);
   });
 
+  it("usa o dia da API como vigência inicial e como max, com o relógio do navegador em outro dia", async () => {
+    for (const [browserNow, apiDay] of [
+      ["2026-11-25T12:00:00", "2026-11-26"],
+      ["2026-11-27T12:00:00", "2026-11-26"],
+    ]) {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(browserNow));
+      getSystemToday.mockResolvedValue(apiDay);
+      const wrapper = await mountAt();
+
+      const field = wrapper.find("[data-test='field-valid-from']");
+      expect((field.element as HTMLInputElement).value).toBe(apiDay);
+      expect(field.attributes("max")).toBe(apiDay);
+      wrapper.unmount();
+      vi.useRealTimers();
+    }
+  });
+
+  it("não avança da etapa 1 com vigência futura e avança com o dia de referência", async () => {
+    const wrapper = await mountAt();
+
+    await wrapper.find("[data-test='field-valid-from']").setValue("2026-11-27");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    expect(wrapper.find("[data-test='wizard-step-error']").text()).toBe(
+      "A vigência não pode começar no futuro.",
+    );
+    expect(wrapper.find("[data-test='wizard-panel-1']").exists()).toBe(true);
+
+    await wrapper.find("[data-test='field-valid-from']").setValue("2026-11-26");
+    await wrapper.find("[data-test='wizard-next']").trigger("click");
+    expect(wrapper.find("[data-test='wizard-panel-1']").exists()).toBe(false);
+  });
+
+  it("mostra o erro da carga com tentar novamente quando o dia de referência falha", async () => {
+    getSystemToday
+      .mockRejectedValueOnce(new Error("network down"))
+      .mockResolvedValue("2026-11-26");
+    const wrapper = await mountAt();
+
+    expect(wrapper.find("[data-test='wizard-load-error']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(false);
+
+    await wrapper.find("[data-test='wizard-retry']").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-test='prescription-wizard']").exists()).toBe(true);
+  });
+
   it("mostra o erro da carga e permite tentar novamente", async () => {
     getResident
       .mockRejectedValueOnce(new Error("network down"))
@@ -206,7 +256,7 @@ describe("PrescriptionCreateView", () => {
       thickening_level: "none",
       caloric_target_kcal: 1800,
       hydration_target_ml: null,
-      valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      valid_from: "2026-11-26",
       notes: null,
       meals: [
         {
@@ -700,6 +750,19 @@ describe("PrescriptionCreateView", () => {
       expect(wrapper.find("[data-test='wizard-save']").exists()).toBe(true);
     }
 
+    it("a nova versão começa com o dia de referência da API, não com o do navegador", async () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-11-28T12:00:00"));
+      try {
+        const wrapper = await mountAt(versionPath(12));
+        const field = wrapper.find("[data-test='field-valid-from']");
+        expect((field.element as HTMLInputElement).value).toBe("2026-11-26");
+        expect(field.attributes("max")).toBe("2026-11-26");
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("abre o wizard com os dados da origem e a vigência de hoje, sem pedir para sair", async () => {
       const wrapper = await mountAt(versionPath(12));
 
@@ -749,7 +812,7 @@ describe("PrescriptionCreateView", () => {
         thickening_level: "level_2",
         caloric_target_kcal: 1700,
         hydration_target_ml: 1600,
-        valid_from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        valid_from: "2026-11-26",
         notes: "Observação da origem 12",
         meals: [
           {

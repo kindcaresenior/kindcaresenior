@@ -211,6 +211,7 @@ export const ptBR = {
         },
         errors: {
           invalidDate: "Informe a data de início da vigência.",
+          futureDate: "A vigência não pode começar no futuro.",
           invalidTarget:
             "As metas precisam ser números inteiros maiores ou iguais a zero.",
           selectDietType: "Selecione o tipo de dieta.",
@@ -640,6 +641,7 @@ export const en: typeof ptBR = {
         },
         errors: {
           invalidDate: "Enter the start date of the validity period.",
+          futureDate: "The validity period cannot start in the future.",
           invalidTarget: "Targets must be whole numbers greater than or equal to zero.",
           selectDietType: "Select the diet type.",
           atLeastOneMeal: "Add at least one meal to the schedule.",

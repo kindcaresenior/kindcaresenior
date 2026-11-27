@@ -27,7 +27,7 @@ O navegador não pode calcular esse dia sozinho: `todayIso()` usa o fuso do nave
   - o `valid_from` inicial da criação em branco e da nova versão (TASK-726b): `emptyForm` e `draftFromPrescription` recebem a data de referência em vez de chamar `todayIso()`;
   - o `max` do campo "Vigente desde";
   - a validação da etapa 1.
-- O dia vale para a sessão da página: se a página ficar aberta além da meia-noite, a API continua sendo a autoridade (ver mapeamento da mensagem abaixo). Não recarregar o dia periodicamente.
+- O dia vale para a sessão da página: é o dia carregado na abertura. Se a página ficar aberta além da meia-noite, o `max` e a validação continuam no dia carregado (a pessoa ainda pode salvar com esse dia, que a API aceita por ser passado), e a API continua sendo a autoridade (ver mapeamento da mensagem abaixo). Não recarregar o dia periodicamente; para usar o novo dia, recarregar a página.
 - Remover `todayIso()` do rascunho se nada mais usar.
 
 ## Contrato do POST
@@ -36,7 +36,10 @@ O navegador não pode calcular esse dia sozinho: `todayIso()` usa o fuso do nave
 - **Gravação de `valid_from`:** a data às 00:00 **UTC**, sem horário vindo do cliente, como hoje (`YYYY-MM-DD 00:00:00`, que o frontend já lê com `slice(0, 10)`). O valor representa só uma **data**: quem compara `valid_from` com um instante (por exemplo a TASK-727d) deve comparar a data, no fuso do sistema, e não o instante.
 - **`is_active` e `valid_until`:** passam a `missing` (recusar a chave presente, inclusive com `null`), como no `PUT`. Toda prescrição criada pelo POST nasce ativa e sem fim.
 - **Serviço:** montar o registro com lista explícita (`resident_id`, `diet_type`, `route`, `thickening_level`, metas, `valid_from`, `notes`), sem `array_merge` com o payload inteiro. `facility_id`, `dietitian_id` e `is_active` vêm sempre do servidor.
-- **Encerramento da anterior:** a mesma regra do `PUT` (TASK-726c): `valid_until = now()`, ou o `valid_from` da anterior se ela ainda não começou. Extrair para um método único do serviço, usado pelo POST e pelo `PUT`, para as duas regras não divergirem.
+- **Encerramento da anterior:** um método único do serviço, usado pelo POST e pelo `PUT`, para as duas regras não divergirem. Como `valid_from` é uma **data** (00:00 UTC), "já começou" se decide por **data**, nunca comparando `valid_from` com `now()` como instante:
+  - já começou (data de `valid_from` `<=` hoje no fuso do sistema): `valid_until = now()`;
+  - ainda não começou (data de `valid_from` posterior a hoje no fuso do sistema): `valid_until` = **primeiro instante da data de `valid_from` no fuso do sistema**, convertido para UTC (vigência de duração zero). Gravar `valid_from` (00:00 UTC) como fim estaria errado em fusos à frente de UTC: em `Asia/Tokyo`, uma dieta do dia 27 encerrada no dia 26 terminaria às 09h locais do dia 27, e a regra da TASK-727d aceitaria uma ingestão às 02h desse dia para uma dieta que nunca entrou em vigor.
+  - A regra atual da TASK-726c (`valid_from->gt(now())`) erra em fusos à frente de UTC: em `Asia/Tokyo`, uma dieta que começa no dia 27 já vale à 01h local do dia 27, mas a meia-noite UTC só chega às 09h locais, e o encerramento gravaria `valid_until = valid_from` (09h locais) em vez do instante real. Isso também faria a TASK-727d aceitar ingestões ligadas à dieta depois do encerramento.
 
 ## Frontend
 
@@ -66,8 +69,11 @@ Esta tarefa não migra nem encerra prescrições com início futuro que já exis
 - `valid_from` com horário (`2026-11-26T23:00:00`, `2026-11-26 23:00`), data inexistente (`2026-02-30`) e outro formato (`26/11/2026`): 422.
 - `valid_from` aceito é gravado à meia-noite da data enviada.
 - `is_active` (`true`, `false`, `null`) e `valid_until` (valor e `null`): 422, sem criar prescrição nem encerrar a ativa.
-- Anterior com `valid_from` futuro (criada pela factory): o POST grava `valid_until = valid_from` da anterior. Anterior já em vigor: `valid_until = now()`.
-- O `PUT` de encerramento continua passando (mesmo método de cálculo).
+- Anterior com `valid_from` futuro (criada pela factory): o POST grava `valid_until` no primeiro instante da data de início no fuso do sistema. Anterior já em vigor: `valid_until = now()`.
+- **Fuso atrás de UTC:** sistema em `America/Sao_Paulo`, `Carbon::setTestNow` em 27/11 01:30 UTC (26/11 22:30 local), prescrição com `valid_from = 2026-11-27`: ainda não começou, encerrar (POST e `PUT`) grava `valid_until = 2026-11-27 03:00 UTC`.
+- **Fuso à frente de UTC, antes do início:** sistema em `Asia/Tokyo`, `Carbon::setTestNow` em 26/11 10:00 UTC (26/11 19:00 local), prescrição com `valid_from = 2026-11-27`: encerrar (POST e `PUT`) grava `valid_until = 2026-11-26 15:00 UTC` (00:00 local do dia 27).
+- **Fuso à frente de UTC:** sistema em `Asia/Tokyo`, `Carbon::setTestNow` em 26/11 16:00 UTC (27/11 01:00 local), prescrição com `valid_from = 2026-11-27`: já começou, encerrar (POST e `PUT`) grava `valid_until = now()`.
+- O `PUT` de encerramento continua passando (mesmo método de cálculo). Ajustar, se preciso, o teste da TASK-726c de início futuro para fixar o fuso e o relógio.
 - `GET /api/system/today`: qualquer papel autenticado lê; anônimo recebe 401.
 - Isolamento entre unidades e auditoria (`RecordModified` com `create`) continuam cobertos. Listar no PR os testes atuais que enviavam `is_active`, `valid_until` ou `valid_from` com horário no POST e foram ajustados.
 
@@ -86,10 +92,10 @@ Esta tarefa não migra nem encerra prescrições com início futuro que já exis
 ## Critérios de aceite
 
 - [ ] Nenhuma prescrição **criada a partir desta tarefa** começa no futuro, nem com horário; a cozinha e o cuidador nunca recebem uma dieta nova que ainda não vale.
-- [ ] O wizard e a API usam o mesmo dia de referência: nenhuma data aceita pela API é bloqueada no wizard, e o valor inicial nunca é recusado pela API.
-- [ ] A prescrição encerrada por substituição nunca tem fim antes do início.
+- [ ] O wizard e a API usam o mesmo dia de referência, o carregado na abertura da página: nesse dia, nenhuma data aceita pela API é bloqueada no wizard, e o valor inicial nunca é recusado pela API. Depois da meia-noite com a página aberta, o dia carregado continua aceito; o dia novo exige recarregar a página.
+- [ ] A prescrição encerrada nunca tem fim antes do primeiro instante do seu dia de início no fuso do sistema, e uma prescrição encerrada antes de começar não cobre nenhum instante do dia de início.
 - [ ] O POST não aceita `is_active` nem `valid_until` do cliente.
-- [ ] POST e `PUT` usam o mesmo cálculo de encerramento.
+- [ ] POST e `PUT` usam o mesmo cálculo de encerramento, que decide "já começou" pela data no fuso do sistema, inclusive em fusos à frente de UTC.
 - [ ] Testes, Pint, lint, build e E2E passam.
 
 ## Fora do escopo
@@ -97,4 +103,5 @@ Esta tarefa não migra nem encerra prescrições com início futuro que já exis
 - Agendar prescrições futuras (exigiria redefinir "ativa" em todas as consultas).
 - Migrar ou corrigir prescrições futuras já gravadas (tarefa separada, se o levantamento do PR encontrar alguma).
 - Fuso por unidade.
+- Exibir `valid_until` (instante) no fuso do sistema na página da prescrição: hoje a tela mostra a data UTC (`slice(0, 10)`), o que pode deslocar o dia de um encerramento feito perto da meia-noite.
 - Impedir que um `valid_from` no passado se sobreponha à vigência da anterior.

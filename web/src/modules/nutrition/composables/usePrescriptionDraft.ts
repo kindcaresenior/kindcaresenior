@@ -28,15 +28,6 @@ export interface MealDraft {
   items: ItemDraft[];
 }
 
-// Data local no formato `YYYY-MM-DD` (sem `toISOString()`: em UTC o Brasil
-// cairia no dia anterior à meia-noite).
-function todayIso(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
 export interface PrescriptionDraft {
   valid_from: string;
   caloric_target_kcal: string | number;
@@ -48,9 +39,9 @@ export interface PrescriptionDraft {
   meals: MealDraft[];
 }
 
-function emptyForm(): PrescriptionDraft {
+function emptyForm(referenceDate: string): PrescriptionDraft {
   return {
-    valid_from: todayIso(),
+    valid_from: referenceDate,
     // "" = não informado (a API aceita `null`); nunca vazio-virando-zero.
     caloric_target_kcal: "",
     hydration_target_ml: "",
@@ -63,11 +54,15 @@ function emptyForm(): PrescriptionDraft {
 }
 
 // Draft for a new version (TASK-726b): a copy of the source prescription with
-// `valid_from` back to today. Times come from MySQL as `HH:MM:SS`; the time
-// input and the POST (`date_format:H:i`) use `HH:MM`.
-export function draftFromPrescription(source: NutritionalPrescription): PrescriptionDraft {
+// `valid_from` back to the reference day (the API's today, in the system time
+// zone). Times come from MySQL as `HH:MM:SS`; the time input and the POST
+// (`date_format:H:i`) use `HH:MM`.
+export function draftFromPrescription(
+  source: NutritionalPrescription,
+  referenceDate: string,
+): PrescriptionDraft {
   return {
-    valid_from: todayIso(),
+    valid_from: referenceDate,
     caloric_target_kcal: source.caloric_target_kcal ?? "",
     hydration_target_ml: source.hydration_target_ml ?? "",
     diet_type: source.diet_type,
@@ -145,17 +140,25 @@ export function usePrescriptionDraft() {
   // Message key (not text): the screen translates it, so a locale change
   // while the error is shown updates it too.
   const stepErrorKey = ref<string | null>(null);
-  const form = ref(emptyForm());
+  // Today in the system time zone, from `GET /api/system/today`. "" until the
+  // page loads it; it feeds the initial date, the input `max` and the step 1
+  // validation.
+  const referenceDate = ref("");
+  const form = ref(emptyForm(referenceDate.value));
   const initialForm = ref(JSON.stringify(form.value));
   const isDirty = computed(() => JSON.stringify(form.value) !== initialForm.value);
   // Payload of the source draft (new version only): saving the same payload
   // again would create an identical version.
   let initialPayload: string | null = null;
 
+  function setReferenceDate(date: string) {
+    referenceDate.value = date;
+  }
+
   // `initial` starts from a filled draft (new version). It is copied, so
   // editing the form changes neither the caller's object nor the baseline.
   function reset(initial?: PrescriptionDraft) {
-    form.value = JSON.parse(JSON.stringify(initial ?? emptyForm())) as PrescriptionDraft;
+    form.value = JSON.parse(JSON.stringify(initial ?? emptyForm(referenceDate.value))) as PrescriptionDraft;
     initialForm.value = JSON.stringify(form.value);
     initialPayload = initial ? JSON.stringify(toPayload(form.value, 0)) : null;
     step.value = 1;
@@ -176,6 +179,10 @@ export function usePrescriptionDraft() {
     if (step.value === 1) {
       if (!form.value.valid_from) {
         stepErrorKey.value = "nutrition.clinical.wizard.errors.invalidDate";
+        return false;
+      }
+      if (referenceDate.value && form.value.valid_from > referenceDate.value) {
+        stepErrorKey.value = "nutrition.clinical.wizard.errors.futureDate";
         return false;
       }
       const caloric = parseTarget(form.value.caloric_target_kcal);
@@ -278,6 +285,8 @@ export function usePrescriptionDraft() {
 
   return {
     form,
+    referenceDate,
+    setReferenceDate,
     step,
     stepErrorKey,
     isDirty,

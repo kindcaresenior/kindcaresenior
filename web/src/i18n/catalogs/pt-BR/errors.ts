@@ -15,6 +15,7 @@ export default {
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
       nutritionalPrescriptionAlreadyClosed: "Esta prescrição dietética já está encerrada.",
+      prescriptionStartInFuture: "A vigência não pode começar no futuro.",
       measurementAlreadyInvalidated: "Esta pesagem já foi marcada como erro.",
       measurementTooFarInFuture: "A data e hora da pesagem não podem estar mais de cinco minutos no futuro.",
       doseTooEarly: "A dose ainda não pode ser administrada.",
