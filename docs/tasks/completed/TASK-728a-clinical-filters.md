@@ -1,8 +1,8 @@
 # TASK-728a — Visão Clínica: filtros por alergia e por alertas do dashboard
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-728a-clinical-filters`\
-**Referências:** [TASK-727b](completed/TASK-727b-caregiver-allergies.md) (consulta de alergias em lote), `clinicalStore.ts`, `ClinicalNutritionView.vue`, `caregiverStore.ts` (carga paginada com teto e aviso), `GET /api/allergies`, `GET /api/nutrition/dashboard` (`NutritionDashboardService`), `web/e2e/nutrition-flow.spec.ts`.
+**Referências:** [TASK-727b](TASK-727b-caregiver-allergies.md) (consulta de alergias em lote), `clinicalStore.ts`, `ClinicalNutritionView.vue`, `caregiverStore.ts` (carga paginada com teto e aviso), `GET /api/allergies`, `GET /api/nutrition/dashboard` (`NutritionDashboardService`), `web/e2e/nutrition-flow.spec.ts`.
 
 ## Objetivo
 

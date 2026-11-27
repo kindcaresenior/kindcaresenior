@@ -203,7 +203,7 @@ A 727d usa o endpoint de dia e fuso do sistema da 727a para sugerir a refeição
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-728a](TASK-728a-clinical-filters.md) | Visão Clínica: filtros por alergia e por alertas do dashboard, sobre a lista inteira | Planejada | `feature/TASK-728a-clinical-filters` |
+| [TASK-728a](completed/TASK-728a-clinical-filters.md) | Visão Clínica: filtros por alergia e por alertas do dashboard, sobre a lista inteira | Concluída | `feature/TASK-728a-clinical-filters` |
 | [TASK-728b](TASK-728b-dashboard-refresh.md) | Dashboard: atualização automática a cada 60 s com a aba visível | Planejada | `feature/TASK-728b-dashboard-refresh` |
 | [TASK-728c](TASK-728c-prescription-no-delete.md) | Prescrição: sem exclusão pela API (405) | Planejada | `feature/TASK-728c-prescription-no-delete` |
 | [TASK-728d](TASK-728d-nutrition-report-local-day.md) | Relatório nutricional: período e dias no fuso do sistema | Planejada | `feature/TASK-728d-nutrition-report-local-day` |
