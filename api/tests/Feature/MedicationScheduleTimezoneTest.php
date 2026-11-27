@@ -11,7 +11,9 @@ use App\Services\MedicationScheduleGenerator;
 use App\Services\SystemSettingsService;
 use Carbon\Carbon;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Facades\Artisan;
 
 // Dose times are wall-clock times in the system time zone, stored in UTC.
 // America/Sao_Paulo is UTC-3 (no DST since 2019).
@@ -121,8 +123,27 @@ it('falls back to UTC when the stored time zone is invalid', function () {
 
 it('schedules the daily generation at midnight of the system time zone', function () {
     $event = collect(app(Schedule::class)->events())
-        ->first(fn ($e) => str_contains($e->command, 'medications:generate-schedule'));
+        ->first(fn ($e) => $e->description === 'medications:generate-schedule');
 
     expect($event->expression)->toBe('0 0 * * *')
         ->and($event->timezone)->toBe('America/Sao_Paulo');
+});
+
+it('runs every scheduled task inside the schedule:run process (no proc_open)', function () {
+    // Shared hosting disables proc_open: a `$schedule->command()` event would
+    // start a child process and fail there.
+    $events = collect(app(Schedule::class)->events());
+
+    expect($events)->not->toBeEmpty();
+    $events->each(fn ($event) => expect($event)->toBeInstanceOf(CallbackEvent::class));
+});
+
+it('generates the day doses when the daily entry runs', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn ($e) => $e->description === 'medications:generate-schedule');
+
+    Artisan::spy();
+    $event->run(app());
+
+    Artisan::shouldHaveReceived('call')->with('medications:generate-schedule')->once();
 });

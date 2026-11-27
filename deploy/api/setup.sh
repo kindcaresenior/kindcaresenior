@@ -92,11 +92,15 @@ cat <<EOF
 
 ✅ API ready: https://$API_DOMAIN/api/health
 
-Add these two cron jobs in hPanel → Advanced → Cron Jobs (Custom, every minute).
+Add these two cron jobs in hPanel → Advanced → Cron Jobs (Custom).
 The queue needs its own entry: Hostinger disables proc_open, so the scheduler
 cannot start a worker process.
 
+  Every 5 minutes (*/5 * * * *, aligned to :00, :05…: every scheduled task
+  today runs on a multiple of 5 minutes):
   $PHP_PATH $API_APP_DIR/artisan schedule:run >> /dev/null 2>&1
+
+  Every 2 minutes (*/2 * * * *):
   $PHP_PATH $API_APP_DIR/artisan queue:work --stop-when-empty --tries=3 --max-time=55 >> /dev/null 2>&1
 
 EOF

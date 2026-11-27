@@ -17,8 +17,8 @@ Segundo as páginas de suporte da Hostinger (planos Premium e acima): SSH, Compo
 | Processo no Docker Compose | Na Hostinger |
 |---|---|
 | `api` (`artisan serve`) | LiteSpeed/Apache servindo `api/public` (`public_html` vira um link para essa pasta) com o `.htaccess` do Laravel. |
-| `queue` (`queue:work` contínuo) | Não há processo contínuo. Cron do hPanel a cada minuto: `php artisan queue:work --stop-when-empty --tries=3 --max-time=55`. |
-| `scheduler` (`schedule:work`) | Cron do hPanel a cada minuto: `php artisan schedule:run`. |
+| `queue` (`queue:work` contínuo) | Não há processo contínuo. Cron do hPanel a cada 2 minutos (`*/2 * * * *`): `php artisan queue:work --stop-when-empty --tries=3 --max-time=55`. |
+| `scheduler` (`schedule:work`) | Cron do hPanel a cada 5 minutos (`*/5 * * * *`): `php artisan schedule:run`. Funciona porque todas as tarefas agendadas caem em múltiplos de 5 minutos (job de atrasos a cada 5 minutos, geração diária às 00:00 locais). Uma tarefa nova com outro intervalo exige baixar o cron para 1 minuto. |
 | `mysql` | MariaDB 11.8 da Hostinger (`DB_HOST=localhost`). |
 | `redis` | Não é usado: fila, cache e sessão ficam no banco. |
 | Vite dev server | Build local (`npm run build`) e envio do `web/dist` para o `public_html` de outro site. |
@@ -52,7 +52,7 @@ O que o teste revelou, já refletido nos scripts e nesta task:
 - **Banco:** é MariaDB 11.8, não MySQL 8. Do servidor, só `localhost`/`127.0.0.1` aceitam o usuário; `srv1056.hstgr.io` é o acesso remoto e recusa a conexão.
 - **`APP_KEY`:** a chave do `.env.production` decodificava em 387 bytes (o Laravel exige 32), e toda rota que usa criptografia respondia 500 ("Unsupported cipher or incorrect key length"). Foi gerada uma chave nova de 32 bytes no `.env.production` e no `.env` do servidor (o banco ainda estava vazio).
 
-Ainda faltam: as duas entradas de cron no hPanel, o `ProductionSeeder` (sem ele não há admin para entrar) e os itens de código abaixo.
+Depois disso, as duas entradas de cron foram cadastradas no hPanel (agendador a cada 5 minutos, fila a cada 2), os itens 1 a 3 abaixo foram implementados e o `setup.sh --seed` criou os papéis, os catálogos, a instituição e o admin; o login do admin pela API funciona. Com `APP_ENV=production`, o gancho `created` do `User` recusava todo usuário salvo antes do papel (inclusive pelo `UserService`, que atribui o papel logo depois): passou a só registrar um aviso no log depois da transação.
 
 ## Escopo
 
@@ -120,9 +120,9 @@ Ver `deploy/README.md`. Resumo:
 2. `cp deploy/deploy.env.example deploy/deploy.env` e preencher (`WEB_DOMAIN` inclusive).
 3. Ajustar `api/.env.production` (seção 5).
 4. `deploy/api/setup.sh --seed` e conferir `https://<API_DOMAIN>/api/health`.
-5. Cadastrar no hPanel (Avançado → Cron Jobs, "Personalizado", a cada minuto) os dois comandos que o `setup.sh` imprime:
-   - `/usr/bin/php /home/<usuário>/domains/<API_DOMAIN>/kindcaresenior-api/artisan schedule:run >> /dev/null 2>&1`
-   - `/usr/bin/php /home/<usuário>/domains/<API_DOMAIN>/kindcaresenior-api/artisan queue:work --stop-when-empty --tries=3 --max-time=55 >> /dev/null 2>&1`
+5. Cadastrar no hPanel (Avançado → Cron Jobs, "Personalizado") os dois comandos que o `setup.sh` imprime:
+   - a cada 5 minutos (`*/5 * * * *`): `/usr/bin/php /home/<usuário>/domains/<API_DOMAIN>/kindcaresenior-api/artisan schedule:run >> /dev/null 2>&1`
+   - a cada 2 minutos (`*/2 * * * *`): `/usr/bin/php /home/<usuário>/domains/<API_DOMAIN>/kindcaresenior-api/artisan queue:work --stop-when-empty --tries=3 --max-time=55 >> /dev/null 2>&1`
 6. `deploy/web/deploy.sh` e abrir `https://<WEB_DOMAIN>`.
 7. Entrar como admin, trocar a senha e tirar `ADMIN_PASSWORD` do `.env` do servidor.
 
@@ -139,8 +139,8 @@ Ver `deploy/README.md`. Resumo:
 - [ ] `GET https://<API_DOMAIN>/api/health` retorna 200, e `https://<API_DOMAIN>/.env` e `/composer.json` retornam 404 (código fora do `public_html`).
 - [ ] Login do admin funciona no frontend publicado, e atualizar `/dashboard` e `/nutrition/clinical` não dá 404.
 - [ ] Uma requisição da origem do frontend passa no CORS; de outra origem, não.
-- [ ] Uma operação auditada (ex.: abrir um registro de saúde) gera linha em `audit_logs` em até 1 minuto, sem worker contínuo.
-- [ ] Doses atrasadas são marcadas em até 5 minutos, e as doses do dia são geradas à meia-noite do fuso do sistema.
+- [ ] Uma operação auditada (ex.: abrir um registro de saúde) gera linha em `audit_logs` em até 2 minutos, sem worker contínuo.
+- [ ] Doses atrasadas são marcadas em até 7 minutos (agendador a cada 5 e fila a cada 2), e as doses do dia são geradas à meia-noite do fuso do sistema.
 - [ ] Uma foto de perfil enviada continua disponível depois de um novo `deploy/api/deploy.sh`.
 - [ ] `deploy/api/deploy.sh --dry-run` não lista `.env`, `vendor/`, `storage/` nem `public/images/avatar` para envio ou exclusão.
 - [ ] O banco tem backup ativo no hPanel, e uma restauração foi testada num banco separado.
