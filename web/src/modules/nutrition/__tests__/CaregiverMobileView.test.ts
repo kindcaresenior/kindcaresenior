@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { ALLERGY_BATCH_TIMEOUT_MS } from "../caregiverStore";
@@ -8,6 +8,7 @@ const createHydration = vi.fn();
 const getHydrationDailyTotal = vi.fn();
 const listMealIngestionLogs = vi.fn();
 const listNutritionalPrescriptions = vi.fn();
+const getSystemDay = vi.fn();
 
 vi.mock("../api", () => ({
   createMealIngestion: (...args: unknown[]) => createMealIngestion(...args),
@@ -17,6 +18,7 @@ vi.mock("../api", () => ({
   listMealIngestionLogs: (...args: unknown[]) => listMealIngestionLogs(...args),
   listNutritionalPrescriptions: (...args: unknown[]) =>
     listNutritionalPrescriptions(...args),
+  getSystemDay: () => getSystemDay(),
 }));
 
 const listResidents = vi.fn();
@@ -76,6 +78,17 @@ const prescriptions = [
   },
 ];
 
+const meals = [
+  { id: 12, meal_type: "lunch", scheduled_time: "12:00:00", caregiver_instructions: "Servir morno" },
+  { id: 10, meal_type: "breakfast", scheduled_time: "09:00", caregiver_instructions: "Servir sentado",
+    items: [{ id: 21, item_description: "Pão macio", preparation_notes: "Cortar em pedaços", is_substitution: true }] },
+  { id: 11, meal_type: "morning_snack", scheduled_time: "11:00:00", caregiver_instructions: "Acompanhar durante o lanche" },
+];
+
+function prescriptionsWithMeals(...items: (typeof prescriptions[number] & { meals: typeof meals })[]) {
+  listNutritionalPrescriptions.mockResolvedValue({ items, lastPage: 1 });
+}
+
 // Reusing `pinia` mounts the screen again over the same store, as leaving
 // and coming back does in the app.
 function mountView(pinia = createPinia()) {
@@ -96,6 +109,7 @@ describe("CaregiverMobileView", () => {
     getHydrationDailyTotal.mockReset();
     listMealIngestionLogs.mockReset();
     listNutritionalPrescriptions.mockReset();
+    getSystemDay.mockReset().mockResolvedValue({ date: "2026-11-26", timezone: "America/Sao_Paulo" });
     listResidents.mockReset();
     listAllergyNames.mockReset();
     useToast().toasts.value = [];
@@ -123,6 +137,8 @@ describe("CaregiverMobileView", () => {
       total_ml: 500,
     });
   });
+
+  afterEach(() => vi.useRealTimers());
 
   it("mostra os cartões com as tags de segurança de alergia e espessamento", async () => {
     const wrapper = await mountAndLoad();
@@ -198,6 +214,7 @@ describe("CaregiverMobileView", () => {
 
     expect(createMealIngestion).toHaveBeenCalledWith({
       resident_id: 1,
+      prescribed_meal_id: null,
       ingestion_status: "partial_75",
       has_incident: false,
       incident_type: null,
@@ -220,11 +237,91 @@ describe("CaregiverMobileView", () => {
 
     expect(createMealIngestion).toHaveBeenCalledWith({
       resident_id: 1,
+      prescribed_meal_id: null,
       ingestion_status: "refused",
       has_incident: true,
       incident_type: "choking",
       notes: "Recusou o lanche da tarde",
     });
+  });
+
+  it.each([
+    ["America/Sao_Paulo", "2026-11-26T14:55:00Z"],
+    ["Asia/Tokyo", "2026-11-26T02:55:00Z"],
+  ])("sugere a última refeição no fuso %s e grava apenas a seleção explícita", async (timezone, now) => {
+    vi.setSystemTime(new Date(now));
+    getSystemDay.mockResolvedValue({ date: "2026-11-26", timezone });
+    prescriptionsWithMeals({ ...prescriptions[0], meals });
+    const wrapper = await mountAndLoad();
+
+    await wrapper.get("[data-test='caregiver-card-register-meal']").trigger("click");
+    await flushPromises();
+    expect(wrapper.findAll("button[data-test^='meal-choice-']").map((button) => button.attributes("data-test")))
+      .toEqual(["meal-choice-10", "meal-choice-11", "meal-choice-12"]);
+    expect(wrapper.get("[data-test='meal-choice-11']").find("[data-test='meal-suggested']").exists()).toBe(true);
+    expect(wrapper.get("[data-test='meal-details']").text()).toContain("Acompanhar durante o lanche");
+
+    await wrapper.get("[data-test='meal-status-partial_75']").trigger("click");
+    expect(wrapper.get("[data-test='meal-save']").attributes("disabled")).toBeDefined();
+    expect(createMealIngestion).not.toHaveBeenCalled();
+
+    await wrapper.get("[data-test='meal-choice-10']").trigger("click");
+    const details = wrapper.get("[data-test='meal-details']").text();
+    expect(details).toContain("Servir sentado");
+    expect(details).toContain("Pão macio");
+    expect(details).toContain("Cortar em pedaços");
+    expect(details).toContain("Substituição");
+    await wrapper.get("[data-test='meal-save']").trigger("click");
+    await flushPromises();
+    expect(createMealIngestion).toHaveBeenCalledWith(expect.objectContaining({ resident_id: 1, prescribed_meal_id: 10 }));
+  });
+
+  it.each(["all future", "same time", "unavailable timezone"])("permite escolha manual sem sugestão (%s)", async (scenario) => {
+    vi.setSystemTime(new Date(scenario === "all future" ? "2026-11-26T10:00:00Z" : "2026-11-26T14:55:00Z"));
+    const scheduled = scenario === "same time"
+      ? [...meals, { ...meals[2], id: 13, scheduled_time: "11:00" }]
+      : meals;
+    if (scenario === "unavailable timezone") getSystemDay.mockRejectedValue(new Error("Offline"));
+    prescriptionsWithMeals({ ...prescriptions[0], meals: scheduled });
+    const wrapper = await mountAndLoad();
+
+    await wrapper.get("[data-test='caregiver-card-register-meal']").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-test='meal-suggested']").exists()).toBe(false);
+    await wrapper.get("[data-test='meal-status-full_100']").trigger("click");
+    expect(wrapper.get("[data-test='meal-save']").attributes("disabled")).toBeDefined();
+    await wrapper.get("[data-test='meal-choice-12']").trigger("click");
+    await wrapper.get("[data-test='meal-save']").trigger("click");
+    expect(createMealIngestion).toHaveBeenCalledWith(expect.objectContaining({ prescribed_meal_id: 12 }));
+  });
+
+  it("limpa a escolha ao reabrir e ao trocar de residente", async () => {
+    vi.setSystemTime(new Date("2026-11-26T14:55:00Z"));
+    prescriptionsWithMeals(
+      { ...prescriptions[0], meals },
+      { ...prescriptions[0], id: 20, resident_id: 2, meals: [{ ...meals[1], id: 30 }] },
+    );
+    const wrapper = await mountAndLoad();
+    const [first, second] = wrapper.findAll("[data-test='caregiver-card-register-meal']");
+    await first.trigger("click");
+    await wrapper.get("[data-test='meal-choice-10']").trigger("click");
+    await wrapper.get("[data-test='meal-cancel']").trigger("click");
+
+    vi.setSystemTime(new Date("2026-11-26T15:05:00Z"));
+    await first.trigger("click");
+    await flushPromises();
+    expect(wrapper.get("[data-test='meal-choice-12']").find("[data-test='meal-suggested']").exists()).toBe(true);
+    await wrapper.get("[data-test='meal-status-full_100']").trigger("click");
+    expect(wrapper.get("[data-test='meal-save']").attributes("disabled")).toBeDefined();
+    await wrapper.get("[data-test='meal-cancel']").trigger("click");
+
+    await second.trigger("click");
+    await wrapper.get("[data-test='meal-status-full_100']").trigger("click");
+    expect(wrapper.find("[data-test='meal-choice-10']").exists()).toBe(false);
+    expect(wrapper.get("[data-test='meal-save']").attributes("disabled")).toBeDefined();
+    await wrapper.get("[data-test='meal-choice-30']").trigger("click");
+    await wrapper.get("[data-test='meal-save']").trigger("click");
+    expect(createMealIngestion).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ resident_id: 2, prescribed_meal_id: 30 }));
   });
 
   it("registra hidratação pelos incrementos e atualiza o total do dia", async () => {
@@ -462,12 +559,23 @@ describe("CaregiverMobileView", () => {
         "Prescrição não confirmada",
       );
       expect(card(wrapper, 0).find("[data-test='caregiver-card-diet']").text()).toBe("Mole");
+
+      await jose.get("[data-test='caregiver-card-register-meal']").trigger("click");
+      const modal = wrapper.get("[data-test='meal-ingestion-modal']");
+      expect(modal.text()).toContain("Prescrição não confirmada");
+      await modal.get("[data-test='meal-status-full_100']").trigger("click");
+      expect(modal.get("[data-test='meal-save']").attributes("disabled")).toBeDefined();
+      expect(createMealIngestion).not.toHaveBeenCalled();
     });
 
     it("com a lista de prescrições completa, mantém “Sem prescrição ativa”", async () => {
       const wrapper = await mountAndLoad();
       expect(card(wrapper, 1).find("[data-test='caregiver-card-no-prescription']").exists()).toBe(true);
       expect(card(wrapper, 1).find("[data-test='caregiver-card-prescription-unconfirmed']").exists()).toBe(false);
+      await card(wrapper, 1).get("[data-test='caregiver-card-register-meal']").trigger("click");
+      await wrapper.get("[data-test='meal-status-full_100']").trigger("click");
+      await wrapper.get("[data-test='meal-save']").trigger("click");
+      expect(createMealIngestion).toHaveBeenCalledWith(expect.objectContaining({ resident_id: 2, prescribed_meal_id: null }));
     });
 
     function deferred<T>() {

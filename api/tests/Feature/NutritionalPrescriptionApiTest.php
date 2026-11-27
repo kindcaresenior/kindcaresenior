@@ -717,6 +717,9 @@ it('dispatches RecordModified on soft deletion', function () {
 });
 
 it('creates a prescription and deactivates the previous one for the same resident', function () {
+    // `valid_until` is compared with now() to the second.
+    $this->freezeSecond();
+
     $previous = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,

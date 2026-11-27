@@ -224,11 +224,15 @@ export async function createNutritionalPrescription(
 // Current day in the system time zone (`GET /api/system/today`): the only
 // reference for "today" in the prescription wizard (the browser clock and
 // time zone may differ from the API's).
-export async function getSystemToday(): Promise<string> {
+export async function getSystemDay(): Promise<{ date: string; timezone: string }> {
   const { data } = await api.get<{ data: { date: string; timezone: string } }>(
     "/system/today",
   );
-  return data.data.date;
+  return data.data;
+}
+
+export async function getSystemToday(): Promise<string> {
+  return (await getSystemDay()).date;
 }
 
 export async function getNutritionalPrescription(
@@ -373,8 +377,7 @@ export interface MealIngestionLog {
 
 export interface MealIngestionLogPayload {
   resident_id: number;
-  // Opcional: o registo do cuidador à beira do leito não exige amarrar a uma
-  // refeição da prescrição (o backend aceita `null`).
+  // Null when there is no prescribed meal to link.
   prescribed_meal_id?: number | null;
   ingestion_status: IngestionStatus;
   notes?: string | null;

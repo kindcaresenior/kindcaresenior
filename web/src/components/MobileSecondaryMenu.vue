@@ -7,6 +7,7 @@ import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 import { useLocale } from "@/i18n";
 import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
 import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
 const router = useRouter();
@@ -38,6 +39,9 @@ const emergencyActive = computed(() =>
   ["emergency-contacts", "emergency-contact-new", "emergency-contact-edit", "on-call-list"].includes(
     String(route.name ?? ""),
   ),
+);
+const nutritionActive = computed(() =>
+  Object.values(NUTRITION_ROUTES).some((name) => route.name === name),
 );
 
 function onKeydown(event: KeyboardEvent) {
@@ -229,6 +233,19 @@ async function handleLogout() {
           >
             <span class="material-symbols-outlined text-primary">business</span>
             <span>{{ t("common.nav.facility") }}</span>
+          </button>
+
+          <button
+            v-if="hasRole(NUTRITION_ENTRY_ROLES)"
+            type="button"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
+            :class="{ 'bg-primary/10 text-primary font-bold': nutritionActive }"
+            :aria-current="nutritionActive ? 'page' : undefined"
+            data-test="more-item-nutrition"
+            @click="router.push({ name: NUTRITION_ROUTES.entry }); close()"
+          >
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">restaurant_menu</span>
+            <span>{{ t("common.nav.nutrition") }}</span>
           </button>
 
           <!-- Relatórios: papéis de ReportPolicy::viewAny -->

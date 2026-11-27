@@ -9,6 +9,8 @@ use App\Models\Facility;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
 use App\Models\User;
+use App\Services\SystemSettingsService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\DB;
 
@@ -36,7 +38,12 @@ class NutritionalPrescriptionFactory extends Factory
             'thickening_level' => fake()->randomElement(ThickeningLevel::values()),
             'caloric_target_kcal' => fake()->numberBetween(1200, 2500),
             'hydration_target_ml' => fake()->numberBetween(1500, 3000),
-            'valid_from' => now()->subDays(fake()->numberBetween(0, 10)),
+            // A date at 00:00 UTC, counted back from today in the system time
+            // zone, like the POST stores it (TASK-727a). A timestamp with the
+            // current UTC time would be "tomorrow" late in the evening in São
+            // Paulo, and the closing rule would treat it as not started.
+            'valid_from' => CarbonImmutable::parse(app(SystemSettingsService::class)->today(), 'UTC')
+                ->subDays(fake()->numberBetween(0, 10)),
             'valid_until' => fake()->optional(0.7)->dateTimeBetween('now', '+90 days'),
             'is_active' => fake()->boolean(80),
             'notes' => fake()->optional()->sentence(),

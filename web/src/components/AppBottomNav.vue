@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 import { useLocale } from "@/i18n";
 import { usePermission } from "@/shared/composables/usePermission";
+import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
 const router = useRouter();
@@ -57,7 +58,7 @@ function isNavActive(routeName: string): boolean {
 
 // Check if any "Mais"/secondary menu item route is currently active
 const isMoreActive = computed(() => {
-  const moreRouteNames = ["medications-schedule", "funcionarios-list", "users", "facilities", "emergency-sos", "emergency-contact", "on-call-list", "wings"];
+  const moreRouteNames = ["medications-schedule", "funcionarios-list", "users", "facilities", "emergency-sos", "emergency-contact", "on-call-list", "wings", NUTRITION_ROUTES.entry];
   return moreRouteNames.some((r) => String(route.name ?? "").startsWith(r));
 });
 

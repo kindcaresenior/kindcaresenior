@@ -151,6 +151,8 @@ it('dispatches RecordModified and RecordAccessed when recording ingestion', func
             'facility_id' => $this->facilityA->id,
             'resident_id' => $this->resident->id,
             'is_active' => true,
+            'valid_from' => now()->subDay()->startOfDay(),
+            'valid_until' => null,
         ])->id,
     ]);
 

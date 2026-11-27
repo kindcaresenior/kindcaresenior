@@ -5,6 +5,8 @@ export default {
     api: {
       nutritionalPrescriptionAlreadyClosed: "This dietary prescription is already closed.",
       prescriptionStartInFuture: "The validity period cannot start in the future.",
+      prescribedMealUnavailable: "The prescribed meal is unavailable for this resident.",
+      prescribedMealOutsideValidity: "The dietary prescription was not valid at the time of the meal.",
       measurementAlreadyInvalidated: "This measurement has already been marked as entered in error.",
       measurementTooFarInFuture: "The measurement time cannot be more than five minutes in the future.",
       doseTooEarly: "This dose cannot be administered yet.",

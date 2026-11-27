@@ -3,6 +3,7 @@ import HomeView from "@/modules/home/views/Home.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
 import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { NUTRITION_DASHBOARD_ROLES, NUTRITION_ENTRY_PATH, NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 
@@ -201,10 +202,17 @@ const routes = [
     meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse"] },
   },
   {
+    path: NUTRITION_ENTRY_PATH,
+    name: NUTRITION_ROUTES.entry,
+    // The guard chooses a destination after the user's roles have loaded.
+    component: { render: () => null },
+    meta: { requiresAuth: true, roles: NUTRITION_ENTRY_ROLES },
+  },
+  {
     path: "/nutrition/dashboard",
     name: "nutrition-dashboard",
     component: () => import("@/modules/nutrition/views/SeniorNutriDashboardView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] },
+    meta: { requiresAuth: true, roles: NUTRITION_DASHBOARD_ROLES },
   },
   // Visão Clínica (TASK-307). O NOME é `nutrition-prescription-new` de
   // propósito: é o destino do atalho "Nova Prescrição" do dashboard
@@ -382,6 +390,14 @@ router.beforeEach(
 
       if (to.meta.roles && !hasRole(to.meta.roles)) {
         return "/dashboard";
+      }
+
+      if (to.name === NUTRITION_ROUTES.entry) {
+        return {
+          name: hasRole(NUTRITION_DASHBOARD_ROLES)
+            ? NUTRITION_ROUTES.dashboard
+            : NUTRITION_ROUTES.kitchenMap,
+        };
       }
     }
 

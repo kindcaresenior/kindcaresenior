@@ -6,6 +6,7 @@ import { roleLabelKey, usePermission } from "@/shared/composables/usePermission"
 import { useLocale } from "@/i18n";
 import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
 import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import SidebarNavItem, { type NavItem } from "./SidebarNavItem.vue";
 
 const router = useRouter();
@@ -81,7 +82,13 @@ const nav: NavItem[] = [
       },
     ],
   },
-  { labelKey: "common.nav.nutrition", icon: "restaurant_menu", to: { name: "nutrition-dashboard" } },
+  {
+    labelKey: "common.nav.nutrition",
+    icon: "restaurant_menu",
+    to: { name: NUTRITION_ROUTES.entry },
+    roles: NUTRITION_ENTRY_ROLES,
+    activeNames: Object.values(NUTRITION_ROUTES),
+  },
   // Escalas de funcionários (TASK-703): lista de profissionais e, a partir
   // dela, a grade semanal de cada um. Mesmos papéis das rotas.
   {

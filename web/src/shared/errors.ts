@@ -35,6 +35,8 @@ export interface Translator {
 const API_MESSAGE_KEYS: Record<string, string> = {
   "This dietary prescription is already closed.": "errors.api.nutritionalPrescriptionAlreadyClosed",
   "The valid from date cannot be in the future.": "errors.api.prescriptionStartInFuture",
+  "The prescribed meal must belong to the same resident and facility.": "errors.api.prescribedMealUnavailable",
+  "The dietary prescription was not valid at the time of the meal.": "errors.api.prescribedMealOutsideValidity",
   "The measurement has already been marked as entered in error.": "errors.api.measurementAlreadyInvalidated",
   "The measurement time cannot be more than five minutes in the future.": "errors.api.measurementTooFarInFuture",
   "This dose cannot be administered before its scheduled time.": "errors.api.doseTooEarly",

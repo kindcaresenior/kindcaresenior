@@ -414,6 +414,10 @@ export const ptBR = {
       meal: {
         title: "Registrar Refeição",
         forResident: "{name}",
+        prescribedMeal: "Refeição prescrita",
+        suggestedMeal: "Sugestão",
+        selectMeal: "Selecione a refeição servida para continuar.",
+        substitution: "Substituição",
         statusLabel: "Aceitação da refeição",
         incidentsLabel: "Intercorrências (opcional)",
         notesLabel: "Observações (opcional)",
@@ -836,6 +840,10 @@ export const en: typeof ptBR = {
       meal: {
         title: "Log Meal",
         forResident: "{name}",
+        prescribedMeal: "Prescribed meal",
+        suggestedMeal: "Suggested",
+        selectMeal: "Select the meal served to continue.",
+        substitution: "Substitution",
         statusLabel: "Meal acceptance",
         incidentsLabel: "Incidents (optional)",
         notesLabel: "Notes (optional)",

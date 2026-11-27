@@ -20,7 +20,10 @@ function buildRouter() {
       { path: "/medicamentos/:id/editar", name: "medication-edit", component: { template: "<div />" } },
       { path: "/medicamentos/agendamento/novo", name: "medication-schedule-new", component: { template: "<div />" } },
       { path: "/medicamentos/agendamento/:residentId/:id/editar", name: "medication-schedule-edit", component: { template: "<div />" } },
+      { path: "/nutrition", name: "nutrition", component: { template: "<div />" } },
       { path: "/nutrition/dashboard", name: "nutrition-dashboard", component: { template: "<div />" } },
+      { path: "/nutrition/kitchen", name: "nutrition-kitchen-map", component: { template: "<div />" } },
+      { path: "/nutrition/clinical/residents/1/prescriptions/new", name: "nutrition-prescription-create", component: { template: "<div />" } },
       { path: "/reports", name: "reports", component: { template: "<div />" } },
       { path: "/escalas", name: "staff-schedule-list", component: { template: "<div />" } },
       { path: "/escalas/:userId", name: "staff-schedule", component: { template: "<div />" } },
@@ -86,6 +89,23 @@ describe("AppSidebar", () => {
     setUser({ id: 3, name: "Cuidador", email: "c@test.com", facility_id: 1, status: "active", roles: ["caregiver"] });
     const { wrapper } = await mountSidebar();
     expect(wrapper.find("a[href='/reports']").exists()).toBe(true);
+  });
+
+  it.each(["caregiver", "kitchen"])("mostra o link de Nutrição para %s", async (role) => {
+    setUser({ id: 3, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: [role] });
+    const { wrapper } = await mountSidebar();
+    expect(wrapper.get("a[href='/nutrition']").text()).toContain("Nutrição");
+  });
+
+  it.each(["familiar", "doctor"])("oculta Nutrição para %s", async (role) => {
+    setUser({ id: 3, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: [role] });
+    const { wrapper } = await mountSidebar();
+    expect(wrapper.find("a[href='/nutrition']").exists()).toBe(false);
+  });
+
+  it.each(["/nutrition/kitchen", "/nutrition/clinical/residents/1/prescriptions/new"])("destaca Nutrição em %s", async (path) => {
+    const { wrapper } = await mountSidebar(path);
+    expect(wrapper.get("a[href='/nutrition']").classes()).toContain("bg-primary");
   });
 
   // Tooltip e flyout são renderizados via `<Teleport to="body">` (para

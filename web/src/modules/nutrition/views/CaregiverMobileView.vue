@@ -8,7 +8,7 @@ import {
 import CaregiverResidentCard from "../components/caregiver/CaregiverResidentCard.vue";
 import MealIngestionModal from "../components/caregiver/MealIngestionModal.vue";
 import HydrationTrackerModal from "../components/caregiver/HydrationTrackerModal.vue";
-import type { MealIngestionLogPayload } from "../api";
+import { getSystemDay, type MealIngestionLogPayload } from "../api";
 import { useLocale } from "@/i18n";
 import { useToast } from "@/shared/composables/useToast";
 
@@ -27,14 +27,26 @@ const hydrationOpen = ref(false);
 const activeCard = ref<CaregiverCard | null>(null);
 const submittingMeal = ref(false);
 const submittingHydration = ref(false);
+const mealTimezone = ref<string | null>(null);
+let mealOpening = 0;
 
 onMounted(() => {
   store.load();
 });
 
 function openMeal(card: CaregiverCard) {
+  const opening = ++mealOpening;
   activeCard.value = card;
+  mealTimezone.value = null;
   mealOpen.value = true;
+  if (card.prescription?.meals?.length) {
+    void getSystemDay().then(
+      ({ timezone }) => {
+        if (mealOpen.value && opening === mealOpening) mealTimezone.value = timezone;
+      },
+      () => { /* Manual selection stays available. */ },
+    );
+  }
 }
 
 function openHydration(card: CaregiverCard) {
@@ -250,6 +262,9 @@ async function onHydrationSubmit(amountMl: number) {
     <MealIngestionModal
       :open="mealOpen"
       :resident="activeCard?.resident ?? null"
+      :meals="activeCard?.prescription?.meals"
+      :prescription-confirmed="activeCard?.prescriptionConfirmed ?? false"
+      :timezone="mealTimezone"
       :submitting="submittingMeal"
       @close="mealOpen = false"
       @submit="onMealSubmit"
