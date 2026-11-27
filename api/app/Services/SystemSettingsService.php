@@ -44,13 +44,22 @@ class SystemSettingsService
     {
         $now = $this->localNow();
         $date ??= $now->toDateString();
-        $timezone = $now->getTimezone();
+
+        return ['now' => $now, 'date' => $date, ...self::dayBounds($date, $now->getTimezone())];
+    }
+
+    /**
+     * UTC instants of the local midnight that starts `$date` and of the next
+     * local midnight (exclusive end), so a day may last 23 or 25 hours.
+     *
+     * @return array{start: CarbonImmutable, end: CarbonImmutable}
+     */
+    public static function dayBounds(string $date, \DateTimeZone|string $timezone): array
+    {
         // Compute the next calendar date before interpreting either midnight in the system time zone.
         $nextDate = CarbonImmutable::parse($date, 'UTC')->addDay()->toDateString();
 
         return [
-            'now' => $now,
-            'date' => $date,
             'start' => CarbonImmutable::parse($date, $timezone)->utc(),
             'end' => CarbonImmutable::parse($nextDate, $timezone)->utc(),
         ];

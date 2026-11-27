@@ -8,8 +8,11 @@ use App\Enums\MealType;
 use App\Models\HydrationLog;
 use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
+use App\Services\SystemSettingsService;
 use App\Support\IngestionAcceptance;
+use App\Support\LocalDateRange;
 use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 
 /**
  * Nutrition acceptance & hydration report (TASK-312).
@@ -20,20 +23,24 @@ use Carbon\Carbon;
  * meal still count toward the summary but never appear in by_meal_type or
  * by_diet_type; applying a diet/meal filter excludes them entirely because they
  * cannot match. Hydration is a separate stream: diet/meal filters do not apply.
+ *
+ * The period is made of civil dates in the system time zone (TASK-728d): logs
+ * count from the local midnight of `from` up to, not including, the local
+ * midnight after `to`, and hydration days are local calendar dates.
  */
 class NutritionReportService
 {
     /** Residents below this share of their daily hydration target are flagged. */
     private const HYDRATION_FLAG_THRESHOLD = 60.0;
 
-    public function build(int $facilityId, Carbon $from, Carbon $to, ?string $dietType = null, ?string $mealType = null): array
+    public function build(int $facilityId, LocalDateRange $period, ?string $dietType = null, ?string $mealType = null): array
     {
         $byResident = [];
 
-        $summary = $this->aggregateMeals($facilityId, $from, $to, $dietType, $mealType, $byResident);
-        $hydration = $this->aggregateHydration($facilityId, $from, $to, $byResident);
+        $summary = $this->aggregateMeals($facilityId, $period, $dietType, $mealType, $byResident);
+        $hydration = $this->aggregateHydration($facilityId, $period, $byResident);
 
-        $targets = $this->hydrationTargets($facilityId, $to, array_keys($byResident));
+        $targets = $this->lastDayHydrationTargets($facilityId, $period, array_keys($byResident));
 
         foreach ($byResident as $residentId => $row) {
             $target = $targets[$residentId] ?? null;
@@ -47,8 +54,8 @@ class NutritionReportService
 
         return [
             'period' => [
-                'from' => $from->toDateString(),
-                'to' => $to->toDateString(),
+                'from' => $period->from,
+                'to' => $period->to,
             ],
             'summary' => [
                 'meals_logged' => $summary['meals_logged'],
@@ -66,7 +73,7 @@ class NutritionReportService
     }
 
     /** CSV rows mirror `by_resident` (bounded by the resident count). */
-    public function csvRows(int $facilityId, Carbon $from, Carbon $to, ?string $dietType = null, ?string $mealType = null): array
+    public function csvRows(int $facilityId, LocalDateRange $period, ?string $dietType = null, ?string $mealType = null): array
     {
         return array_map(
             fn (array $row) => [
@@ -82,7 +89,7 @@ class NutritionReportService
                 $row['hydration_target_ml'],
                 $row['hydration_percentage'],
             ],
-            $this->build($facilityId, $from, $to, $dietType, $mealType)['by_resident'],
+            $this->build($facilityId, $period, $dietType, $mealType)['by_resident'],
         );
     }
 
@@ -92,7 +99,7 @@ class NutritionReportService
      * @param  array<int, array>  $byResident
      * @return array{meals_logged: int, residents_with_intake: int, average_acceptance_percentage: float|null, refusals: int, incidents: int, by_meal_type: array, by_diet_type: array}
      */
-    private function aggregateMeals(int $facilityId, Carbon $from, Carbon $to, ?string $dietType, ?string $mealType, array &$byResident): array
+    private function aggregateMeals(int $facilityId, LocalDateRange $period, ?string $dietType, ?string $mealType, array &$byResident): array
     {
         $total = 0;
         $weightedSum = 0;
@@ -103,7 +110,8 @@ class NutritionReportService
 
         MealIngestionLog::query()
             ->where('facility_id', $facilityId)
-            ->whereBetween('recorded_at', [$from, $to])
+            ->where('recorded_at', '>=', $period->startUtc)
+            ->where('recorded_at', '<', $period->endUtc)
             ->whereHas('resident')
             ->with(['prescribedMeal.nutritionalPrescription', 'resident:id,name,room'])
             ->lazy()
@@ -169,16 +177,17 @@ class NutritionReportService
      * @param  array<int, array>  $byResident
      * @return array{total_ml: int}
      */
-    private function aggregateHydration(int $facilityId, Carbon $from, Carbon $to, array &$byResident): array
+    private function aggregateHydration(int $facilityId, LocalDateRange $period, array &$byResident): array
     {
         $totalMl = 0;
 
         HydrationLog::query()
             ->where('facility_id', $facilityId)
-            ->whereBetween('recorded_at', [$from, $to])
+            ->where('recorded_at', '>=', $period->startUtc)
+            ->where('recorded_at', '<', $period->endUtc)
             ->whereHas('resident')
             ->lazy()
-            ->each(function (HydrationLog $log) use (&$totalMl, &$byResident): void {
+            ->each(function (HydrationLog $log) use (&$totalMl, &$byResident, $period): void {
                 $residentId = $log->resident_id;
                 $amount = (int) $log->amount_ml;
 
@@ -189,14 +198,70 @@ class NutritionReportService
                 }
 
                 $byResident[$residentId]['hydration_ml_total'] += $amount;
-                $byResident[$residentId]['hydration_days_keys'][$log->recorded_at->toDateString()] = true;
+                $byResident[$residentId]['hydration_days_keys'][$period->localDate($log->recorded_at)] = true;
             });
 
         return ['total_ml' => $totalMl];
     }
 
     /**
+     * Hydration target of the nutrition report's last local day (TASK-728d),
+     * from the eligible prescription most recent by valid_from.
+     *
+     * - `valid_from` is a start DATE (its UTC date, TASK-727a), read as a local
+     *   calendar day: eligible when that date is on or before `to`.
+     * - `valid_until` is an exclusive instant: when set, it must fall after the
+     *   local start of `to` and after the local start of the prescription itself,
+     *   so one closed before taking effect is never chosen.
+     * - `is_active` is not used: the report is historical.
+     * - Ties on valid_from (a replacement on the same day) go to the version
+     *   created last.
+     *
+     * @param  array<int, mixed>  $residentIds
+     * @return array<int, int|null>
+     */
+    private function lastDayHydrationTargets(int $facilityId, LocalDateRange $period, array $residentIds): array
+    {
+        if ($residentIds === []) {
+            return [];
+        }
+
+        // valid_from's UTC date <= to  <=>  valid_from < (to + 1 day) 00:00 UTC.
+        $afterLastDate = CarbonImmutable::createFromFormat('!Y-m-d', $period->to, 'UTC')->addDay();
+
+        return NutritionalPrescription::query()
+            ->where('facility_id', $facilityId)
+            ->whereIn('resident_id', $residentIds)
+            ->where('valid_from', '<', $afterLastDate)
+            ->get()
+            ->groupBy('resident_id')
+            ->map(fn ($prescriptions) => $prescriptions
+                ->filter(function (NutritionalPrescription $p) use ($period): bool {
+                    if ($p->valid_until === null) {
+                        return true;
+                    }
+                    $ownStart = SystemSettingsService::dayBounds(
+                        $p->valid_from->copy()->utc()->toDateString(),
+                        $period->timezone,
+                    )['start'];
+
+                    return $p->valid_until->gt($period->lastDayStartUtc) && $p->valid_until->gt($ownStart);
+                })
+                // A replacement on the same start date ties on valid_from: the
+                // version created last wins (created_at, then id).
+                ->sortByDesc(fn (NutritionalPrescription $p) => [
+                    $p->valid_from->getTimestamp(),
+                    $p->created_at?->getTimestamp() ?? 0,
+                    $p->id,
+                ])
+                ->first()?->hydration_target_ml)
+            ->all();
+    }
+
+    /**
      * Prescription in force at the end of the period, most recent by valid_from.
+     * Used by the resident evolution report; the nutrition report has its own
+     * local-day selection (lastDayHydrationTargets).
      *
      * `is_active` is deliberately not used: it reflects the CURRENT state, so a
      * prescription replaced after the period would vanish from a historical
