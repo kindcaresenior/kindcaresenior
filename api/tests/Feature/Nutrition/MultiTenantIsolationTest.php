@@ -137,12 +137,14 @@ it('prescription isolation: admin A receives 403 when viewing a facility B presc
         ->assertStatus(403);
 });
 
-it('prescription isolation: admin A receives 403 when deleting a facility B prescription', function () {
+it('prescription isolation: DELETE of a facility B prescription answers 405 and leaves it untouched', function () {
     $prescriptionB = makePrescription($this->residentB);
 
     $this->actingAs($this->adminA)
         ->deleteJson("/api/nutritional-prescriptions/{$prescriptionB->id}")
-        ->assertStatus(403);
+        ->assertStatus(405);
+
+    $this->assertNotSoftDeleted('nutritional_prescriptions', ['id' => $prescriptionB->id]);
 });
 
 it('prescription isolation: facility A list does not contain facility B IDs', function () {

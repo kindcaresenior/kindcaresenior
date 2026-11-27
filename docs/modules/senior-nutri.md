@@ -28,7 +28,8 @@ dashboard.
 | `HydrationLog` | `hydration_logs` | Registo de hidratação; `SoftDeletes`. |
 
 ### Principais endpoints (API)
-- `GET/POST/PUT/DELETE /api/nutritional-prescriptions` — Crud de prescrições.
+- `GET`, `POST /api/nutritional-prescriptions` — Lista e criação de prescrições.
+- `GET`, `PUT`, `PATCH /api/nutritional-prescriptions/{id}` — Detalhe e atualização. Não há exclusão: `DELETE` responde `405 Method Not Allowed` (cabeçalho `Allow` sem `DELETE`), independentemente de autenticação, papel ou existência do registro. Para encerrar uma prescrição, envie `PUT`/`PATCH` com `{ "is_active": false }`; ela continua consultável no histórico.
 - `GET /api/kitchen/production-summary` — Mapa de produção (KDS).
 - `GET /api/kitchen/exceptions` — Lista de exceções/substituições.
 - `GET /api/kitchen/labels` — Rótulos por prato.

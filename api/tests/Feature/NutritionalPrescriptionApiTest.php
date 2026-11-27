@@ -3,6 +3,7 @@
 use App\Enums\AdministrationRoute;
 use App\Enums\DietType;
 use App\Enums\ThickeningLevel;
+use App\Enums\UserRole;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Models\Facility;
@@ -14,7 +15,9 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use App\Services\SystemSettingsService;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -601,54 +604,115 @@ it('update rejects resident_id (422)', function () {
         ->assertJsonValidationErrors(['resident_id']);
 });
 
-it('admin of facility A soft deletes a facility A prescription', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
+// The API has no destroy route: the router answers 405 before authentication
+// and route-model binding run, so the answer never depends on the caller or
+// on the record. Prescriptions are closed with { is_active: false } instead.
+function allowedMethods(TestResponse $response): array
+{
+    $methods = array_map('trim', explode(',', (string) $response->headers->get('Allow')));
+    sort($methods);
 
-    $this->actingAs($this->adminA)
-        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}")
-        ->assertStatus(200);
+    return $methods;
+}
 
-    $this->assertSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
-});
-
-it('caregiver CANNOT soft delete (403)', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
-
-    $response = $this->actingAs($this->caregiverA)
-        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}");
-
-    $response->assertStatus(403);
-});
-
-it('family member CANNOT soft delete (403)', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
-
-    $response = $this->actingAs($this->familiar)
-        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}");
-
-    $response->assertStatus(403);
-});
-
-it('admin of facility A cannot delete a facility B prescription (403)', function () {
-    $prescription = NutritionalPrescription::factory()->create([
+it('answers 405 to DELETE for every role, with an Allow header that excludes DELETE', function (string $role) {
+    $user = User::factory()->withRole($role)->create(['facility_id' => $this->facilityA->id]);
+    $own = ($this->prescriptionForUpdate)();
+    $other = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facilityB->id,
         'resident_id' => $this->residentB->id,
     ]);
 
-    $response = $this->actingAs($this->adminA)
-        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}");
+    foreach ([$own->id, $other->id, 999999] as $id) {
+        $response = $this->actingAs($user)->deleteJson("/api/nutritional-prescriptions/{$id}");
 
-    $response->assertStatus(403);
+        $response->assertStatus(405);
+        expect(allowedMethods($response))->toBe(['GET', 'HEAD', 'PATCH', 'PUT']);
+    }
+
+    expect(NutritionalPrescription::query()->whereKey([$own->id, $other->id])->count())->toBe(2);
+})->with(UserRole::values());
+
+it('answers 405 (not 401) to an anonymous DELETE, whether or not the prescription exists', function () {
+    $own = ($this->prescriptionForUpdate)();
+
+    foreach ([$own->id, 999999] as $id) {
+        $response = $this->deleteJson("/api/nutritional-prescriptions/{$id}");
+
+        $response->assertStatus(405);
+        expect(allowedMethods($response))->toBe(['GET', 'HEAD', 'PATCH', 'PUT']);
+    }
+
+    $this->assertNotSoftDeleted('nutritional_prescriptions', ['id' => $own->id]);
 });
+
+it('keeps an active prescription untouched, readable and in the history after a DELETE attempt', function () {
+    $this->freezeSecond();
+    $prescription = ($this->prescriptionForUpdate)();
+    $meal = PrescribedMeal::factory()->create(['nutritional_prescription_id' => $prescription->id]);
+    $item = PrescribedMealItem::factory()->create(['prescribed_meal_id' => $meal->id]);
+    $before = DB::table('nutritional_prescriptions')->where('id', $prescription->id)
+        ->first(['deleted_at', 'is_active', 'valid_from', 'valid_until']);
+    Event::fake();
+
+    $this->actingAs($this->adminA)
+        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}")
+        ->assertStatus(405);
+
+    $after = DB::table('nutritional_prescriptions')->where('id', $prescription->id)
+        ->first(['deleted_at', 'is_active', 'valid_from', 'valid_until']);
+    expect($after)->toEqual($before)
+        ->and($after->deleted_at)->toBeNull()
+        ->and((bool) $after->is_active)->toBeTrue()
+        ->and($after->valid_until)->toBeNull();
+
+    Event::assertNotDispatched(RecordModified::class);
+
+    $this->actingAs($this->adminA)
+        ->getJson("/api/nutritional-prescriptions/{$prescription->id}")
+        ->assertOk()
+        ->assertJsonPath('data.id', $prescription->id)
+        ->assertJsonPath('data.meals.0.id', $meal->id)
+        ->assertJsonPath('data.meals.0.items.0.id', $item->id);
+
+    $this->actingAs($this->adminA)
+        ->getJson("/api/nutritional-prescriptions?resident_id={$this->residentA->id}")
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $prescription->id)
+        ->assertJsonPath('data.0.meals.0.items.0.id', $item->id);
+});
+
+it('omits a legacy prescription deleted directly in the database from the list and answers 404 on detail', function () {
+    $legacy = ($this->prescriptionForUpdate)();
+    $visible = ($this->prescriptionForUpdate)(['is_active' => false, 'valid_until' => now()]);
+    DB::table('nutritional_prescriptions')->where('id', $legacy->id)->update(['deleted_at' => now()]);
+
+    $ids = collect($this->actingAs($this->adminA)
+        ->getJson("/api/nutritional-prescriptions?resident_id={$this->residentA->id}")
+        ->assertOk()
+        ->json('data'))->pluck('id');
+
+    expect($ids)->toContain($visible->id)->not->toContain($legacy->id);
+
+    $this->actingAs($this->adminA)
+        ->getJson("/api/nutritional-prescriptions/{$legacy->id}")
+        ->assertNotFound();
+});
+
+it('closes a prescription through PUT and PATCH with is_active=false and keeps it in the history', function (string $verb) {
+    $prescription = ($this->prescriptionForUpdate)();
+
+    $this->actingAs($this->nutritionistA)
+        ->json($verb, "/api/nutritional-prescriptions/{$prescription->id}", ['is_active' => false])
+        ->assertOk()
+        ->assertJsonPath('data.is_active', false);
+
+    $this->assertNotSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
+    $this->actingAs($this->nutritionistA)
+        ->getJson("/api/nutritional-prescriptions?resident_id={$this->residentA->id}&is_active=0")
+        ->assertOk()
+        ->assertJsonPath('data.0.id', $prescription->id);
+})->with(['PUT', 'PATCH']);
 
 it('dispatches RecordAccessed when viewing a prescription', function () {
     $prescription = NutritionalPrescription::factory()->create([
@@ -700,22 +764,6 @@ it('dispatches RecordModified on update', function () {
     });
 });
 
-it('dispatches RecordModified on soft deletion', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
-    Event::fake();
-
-    $this->actingAs($this->adminA)
-        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}");
-
-    Event::assertDispatched(RecordModified::class, function (RecordModified $event) use ($prescription) {
-        return $event->action === 'delete'
-            && $event->modelId == $prescription->id;
-    });
-});
-
 it('creates a prescription and deactivates the previous one for the same resident', function () {
     // `valid_until` is compared with now() to the second.
     $this->freezeSecond();
@@ -741,6 +789,32 @@ it('creates a prescription and deactivates the previous one for the same residen
         ->where('is_active', true)
         ->count();
     expect($activeCount)->toBe(1);
+});
+
+it('keeps a replaced prescription readable in the detail and in the history', function () {
+    $previous = NutritionalPrescription::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'resident_id' => $this->residentA->id,
+        'is_active' => true,
+        'valid_until' => null,
+    ]);
+
+    $newId = $this->actingAs($this->nutritionistA)
+        ->postJson('/api/nutritional-prescriptions', ($this->validPayload)($this->residentA->id))
+        ->assertStatus(201)
+        ->json('data.id');
+
+    $this->actingAs($this->nutritionistA)
+        ->getJson("/api/nutritional-prescriptions/{$previous->id}")
+        ->assertOk()
+        ->assertJsonPath('data.is_active', false);
+
+    $ids = collect($this->actingAs($this->nutritionistA)
+        ->getJson("/api/nutritional-prescriptions?resident_id={$this->residentA->id}")
+        ->assertOk()
+        ->json('data'))->pluck('id');
+
+    expect($ids)->toContain($previous->id)->toContain($newId);
 });
 
 it('does not affect other residents prescriptions when creating a new one', function () {
@@ -836,25 +910,6 @@ it('removes associated meals and items on cascade delete', function () {
 
     expect($mealExists)->toBeFalse()
         ->and($itemExists)->toBeFalse();
-});
-
-it('API soft delete does not remove meals (prescription remains in database)', function () {
-    $prescription = NutritionalPrescription::factory()->create([
-        'facility_id' => $this->facilityA->id,
-        'resident_id' => $this->residentA->id,
-    ]);
-
-    $meal = PrescribedMeal::factory()->create([
-        'nutritional_prescription_id' => $prescription->id,
-    ]);
-
-    $this->actingAs($this->adminA)
-        ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}")
-        ->assertStatus(200);
-
-    $this->assertSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
-
-    expect(PrescribedMeal::where('id', $meal->id)->exists())->toBeTrue();
 });
 
 it('reports the system day in the system time zone', function () {
