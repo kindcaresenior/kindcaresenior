@@ -1,6 +1,6 @@
 # TASK-728b — Dashboard SeniorNutri: atualização automática
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-728b-dashboard-refresh`\
 **Referências:** `web/src/modules/nutrition/store.ts` (`useNutritionDashboardStore`), `SeniorNutriDashboardView.vue`, `SeniorNutriDashboardView.test.ts`, `getNutritionDashboard` (`api.ts`), `GET /api/nutrition/dashboard`.
 
