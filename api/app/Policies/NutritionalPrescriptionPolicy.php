@@ -32,15 +32,4 @@ class NutritionalPrescriptionPolicy extends BasePolicy
         return $this->hasRole($user, self::WRITE_ROLES)
             && $prescription->facility_id === $user->facility_id;
     }
-
-    public function delete(User $user, NutritionalPrescription $prescription): bool
-    {
-        return $this->hasRole($user, self::WRITE_ROLES)
-            && $prescription->facility_id === $user->facility_id;
-    }
-
-    public function forceDelete(User $user, NutritionalPrescription $prescription): bool
-    {
-        return $this->delete($user, $prescription);
-    }
 }

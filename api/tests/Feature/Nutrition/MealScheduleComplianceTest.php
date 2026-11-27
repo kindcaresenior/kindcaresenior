@@ -6,6 +6,7 @@ use App\Models\Facility;
 use App\Models\HydrationLog;
 use App\Models\MealIngestionLog;
 use App\Models\NutritionalPrescription;
+use App\Models\PrescribedMeal;
 use App\Models\Resident;
 use App\Models\User;
 use App\Services\SystemSettingsService;
@@ -84,15 +85,13 @@ it('rejects a meal outside the 6 required types (422)', function () {
 
 /*
  |--------------------------------------------------------------------------
- | Traceability / LGPD — physical deletion prohibited (SoftDeletes + author)
+ | Traceability / LGPD — no deletion through the API
  |--------------------------------------------------------------------------
- | Prescriptions, ingestion records and hydration records are never physically
- | deleted: they use SoftDeletes and the author of the deletion is recorded
- | in the audit log (RecordModified → audit_logs).
- |
- | NOTE: MealIngestionLog and HydrationLog do not expose DELETE endpoints
- | (TASK-309 covered recording only), so they cannot be deleted through the API.
- | SoftDeletes and the absence of DELETE are verified below.
+ | Prescriptions, ingestion records and hydration records keep SoftDeletes at
+ | the model level, but none of them can be deleted through the API:
+ | DELETE /api/nutritional-prescriptions/{id} answers 405 (a prescription is
+ | closed with is_active=false) and the ingestion and hydration endpoints
+ | expose no DELETE at all (TASK-309 covered recording only).
  */
 
 it('NutritionalPrescription uses SoftDeletes', function () {
@@ -104,28 +103,44 @@ it('NutritionalPrescription uses SoftDeletes', function () {
         ->toBeTrue();
 });
 
-it('soft deletes a prescription and records the author', function () {
+it('rejects DELETE of a prescription (405) and keeps its links and the audit log intact', function () {
     $prescription = NutritionalPrescription::factory()->create([
         'facility_id' => $this->facility->id,
         'resident_id' => $this->resident->id,
     ]);
+    $meal = PrescribedMeal::factory()->create(['nutritional_prescription_id' => $prescription->id]);
+    $ingestion = MealIngestionLog::factory()->create([
+        'facility_id' => $this->facility->id,
+        'resident_id' => $this->resident->id,
+        'prescribed_meal_id' => $meal->id,
+        'logged_by_user_id' => $this->admin->id,
+    ]);
 
     $this->actingAs($this->admin)
         ->deleteJson("/api/nutritional-prescriptions/{$prescription->id}")
-        ->assertStatus(200);
+        ->assertStatus(405);
 
-    // The record remains in the database after soft deletion.
-    $this->assertDatabaseHas('nutritional_prescriptions', ['id' => $prescription->id]);
-    $this->assertSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
-
-    // The audit log records the author of the deletion (action: delete).
-    $this->assertDatabaseHas('audit_logs', [
-        'user_id' => $this->admin->id,
-        'resident_id' => $this->resident->id,
+    $this->assertNotSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
+    $this->assertDatabaseHas('prescribed_meals', ['id' => $meal->id, 'nutritional_prescription_id' => $prescription->id]);
+    $this->assertDatabaseHas('meal_ingestion_logs', ['id' => $ingestion->id, 'prescribed_meal_id' => $meal->id, 'deleted_at' => null]);
+    $this->assertDatabaseMissing('audit_logs', [
         'model_type' => NutritionalPrescription::class,
         'model_id' => $prescription->id,
         'action' => 'delete',
     ]);
+});
+
+it('soft deleting a prescription at the model level keeps meals and ingestion links', function () {
+    $prescription = NutritionalPrescription::factory()->create([
+        'facility_id' => $this->facility->id,
+        'resident_id' => $this->resident->id,
+    ]);
+    $meal = PrescribedMeal::factory()->create(['nutritional_prescription_id' => $prescription->id]);
+
+    $prescription->delete();
+
+    $this->assertSoftDeleted('nutritional_prescriptions', ['id' => $prescription->id]);
+    $this->assertDatabaseHas('prescribed_meals', ['id' => $meal->id, 'nutritional_prescription_id' => $prescription->id]);
 });
 
 it('MealIngestionLog and HydrationLog do not expose DELETE endpoints', function () {

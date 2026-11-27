@@ -82,7 +82,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('photo', [EmployeePhotoController::class, 'upload']);
         Route::delete('photo', [EmployeePhotoController::class, 'delete']);
     });
-    Route::apiResource('nutritional-prescriptions', NutritionalPrescriptionController::class);
+    // No destroy: prescriptions are closed (is_active=false), never deleted.
+    Route::apiResource('nutritional-prescriptions', NutritionalPrescriptionController::class)
+        ->except(['destroy']);
     Route::apiResource('employee-positions', EmployeePositionController::class);
     Route::apiResource('wings', WingController::class);
     Route::apiResource('storage-locations', StorageLocationController::class);
