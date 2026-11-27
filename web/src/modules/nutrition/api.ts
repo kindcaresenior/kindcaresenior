@@ -46,9 +46,12 @@ export interface NutritionDashboard {
   alerts: NutritionDashboardAlerts;
 }
 
-export async function getNutritionDashboard(): Promise<NutritionDashboard> {
+export async function getNutritionDashboard(
+  options: { signal?: AbortSignal } = {},
+): Promise<NutritionDashboard> {
   const { data } = await api.get<{ data: NutritionDashboard }>(
     "/nutrition/dashboard",
+    { signal: options.signal },
   );
   return data.data;
 }

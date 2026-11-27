@@ -1,16 +1,95 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { useNutritionDashboardStore } from "../store";
 import NutritionKpiCards from "./components/NutritionKpiCards.vue";
 import NutritionAlertsPanel from "./components/NutritionAlertsPanel.vue";
 import NutritionQuickActions from "./components/NutritionQuickActions.vue";
 import { useLocale } from "@/i18n";
+import { useAuthStore } from "@/shared/stores/auth";
 
-const { t } = useLocale();
+const { t, d } = useLocale();
 const store = useNutritionDashboardStore();
+const auth = useAuthStore();
+
+const REFRESH_INTERVAL_MS = 60_000;
+
+const formatTime = (ms: number) =>
+  d(new Date(ms), { hour: "2-digit", minute: "2-digit" });
+const lastUpdatedLabel = computed(() =>
+  store.lastUpdatedAt === null ? "" : formatTime(store.lastUpdatedAt),
+);
+
+// Um único temporizador: `schedule` sempre descarta o anterior.
+let timer: ReturnType<typeof setTimeout> | null = null;
+let disposed = false;
+
+const isVisible = () => document.visibilityState === "visible";
+// Every trigger (timer, return to the tab, manual action, new session) passes
+// here: no query without a session or with the tab hidden.
+const canQuery = () => !disposed && auth.user !== null && isVisible();
+
+const clearTimer = () => {
+  if (timer !== null) clearTimeout(timer);
+  timer = null;
+};
+
+const schedule = (delay: number) => {
+  clearTimer();
+  if (!canQuery()) return;
+  timer = setTimeout(onTick, delay);
+};
+
+// Consulta imediata; a contagem recomeça do início da tentativa aceita.
+const attempt = (): boolean => {
+  if (!canQuery() || !store.request()) return false;
+  schedule(REFRESH_INTERVAL_MS);
+  return true;
+};
+
+function onTick() {
+  timer = null;
+  if (!canQuery()) return;
+  // Com consulta em andamento o disparo é pulado (sem fila); a contagem segue.
+  if (!attempt()) schedule(REFRESH_INTERVAL_MS);
+}
+
+const onVisibilityChange = () => {
+  if (!canQuery()) {
+    clearTimer();
+    return;
+  }
+  if (store.inFlight) {
+    schedule(REFRESH_INTERVAL_MS);
+    return;
+  }
+  const last = store.lastUpdatedAt;
+  const elapsed = last === null ? Infinity : Date.now() - last;
+  if (elapsed >= REFRESH_INTERVAL_MS) attempt();
+  else schedule(REFRESH_INTERVAL_MS - elapsed);
+};
+
+// Sessão/unidade trocada: o store já descartou tudo; recomeça o ciclo.
+// Sem usuário (logout), `attempt` não consulta: a navegação para o login
+// desmonta a tela.
+watch(
+  () => store.epoch,
+  () => {
+    if (disposed) return;
+    clearTimer();
+    attempt();
+  },
+);
 
 onMounted(() => {
-  store.load();
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  attempt();
+});
+
+onBeforeUnmount(() => {
+  disposed = true;
+  clearTimer();
+  document.removeEventListener("visibilitychange", onVisibilityChange);
+  store.reset();
 });
 </script>
 
@@ -46,7 +125,8 @@ onMounted(() => {
           type="button"
           class="btn-primary self-start md:self-auto"
           data-test="dashboard-retry"
-          @click="store.load()"
+          :disabled="store.inFlight"
+          @click="attempt()"
         >
           <span class="material-symbols-outlined">refresh</span>
           {{ t("nutrition.dashboard.retry") }}
@@ -80,6 +160,46 @@ onMounted(() => {
 
       <!-- Conteúdo carregado -->
       <template v-else-if="store.kpis">
+        <div class="mb-4 flex flex-wrap items-center justify-end gap-3">
+          <p
+            class="label-sm text-on-surface-variant m-0"
+            data-test="dashboard-updated-at"
+            aria-live="off"
+          >
+            {{ t("nutrition.dashboard.updatedAt", { time: lastUpdatedLabel }) }}
+          </p>
+          <button
+            type="button"
+            class="btn-secondary"
+            data-test="dashboard-refresh"
+            :disabled="store.inFlight"
+            @click="attempt()"
+          >
+            <span class="material-symbols-outlined">refresh</span>
+            {{ t("nutrition.dashboard.refresh") }}
+          </button>
+        </div>
+
+        <div
+          v-if="store.refreshError"
+          class="mb-4 flex flex-col md:flex-row md:items-center gap-3 rounded-md border border-outline-variant bg-surface-container-low p-3 text-on-surface-variant"
+          data-test="dashboard-refresh-error"
+          role="status"
+        >
+          <p class="body-md flex-1 m-0">
+            {{ t("nutrition.dashboard.refreshError", { time: lastUpdatedLabel }) }}
+          </p>
+          <button
+            type="button"
+            class="btn-secondary self-start md:self-auto"
+            data-test="dashboard-refresh-retry"
+            :disabled="store.inFlight"
+            @click="attempt()"
+          >
+            {{ t("nutrition.dashboard.retry") }}
+          </button>
+        </div>
+
         <NutritionKpiCards class="mb-6 md:mb-8" :kpis="store.kpis" />
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">

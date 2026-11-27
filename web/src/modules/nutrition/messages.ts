@@ -23,6 +23,9 @@ export const ptBR = {
       loadError: "Não foi possível carregar o painel de nutrição.",
       retry: "Tentar novamente",
       loading: "Carregando painel de nutrição…",
+      refresh: "Atualizar",
+      updatedAt: "Atualizado às {time}",
+      refreshError: "Não foi possível atualizar. Mostrando dados das {time}.",
 
       kpis: {
         sectionTitle: "Indicadores do dia",
@@ -474,6 +477,9 @@ export const en: typeof ptBR = {
       loadError: "Could not load the nutrition dashboard.",
       retry: "Try again",
       loading: "Loading nutrition dashboard…",
+      refresh: "Refresh",
+      updatedAt: "Updated at {time}",
+      refreshError: "Could not refresh. Showing data from {time}.",
 
       kpis: {
         sectionTitle: "Today's metrics",
