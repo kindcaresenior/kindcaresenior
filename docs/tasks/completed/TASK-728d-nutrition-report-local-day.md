@@ -1,8 +1,8 @@
 # TASK-728d — Relatório nutricional: período e dias no fuso do sistema
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-728d-nutrition-report-local-day`\
-**Referências:** [TASK-727c](completed/TASK-727c-kitchen-hydration-day.md) (dia local), [TASK-727a](completed/TASK-727a-prescription-start-date.md) (início da vigência), [TASK-727d](completed/TASK-727d-meal-link-nutrition-menu.md) (fim exclusivo), `NutritionReportRequest`, `NursingEvolutionReportRequest`, `NutritionReportController`, `NutritionReportService`, `ResidentEvolutionReportService`, `api/tests/Feature/Reports/NutritionReportApiTest.php`.
+**Referências:** [TASK-727c](TASK-727c-kitchen-hydration-day.md) (dia local), [TASK-727a](TASK-727a-prescription-start-date.md) (início da vigência), [TASK-727d](TASK-727d-meal-link-nutrition-menu.md) (fim exclusivo), `NutritionReportRequest`, `NursingEvolutionReportRequest`, `NutritionReportController`, `NutritionReportService`, `ResidentEvolutionReportService`, `api/tests/Feature/Reports/NutritionReportApiTest.php`.
 
 ## Objetivo
 

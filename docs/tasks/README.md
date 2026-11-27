@@ -195,7 +195,7 @@ A 727d usa o endpoint de dia e fuso do sistema da 727a para sugerir a refeição
 **Pendências registradas:**
 
 - E2E da TASK-727a (`nutrition-flow.spec.ts`) ainda não rodou: depende de `migrate:fresh --seed`.
-- O relatório nutricional agrupa os dias de hidratação pela data UTC de `recorded_at` (`Reports/NutritionReportService.php`, ao montar `hydration_days_keys`). Planejado na [TASK-728d](TASK-728d-nutrition-report-local-day.md).
+- O relatório nutricional agrupa os dias de hidratação pela data UTC de `recorded_at` (`Reports/NutritionReportService.php`, ao montar `hydration_days_keys`). Resolvido na [TASK-728d](completed/TASK-728d-nutrition-report-local-day.md): os dias agora seguem o fuso do sistema.
 
 ### SeniorNutri: filtros clínicos, atualização do dashboard, histórico e relatório
 
@@ -206,7 +206,7 @@ A 727d usa o endpoint de dia e fuso do sistema da 727a para sugerir a refeição
 | [TASK-728a](completed/TASK-728a-clinical-filters.md) | Visão Clínica: filtros por alergia e por alertas do dashboard, sobre a lista inteira | Concluída | `feature/TASK-728a-clinical-filters` |
 | [TASK-728b](completed/TASK-728b-dashboard-refresh.md) | Dashboard: atualização automática a cada 60 s com a aba visível | Concluída | `feature/TASK-728b-dashboard-refresh` |
 | [TASK-728c](completed/TASK-728c-prescription-no-delete.md) | Prescrição: sem exclusão pela API (405) | Concluída | `feature/TASK-728c-prescription-no-delete` |
-| [TASK-728d](TASK-728d-nutrition-report-local-day.md) | Relatório nutricional: período e dias no fuso do sistema | Planejada | `feature/TASK-728d-nutrition-report-local-day` |
+| [TASK-728d](completed/TASK-728d-nutrition-report-local-day.md) | Relatório nutricional: período e dias no fuso do sistema | Concluída | `feature/TASK-728d-nutrition-report-local-day` |
 
 #### Dependências
 
