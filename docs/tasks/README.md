@@ -186,7 +186,7 @@ TASK-726a ─┬─ TASK-726b
 | [TASK-727a](completed/TASK-727a-prescription-start-date.md) | Prescrição: vigência no POST (dia de referência do sistema, sem início futuro, sem `is_active`/`valid_until` do cliente) | Concluída | `feature/TASK-727a-prescription-start-date` |
 | [TASK-727b](completed/TASK-727b-caregiver-allergies.md) | Cuidador: alergias em lote e sinalizadas quando indisponíveis | Concluída | `feature/TASK-727b-caregiver-allergies` |
 | [TASK-727c](completed/TASK-727c-kitchen-hydration-day.md) | Cozinha: residentes ativos no consolidado; hidratação no dia local | Concluída | `feature/TASK-727c-kitchen-hydration-day` |
-| [TASK-727d](TASK-727d-meal-link-nutrition-menu.md) | Ingestão ligada à refeição prescrita e menu "Nutrição" por papel | Planejada | `feature/TASK-727d-meal-link-nutrition-menu` |
+| [TASK-727d](completed/TASK-727d-meal-link-nutrition-menu.md) | Ingestão ligada à refeição prescrita e menu "Nutrição" por papel | Concluída | `feature/TASK-727d-meal-link-nutrition-menu` |
 
 #### Dependências
 

@@ -16,6 +16,8 @@ export default {
     api: {
       nutritionalPrescriptionAlreadyClosed: "Esta prescrição dietética já está encerrada.",
       prescriptionStartInFuture: "A vigência não pode começar no futuro.",
+      prescribedMealUnavailable: "A refeição prescrita está indisponível para este residente.",
+      prescribedMealOutsideValidity: "A prescrição da refeição não estava vigente no horário do registro.",
       measurementAlreadyInvalidated: "Esta pesagem já foi marcada como erro.",
       measurementTooFarInFuture: "A data e hora da pesagem não podem estar mais de cinco minutos no futuro.",
       doseTooEarly: "A dose ainda não pode ser administrada.",

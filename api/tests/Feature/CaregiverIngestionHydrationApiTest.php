@@ -15,12 +15,15 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 
-function makePrescribedMeal(Resident $resident): PrescribedMeal
+function makePrescribedMeal(Resident $resident, array $overrides = []): PrescribedMeal
 {
-    $prescription = NutritionalPrescription::factory()->create([
+    $prescription = NutritionalPrescription::factory()->create(array_replace([
         'facility_id' => $resident->facility_id,
         'resident_id' => $resident->id,
-    ]);
+        'valid_from' => now()->subDay()->startOfDay(),
+        'valid_until' => null,
+        'is_active' => true,
+    ], $overrides));
 
     return PrescribedMeal::factory()->create([
         'nutritional_prescription_id' => $prescription->id,
@@ -106,6 +109,89 @@ it('registers hydration by a caregiver with automatic facility and user assignme
         'logged_by_user_id' => $this->caregiverA->id,
         'amount_ml' => 200,
     ]);
+});
+
+it('links an active prescribed meal using the same default instant for validation and storage', function () {
+    SystemSetting::query()->updateOrCreate(['key' => 'default_timezone'], ['value' => 'America/Sao_Paulo']);
+    $this->travelTo(CarbonImmutable::parse('2026-11-27 01:30:00', 'UTC'));
+    $meal = makePrescribedMeal($this->residentA, ['valid_from' => '2026-11-26 00:00:00']);
+
+    $response = $this->actingAs($this->caregiverA)->postJson('/api/caregiver/meal-ingestions', array_replace(
+        ($this->validMealPayload)($this->residentA->id),
+        ['resident_id' => (string) $this->residentA->id, 'prescribed_meal_id' => $meal->id],
+    ))->assertCreated()->assertJsonPath('data.prescribed_meal_id', $meal->id);
+
+    $this->assertDatabaseHas('meal_ingestion_logs', [
+        'id' => $response->json('data.id'),
+        'prescribed_meal_id' => $meal->id,
+        'recorded_at' => '2026-11-27 01:30:00',
+    ]);
+});
+
+it('accepts a past linked meal of a closed prescription and stores the supplied instant in UTC', function () {
+    SystemSetting::query()->updateOrCreate(['key' => 'default_timezone'], ['value' => 'America/Sao_Paulo']);
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00:00', 'UTC'));
+    $meal = makePrescribedMeal($this->residentA, [
+        'valid_from' => '2026-11-26 00:00:00',
+        'valid_until' => '2026-11-27 01:00:00',
+        'is_active' => false,
+    ]);
+
+    $this->actingAs($this->caregiverA)
+        ->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id, [
+            'prescribed_meal_id' => $meal->id,
+            'recorded_at' => '2026-11-26T21:59:59-03:00',
+        ]))
+        ->assertCreated()
+        ->assertJsonPath('data.prescribed_meal_id', $meal->id);
+
+    $this->assertDatabaseHas('meal_ingestion_logs', [
+        'prescribed_meal_id' => $meal->id,
+        'recorded_at' => '2026-11-27 00:59:59',
+    ]);
+});
+
+it('rejects a linked meal outside prescription validity', function (string $recordedAt, ?string $validUntil, bool $isActive) {
+    SystemSetting::query()->updateOrCreate(['key' => 'default_timezone'], ['value' => 'America/Sao_Paulo']);
+    $this->travelTo(CarbonImmutable::parse('2026-11-30 12:00:00', 'UTC'));
+    $meal = makePrescribedMeal($this->residentA, [
+        'valid_from' => '2026-11-26 00:00:00',
+        'valid_until' => $validUntil,
+        'is_active' => $isActive,
+    ]);
+
+    $this->actingAs($this->caregiverA)
+        ->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id, [
+            'prescribed_meal_id' => $meal->id,
+            'recorded_at' => $recordedAt,
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.prescribed_meal_id.0', 'The dietary prescription was not valid at the time of the meal.');
+
+    $this->assertDatabaseCount('meal_ingestion_logs', 0);
+})->with([
+    'previous local day' => ['2026-11-26 01:00:00', null, true],
+    'exclusive end' => ['2026-11-27 01:00:00', '2026-11-27 01:00:00', false],
+    'after the end' => ['2026-11-27 01:00:01', '2026-11-27 01:00:00', false],
+    'inactive without an end' => ['2026-11-26 12:00:00', null, false],
+]);
+
+it('rejects a meal whose prescription was deleted and accepts a log without a link', function () {
+    $meal = makePrescribedMeal($this->residentA);
+    $meal->nutritionalPrescription->delete();
+
+    $this->actingAs($this->caregiverA)
+        ->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id, [
+            'prescribed_meal_id' => $meal->id,
+        ]))
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('prescribed_meal_id');
+
+    $this->postJson('/api/caregiver/meal-ingestions', ($this->validMealPayload)($this->residentA->id, [
+        'prescribed_meal_id' => null,
+    ]))
+        ->assertCreated()
+        ->assertJsonPath('data.prescribed_meal_id', null);
 });
 
 it('fills recorded_at with the current date when not provided', function () {

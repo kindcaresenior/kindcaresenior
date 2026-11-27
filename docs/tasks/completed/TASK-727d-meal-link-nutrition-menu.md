@@ -1,10 +1,10 @@
 # TASK-727d — SeniorNutri: ingestão ligada à refeição prescrita e menu "Nutrição" por papel
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-727d-meal-link-nutrition-menu`\
 **Referências:** `MealIngestionModal.vue`, `CaregiverMobileView.vue`, `caregiverStore.ts`, `StoreMealIngestionLogRequest`, `MealIngestionLogController`, `ResidentEvolutionReportService`, `AppSidebar.vue`, `AppBottomNav.vue`, `MobileSecondaryMenu.vue`, `web/src/router/index.ts`, `NUTRITION_ROUTES` (`constants.ts`).
 
-**Dependência:** a sugestão de refeição usa o fuso retornado por `GET /api/system/today`, entregue pela [TASK-727a](completed/TASK-727a-prescription-start-date.md). A validação da API de ingestão e o menu podem ser implementados sem esse endpoint.
+**Dependência:** a sugestão de refeição usa o fuso retornado por `GET /api/system/today`, entregue pela [TASK-727a](TASK-727a-prescription-start-date.md). A validação da API de ingestão e o menu podem ser implementados sem esse endpoint.
 
 ## Objetivo
 
@@ -21,6 +21,7 @@ Duas lacunas de uso, independentes entre si:
 - **Com refeições prescritas:** listar as refeições por horário, com tipo e horário em botões grandes. Sugerir a última refeição com horário igual ou anterior à hora atual no fuso global do sistema. Abrir sem sugestão e permitir escolha manual quando todas estiverem no futuro, houver empate no horário mais recente ou o fuso estiver indisponível. Usar o fuso retornado pelo servidor para calcular a hora a partir do instante atual cada vez que o modal abrir.
 - O cuidador confirma a refeição ao tocar na opção sugerida ou em outra da lista. A sugestão pode exibir os detalhes, mas o envio fica bloqueado até a escolha explícita. Mostrar as orientações ao cuidador e os itens da refeição (descrição, preparo, marca de substituição), só para leitura. Enviar o `prescribed_meal_id` da opção confirmada.
 - **Sem prescrição ativa ou sem refeições:** o modal funciona como hoje e envia `prescribed_meal_id: null`.
+- **Prescrição não confirmada:** se a lista de prescrições veio incompleta e o residente ficou sem confirmação, mostrar o aviso existente e bloquear o envio até a consulta confirmar a prescrição ou sua ausência.
 - Trocar de residente ou reabrir o modal limpa a confirmação e recalcula a sugestão para o residente atual.
 - Nenhum texto literal; chaves novas em pt-BR e en.
 
@@ -47,6 +48,7 @@ Duas lacunas de uso, independentes entre si:
 - Modal com refeições: lista em ordem de horário e usa a hora no fuso do sistema (relógio fixo com `vi.setSystemTime` e fuso do ambiente diferente). Verificar que uma refeição futura mais próxima não é sugerida, que o envio exige escolha explícita e que selecionar outra opção atualiza orientações, itens e `prescribed_meal_id`.
 - Modal sem sugestão (todas as refeições futuras, empate no horário mais recente ou fuso indisponível): permite escolher manualmente e exige confirmação. Modal sem prescrição ativa ou com lista vazia: envia `prescribed_meal_id: null`.
 - Troca de residente e reabertura limpam a confirmação anterior. Nenhum ID do residente anterior pode ser enviado.
+- Cartão com prescrição não confirmada abre o modal com aviso e não permite registrar a ingestão com vínculo nulo.
 - Router: acesso direto com sessão ainda não carregada leva `kitchen` à cozinha após carregar os papéis. Cobrir destino dos papéis de dashboard, usuário com `kitchen` e `nurse`, login com retorno a `/nutrition` e recusa para `familiar` e `doctor`.
 - Sidebar e menu **Mais**: "Nutrição" aparece para `caregiver` e `kitchen` com destino `/nutrition`, fica ativo nas rotas do módulo e fica oculto para `familiar`. Cobrir também o estado ativo do botão **Mais**.
 
@@ -63,12 +65,12 @@ Duas lacunas de uso, independentes entre si:
 
 ## Critérios de aceite
 
-- [ ] Com refeições prescritas, o cuidador confirma qual refeição foi servida e o registro grava o ID confirmado. A sugestão usa o horário no fuso do sistema e a escolha manual funciona sem sugestão.
-- [ ] O cuidador vê as orientações e os itens da refeição ao registrar.
-- [ ] A API valida o vínculo no instante registrado, aceita registros retroativos dentro da vigência e devolve 422 para vínculo com prescrição excluída ou fora da vigência.
-- [ ] O menu "Nutrição" funciona na sidebar e no menu **Mais**. O acesso direto respeita o carregamento da sessão, encaminha cada papel elegível e mantém o item oculto para `familiar` e `doctor` sem papéis elegíveis.
-- [ ] Nenhuma permissão de rota existente foi ampliada.
-- [ ] Testes, Pint, lint e build passam.
+- [x] Com refeições prescritas, o cuidador confirma qual refeição foi servida e o registro grava o ID confirmado. A sugestão usa o horário no fuso do sistema e a escolha manual funciona sem sugestão.
+- [x] O cuidador vê as orientações e os itens da refeição ao registrar.
+- [x] A API valida o vínculo no instante registrado, aceita registros retroativos dentro da vigência e devolve 422 para vínculo com prescrição excluída ou fora da vigência.
+- [x] O menu "Nutrição" funciona na sidebar e no menu **Mais**. O acesso direto respeita o carregamento da sessão, encaminha cada papel elegível e mantém o item oculto para `familiar` e `doctor` sem papéis elegíveis.
+- [x] Nenhuma permissão de rota existente foi ampliada.
+- [x] Testes, Pint, lint e build passam.
 
 ## Fora do escopo
 

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useTranslator } from "@/i18n";
+import { NUTRITION_ENTRY_PATH, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
+const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const { t } = useTranslator();
@@ -25,7 +27,11 @@ const handleSubmit = async (e: Event) => {
   const { success, message } = await authStore.login(credentials.value);
 
   if (success) {
-    router.push("/dashboard");
+    router.push(
+      route.query.redirect === NUTRITION_ENTRY_PATH
+        ? { name: NUTRITION_ROUTES.entry }
+        : "/dashboard",
+    );
   } else {
     error.value = message || t("auth.messages.loginFailed");
   }

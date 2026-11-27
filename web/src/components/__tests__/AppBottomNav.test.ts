@@ -4,6 +4,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { createPinia, setActivePinia } from "pinia";
 import AppBottomNav from "../AppBottomNav.vue";
+import MobileSecondaryMenu from "../MobileSecondaryMenu.vue";
 import { logout, setUser } from "@/shared/stores/auth";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 
@@ -18,6 +19,9 @@ const buildRouter = () =>
       { path: "/evolucoes", name: "daily-evolution", component: page },
       { path: "/medicamentos", name: "medications-hub", component: page },
       { path: "/medicamentos/agenda", name: "medications-schedule", component: page },
+      { path: "/nutrition", name: "nutrition", component: page },
+      { path: "/nutrition/kitchen", name: "nutrition-kitchen-map", component: page },
+      { path: "/nutrition/caregiver", name: "nutrition-intake-register", component: page },
     ],
   });
 
@@ -72,6 +76,14 @@ describe("AppBottomNav", () => {
     expect(w.get("[data-test='bottom-nav-more']").classes()).toContain("text-primary");
   });
 
+  it.each([
+    ["kitchen", "/nutrition/kitchen"],
+    ["caregiver", "/nutrition/caregiver"],
+  ])("destaca Mais em páginas da Nutrição para %s", async (role, path) => {
+    const w = await mountNav([role], path);
+    expect(w.get("[data-test='bottom-nav-more']").classes()).toContain("text-primary");
+  });
+
   it("Residentes is not active on the daily-evolution route, Evoluções is", async () => {
     const w = await mountNav(["nurse"], "/evolucoes");
     expect(w.get("[data-test='bottom-nav-resident-list']").classes()).not.toContain("text-primary");
@@ -88,5 +100,39 @@ describe("AppBottomNav", () => {
     const w = await mountNav(["nurse"]);
     const label = item(w).get("span.truncate");
     expect(label.attributes("title")).toBe("Evoluções");
+  });
+});
+
+describe("Nutrição no menu Mais", () => {
+  it.each([
+    ["kitchen", "/nutrition/kitchen"],
+    ["caregiver", "/nutrition/caregiver"],
+    ["familiar", "/dashboard"],
+    ["doctor", "/dashboard"],
+  ])("respeita visibilidade, destaque e destino para %s", async (role, path) => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    setUser({ id: 1, name: "Ana", email: "a@t.com", facility_id: 1, status: "active", roles: [role] });
+    const router = buildRouter();
+    await router.push(path);
+    const menu = useMobileMenu();
+    menu.open();
+    const wrapper = mount(MobileSecondaryMenu, { global: { plugins: [router, pinia] } });
+    try {
+      const link = wrapper.find("[data-test='more-item-nutrition']");
+      if (path === "/dashboard") {
+        expect(link.exists()).toBe(false);
+      } else {
+        expect(link.text()).toContain("Nutrição");
+        expect(link.attributes("aria-current")).toBe("page");
+        await link.trigger("click");
+        await flushPromises();
+        expect(router.currentRoute.value.path).toBe("/nutrition");
+        expect(menu.isOpen.value).toBe(false);
+      }
+    } finally {
+      menu.close();
+      wrapper.unmount();
+    }
   });
 });

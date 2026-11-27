@@ -34,7 +34,7 @@ class MealIngestionLogController extends Controller
             'notes' => $validated['notes'] ?? null,
             'has_incident' => $validated['has_incident'] ?? false,
             'incident_type' => $validated['incident_type'] ?? null,
-            'recorded_at' => $validated['recorded_at'] ?? now(),
+            'recorded_at' => $request->recordedAt(),
         ]);
 
         RecordModified::dispatch(

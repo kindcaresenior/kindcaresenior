@@ -26,6 +26,7 @@ function buildRouter() {
       { path: "/medicamentos/:id/editar", name: "medication-edit", component: stub },
       { path: "/medicamentos/agendamento/novo", name: "medication-schedule-new", component: stub },
       { path: "/medicamentos/agendamento/:residentId/:id/editar", name: "medication-schedule-edit", component: stub },
+      { path: "/nutrition", name: "nutrition", component: stub },
       { path: "/nutrition/dashboard", name: "nutrition-dashboard", component: stub },
       { path: "/instituicoes", name: "facilities", component: stub },
       { path: "/funcionarios", name: "funcionarios-list", component: stub },
