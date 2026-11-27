@@ -3,6 +3,7 @@ import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useTranslator } from "@/i18n";
+import BrandMark from "@/components/BrandMark.vue";
 import { NUTRITION_ENTRY_PATH, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
@@ -52,19 +53,7 @@ const handleSubmit = async (e: Event) => {
         class="bg-surface-container-lowest rounded-md shadow-[0_4px_24px_rgba(13,148,136,0.08)] border-t-[8px] border-primary p-6 md:p-8 flex flex-col items-center"
       >
         <div class="flex flex-col items-center mb-8">
-          <div
-            class="w-24 h-24 mb-2 rounded-md bg-primary-container flex items-center justify-center"
-          >
-            <svg
-              class="w-14 h-14 text-primary"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-              />
-            </svg>
-          </div>
+          <BrandMark data-test="login-brand" class="w-20 h-20 mb-3 text-primary" />
 
           <h1 class="headline-lg text-primary text-center m-0">
             KindCareSenior

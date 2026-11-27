@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { useTranslator } from "@/i18n";
+import BrandMark from "@/components/BrandMark.vue";
 
 const router = useRouter();
 const { t } = useTranslator();
@@ -26,11 +27,7 @@ const toggleMobileMenu = () => {
     <nav class="nav">
       <div class="nav-inner">
         <div class="nav-brand">
-          <svg class="nav-logo" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-            />
-          </svg>
+          <BrandMark class="nav-logo" />
           <span class="nav-title">{{ t("landing.nav.brand") }}</span>
         </div>
 
@@ -220,9 +217,9 @@ const toggleMobileMenu = () => {
 }
 
 .nav-logo {
-  width: 1.75rem;
-  height: 1.75rem;
-  fill: var(--color-primary);
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-primary);
 }
 
 .nav-title {
