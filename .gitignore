@@ -28,3 +28,6 @@ dist-ssr
 /tmp/*
 
 .agent/
+
+# Deploy settings (SSH host and user)
+deploy/deploy.env

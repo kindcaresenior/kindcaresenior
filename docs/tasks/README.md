@@ -244,6 +244,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
 | [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
 | [TASK-600](completed/TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Concluída (Fases 1–7) |
+| [TASK-729](TASK-729-hostinger-deploy.md) | Deploy na Hostinger (plano Business) por SSH e rsync, com scripts em `deploy/` | Planejada |
 
 **Pendências registradas:**
 

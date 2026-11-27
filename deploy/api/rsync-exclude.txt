@@ -1,0 +1,43 @@
+# Paths (relative to api/) that are never sent to the server. Excluded paths are
+# also protected from `rsync --delete`, so server-only files survive a deploy.
+
+# Environment and secrets: the server keeps its own .env (uploaded by setup.sh)
+/.env
+/.env.*
+
+# Installed on the server by composer
+/vendor/
+
+# Runtime data written by the app on the server
+/storage/app/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/framework/testing/
+/storage/logs/*
+/bootstrap/cache/*.php
+/public/images/avatar/*
+# Docker-only symlink (points to /var/www/storage)
+/public/storage
+
+# Files the hosting panel may create in the document root
+/public/.user.ini
+/public/.well-known/
+error_log
+
+# Development only
+/node_modules/
+/tests/
+/.phpunit.cache/
+/.phpunit.result.cache
+/phpunit.xml
+/database/*.sqlite
+/repouso_care
+/.git/
+/.idea/
+/.vscode/
+/.codex
+/.phpactor.json
+/Dockerfile
+/.dockerignore
+.DS_Store
