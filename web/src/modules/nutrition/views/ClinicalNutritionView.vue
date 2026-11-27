@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { useClinicalNutritionStore } from "../clinicalStore";
+import { useClinicalNutritionStore, type ClinicalRow } from "../clinicalStore";
 import { NUTRITION_ROUTES } from "../constants";
 import type { DietType } from "../api";
 import type { Resident } from "@/modules/residentes/api";
@@ -21,6 +21,22 @@ const DIET_FILTER_OPTIONS: Array<DietType | ""> = [
   "liquid",
   "enteral",
 ];
+
+const MAX_VISIBLE_ALLERGIES = 2;
+
+function visibleAllergies(allergies: ClinicalRow["allergies"]) {
+  return (allergies ?? []).slice(0, MAX_VISIBLE_ALLERGIES);
+}
+
+function extraAllergies(allergies: ClinicalRow["allergies"]): number {
+  return (allergies?.length ?? 0) - MAX_VISIBLE_ALLERGIES;
+}
+
+// "Verificando alergias…" replaces the empty message while the allergy filter
+// has nothing confirmed yet but batches are still on their way.
+const checkingAllergies = computed(
+  () => store.allergyFilter && store.allergiesChecking,
+);
 
 onMounted(() => {
   store.load();
@@ -73,7 +89,7 @@ function prescribe(resident: Resident) {
         <h2 class="title-sm text-on-surface mb-4">
           {{ t("nutrition.clinical.filters.sectionTitle") }}
         </h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
           <div class="form-group mb-0">
             <label class="field-label" for="filter-diet">{{
               t("nutrition.clinical.filters.dietType")
@@ -110,6 +126,70 @@ function prescribe(resident: Resident) {
             />
             {{ t("nutrition.clinical.filters.onlyActive") }}
           </label>
+          <div class="flex flex-col gap-1">
+            <label
+              class="flex items-center gap-2 body-md text-on-surface cursor-pointer"
+              for="filter-allergies"
+            >
+              <input
+                id="filter-allergies"
+                v-model="store.allergyFilter"
+                type="checkbox"
+                class="w-4 h-4 accent-primary"
+                data-test="filter-allergies"
+              />
+              {{ t("nutrition.clinical.filters.allergies") }}
+            </label>
+            <p
+              v-if="checkingAllergies"
+              class="body-sm text-on-surface-variant"
+              data-test="allergies-checking"
+              role="status"
+            >
+              {{ t("nutrition.clinical.allergies.checking") }}
+            </p>
+          </div>
+          <div class="flex flex-col gap-1">
+            <label
+              class="flex items-center gap-2 body-md text-on-surface"
+              :class="store.attentionAvailable ? 'cursor-pointer' : 'opacity-60'"
+              for="filter-attention"
+            >
+              <input
+                id="filter-attention"
+                v-model="store.attentionFilter"
+                type="checkbox"
+                class="w-4 h-4 accent-primary"
+                :disabled="!store.attentionAvailable"
+                aria-describedby="filter-attention-hint"
+                data-test="filter-attention"
+              />
+              {{ t("nutrition.clinical.filters.attention") }}
+            </label>
+            <p
+              id="filter-attention-hint"
+              class="body-sm text-on-surface-variant"
+              data-test="filter-attention-hint"
+            >
+              {{ t("nutrition.clinical.filters.attentionHint") }}
+            </p>
+            <p
+              v-if="store.alertsStatus === 'pending' && !store.loading && !store.error"
+              class="body-sm text-on-surface-variant"
+              data-test="attention-loading"
+              role="status"
+            >
+              {{ t("nutrition.clinical.filters.attentionLoading") }}
+            </p>
+            <p
+              v-else-if="store.alertsStatus === 'failed'"
+              class="body-sm text-error"
+              data-test="attention-error"
+              role="alert"
+            >
+              {{ t("nutrition.clinical.filters.attentionError") }}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -157,8 +237,52 @@ function prescribe(resident: Resident) {
 
       <!-- Lista -->
       <template v-else>
+        <div
+          v-if="store.unavailableAllergyCount > 0"
+          class="mb-4 flex flex-col md:flex-row md:items-center gap-3 bg-error-container/40 border border-error/30 rounded-md p-4 text-error"
+          data-test="clinical-allergies-warning"
+          role="alert"
+        >
+          <span class="material-symbols-outlined text-[22px] flex-shrink-0">warning</span>
+          <p class="body-md flex-1">
+            {{
+              t(
+                "nutrition.clinical.allergies.warning",
+                { count: store.unavailableAllergyCount },
+                store.unavailableAllergyCount,
+              )
+            }}
+          </p>
+          <button
+            type="button"
+            class="btn-secondary self-start md:self-auto"
+            :disabled="store.retryingAllergies"
+            data-test="clinical-allergies-retry"
+            @click="store.retryAllergies()"
+          >
+            <span class="material-symbols-outlined">refresh</span>
+            {{ t("nutrition.clinical.retry") }}
+          </button>
+        </div>
         <p
-          v-if="store.filteredRows.length === 0"
+          v-if="store.residentsTruncated"
+          class="mb-4 rounded-md border border-outline-variant/40 bg-surface-container-low p-4 body-md text-on-surface"
+          data-test="clinical-residents-truncated"
+          role="status"
+        >
+          {{ t("nutrition.clinical.notices.residentsTruncated", { count: store.residents.length }) }}
+        </p>
+
+        <p
+          v-if="store.filteredRows.length === 0 && checkingAllergies"
+          class="body-md text-on-surface-variant bg-surface-container-lowest rounded-md shadow-sm p-8 text-center"
+          data-test="clinical-checking"
+          role="status"
+        >
+          {{ t("nutrition.clinical.allergies.checking") }}
+        </p>
+        <p
+          v-else-if="store.filteredRows.length === 0"
           class="body-md text-on-surface-variant bg-surface-container-lowest rounded-md shadow-sm p-8 text-center"
           data-test="clinical-empty"
         >
@@ -171,7 +295,7 @@ function prescribe(resident: Resident) {
           data-test="clinical-list"
         >
           <article
-            v-for="row in store.filteredRows"
+            v-for="row in store.pagedRows"
             :key="row.resident.id"
             class="bg-surface-container-lowest rounded-md shadow-sm p-5 flex flex-col gap-3"
             data-test="resident-row"
@@ -212,6 +336,56 @@ function prescribe(resident: Resident) {
                     ? t("nutrition.clinical.status.active")
                     : t("nutrition.clinical.status.pending")
                 }}
+              </span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5" data-test="row-tags">
+              <span
+                v-for="allergy in visibleAllergies(row.allergies)"
+                :key="allergy.id"
+                class="badge badge-danger label-sm"
+                data-test="row-allergy"
+              >
+                {{ t("nutrition.clinical.allergies.tag", { name: allergy.name }) }}
+              </span>
+              <span
+                v-if="row.allergies === null && row.allergiesPending"
+                class="badge badge-muted label-sm"
+                data-test="row-allergies-pending"
+              >
+                {{ t("nutrition.clinical.allergies.pending") }}
+              </span>
+              <span
+                v-else-if="row.allergies === null"
+                class="badge badge-warning label-sm"
+                data-test="row-allergies-unavailable"
+              >
+                {{ t("nutrition.clinical.allergies.unavailable") }}
+              </span>
+              <span
+                v-if="extraAllergies(row.allergies) > 0"
+                class="badge badge-danger label-sm"
+                data-test="row-allergies-more"
+              >
+                {{ t("nutrition.clinical.allergies.more", { total: extraAllergies(row.allergies) }) }}
+              </span>
+            </div>
+
+            <div
+              v-if="row.attention.length > 0"
+              class="flex flex-wrap items-center gap-1.5"
+              data-test="row-attention"
+            >
+              <span class="badge badge-warning label-sm">
+                {{ t("nutrition.clinical.attention.badge") }}
+              </span>
+              <span
+                v-for="reason in row.attention"
+                :key="reason"
+                class="badge badge-muted label-sm"
+                :data-test="`row-attention-${reason}`"
+              >
+                {{ t(`nutrition.clinical.attention.${reason}`) }}
               </span>
             </div>
 
@@ -286,7 +460,7 @@ function prescribe(resident: Resident) {
               class="btn-secondary"
               data-test="page-prev"
               :disabled="store.currentPage <= 1"
-              @click="store.load(store.currentPage - 1)"
+              @click="store.goToPage(store.currentPage - 1)"
             >
               {{ t("nutrition.clinical.previousPage") }}
             </button>
@@ -295,7 +469,7 @@ function prescribe(resident: Resident) {
               class="btn-secondary"
               data-test="page-next"
               :disabled="store.currentPage >= store.lastPage"
-              @click="store.load(store.currentPage + 1)"
+              @click="store.goToPage(store.currentPage + 1)"
             >
               {{ t("nutrition.clinical.nextPage") }}
             </button>
