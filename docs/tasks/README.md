@@ -195,7 +195,22 @@ A 727d usa o endpoint de dia e fuso do sistema da 727a para sugerir a refeição
 **Pendências registradas:**
 
 - E2E da TASK-727a (`nutrition-flow.spec.ts`) ainda não rodou: depende de `migrate:fresh --seed`.
-- O relatório nutricional agrupa os dias de hidratação pela data UTC de `recorded_at` (`Reports/NutritionReportService.php`, ao montar `hydration_days_keys`). Deve usar o dia local do sistema (`SystemSettingsService::localDay()`), como o total diário e o dashboard depois da TASK-727c. Abrir tarefa própria.
+- O relatório nutricional agrupa os dias de hidratação pela data UTC de `recorded_at` (`Reports/NutritionReportService.php`, ao montar `hydration_days_keys`). Planejado na [TASK-728d](TASK-728d-nutrition-report-local-day.md).
+
+### SeniorNutri: filtros clínicos, atualização do dashboard, histórico e relatório
+
+> Comparação com as funcionalidades esperadas do módulo, depois da TASK-727: faltavam filtros por alergia e por risco na Visão Clínica (e os filtros valiam só para a página carregada), o dashboard não se atualizava sozinho, o `DELETE` da prescrição escondia registros do histórico e o relatório nutricional ainda usava o dia em UTC.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-728a](TASK-728a-clinical-filters.md) | Visão Clínica: filtros por alergia e por alertas do dashboard, sobre a lista inteira | Planejada | `feature/TASK-728a-clinical-filters` |
+| [TASK-728b](TASK-728b-dashboard-refresh.md) | Dashboard: atualização automática a cada 60 s com a aba visível | Planejada | `feature/TASK-728b-dashboard-refresh` |
+| [TASK-728c](TASK-728c-prescription-no-delete.md) | Prescrição: sem exclusão pela API (405) | Planejada | `feature/TASK-728c-prescription-no-delete` |
+| [TASK-728d](TASK-728d-nutrition-report-local-day.md) | Relatório nutricional: período e dias no fuso do sistema | Planejada | `feature/TASK-728d-nutrition-report-local-day` |
+
+#### Dependências
+
+As quatro são independentes. A 728a só usa endpoints que já existem (`GET /api/allergies` da TASK-727b e `GET /api/nutrition/dashboard`). A 728d resolve a pendência registrada na seção da TASK-727. O mínimo de refeições diárias exigido para ILPIs (RDC 502/2021) fica fora desta série até o texto vigente ser confirmado.
 
 ### Módulo de Medicações (Medicações)
 
