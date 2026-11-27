@@ -7,12 +7,19 @@ import type { NutritionalPrescription } from "../api";
 
 const listResidents = vi.fn();
 const listNutritionalPrescriptions = vi.fn();
+const listAllergyNames = vi.fn();
+const getNutritionDashboard = vi.fn();
+
+vi.mock("@/modules/allergies/api", () => ({
+  listAllergyNames: (...args: unknown[]) => listAllergyNames(...args),
+}));
 
 vi.mock("@/modules/residentes/api", () => ({
   listResidents: (...args: unknown[]) => listResidents(...args),
 }));
 
 vi.mock("../api", () => ({
+  getNutritionDashboard: () => getNutritionDashboard(),
   listNutritionalPrescriptions: (...args: unknown[]) =>
     listNutritionalPrescriptions(...args),
 }));
@@ -95,6 +102,11 @@ describe("ClinicalNutritionView", () => {
     listNutritionalPrescriptions
       .mockReset()
       .mockResolvedValue(activePrescriptionsResult());
+    listAllergyNames.mockReset().mockResolvedValue({ "1": [], "2": [] });
+    getNutritionDashboard.mockReset().mockResolvedValue({
+      kpis: {},
+      alerts: { low_intake: [], hydration_risk: [], incidents: [] },
+    });
   });
 
   const router = createRouter({

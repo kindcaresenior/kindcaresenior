@@ -91,6 +91,33 @@ export const ptBR = {
         dietType: "Tipo de dieta",
         allDiets: "Todas as dietas",
         onlyActive: "Apenas prescrições ativas",
+        allergies: "Com alergia ou intolerância",
+        attention: "Em atenção",
+        attentionHint:
+          "Baixa ingestão: dois ou mais registros de refeição recusada ou com consumo de 25% nas últimas 24 horas. Hidratação abaixo da meta: consumo inferior a 60% da meta no dia local, avaliado a partir das 15h no fuso do sistema.",
+        attentionLoading: "Carregando alertas…",
+        attentionError:
+          "Não foi possível carregar os alertas. O filtro “Em atenção” está indisponível.",
+      },
+
+      allergies: {
+        tag: "Alergia: {name}",
+        more: "+{total}",
+        pending: "Verificando alergias…",
+        unavailable: "Alergias indisponíveis",
+        checking: "Verificando alergias…",
+        warning:
+          "Alergias de {count} residente não puderam ser verificadas | Alergias de {count} residentes não puderam ser verificadas",
+      },
+
+      attention: {
+        badge: "Em atenção",
+        low_intake: "Baixa ingestão",
+        hydration_risk: "Hidratação abaixo da meta",
+      },
+
+      notices: {
+        residentsTruncated: "A lista mostra apenas os primeiros {count} residentes.",
       },
 
       status: {
@@ -537,6 +564,33 @@ export const en: typeof ptBR = {
         dietType: "Diet type",
         allDiets: "All diets",
         onlyActive: "Active prescriptions only",
+        allergies: "With allergy or intolerance",
+        attention: "Needs attention",
+        attentionHint:
+          "Low intake: two or more refused or 25%-eaten meal records in the last 24 hours. Hydration below target: less than 60% of the target on the local day, evaluated from 3 pm system time.",
+        attentionLoading: "Loading alerts…",
+        attentionError:
+          "Could not load the alerts. The “Needs attention” filter is unavailable.",
+      },
+
+      allergies: {
+        tag: "Allergy: {name}",
+        more: "+{total}",
+        pending: "Checking allergies…",
+        unavailable: "Allergies unavailable",
+        checking: "Checking allergies…",
+        warning:
+          "Allergies of {count} resident could not be checked | Allergies of {count} residents could not be checked",
+      },
+
+      attention: {
+        badge: "Needs attention",
+        low_intake: "Low intake",
+        hydration_risk: "Hydration below target",
+      },
+
+      notices: {
+        residentsTruncated: "The list shows only the first {count} residents.",
       },
 
       status: {
