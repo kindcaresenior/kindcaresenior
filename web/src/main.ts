@@ -13,6 +13,6 @@ app.use(router);
 installI18n(app);
 
 const store = useStore();
-store.setTitle("Repouso Care");
+store.setTitle("KindCareSenior");
 
 app.mount("#app");

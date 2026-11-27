@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from "@/components/BrandMark.vue";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
@@ -152,7 +153,8 @@ const adminNav: NavItem[] = [
       },
     ],
   },
-  { labelKey: "common.nav.settings", icon: "settings", to: { name: "settings" }, roles: ["admin"] },
+  // Everyone: the language preference lives there (global parameters are admin-only).
+  { labelKey: "common.nav.settings", icon: "settings", to: { name: "settings" } },
 ];
 
 async function handleLogout() {
@@ -174,12 +176,10 @@ async function handleLogout() {
     <!-- Modo colapsado: marca + alternador -->
     <div v-if="collapsed" class="flex flex-col items-center gap-3 w-full px-2 pt-4">
       <div
-        class="relative group p-2.5 rounded-xl flex items-center justify-center text-primary hover:bg-primary/10 transition-colors"
+        class="relative group p-1.5 rounded-xl flex items-center justify-center text-primary hover:bg-primary/10 transition-colors"
         title="KindCareSenior"
       >
-        <span class="material-symbols-outlined text-3xl" aria-hidden="true"
-          >favorite</span
-        >
+        <BrandMark class="w-9 h-9" />
         <span class="sr-only">KindCareSenior</span>
         <span
           class="absolute left-full ml-3 px-2.5 py-1 bg-inverse-surface text-inverse-on-surface text-xs font-semibold rounded-md shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-50 whitespace-nowrap"
@@ -205,10 +205,8 @@ async function handleLogout() {
     </div>
 
     <!-- Modo expandido: marca + alternador -->
-    <div v-else class="p-6 flex items-center gap-3">
-      <span class="material-symbols-outlined text-primary text-3xl" aria-hidden="true"
-        >favorite</span
-      >
+    <div v-else class="h-16 pl-5 pr-3 flex items-center gap-2 shrink-0">
+      <BrandMark class="w-8 h-8 text-primary" />
       <span class="headline-md font-bold text-primary tracking-tight">KindCareSenior</span>
       <button
         type="button"

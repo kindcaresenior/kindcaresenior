@@ -1,4 +1,5 @@
-// Seletor de idioma do AppTopbar (TASK-600, Fase 1).
+// Troca de idioma no shell (TASK-600, Fase 1). O seletor fica na página de
+// Configurações (SettingsView.test.ts); aqui o shell só precisa reagir.
 import { describe, expect, it, beforeEach } from "vitest";
 import { nextTick } from "vue";
 import { mount } from "@vue/test-utils";
@@ -16,6 +17,8 @@ function buildRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: "/dashboard", name: "dashboard", component: stub },
+      { path: "/ajuda", name: "help", component: stub },
+      { path: "/configuracoes", name: "settings", component: stub },
       { path: "/reports", name: "reports", component: stub },
       { path: "/residentes", name: "resident-list", component: stub },
       { path: "/evolucoes", name: "daily-evolution", component: stub },
@@ -48,7 +51,7 @@ async function mountTopbar(initialPath = "/residentes") {
   return wrapper;
 }
 
-describe("seletor de idioma (AppTopbar)", () => {
+describe("troca de idioma no shell", () => {
   beforeEach(() => {
     localStorage.clear();
     // Sidebar expandido: sem isso o componente abre colapsado e não renderiza
@@ -62,48 +65,24 @@ describe("seletor de idioma (AppTopbar)", () => {
     expect(wrapper.text()).toContain("Residentes");
     expect(wrapper.text()).toContain("Listagem");
 
-    await wrapper.find("[data-test='locale-select']").setValue("en");
+    setTestLocale("en");
+    await nextTick();
 
     expect(wrapper.text()).toContain("Residents");
     expect(wrapper.text()).toContain("List");
   });
 
-  it("mantém o valor do select sincronizado com o idioma ativo", async () => {
-    const wrapper = await mountTopbar("/dashboard");
-    const select = wrapper.find("[data-test='locale-select']");
-
-    expect((select.element as HTMLSelectElement).value).toBe("pt-BR");
-
-    await select.setValue("en");
-
-    expect((select.element as HTMLSelectElement).value).toBe("en");
-  });
-
   it("traduz os títulos das ações do topo", async () => {
     const wrapper = await mountTopbar();
 
-    const titles = () =>
-      wrapper.findAll("button").map((button) => button.attributes("title"));
+    const helpTitle = () => wrapper.find("[data-test='topbar-help']").attributes("title");
 
-    expect(titles()).toEqual(
-      expect.arrayContaining(["Buscar", "Notificações", "Ajuda", "Modo Escuro"]),
-    );
+    expect(helpTitle()).toBe("Ajuda");
 
-    await wrapper.find("[data-test='locale-select']").setValue("en");
+    setTestLocale("en");
+    await nextTick();
 
-    expect(titles()).toEqual(
-      expect.arrayContaining(["Search", "Notifications", "Help", "Dark mode"]),
-    );
-  });
-
-  it("oferece as opções de idioma suportadas", async () => {
-    const wrapper = await mountTopbar();
-    const options = wrapper
-      .find("[data-test='locale-select']")
-      .findAll("option")
-      .map((option) => option.attributes("value"));
-
-    expect(options).toEqual(["pt-BR", "en"]);
+    expect(helpTitle()).toBe("Help");
   });
 
   it("traduz a navegação do shell (sidebar) sem remontar o componente", async () => {
@@ -125,8 +104,7 @@ describe("seletor de idioma (AppTopbar)", () => {
 
     const before = wrapper.findAll("li").length;
 
-    // Mesma troca que o seletor do topbar faz, agora na instância que o
-    // setup global instalou.
+    // Mesma troca que o card de idioma das Configurações faz.
     setTestLocale("en");
     await nextTick();
 

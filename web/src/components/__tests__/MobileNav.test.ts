@@ -28,6 +28,8 @@ function buildRouter() {
     history: createMemoryHistory(),
     routes: [
       { path: "/dashboard", name: "dashboard", component: { template: "<div />" } },
+      { path: "/ajuda", name: "help", component: { template: "<div />" } },
+      { path: "/configuracoes", name: "settings", component: { template: "<div />" } },
       { path: "/residentes", name: "resident-list", component: { template: "<div />" } },
       { path: "/evolucoes", name: "daily-evolution", component: { template: "<div />" } },
       { path: "/medicamentos", name: "medications-hub", component: { template: "<div />" } },
@@ -309,6 +311,16 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     // Cuidador tem acesso ao relatório de evoluções.
     expect(wrapper.find("[data-test='more-item-reports']").exists()).toBe(true);
     expect(wrapper.find("[data-test='more-item-settings']").exists()).toBe(true);
+  });
+
+  it("o item Configurações abre a página de Configurações", async () => {
+    const { wrapper, router } = await mountNav();
+    await openDrawer(wrapper);
+
+    await wrapper.find("[data-test='more-item-settings']").trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe("settings");
   });
 
   it("o item Mais reflete o estado do menu via aria-expanded", async () => {

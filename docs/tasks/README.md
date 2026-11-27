@@ -245,6 +245,12 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
 | [TASK-600](completed/TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Concluída (Fases 1–7) |
 
+**Pendências registradas:**
+
+- Tema escuro: os tokens do `@theme` (`web/src/style.css`) não têm variante escura e nenhuma tela usa `dark:`. O botão claro/escuro foi retirado do `AppTopbar` até existir uma task própria.
+- Notificações: o sino foi retirado do `AppTopbar`; não há recurso de notificações no app.
+- Central de ajuda: `/ajuda` (`web/src/modules/help/`) é só uma página "Em desenvolvimento", aberta pelo botão de ajuda do topo.
+
 ### Internacionalização do Frontend (i18n)
 
 | Tarefa | Título | Status | Branch |

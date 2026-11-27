@@ -721,8 +721,9 @@ describe("AppSidebar", () => {
 
     it.each([
       [["admin"], true],
-      [["nurse"], false],
-      [["caregiver"], false],
+      [["nurse"], true],
+      [["caregiver"], true],
+      [["kitchen"], true],
     ])("item Configurações para %j: %s", async (roles, visible) => {
       setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles });
       const { wrapper } = await mountSidebar();

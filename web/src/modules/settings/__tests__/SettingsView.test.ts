@@ -1,6 +1,12 @@
 import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
 import SettingsView from "../SettingsView.vue";
+import { setUser } from "@/shared/stores/auth";
+
+function asRole(role: string) {
+  setUser({ id: 1, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: [role] });
+}
 
 const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock("@/shared/http", () => ({ default: { get, put } }));
@@ -8,6 +14,8 @@ vi.mock("@/shared/http", () => ({ default: { get, put } }));
 describe("settings", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setActivePinia(createPinia());
+    asRole("admin");
     const data = { medication_early_minutes: 0, medication_late_minutes: 30, default_timezone: "America/Sao_Paulo" };
     get.mockResolvedValue({ data: { data } });
     put.mockResolvedValue({ data: { data } });
@@ -89,5 +97,49 @@ describe("settings", () => {
     expect(wrapper.find("[data-test='error-medication_early_minutes']").exists()).toBe(true);
     await wrapper.get("button[type=button]").trigger("click");
     expect(wrapper.find("[data-test='error-medication_early_minutes']").exists()).toBe(false);
+  });
+});
+
+describe("settings: language card", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    setActivePinia(createPinia());
+  });
+
+  it.each(["admin", "nurse", "caregiver", "kitchen", "familiar"])(
+    "shows the language card to %s",
+    async (role) => {
+      asRole(role);
+      const wrapper = mount(SettingsView);
+      await flushPromises();
+      const card = wrapper.find("[data-test='language-card']");
+      expect(card.exists()).toBe(true);
+      expect(card.findAll("input[type=radio]").map((input) => input.attributes("value"))).toEqual([
+        "pt-BR",
+        "en",
+      ]);
+    },
+  );
+
+  it("switches the interface language from the card", async () => {
+    asRole("nurse");
+    const wrapper = mount(SettingsView);
+    await flushPromises();
+    const english = wrapper.get<HTMLInputElement>("[data-test='locale-option-en'] input");
+    expect(english.element.checked).toBe(false);
+
+    await english.setValue(true);
+
+    expect(wrapper.find("h1").text()).toBe("Settings");
+    expect(wrapper.get<HTMLInputElement>("[data-test='locale-option-en'] input").element.checked).toBe(true);
+  });
+
+  it("keeps the global parameters and their API admin-only", async () => {
+    asRole("nurse");
+    const wrapper = mount(SettingsView);
+    await flushPromises();
+    expect(get).not.toHaveBeenCalled();
+    expect(wrapper.find("form").exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("Parâmetros globais");
   });
 });

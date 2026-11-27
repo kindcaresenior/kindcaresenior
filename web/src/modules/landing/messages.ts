@@ -5,7 +5,7 @@
 const ptBR = {
   landing: {
     nav: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       features: "Funcionalidades",
       about: "Sobre o Projeto",
       github: "GitHub",
@@ -44,12 +44,12 @@ const ptBR = {
       githubBtn: "Ver no GitHub",
     },
     footer: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentação",
       privacy: "Privacidade",
       terms: "Termos de Uso",
-      copyright: "© {year} KindCare Senior. Software livre.",
+      copyright: "© {year} KindCareSenior. Software livre.",
     },
   },
 };
@@ -59,7 +59,7 @@ export type LandingMessages = typeof ptBR;
 const en: LandingMessages = {
   landing: {
     nav: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       features: "Features",
       about: "About",
       github: "GitHub",
@@ -98,12 +98,12 @@ const en: LandingMessages = {
       githubBtn: "View on GitHub",
     },
     footer: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentation",
       privacy: "Privacy",
       terms: "Terms of Use",
-      copyright: "© {year} KindCare Senior. Free software.",
+      copyright: "© {year} KindCareSenior. Free software.",
     },
   },
 };

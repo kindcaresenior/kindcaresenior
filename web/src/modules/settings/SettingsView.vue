@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { useLocale, useTranslator } from "@/i18n";
+import { useLocale, useTranslator, type Locale } from "@/i18n";
+import { usePermission } from "@/shared/composables/usePermission";
 import { translateValidationMessage } from "@/shared/errors";
 import { getSettings, updateSettings, type SystemSettings as Settings } from "./api";
 
-const { t } = useLocale();
+const { t, locale, locales, setLocale } = useLocale();
+// Everyone gets the language card; only the admin reads and edits the global
+// parameters (the API refuses them to other roles).
+const { isAdmin } = usePermission();
 const translator = useTranslator();
 const fieldErrors = ref<Partial<Record<keyof Settings, string>>>({});
 const settings = ref<Settings | null>(null);
@@ -23,7 +27,12 @@ function applySettings(value: Settings) {
   savedSettings.value = { ...value };
 }
 
+function chooseLocale(code: Locale) {
+  setLocale(code);
+}
+
 onMounted(async () => {
+  if (!isAdmin.value) return;
   try {
     applySettings(await getSettings());
   } catch {
@@ -72,13 +81,63 @@ async function save() {
     <header class="border-b border-outline-variant/50 pb-5 mb-6">
       <div class="flex flex-wrap items-center gap-3">
         <h1 class="headline-lg text-on-surface">{{ t("settings.title") }}</h1>
-        <span class="rounded-md border border-outline-variant/60 bg-surface-container px-2.5 py-1 label-sm text-on-surface-variant">
+        <span v-if="isAdmin" class="rounded-md border border-outline-variant/60 bg-surface-container px-2.5 py-1 label-sm text-on-surface-variant">
           {{ t("settings.global") }}
         </span>
       </div>
-      <p class="body-md text-on-surface-variant mt-2">{{ t("settings.description") }}</p>
+      <p class="body-md text-on-surface-variant mt-2">
+        {{ isAdmin ? t("settings.description") : t("settings.personalDescription") }}
+      </p>
     </header>
 
+    <section
+      aria-labelledby="language-settings-title"
+      data-test="language-card"
+      class="mb-6 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest p-5 sm:p-6 shadow-[var(--shadow-soft)]"
+    >
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant/30 pb-4">
+        <div class="flex items-start gap-3">
+          <span aria-hidden="true" class="material-symbols-outlined flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-container/10 text-primary">language</span>
+          <div>
+            <h2 id="language-settings-title" class="headline-md text-on-surface">{{ t("settings.language") }}</h2>
+            <p class="body-sm text-on-surface-variant mt-1">{{ t("settings.languageDescription") }}</p>
+          </div>
+        </div>
+        <span class="rounded-md bg-surface-container px-2 py-1 label-sm text-on-surface-variant">{{ t("settings.personal") }}</span>
+      </div>
+      <fieldset class="pt-6">
+        <legend class="sr-only">{{ t("settings.language") }}</legend>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label
+            v-for="option in locales"
+            :key="option.code"
+            :data-test="`locale-option-${option.code}`"
+            class="flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-primary"
+            :class="
+              locale === option.code
+                ? 'border-primary bg-primary/5 text-primary'
+                : 'border-outline-variant/50 text-on-surface hover:bg-surface-container'
+            "
+          >
+            <input
+              type="radio"
+              name="locale"
+              class="sr-only"
+              :value="option.code"
+              :checked="locale === option.code"
+              @change="chooseLocale(option.code)"
+            />
+            <span aria-hidden="true" class="material-symbols-outlined">{{
+              locale === option.code ? "radio_button_checked" : "radio_button_unchecked"
+            }}</span>
+            <span class="label-md">{{ option.label }}</span>
+          </label>
+        </div>
+        <p class="mt-4 body-sm text-on-surface-variant">{{ t("settings.languageHelp") }}</p>
+      </fieldset>
+    </section>
+
+    <template v-if="isAdmin">
     <p v-if="error" role="alert" class="rounded-xl bg-error-container text-on-error-container p-4 mb-6 body-sm">{{ t("settings.error") }}</p>
     <p v-if="saved" role="status" class="rounded-xl bg-primary-container/10 text-primary p-4 mb-6 body-sm">{{ t("settings.saved") }}</p>
 
@@ -145,5 +204,6 @@ async function save() {
         </button>
       </div>
     </form>
+    </template>
   </div>
 </template>

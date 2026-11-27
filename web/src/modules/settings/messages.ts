@@ -19,6 +19,11 @@ export const ptBR = {
     save: "Salvar configurações",
     saved: "Configurações salvas.",
     error: "Não foi possível salvar ou carregar as configurações. Confira os valores e tente novamente.",
+    personalDescription: "Ajuste as preferências do seu uso do sistema.",
+    personal: "Pessoal",
+    language: "Idioma",
+    languageDescription: "Escolha o idioma da interface.",
+    languageHelp: "A escolha vale imediatamente e fica salva neste navegador.",
   },
 };
 
@@ -43,5 +48,10 @@ export const en: typeof ptBR = {
     save: "Save settings",
     saved: "Settings saved.",
     error: "Could not save or load settings. Check the values and try again.",
+    personalDescription: "Adjust your preferences for using the system.",
+    personal: "Personal",
+    language: "Language",
+    languageDescription: "Choose the interface language.",
+    languageHelp: "The choice applies right away and is saved in this browser.",
   },
 };

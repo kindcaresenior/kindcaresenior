@@ -183,11 +183,8 @@ export default {
     },
     topbar: {
       search: "Search",
-      notifications: "Notifications",
       help: "Help",
-      darkMode: "Dark mode",
       closeSearch: "Close search",
-      language: "Language",
     },
     mobile: {
       nav: "Mobile navigation",

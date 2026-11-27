@@ -265,8 +265,9 @@ async function handleLogout() {
           <button
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
+            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'settings' }"
             data-test="more-item-settings"
-            @click="close"
+            @click="router.push({ name: 'settings' }); close()"
           >
             <span class="material-symbols-outlined text-primary">settings</span>
             <span>{{ t("common.nav.settings") }}</span>

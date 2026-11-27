@@ -193,11 +193,8 @@ export default {
     },
     topbar: {
       search: "Buscar",
-      notifications: "Notificações",
       help: "Ajuda",
-      darkMode: "Modo Escuro",
       closeSearch: "Fechar busca",
-      language: "Idioma",
     },
     mobile: {
       nav: "Navegação móvel",

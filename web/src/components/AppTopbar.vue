@@ -1,30 +1,31 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { SUPPORTED_LOCALES, useLocale, type Locale } from "@/i18n";
+import { useLocale } from "@/i18n";
+import BrandMark from "@/components/BrandMark.vue";
+import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
-const { t, locale, setLocale } = useLocale();
+const { t } = useLocale();
 
-const isDark = ref(false);
 const showMobileSearch = ref(false);
-
-function toggleTheme() {
-  isDark.value = !isDark.value;
-  document.documentElement.classList.toggle("dark", isDark.value);
-}
-
-function onLocaleChange(event: Event) {
-  setLocale((event.target as HTMLSelectElement).value as Locale);
-}
+// Only views that teleport a search box into the topbar get the button.
+const hasSearch = computed(() => route.meta.topbarSearch === true);
+watch(hasSearch, (value) => {
+  if (!value) showMobileSearch.value = false;
+});
 
 // Migalhas de pão por rota: apenas o ícone (não traduzível) e a chave de
-// tradução do texto. Fallback genérico para rotas não mapeadas.
+// tradução do texto. Rotas não mapeadas mostram só o nome do produto.
+const BRAND_NAME = "KindCareSenior";
+
 const breadcrumbMap: Record<
   string,
   { icon: string; crumbKey?: string; subKey?: string }
 > = {
-  dashboard: { icon: "dashboard" },
+  dashboard: { icon: "dashboard", crumbKey: "common.nav.dashboard" },
+  "dashboard-history": { icon: "dashboard", crumbKey: "common.nav.dashboard" },
+  "daily-evolution": { icon: "assignment", crumbKey: "common.nav.dailyEvolution" },
   "resident-list": {
     icon: "groups",
     crumbKey: "common.nav.residents",
@@ -57,6 +58,12 @@ const breadcrumbMap: Record<
     subKey: "common.actions.edit",
   },
   users: { icon: "manage_accounts", crumbKey: "common.nav.users" },
+  "user-new": { icon: "manage_accounts", crumbKey: "common.nav.users", subKey: "common.nav.new" },
+  "user-edit": {
+    icon: "manage_accounts",
+    crumbKey: "common.nav.users",
+    subKey: "common.actions.edit",
+  },
   wings: { icon: "meeting_room", crumbKey: "common.nav.wings" },
   "wings-new": {
     icon: "meeting_room",
@@ -115,6 +122,33 @@ const breadcrumbMap: Record<
     crumbKey: "common.nav.medications",
     subKey: "common.nav.editSchedule",
   },
+  "medications-stock-entry": { icon: "medication", crumbKey: "common.nav.medications" },
+  "storage-locations": {
+    icon: "medication",
+    crumbKey: "common.nav.medications",
+    subKey: "common.nav.medicationsStorage",
+  },
+  "staff-schedule-list": { icon: "calendar_month", crumbKey: "common.nav.scales" },
+  "staff-schedule": { icon: "calendar_month", crumbKey: "common.nav.scales" },
+  ...Object.fromEntries(
+    Object.values(NUTRITION_ROUTES).map((name) => [
+      name,
+      { icon: "restaurant_menu", crumbKey: "common.nav.nutrition" },
+    ]),
+  ),
+  ...Object.fromEntries(
+    [
+      "reports",
+      "resident-evolution-report",
+      "reports-nursing-evolutions",
+      "reports-occupancy",
+      "reports-medication-adherence",
+      "reports-stock",
+      "reports-nutrition",
+    ].map((name) => [name, { icon: "assessment", crumbKey: "common.nav.reports" }]),
+  ),
+  settings: { icon: "settings", crumbKey: "common.nav.settings" },
+  help: { icon: "help", crumbKey: "common.topbar.help" },
   "emergency-sos": { icon: "emergency", crumbKey: "common.nav.emergency" },
   "emergency-contacts": {
     icon: "contact_phone",
@@ -140,11 +174,11 @@ const breadcrumbMap: Record<
 const breadcrumb = computed(() => {
   const entry = breadcrumbMap[route.name as string];
   if (!entry) {
-    return { icon: "menu", crumb: "KindCare Senior", sub: "" };
+    return { icon: "", crumb: BRAND_NAME, sub: "" };
   }
   return {
     icon: entry.icon,
-    crumb: entry.crumbKey ? t(entry.crumbKey) : "KindCare Senior",
+    crumb: entry.crumbKey ? t(entry.crumbKey) : BRAND_NAME,
     sub: entry.subKey ? t(entry.subKey) : "",
   };
 });
@@ -152,7 +186,7 @@ const breadcrumb = computed(() => {
 
 <template>
   <header
-    class="app-topbar bg-surface-bright/80 backdrop-blur-md flex justify-between items-center h-16 px-4 md:px-8 border-b border-outline-variant/20 sticky top-0 md:static z-30 shrink-0"
+    class="app-topbar bg-surface-bright/80 backdrop-blur-md flex justify-between items-center h-16 px-3 sm:px-4 md:px-8 border-b border-outline-variant/20 sticky top-0 md:static z-30 shrink-0"
   >
     <!-- 1. Visão Padrão (Breadcrumbs + Ações) -->
     <div
@@ -160,20 +194,26 @@ const breadcrumb = computed(() => {
       :class="{ 'hidden lg:flex': showMobileSearch }"
     >
       <!-- Lado Esquerdo: Logo -->
-      <div class="flex items-center gap-2 overflow-hidden min-w-0 mr-2">
-        <div class="md:hidden p-1 flex items-center gap-3">
-          <span class="material-symbols-outlined text-primary text-3xl">heart_plus</span
-          ><span class="headline-md font-bold text-primary tracking-tight"
-            >&nbsp;</span
-          >
+      <div class="flex items-center gap-2 overflow-hidden min-w-10 md:min-w-0 mr-2">
+        <div
+          data-test="topbar-brand"
+          class="md:hidden p-1 flex items-center shrink-0"
+          :title="BRAND_NAME"
+        >
+          <BrandMark class="w-8 h-8 text-primary" />
+          <span class="sr-only">{{ BRAND_NAME }}</span>
         </div>
 
         <div
+          data-test="topbar-breadcrumb"
           class="flex items-center gap-1.5 text-on-surface-variant body-sm whitespace-nowrap overflow-hidden text-ellipsis"
         >
-          <span class="material-symbols-outlined text-[20px] flex-shrink-0">{{
-            breadcrumb.icon
-          }}</span>
+          <span
+            v-if="breadcrumb.icon"
+            class="material-symbols-outlined text-[20px] flex-shrink-0"
+            aria-hidden="true"
+            >{{ breadcrumb.icon }}</span
+          >
           <span class="font-semibold text-on-surface truncate">{{ breadcrumb.crumb }}</span>
           <span
             v-if="breadcrumb.sub"
@@ -193,7 +233,9 @@ const breadcrumb = computed(() => {
       <div class="flex items-center gap-1 md:gap-2 shrink-0">
         <!-- Botão de Lupa (Apenas no Mobile) -->
         <button
-          class="lg:hidden p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant"
+          v-if="hasSearch"
+          data-test="topbar-search"
+          class="lg:hidden p-1.5 sm:p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant"
           type="button"
           :title="t('common.topbar.search')"
           @click="showMobileSearch = true"
@@ -201,52 +243,15 @@ const breadcrumb = computed(() => {
           <span class="material-symbols-outlined">search</span>
         </button>
 
-        <div class="flex items-center gap-1 border-l border-outline-variant/30 pl-1 md:pl-2">
-          <!-- Seletor de idioma (TASK-600) -->
-          <div class="flex items-center gap-1 pr-1">
-            <span
-              class="material-symbols-outlined text-on-surface-variant"
-              aria-hidden="true"
-              >language</span
-            >
-            <label class="sr-only" for="locale-select">{{ t("common.topbar.language") }}</label>
-            <select
-              id="locale-select"
-              data-test="locale-select"
-              class="rounded-lg border border-outline-variant/40 bg-transparent px-1.5 py-1 text-xs font-medium text-on-surface-variant hover:bg-surface-container focus-ring"
-              :value="locale"
-              :aria-label="t('common.topbar.language')"
-              @change="onLocaleChange"
-            >
-              <option v-for="option in SUPPORTED_LOCALES" :key="option.code" :value="option.code">
-                {{ option.label }}
-              </option>
-            </select>
-          </div>
-
-          <button
-            class="p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant"
-            type="button"
-            :title="t('common.topbar.notifications')"
-          >
-            <span class="material-symbols-outlined">notifications</span>
-          </button>
-          <button
-            class="p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant"
-            type="button"
-            :title="t('common.topbar.help')"
-          >
-            <span class="material-symbols-outlined">help</span>
-          </button>
-          <button
-            class="p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant"
-            type="button"
-            :title="t('common.topbar.darkMode')"
-            @click="toggleTheme"
-          >
-            <span class="material-symbols-outlined">dark_mode</span>
-          </button>
-        </div>
+        <RouterLink
+          data-test="topbar-help"
+          :to="{ name: 'help' }"
+          class="p-1.5 sm:p-2 rounded-full hover:bg-surface-container transition-colors text-on-surface-variant flex focus-ring"
+          :title="t('common.topbar.help')"
+          :aria-label="t('common.topbar.help')"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">help</span>
+        </RouterLink>
       </div>
     </div>
 

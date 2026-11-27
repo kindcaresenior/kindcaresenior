@@ -20,6 +20,7 @@ import { en as vitalSigns } from "@/modules/vital-signs/messages";
 import { en as anthropometry } from "@/modules/anthropometry/messages";
 import { en as wings } from "@/modules/wings/messages";
 import { en as settings } from "@/modules/settings/messages";
+import { en as help } from "@/modules/help/messages";
 import common from "./common";
 import errors from "./errors";
 
@@ -29,6 +30,7 @@ import errors from "./errors";
 export const messages = {
   ...common,
   ...settings,
+  ...help,
   ...errors,
   ...allergies,
   ...auth,

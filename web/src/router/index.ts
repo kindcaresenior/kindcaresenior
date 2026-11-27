@@ -8,7 +8,12 @@ import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 
 const routes = [
-  { path: "/configuracoes", name: "settings", component: () => import("@/modules/settings/SettingsView.vue"), meta: { requiresAuth: true, roles: ["admin"] } },
+  // Help center (placeholder while the module is in development). Any
+  // signed-in user reaches it from the topbar.
+  { path: "/ajuda", name: "help", component: () => import("@/modules/help/views/HelpView.vue"), meta: { requiresAuth: true } },
+  // Settings: every signed-in user sets the language there; the global
+  // parameters inside the page stay admin-only (view and API).
+  { path: "/configuracoes", name: "settings", component: () => import("@/modules/settings/SettingsView.vue"), meta: { requiresAuth: true } },
   {
     path: "/",
     name: "landing",
@@ -75,7 +80,9 @@ const routes = [
     path: "/residentes",
     name: "resident-list",
     component: () => import("@/modules/residentes/views/ResidentListView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+    // `topbarSearch`: the view teleports its search box into the topbar, so
+    // the topbar shows the mobile search button only on this route.
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"], topbarSearch: true },
   },
   {
     path: "/residentes/novo",

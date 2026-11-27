@@ -224,7 +224,7 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
      catalog in `createI18n({ messages })`
   5. Extend the parity test (`locales.test.ts`) to cover the new locale
   6. Run `npm run test` — the parity test (`locales.test.ts`) will fail if any keys are missing/extra/empty
-  7. Fix any parity issues, then the selector in `AppTopbar` picks up the new locale automatically
+  7. Fix any parity issues, then the language card on the Settings page (`/configuracoes`, open to every signed-in user) picks up the new locale automatically
   8. **No changes needed** to: router, layouts or components, nor to tests
      other than the parity test (they're locale-agnostic)
   9. Optional: add date/number format overrides in `datetimeFormats`/`numberFormats` in `web/src/i18n/index.ts` if locale differs significantly from pt-BR
