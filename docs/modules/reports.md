@@ -182,6 +182,15 @@ linhas** — o estoque é snapshot.
 Filtros: `from`, `to`, `diet_type`, `meal_type` (restringem as métricas de
 refeição; **não** afetam a hidratação).
 
+**Período no fuso do sistema (TASK-728d).** `from` e `to` são datas civis no
+fuso de `SystemSettingsService` (um único fuso por requisição). Sem `to`, vale a
+data de hoje nesse fuso; sem `from`, 29 dias de calendário antes de `to`. A
+consulta vai da meia-noite local de `from` até a meia-noite local seguinte a
+`to`, com fim exclusivo (`recorded_at >= início` e `< fim`), inclusive em dias
+de 23 ou 25 horas. `period.from` e `period.to` devolvem as datas efetivas, e o
+CSV usa os mesmos limites e o nome `nutrition-<to>.csv`. Os outros relatórios
+(`DateRangeRequest`) continuam em UTC.
+
 ```json
 {
   "period": { "from": "…", "to": "…" },
@@ -209,10 +218,22 @@ refeição; **não** afetam a hidratação).
 - Registros de residentes com soft-delete excluídos.
 - Logs com `prescribed_meal_id` nulo contam no `summary`, mas não entram em
   `by_meal_type`/`by_diet_type`.
-- Meta de hidratação = prescrição vigente no fim do período (mais recente por
-  `valid_from`, com `valid_until` nulo ou `>=` o último dia do período).
+- `hydration_days` = datas locais distintas com pelo menos um registro de
+  hidratação, no mesmo fuso do período.
+- Meta de hidratação = prescrição elegível no último dia local (`to`), a mais
+  recente por `valid_from`:
+  - `valid_from` é lido como data de início (a data UTC, TASK-727a) no
+    calendário local e precisa ser `<=` `to`;
+  - `valid_until`, quando preenchido, é um instante exclusivo e precisa ser
+    posterior à meia-noite local de `to` e à meia-noite local do início da
+    própria prescrição. Um `valid_until` gravado às 00:00 UTC segue a mesma
+    regra: em São Paulo, `2026-05-31 00:00 UTC` cai na noite de 30/05 e não
+    cobre 31/05;
+  - em empate de `valid_from` (substituição no mesmo dia), vale a versão
+    criada por último.
   `is_active` **não** é usado: ele reflete o estado atual, e uma prescrição
-  substituída depois sumiria de um relatório histórico.
+  substituída depois sumiria de um relatório histórico. A evolução do residente
+  mantém a sua própria seleção (`hydrationTargets()`).
 - `residents_below_hydration_target` = residentes com `hydration_percentage < 60`.
 
 ### `GET /api/reports/resident-evolution/overview`
