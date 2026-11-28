@@ -7,6 +7,7 @@ import { useToast } from "@/shared/composables/useToast";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { useTranslator } from "@/i18n";
 import AutocompleteInput from "@/shared/components/AutocompleteInput.vue";
+import StockEntryRequiredFields from "./components/StockEntryRequiredFields.vue";
 import { getFormLabelKey, getStockUnitLabelKey } from "../constants";
 import { isActiveMedication } from "../domain";
 import type { Medication } from "../api";
@@ -313,26 +314,8 @@ onMounted(() => {
         </p>
       </div>
 
-      <!-- Lote + Quantidade -->
+      <!-- Quantidade + Fabricação -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="flex flex-col gap-1.5">
-          <label for="stock-batch" class="text-sm font-semibold text-on-surface">
-            {{ t("medications.stockEntry.batchNumberLabel") }}
-            <span class="text-error">*</span>
-          </label>
-          <input
-            id="stock-batch"
-            v-model="form.batch_number"
-            type="text"
-            required
-            :placeholder="t('medications.stockEntry.batchNumberPlaceholder')"
-            data-test="field-batch"
-            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
-          />
-          <p v-if="errors.batch_number" class="text-xs text-error">
-            {{ errors.batch_number }}
-          </p>
-        </div>
         <div class="flex flex-col gap-1.5">
           <label for="stock-quantity" class="text-sm font-semibold text-on-surface">
             {{ t("medications.stockEntry.batchQuantityLabel") }}
@@ -348,7 +331,7 @@ onMounted(() => {
               required
               :placeholder="t('medications.stockEntry.quantityPlaceholder')"
               data-test="field-quantity"
-              class="w-full bg-surface-container-low text-on-surface text-sm pl-4 pr-20 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
+              class="w-full bg-surface-container-lowest text-on-surface text-sm pl-4 pr-20 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-outline-variant"
             />
             <span
               class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-on-surface-variant"
@@ -357,10 +340,6 @@ onMounted(() => {
           </div>
           <p v-if="errors.quantity" class="text-xs text-error">{{ errors.quantity }}</p>
         </div>
-      </div>
-
-      <!-- Fabricação + Validade -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div class="flex flex-col gap-1.5">
           <label for="stock-manufactured" class="text-sm font-semibold text-on-surface">
             {{ t("medications.stockEntry.manufacturedAtLabel") }}
@@ -375,24 +354,21 @@ onMounted(() => {
           />
           <p class="text-xs text-on-surface-variant" data-test="field-unavailable-hint">{{ t("medications.stockEntry.unavailableFieldHint") }}</p>
         </div>
-        <div class="flex flex-col gap-1.5">
-          <label for="stock-expiration" class="text-sm font-semibold text-on-surface">
-            {{ t("medications.stockEntry.expirationDateLabel") }}
-            <span class="text-error">*</span>
-          </label>
-          <input
-            id="stock-expiration"
-            v-model="form.expiration_date"
-            type="date"
-            required
-            data-test="field-expiration"
-            class="w-full bg-surface-container-low text-on-surface text-sm px-4 py-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
-          />
-          <p v-if="errors.expiration_date" class="text-xs text-error">
-            {{ errors.expiration_date }}
-          </p>
-        </div>
       </div>
+
+      <!-- Lote + Validade + Local destino (shared with the medication create form) -->
+      <StockEntryRequiredFields
+        v-model:lot-number="form.batch_number"
+        v-model:expiration-date="form.expiration_date"
+        v-model:storage-location-id="form.storage_location_id"
+        :locations="activeStorageLocations"
+        :loading="loading"
+        :errors="{
+          lot_number: errors.batch_number,
+          expiration_date: errors.expiration_date,
+          storage_location: errors.storage_location,
+        }"
+      />
 
       <!-- Fornecedor + NF -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -426,63 +402,6 @@ onMounted(() => {
           />
           <p class="text-xs text-on-surface-variant" data-test="field-unavailable-hint">{{ t("medications.stockEntry.unavailableFieldHint") }}</p>
         </div>
-      </div>
-
-       <!-- Local destino -->
-      <div class="flex flex-col gap-1.5">
-        <label for="stock-location" class="text-sm font-semibold text-on-surface">
-          {{ t("medications.stockEntry.storageLocationLabel") }}
-          <span class="text-error">*</span>
-        </label>
-        <div
-          v-if="activeStorageLocations.length === 0 && !loading"
-          class="rounded-xl p-4 bg-surface-container text-on-surface-variant body-sm"
-          data-test="no-storage-locations"
-        >
-          <div class="flex items-start gap-2">
-            <span class="material-symbols-outlined text-[18px]">warning</span>
-            <span>
-              {{ t("medications.stockEntry.noStorageLocations") }}
-              <RouterLink
-                :to="{ name: 'storage-locations' }"
-                class="text-primary hover:underline font-semibold"
-              >
-                {{ t("medications.stockEntry.noStorageLocationsAction") }}
-              </RouterLink>
-            </span>
-          </div>
-        </div>
-        <div v-else class="relative">
-          <span
-            class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none"
-            >shelves</span
-          >
-          <select
-            id="stock-location"
-            v-model.number="form.storage_location_id"
-            data-test="field-location"
-            :required="true"
-            class="w-full bg-surface-container-low text-on-surface text-sm pl-11 pr-10 py-3 rounded-xl appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary border border-transparent"
-          >
-            <option :value="0" disabled>
-              {{ t("medications.stockEntry.locationPlaceholder") }}
-            </option>
-            <option
-              v-for="loc in activeStorageLocations"
-              :key="loc.id"
-              :value="loc.id"
-            >
-              {{ loc.name }}
-            </option>
-          </select>
-          <span
-            class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline text-[20px] pointer-events-none"
-            >expand_more</span
-          >
-        </div>
-        <p v-if="errors.storage_location" class="text-xs text-error">
-          {{ errors.storage_location }}
-        </p>
       </div>
 
       <!-- Observações -->

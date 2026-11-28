@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
+import { storeToRefs } from "pinia";
 import { useRouter } from "vue-router";
-import { createMedication } from "../api";
+import { createMedication, type MedicationPayload } from "../api";
+import { useMedicationsModuleStore } from "../store";
+import StockEntryRequiredFields from "./components/StockEntryRequiredFields.vue";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiErrorLocalized } from "@/shared/errors";
+import {
+  extractApiErrorLocalized,
+  translateValidationMessage,
+  type ApiErrorLike,
+} from "@/shared/errors";
 import type { Translator } from "@/shared/errors";
 import { useTranslator } from "@/i18n";
 import {
@@ -19,6 +26,9 @@ const enumLabel = (key: string): string => (te(key) ? t(key) : key);
 
 const router = useRouter();
 const { push } = useToast();
+const store = useMedicationsModuleStore();
+const { activeStorageLocations, loading: locationsLoading, error: locationsError } =
+  storeToRefs(store);
 
 /** Back to the page the user came from; opened directly, fall back to the pharmacy catalog. */
 const goBack = () => {
@@ -28,6 +38,8 @@ const goBack = () => {
 
 const submitting = ref(false);
 const saved = ref(false);
+/** Per-field errors (client validation and API 422), keyed by API field name. */
+const fieldErrors = ref<Record<string, string>>({});
 
 const initialForm = () => ({
   name: "",
@@ -41,6 +53,11 @@ const initialForm = () => ({
   prescription_type: "",
   instructions: "",
   active: true,
+  // Initial stock entry (TASK-730b): off keeps the balance at 0 and read-only.
+  register_stock: false,
+  lot_number: "",
+  expiration_date: "",
+  storage_location_id: 0,
 });
 
 const form = reactive(initialForm());
@@ -49,36 +66,148 @@ const resetForm = () => {
   Object.assign(form, initialForm());
   submitting.value = false;
   saved.value = false;
+  fieldErrors.value = {};
+};
+
+const loadLocations = () => store.loadStorageLocations();
+
+const setRegisterStock = (value: boolean) => {
+  form.register_stock = value;
+  fieldErrors.value = {};
+  if (value) {
+    loadLocations();
+    return;
+  }
+  form.stock_quantity = 0;
+  form.lot_number = "";
+  form.expiration_date = "";
+  form.storage_location_id = 0;
+};
+
+/** Initial stock needs an active medication: the API refuses it on a discontinued one. */
+const stockNeedsActive = computed(() => form.register_stock && !form.active);
+const noLocations = computed(
+  () =>
+    form.register_stock &&
+    !locationsLoading.value &&
+    !locationsError.value &&
+    activeStorageLocations.value.length === 0,
+);
+/** The chosen storage location is in the latest list of active locations. */
+const locationIsActive = computed(() =>
+  activeStorageLocations.value.some((l) => l.id === form.storage_location_id),
+);
+// A location deactivated between two loads must not stay selected.
+watch(activeStorageLocations, () => {
+  if (form.storage_location_id && !locationIsActive.value) form.storage_location_id = 0;
+});
+/** Required stock fields still missing (quantity, lot, expiration, active location). */
+const stockIncomplete = computed(
+  () =>
+    !(Number(form.stock_quantity) > 0) ||
+    !form.lot_number.trim() ||
+    !form.expiration_date ||
+    !locationIsActive.value,
+);
+const submitBlocked = computed(
+  () =>
+    stockNeedsActive.value ||
+    noLocations.value ||
+    (form.register_stock &&
+      (!!locationsError.value || locationsLoading.value || stockIncomplete.value)),
+);
+
+const STOCK_FIELDS = [
+  "stock_quantity",
+  "lot_number",
+  "expiration_date",
+  "storage_location_id",
+  "status",
+] as const;
+
+const validateStock = (): boolean => {
+  const next: Record<string, string> = {};
+  if (form.register_stock) {
+    if (!(Number(form.stock_quantity) > 0))
+      next.stock_quantity = t("medications.form.errorInitialQuantity");
+    if (!form.lot_number.trim())
+      next.lot_number = t("medications.stockEntry.errorBatch");
+    if (!form.expiration_date)
+      next.expiration_date = t("medications.stockEntry.errorExpiration");
+    if (!locationIsActive.value)
+      next.storage_location_id = t("medications.stockEntry.errorLocation");
+  }
+  fieldErrors.value = next;
+  return Object.keys(next).length === 0;
+};
+
+/**
+ * Puts the API 422 messages of the stock fields on their fields. Returns the
+ * error left to show in a toast: the original one, a copy without the mapped
+ * fields, or null when every message already sits on a field.
+ */
+const applyApiFieldErrors = (error: unknown): unknown => {
+  const data = (error as ApiErrorLike).response?.data;
+  const apiErrors = data?.errors;
+  fieldErrors.value = {};
+  if (!apiErrors || Array.isArray(apiErrors)) return error;
+  const mapped: Record<string, string> = {};
+  const rest: Record<string, unknown> = {};
+  for (const [field, value] of Object.entries(apiErrors)) {
+    if ((STOCK_FIELDS as readonly string[]).includes(field)) {
+      const messages = Array.isArray(value) ? value : [value];
+      mapped[field] = messages
+        .map((m) => translateValidationMessage(translator, field, String(m)))
+        .join(" ");
+    } else {
+      rest[field] = value;
+    }
+  }
+  if (Object.keys(mapped).length === 0) return error;
+  fieldErrors.value = mapped;
+  if (Object.keys(rest).length === 0) return null;
+  return { response: { ...(error as ApiErrorLike).response, data: { ...data, errors: rest } } };
 };
 
 const submit = async () => {
   if (submitting.value || saved.value) return;
+  // Validate first so a blocked submit still shows the field errors.
+  if (!validateStock() || submitBlocked.value) return;
   submitting.value = true;
   try {
-    await createMedication({
+    const payload: MedicationPayload = {
       name: form.name.trim(),
       active_ingredient: form.active_ingredient.trim() || null,
       form: form.pharmaForm || null,
       dosage: form.dosage.trim() || null,
-      stock_quantity: Number(form.stock_quantity),
+      stock_quantity: form.register_stock ? Number(form.stock_quantity) : 0,
       stock_unit: form.stock_unit,
       minimum_stock_threshold: Number(form.minimum_stock_threshold),
       storage_conditions: form.storage || null,
       prescription_type: form.prescription_type || null,
       instructions: form.instructions.trim() || null,
       status: form.active ? "active" : "discontinued",
-    });
+    };
+    if (form.register_stock) {
+      payload.lot_number = form.lot_number.trim();
+      payload.expiration_date = form.expiration_date;
+      payload.storage_location_id = form.storage_location_id;
+    }
+    await createMedication(payload);
     push(t("medications.messages.medicationSaved"), "success");
     saved.value = true;
   } catch (error: unknown) {
-    push(
-      extractApiErrorLocalized(
-        translator,
-        error,
-        "medications.messages.medicationCreateError",
-      ),
-      "error",
-    );
+    const remaining = applyApiFieldErrors(error);
+    if (remaining) {
+      push(
+        extractApiErrorLocalized(
+          translator,
+          remaining,
+          "medications.messages.medicationCreateError",
+        ),
+        "error",
+      );
+    }
   } finally {
     submitting.value = false;
   }
@@ -272,24 +401,68 @@ const submit = async () => {
             >
           </div>
           <div class="p-6 space-y-5">
+            <div
+              class="flex items-center justify-between p-4 border border-outline-variant/50 rounded-xl bg-surface-container-low/50"
+            >
+              <div class="flex items-start gap-3">
+                <span class="material-symbols-outlined text-primary text-[22px] mt-0.5"
+                  >move_to_inbox</span
+                >
+                <div>
+                  <h4 id="register-stock-label" class="text-sm font-bold text-on-surface">
+                    {{ t("medications.form.stockEntrySwitchLabel") }}
+                  </h4>
+                  <p class="text-xs text-on-surface-variant mt-0.5">
+                    {{ t("medications.form.stockEntrySwitchHint") }}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                :aria-checked="form.register_stock"
+                aria-labelledby="register-stock-label"
+                class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full ml-4 transition-colors disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                :class="form.register_stock ? 'bg-primary' : 'bg-surface-variant'"
+                data-test="register-stock-switch"
+                :disabled="submitting"
+                @click="setRegisterStock(!form.register_stock)"
+              >
+                <span
+                  class="inline-block h-5 w-5 rounded-full bg-white border border-outline-variant transition-transform"
+                  :class="form.register_stock ? 'translate-x-5' : 'translate-x-0.5'"
+                ></span>
+              </button>
+            </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div>
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="quantidade"
-                  >{{ t("medications.form.quantityLabel") }}</label
+                  >{{ t("medications.form.quantityLabel") }}
+                  <span v-if="form.register_stock" class="text-error">*</span></label
                 >
                 <div class="relative">
                   <input
                     id="quantidade"
                     v-model.number="form.stock_quantity"
-                    class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs"
+                    class="w-full border border-outline-variant rounded-xl px-4 py-2.5 focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface shadow-xs read-only:bg-surface-container-low read-only:text-on-surface-variant"
                     :placeholder="t('medications.form.quantityPlaceholder')"
                     type="number"
-                    min="0"
+                    :min="form.register_stock ? 0.01 : 0"
+                    step="0.01"
+                    :readonly="!form.register_stock"
+                    :aria-readonly="!form.register_stock"
                     data-test="medication-stock"
                   />
                 </div>
+                <p
+                  v-if="fieldErrors.stock_quantity"
+                  class="text-xs text-error mt-1.5"
+                  data-test="error-stock-quantity"
+                >
+                  {{ fieldErrors.stock_quantity }}
+                </p>
               </div>
               <div>
                 <label
@@ -370,6 +543,22 @@ const submit = async () => {
                 </div>
               </div>
             </div>
+            <StockEntryRequiredFields
+              v-if="form.register_stock"
+              v-model:lot-number="form.lot_number"
+              v-model:expiration-date="form.expiration_date"
+              v-model:storage-location-id="form.storage_location_id"
+              :locations="activeStorageLocations"
+              :loading="locationsLoading"
+              :load-error="locationsError"
+              :errors="{
+                lot_number: fieldErrors.lot_number,
+                expiration_date: fieldErrors.expiration_date,
+                storage_location: fieldErrors.storage_location_id,
+              }"
+              data-test="stock-entry-fields"
+              @retry="loadLocations"
+            />
           </div>
         </section>
 
@@ -472,6 +661,15 @@ const submit = async () => {
                 ></div>
               </label>
             </div>
+            <p
+              v-if="stockNeedsActive || fieldErrors.status"
+              class="text-xs text-error flex items-center gap-1"
+              role="alert"
+              data-test="stock-requires-active"
+            >
+              <span class="material-symbols-outlined text-[15px]">warning</span>
+              {{ fieldErrors.status || t("medications.form.stockEntryRequiresActive") }}
+            </p>
           </div>
         </section>
 
@@ -496,7 +694,7 @@ const submit = async () => {
               type="submit"
               class="w-full sm:w-auto px-6 py-2.5 rounded-xl font-bold text-sm bg-primary text-white hover:opacity-95 transition-all shadow-sm min-w-[190px] flex items-center justify-center gap-2 disabled:opacity-60"
               data-test="btn-submit-medication"
-              :disabled="submitting || saved"
+              :disabled="submitting || saved || submitBlocked"
             >
               <span class="material-symbols-outlined text-[19px]">save</span>
               {{

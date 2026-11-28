@@ -96,6 +96,7 @@ export default {
       instructions: "Instructions",
       interval_hours: "Interval in hours",
       lot_number: "Lot number",
+      storage_location_id: "Storage location",
       medical_specialty: "Medical specialty",
       medication_id: "Medication",
       minimum_stock_threshold: "Minimum stock",

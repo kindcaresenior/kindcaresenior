@@ -15,6 +15,16 @@ Em **Locais de Armazenamento**, o botão **Excluir** remove o armário mesmo com
 
 - Mostrar em cada armário quantos medicamentos estão vinculados (`linked_medications_count`).
 - O Armário Geral aparece como qualquer outro armário.
+- **Ícone de ação "Mover medicamentos"** em cada armário com medicamentos vinculados: abre o mesmo fluxo de realocação do modal de exclusão (escolher o armário de destino, só ativos, e quais medicamentos mover), sem excluir nada no fim.
+
+### Sempre um armário ativo
+
+- No último armário ativo da instituição, os controles de **desativar** e **excluir** ficam indisponíveis, com a explicação "É preciso ter pelo menos um armário ativo. Cadastre ou ative outro armário antes de desativar ou excluir este."
+- Se a API responder **409 `STORAGE_LOCATION_LAST_ACTIVE`** (por exemplo, outro armário foi desativado em outra aba), mostrar a mesma mensagem e manter o armário como está.
+
+### Desativação
+
+- Desligar "ativo" de um armário com medicamentos não é permitido: o controle mostra o motivo ("Este armário tem medicamentos vinculados. Mova-os para outro armário antes de desativá-lo.") com o atalho para "Mover medicamentos". Se a API responder 409 `STORAGE_LOCATION_HAS_MEDICATIONS`, mostrar a mesma mensagem e manter o armário ativo.
 
 ### Modal de exclusão
 
@@ -29,6 +39,9 @@ Em **Locais de Armazenamento**, o botão **Excluir** remove o armário mesmo com
 
 ## Testes (Vitest)
 
+- Ícone "Mover medicamentos": aparece só em armário com vínculos, move os escolhidos e atualiza as contagens da origem e do destino.
+- Desativação de armário com vínculos: bloqueada com a mensagem e o atalho; 409 da API tratado igual; armário vazio desativa normalmente.
+- Último armário ativo: desativar e excluir indisponíveis com a explicação; 409 `STORAGE_LOCATION_LAST_ACTIVE` tratado com a mesma mensagem; com um segundo armário ativo, os controles voltam.
 - Armário vazio: confirmação, cancelamento, `DELETE` só depois de confirmar, sem duplo envio, lista atualizada.
 - Armário com vínculos: mensagem, contagem e lista; realocar todos e realocar só alguns; destino sem o próprio armário e sem inativos; depois de mover todos, o modal oferece a exclusão.
 - Sem destino disponível: mensagem e link.
@@ -43,7 +56,9 @@ Em `web/`: `npm run test`, `npm run lint` e `npm run build`.
 
 ## Critérios de aceite
 
-- [ ] Não é possível excluir pela tela um armário com medicamentos sem antes realocá-los.
+- [ ] Não é possível excluir nem desativar pela tela um armário com medicamentos sem antes realocá-los.
+- [ ] Cada armário com medicamentos tem a ação "Mover medicamentos".
+- [ ] A tela não permite ficar sem armário ativo.
 - [ ] A realocação move os medicamentos escolhidos para outro armário ativo, sem mudar o saldo.
 - [ ] Um armário vazio continua sendo excluído com confirmação.
 - [ ] Deploy na Hostinger com `deploy/web/deploy.sh`, depois do deploy da TASK-731a.

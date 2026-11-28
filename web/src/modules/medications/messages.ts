@@ -479,6 +479,12 @@ export const ptBR = {
       prescriptionTypePlaceholder: "Selecione o tipo de receituário",
       instructionsLabel: "Instruções Especiais / Alertas de Enfermagem",
       instructionsPlaceholder: "Ex: Administrar com alimentos, checar PA prévia",
+      stockEntrySwitchLabel: "Registrar entrada de estoque",
+      stockEntrySwitchHint:
+        "Ligue para informar lote, validade e local de armazenamento do estoque inicial.",
+      stockEntryRequiresActive:
+        "Para registrar estoque inicial, o medicamento precisa estar ativo.",
+      errorInitialQuantity: "Informe uma quantidade inicial maior que zero.",
       activeLabel: "Medicamento Ativo no Catálogo",
       activeHint:
         "Disponível para seleção nas prescrições médicas e checagem de horários pela equipe de enfermagem.",
@@ -522,6 +528,7 @@ export const ptBR = {
        storageLocationLabel: "Local de Armazenamento de Destino",
       noStorageLocations: "Nenhum local de armazenamento ativo foi encontrado.",
       noStorageLocationsAction: "Cadastre um local",
+      locationsLoadError: "Não foi possível carregar os locais de armazenamento.",
       errorMedication: "Selecione o medicamento.",
       errorBatch: "Informe o número do lote.",
       errorQuantity: "Informe uma quantidade maior que zero.",
@@ -1067,6 +1074,12 @@ export const en: typeof ptBR = {
       prescriptionTypePlaceholder: "Select the prescription type",
       instructionsLabel: "Special instructions / Nursing alerts",
       instructionsPlaceholder: "Ex: Administer with food, check BP beforehand",
+      stockEntrySwitchLabel: "Register stock entry",
+      stockEntrySwitchHint:
+        "Turn on to enter the batch, expiration and storage location of the initial stock.",
+      stockEntryRequiresActive:
+        "To register initial stock, the medication must be active.",
+      errorInitialQuantity: "Enter an initial quantity greater than zero.",
       activeLabel: "Medication active in the catalog",
       activeHint:
         "Available for selection in medical prescriptions and schedule checks by the nursing team.",
@@ -1110,6 +1123,7 @@ export const en: typeof ptBR = {
       storageLocationLabel: "Destination storage location",
       noStorageLocations: "No active storage locations were found.",
       noStorageLocationsAction: "Register a location",
+      locationsLoadError: "Could not load the storage locations.",
       errorMedication: "Select the medication.",
       errorBatch: "Enter the batch number.",
       errorQuantity: "Enter a quantity greater than zero.",

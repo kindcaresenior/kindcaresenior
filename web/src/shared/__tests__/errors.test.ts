@@ -30,6 +30,10 @@ describe("TASK-716 API messages", () => {
     ["", "The stock unit changed. Reload the medication and review the quantity.", "stockUnitChanged"],
     ["", "The medication data changed. Reload and try again.", "medicationDataChanged"],
     ["", "A PRN dose for this prescription was already registered at this time.", "duplicatePrn"],
+    // TASK-730: initial stock and storage location rules.
+    ["status", "A medication with initial stock cannot be created as discontinued.", "initialStockDiscontinued"],
+    ["storage_location_id", "The storage location must be active.", "storageLocationInactive"],
+    ["storage_location_id", "The storage location must belong to the same facility as the user.", "storageLocationOtherFacility"],
   ];
   it.each(cases)("localizes %s: %s", (field, message, key) => {
     const error = field ? { response: { data: { errors: { [field]: [message] } } } } : { response: { data: { message } } };
