@@ -20,6 +20,8 @@ Fluxo combinado com o usuário (a tela fica na [TASK-730b](TASK-730b-initial-sto
   - `expiration_date` (data);
   - `storage_location_id` (armário não excluído da instituição do usuário, mesma regra `exists` da entrada de estoque).
 - Faltando qualquer um, responder 422 por campo, em inglês, sem criar o medicamento.
+- Com `stock_quantity` maior que 0, o medicamento não pode ser criado como `discontinued`: 422 no campo `status` ("A medication with initial stock cannot be created as discontinued."), a mesma regra da entrada de estoque, que recusa estoque em medicamento descontinuado. Sem estoque inicial, cadastrar como descontinuado continua permitido.
+- A autorização (`MedicationPolicy::create`) roda no `authorize()` do `StoreMedicationRequest`, **antes** da validação: quem não pode cadastrar recebe 403 com qualquer payload, inclusive com quantidade e sem os campos da entrada.
 - Com `stock_quantity` 0 ou ausente, o cadastro não exige nem usa `lot_number`, `expiration_date` e `storage_location_id`: se vierem, são ignorados (o medicamento nasce sem lote, validade e armário).
 
 ### Gravação (`MedicationController::store` ou um método de serviço chamado por ele)
@@ -34,7 +36,9 @@ Numa única transação:
    - o usuário autenticado.
 3. Responder 201 com o medicamento como hoje (`MedicationResource`, com `storageLocation` carregado), já com o saldo, o lote, a validade e o armário gravados pela entrada.
 
-Se a entrada falhar (validação do serviço, saldo acima do máximo), nada é gravado: nem o medicamento, nem o saldo. A auditoria continua: `RecordModified` de criação do medicamento e o `RecordModified` que o `addEntry` já dispara depois do commit.
+Se a entrada falhar (validação do serviço, saldo acima do máximo), nada é gravado: nem o medicamento, nem o saldo.
+
+**Auditoria:** depois do commit, `RecordModified` `create` e, se houve estoque, `RecordModified` `update`, **nessa ordem**, num único callback de pós-commit (o `addEntry` usa uma transação aninhada, e o Laravel roda os callbacks dela antes dos da externa). Em rollback, nenhum dos dois é emitido. Para isso, a regra da entrada (lock, checagens, novo saldo) fica num método sem transação nem evento (`applyEntry`), usado tanto pelo `addEntry` quanto pelo cadastro.
 
 ### O que não muda
 
@@ -49,7 +53,9 @@ Se a entrada falhar (validação do serviço, saldo acima do máximo), nada é g
 - Cadastro com quantidade maior que 0 e sem lote, sem validade ou sem armário: 422 no campo que falta e nenhum medicamento criado.
 - Armário de outra instituição ou excluído: 422 e nenhum medicamento criado.
 - Quantidade acima do máximo aceito pela entrada: 422 e nenhum medicamento criado.
-- `facility_id` enviado no payload é ignorado; usuário sem permissão de criar recebe 403.
+- `facility_id` enviado no payload é ignorado; usuário sem permissão de criar recebe 403, inclusive com quantidade e sem os campos da entrada, e com payload vazio (autorização antes da validação).
+- Quantidade maior que 0 com `status` `discontinued`: 422 em `status` e nada criado; descontinuado sem estoque inicial continua sendo criado.
+- Auditoria: `create` antes de `update` na ordem de emissão e em `audit_logs`; nenhum evento em rollback.
 - Revisar os testes que criam medicamento com saldo pelo `POST /api/medications` (há 10 arquivos de teste que usam `stock_quantity`): os que enviam quantidade maior que 0 passam a enviar lote, validade e armário.
 - Manter verdes `MedicationStockEntryTest`, `MedicationDoseStockTest` e os testes do relatório de estoque.
 
@@ -62,7 +68,16 @@ Se a entrada falhar (validação do serviço, saldo acima do máximo), nada é g
 - [ ] Nenhum medicamento nasce com saldo maior que 0 sem lote, validade e armário, nem pela tela nem por chamada direta à API.
 - [ ] O estoque inicial é gravado pelo mesmo serviço da entrada de estoque, na mesma transação do cadastro.
 - [ ] Cadastro sem estoque inicial continua funcionando como hoje.
-- [ ] Deploy na Hostinger com `deploy/api/deploy.sh` antes do deploy da TASK-730b.
+- [ ] Publicação coordenada com a TASK-730b (ver abaixo).
+
+## Publicação coordenada com a TASK-730b
+
+A SPA publicada hoje envia a quantidade inicial sem lote, validade e armário. Assim que esta API entra no ar, esse formulário passa a receber 422 ao cadastrar com quantidade maior que 0 (o cadastro sem quantidade continua funcionando). Por isso, 730a e 730b vão para produção juntas:
+
+1. Mergear 730a e 730b na `develop` e validar as duas localmente.
+2. Num horário de pouco uso, rodar `deploy/api/deploy.sh` e, logo em seguida, `deploy/web/deploy.sh`. A janela entre os dois é de poucos minutos (o build do frontend pode ser feito antes, com `deploy/web/deploy.sh --dry-run`).
+3. **Abas abertas na versão anterior:** continuam com o formulário antigo até recarregar. Nelas, cadastrar com quantidade inicial recebe 422; o cadastro sem quantidade funciona. Avisar a equipe para recarregar a página (F5) depois da publicação. O `index.html` não é cacheado de forma persistente, então a recarga já traz a versão nova.
+4. Conferir em produção: cadastro sem quantidade, cadastro com quantidade e os três campos, e cadastro com quantidade e um campo faltando (422).
 
 ## Fora do escopo
 

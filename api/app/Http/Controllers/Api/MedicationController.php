@@ -12,6 +12,7 @@ use App\Http\Requests\UpdateMedicationRequest;
 use App\Http\Resources\MedicationResource;
 use App\Models\Medication;
 use App\Models\MedicationStockAlert;
+use App\Services\MedicationStockService;
 use App\Services\MedicationWriteService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -65,29 +66,19 @@ class MedicationController extends Controller
         return MedicationResource::collection($medications);
     }
 
-    public function store(StoreMedicationRequest $request): JsonResponse
+    public function store(StoreMedicationRequest $request, MedicationStockService $stockService): JsonResponse
     {
-        $this->authorize('create', Medication::class);
-
+        // Authorization runs in StoreMedicationRequest, before validation.
         $validated = $request->validated();
 
         $validated['facility_id'] = $request->user()->facility_id;
-        $validated['stock_quantity'] = $validated['stock_quantity'] ?? 0;
         $validated['stock_unit'] = $validated['stock_unit'] ?? 'unidade';
         $validated['minimum_stock_threshold'] = $validated['minimum_stock_threshold'] ?? 0;
         $validated['form'] = $validated['form'] ?? MedicationForm::Oral->value;
         $validated['status'] = $validated['status'] ?? MedicationStatus::Active->value;
 
-        $medication = Medication::create($validated);
-        $medication->load('storageLocation');
-
-        RecordModified::dispatch(
-            Medication::class,
-            $medication->id,
-            null,
-            $request->user()->id,
-            'create'
-        );
+        // The service dispatches the `create` audit event after the commit.
+        $medication = $stockService->createWithInitialStock($validated, $request->user());
 
         return (new MedicationResource($medication))->response()->setStatusCode(201);
     }
