@@ -5,16 +5,20 @@ namespace App\Http\Controllers\Api;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ReassignStorageLocationRequest;
 use App\Http\Requests\StoreStorageLocationRequest;
 use App\Http\Requests\UpdateStorageLocationRequest;
 use App\Http\Resources\StorageLocationResource;
 use App\Models\StorageLocation;
+use App\Services\StorageLocationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class StorageLocationController extends Controller
 {
+    public function __construct(private readonly StorageLocationService $storageLocations) {}
+
     public function index(Request $request): AnonymousResourceCollection
     {
         $user = $request->user();
@@ -22,6 +26,7 @@ class StorageLocationController extends Controller
         $this->authorize('viewAny', StorageLocation::class);
 
         $storageLocations = StorageLocation::query()
+            ->withLinkedMedicationsCount()
             ->where('facility_id', $user->facility_id)
             ->orderBy('name')
             ->get();
@@ -54,7 +59,7 @@ class StorageLocationController extends Controller
             'create'
         );
 
-        $storageLocation->refresh();
+        $storageLocation->refresh()->loadLinkedMedicationsCount();
 
         return StorageLocationResource::make($storageLocation)
             ->response()
@@ -73,14 +78,14 @@ class StorageLocationController extends Controller
             'view'
         );
 
-        return new StorageLocationResource($storageLocation);
+        return new StorageLocationResource($storageLocation->loadLinkedMedicationsCount());
     }
 
     public function update(UpdateStorageLocationRequest $request, StorageLocation $storageLocation): StorageLocationResource
     {
         $this->authorize('update', $storageLocation);
 
-        $storageLocation->update($request->validated());
+        $this->storageLocations->update($storageLocation, $request->validated());
 
         RecordModified::dispatch(
             StorageLocation::class,
@@ -90,14 +95,14 @@ class StorageLocationController extends Controller
             'update'
         );
 
-        return new StorageLocationResource($storageLocation->fresh());
+        return new StorageLocationResource($storageLocation->fresh()->loadLinkedMedicationsCount());
     }
 
     public function destroy(StorageLocation $storageLocation): JsonResponse
     {
         $this->authorize('delete', $storageLocation);
 
-        $storageLocation->delete();
+        $this->storageLocations->delete($storageLocation);
 
         RecordModified::dispatch(
             StorageLocation::class,
@@ -110,6 +115,26 @@ class StorageLocationController extends Controller
         return response()->json([
             'message' => 'Storage location deleted.',
             'id' => $storageLocation->id,
+        ]);
+    }
+
+    public function reassign(ReassignStorageLocationRequest $request, StorageLocation $storageLocation): JsonResponse
+    {
+        $this->authorize('update', $storageLocation);
+
+        $target = StorageLocation::query()->findOrFail($request->integer('target_storage_location_id'));
+        $this->authorize('update', $target);
+
+        $moved = $this->storageLocations->reassign(
+            $storageLocation,
+            $target,
+            $request->has('medication_ids') ? array_map('intval', $request->input('medication_ids')) : null,
+            $request->user(),
+        );
+
+        return response()->json([
+            'moved_count' => count($moved),
+            'linked_medications_count' => $this->storageLocations->linkedMedicationsCount($storageLocation),
         ]);
     }
 }

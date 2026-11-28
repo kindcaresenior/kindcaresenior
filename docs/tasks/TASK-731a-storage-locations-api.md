@@ -18,7 +18,7 @@ Dois problemas encontrados com a API publicada na Hostinger:
 
 - Ao criar uma instituição pela aplicação (`FacilityService::create`), criar na mesma transação um local ativo **Armário Geral** (`code` `general`, ícone `shelves`). Se a criação do armário falhar, a instituição também não é criada.
 - Para instituições já existentes: uma migration de dados cria o Armário Geral só nas instituições não excluídas que **não tenham nenhum local ativo e não excluído**. Instituições que já têm armário (como a de produção, com o "Armário Geral" cadastrado à mão) não mudam.
-- Unicidade: `storage_locations` tem índice único `(facility_id, code)`, que inclui registros excluídos logicamente. Se o código `general` já estiver ocupado na instituição, usar o próximo livre (`general_2`, `general_3`…).
+- Unicidade: `storage_locations` tem índice único `(facility_id, code)`, que inclui registros excluídos logicamente. Se o código `general` já estiver ocupado na instituição, usar o próximo livre (`general_2`, `general_3`…). A comparação ignora maiúsculas, como a collation padrão do MySQL/MariaDB (`GENERAL` ocupa `general`).
 - O Armário Geral é um armário comum: pode ser renomeado, desativado e excluído pelas regras atuais. Não é recriado em atualizações da instituição nem em deploys seguintes (a migration roda uma vez).
 - Medicamentos existentes não mudam de armário nem de saldo.
 
@@ -88,6 +88,6 @@ A instituição precisa ter **pelo menos um armário ativo** o tempo todo. Desat
 
 ## Fora do escopo
 
-- Tratamento de concorrência (travas para exclusão e vínculo simultâneos): fora do MVP, salvo pedido explícito.
+- Tratamento geral de concorrência (ex.: exclusão de armário ao mesmo tempo que um medicamento é vinculado a ele): fora do MVP. Exceções feitas na revisão, por serem baratas e protegerem regras desta task: a checagem de remoção trava os armários ativos da instituição (`lockForUpdate`) na mesma transação da gravação, para que duas remoções simultâneas não deixem a instituição sem armário ativo; e a realocação trava os medicamentos da origem e só move (e conta) os que continuam nela. As travas não têm efeito no SQLite dos testes, então a corrida em si não é testada.
 - Transferência parcial de quantidade e saldo separado por armário ou por lote.
 - Armário na edição do medicamento.

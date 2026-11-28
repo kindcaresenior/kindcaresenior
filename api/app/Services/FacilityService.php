@@ -98,6 +98,7 @@ class FacilityService
                 $this->throwDuplicateCnpj();
             }
             $this->updateWings($facility, $data);
+            app(StorageLocationService::class)->createGeneral($facility);
 
             return $facility->refresh();
         });

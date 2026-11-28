@@ -87,6 +87,7 @@ Route::middleware('auth:sanctum')->group(function () {
         ->except(['destroy']);
     Route::apiResource('employee-positions', EmployeePositionController::class);
     Route::apiResource('wings', WingController::class);
+    Route::post('storage-locations/{storage_location}/reassign', [StorageLocationController::class, 'reassign']);
     Route::apiResource('storage-locations', StorageLocationController::class);
 
     // Staff schedule: recurring weekly shift blocks (Sunday–Saturday)
