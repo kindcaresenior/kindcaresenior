@@ -1,6 +1,6 @@
 # TASK-729 — Deploy na Hostinger (hospedagem compartilhada, plano Business)
 
-**Status:** Planejada\
+**Status:** Concluída\
 **Branch:** `feature/TASK-729-hostinger-deploy`\
 **Referências:** `deploy/` (scripts), `api/.env.example`, `api/bootstrap/app.php` (agendador), `api/config/cors.php`, `api/database/seeders/UserSeeder.php`, `docker-compose.yml` (processos de referência), `tmp/deploy-render.md` (estudo anterior, descartado).
 
