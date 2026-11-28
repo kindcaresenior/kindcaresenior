@@ -103,6 +103,7 @@ it('admin of facility A does NOT list facility B medications (isolation on index
 });
 
 it('admin of facility A creates medication in facility A', function () {
+    $location = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
     $payload = [
         'name' => 'Losartana 50mg',
         'active_ingredient' => 'Losartana potássica',
@@ -110,6 +111,9 @@ it('admin of facility A creates medication in facility A', function () {
         'stock_quantity' => 120,
         'stock_unit' => 'comprimidos',
         'minimum_stock_threshold' => 30,
+        'lot_number' => 'LT-1',
+        'expiration_date' => '2028-01-31',
+        'storage_location_id' => $location->id,
     ];
 
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', $payload);
@@ -119,10 +123,14 @@ it('admin of facility A creates medication in facility A', function () {
 });
 
 it('nurse of facility A creates medication in facility A', function () {
+    $location = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
     $payload = [
         'name' => 'Dipirona 1g',
         'form' => MedicationForm::Oral->value,
         'stock_quantity' => 50,
+        'lot_number' => 'LT-2',
+        'expiration_date' => '2028-01-31',
+        'storage_location_id' => $location->id,
     ];
 
     $response = $this->actingAs($this->nurseA)->postJson('/api/medications', $payload);
@@ -159,7 +167,10 @@ it('sending a different facility_id in the payload is IGNORED', function () {
 });
 
 it('creates medication with the new extended fields', function () {
+    $location = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
     $payload = [
+        'stock_quantity' => 10,
+        'storage_location_id' => $location->id,
         'name' => 'Losartana Potássica 50mg',
         'form' => MedicationForm::Oral->value,
         'dosage' => '50mg',
@@ -206,6 +217,7 @@ it('invalid expiration_date is rejected (422)', function () {
         'name' => 'Losartana 50mg',
         'form' => MedicationForm::Oral->value,
         'expiration_date' => 'not-a-date',
+        'stock_quantity' => 5,
     ]);
 
     $response->assertStatus(422);
@@ -522,6 +534,9 @@ it('admin of facility A cannot use facility B storage_location when creating med
 
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
         'name' => 'Medicamento Teste',
+        'stock_quantity' => 5,
+        'lot_number' => 'LT-1',
+        'expiration_date' => '2028-01-31',
         'storage_location_id' => $storageLocationB->id,
     ]);
 
@@ -545,6 +560,9 @@ it('admin of facility A CAN use own facility storage_location when creating medi
 
     $response = $this->actingAs($this->adminA)->postJson('/api/medications', [
         'name' => 'Medicamento Teste',
+        'stock_quantity' => 5,
+        'lot_number' => 'LT-1',
+        'expiration_date' => '2028-01-31',
         'storage_location_id' => $storageLocationA->id,
     ]);
 

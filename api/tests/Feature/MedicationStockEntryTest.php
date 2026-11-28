@@ -186,6 +186,8 @@ it('rejects a different balance without expected balance or with a different uni
 it('validates creation and threshold precision and range', function (string $field, mixed $value, int $status) {
     $this->actingAs($this->user)->postJson('/api/medications', [
         'name' => 'Test medication', 'form' => 'oral', $field => $value,
+        'lot_number' => 'LT-1', 'expiration_date' => '2028-01-31',
+        'storage_location_id' => StorageLocation::factory()->create(['facility_id' => $this->facility->id])->id,
     ])->assertStatus($status);
     if ($field === 'minimum_stock_threshold') {
         $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [$field => $value])->assertStatus($status === 201 ? 200 : $status);
@@ -279,4 +281,157 @@ it('rejects a missing expected unit before starting a transaction', function () 
     expect($this->medication->fresh()->stock_quantity)->toBe('500.00')->and($this->medication->fresh()->dosage)->toBe($originalDosage);
     Event::assertNotDispatched(RecordModified::class);
     Event::assertNotDispatched(TransactionBeginning::class);
+});
+
+describe('initial stock on medication creation', function () {
+    function initialStockPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'name' => 'Initial stock medication',
+            'form' => 'oral',
+            'stock_unit' => 'tablet',
+            'stock_quantity' => 40,
+            'lot_number' => 'LT-INIT',
+            'expiration_date' => '2028-05-31',
+        ], $overrides);
+    }
+
+    it('creates the medication with a zero balance and ignores the entry fields without quantity', function (array $extra) {
+        $other = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+        $before = Medication::count();
+
+        $response = $this->actingAs($this->user)->postJson('/api/medications', array_merge([
+            'name' => 'No stock', 'form' => 'oral',
+            'lot_number' => 'LT-X', 'expiration_date' => '2028-05-31', 'storage_location_id' => $other->id,
+        ], $extra))->assertCreated();
+
+        $medication = Medication::findOrFail($response->json('data.id'));
+        expect(Medication::count())->toBe($before + 1)
+            ->and($medication->stock_quantity)->toBe('0.00')
+            ->and($medication->lot_number)->toBeNull()
+            ->and($medication->expiration_date)->toBeNull()
+            ->and($medication->storage_location_id)->toBeNull();
+    })->with([[[]], [['stock_quantity' => 0]], [['stock_quantity' => '0.00']]]);
+
+    it('registers the initial stock through the stock entry service', function () {
+        Event::fake([RecordModified::class]);
+        $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+
+        $response = $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
+            'storage_location_id' => $location->id,
+        ]))->assertCreated()
+            ->assertJsonPath('data.stock_quantity', '40.00')
+            ->assertJsonPath('data.lot_number', 'LT-INIT')
+            ->assertJsonPath('data.expiration_date', '2028-05-31')
+            ->assertJsonPath('data.storage_location_id', $location->id);
+
+        $id = $response->json('data.id');
+        expect(Medication::find($id)->stock_quantity)->toBe('40.00');
+        // Emitted in order: the creation first, then the stock entry.
+        expect(collect(Event::dispatched(RecordModified::class))
+            ->map(fn (array $args) => [$args[0]->action, (int) $args[0]->modelId])->all())
+            ->toBe([['create', $id], ['update', $id]]);
+    });
+
+    it('requires lot, expiration and storage location with a quantity above zero', function (string $missing) {
+        $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+        $before = Medication::count();
+        $payload = initialStockPayload(['storage_location_id' => $location->id]);
+        unset($payload[$missing]);
+
+        $this->actingAs($this->user)->postJson('/api/medications', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors($missing);
+
+        expect(Medication::count())->toBe($before);
+    })->with(['lot_number', 'expiration_date', 'storage_location_id']);
+
+    it('rejects a storage location from another facility or deleted', function (string $kind) {
+        $before = Medication::count();
+        $location = $kind === 'other'
+            ? StorageLocation::factory()->create(['facility_id' => Facility::factory()->create()->id])
+            : StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+        if ($kind === 'deleted') {
+            $location->delete();
+        }
+
+        $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
+            'storage_location_id' => $location->id,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('storage_location_id');
+
+        expect(Medication::count())->toBe($before);
+    })->with(['other', 'deleted']);
+
+    it('rejects a quantity above the maximum and creates nothing', function () {
+        $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+        $before = Medication::count();
+
+        $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
+            'stock_quantity' => '100000000', 'storage_location_id' => $location->id,
+        ]))->assertUnprocessable()->assertJsonValidationErrors('stock_quantity');
+
+        expect(Medication::count())->toBe($before);
+    });
+
+    it('rolls back the medication when the entry fails', function () {
+        Event::fake([RecordModified::class]);
+        $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+        $before = Medication::count();
+        $this->mock(MedicationStockService::class, fn ($mock) => $mock->makePartial()
+            ->shouldReceive('applyEntry')->andThrow(ValidationException::withMessages(['quantity' => 'boom'])));
+
+        $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
+            'storage_location_id' => $location->id,
+        ]))->assertUnprocessable();
+
+        expect(Medication::count())->toBe($before);
+        Event::assertNotDispatched(RecordModified::class);
+    });
+
+    it('ignores facility_id from the payload and refuses users without permission', function () {
+        $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+        $otherFacility = Facility::factory()->create();
+
+        $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
+            'storage_location_id' => $location->id, 'facility_id' => $otherFacility->id,
+        ]))->assertCreated()->assertJsonPath('data.facility_id', $this->facility->id);
+
+        $caregiver = User::factory()->withRole('caregiver')->create(['facility_id' => $this->facility->id]);
+        $this->actingAs($caregiver)->postJson('/api/medications', initialStockPayload([
+            'storage_location_id' => $location->id,
+        ]))->assertForbidden();
+    });
+
+    it('refuses users without permission before validating the payload', function (array $payload) {
+        $caregiver = User::factory()->withRole('caregiver')->create(['facility_id' => $this->facility->id]);
+        $before = Medication::count();
+
+        // Quantity without lot, expiration and location, or no fields at all: still 403.
+        $this->actingAs($caregiver)->postJson('/api/medications', $payload)->assertForbidden();
+
+        expect(Medication::count())->toBe($before);
+    })->with([
+        'initial stock without the entry fields' => [['name' => 'X', 'form' => 'oral', 'stock_quantity' => 10]],
+        'empty payload' => [[]],
+    ]);
+
+    it('refuses a discontinued medication with initial stock', function () {
+        Event::fake([RecordModified::class]);
+        $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+        $before = Medication::count();
+
+        $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
+            'storage_location_id' => $location->id, 'status' => 'discontinued',
+        ]))->assertUnprocessable()->assertJsonValidationErrors('status');
+
+        expect(Medication::count())->toBe($before);
+        Event::assertNotDispatched(RecordModified::class);
+    });
+
+    it('still creates a discontinued medication without initial stock', function () {
+        $this->actingAs($this->user)->postJson('/api/medications', [
+            'name' => 'Old medication', 'form' => 'oral', 'status' => 'discontinued',
+        ])->assertCreated()
+            ->assertJsonPath('data.status', 'discontinued')
+            ->assertJsonPath('data.stock_quantity', '0.00');
+    });
 });

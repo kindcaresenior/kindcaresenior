@@ -1,6 +1,6 @@
 # Deploy na Hostinger (SSH + rsync)
 
-Scripts para publicar o KindCareSenior na hospedagem compartilhada da Hostinger (plano Business), sem GitHub: os arquivos saem desta máquina por `rsync` sobre SSH. O plano completo, com o que muda no código e o checklist, está na [TASK-729](../docs/tasks/TASK-729-hostinger-deploy.md).
+Scripts para publicar o KindCareSenior na hospedagem compartilhada da Hostinger (plano Business), sem GitHub: os arquivos saem desta máquina por `rsync` sobre SSH. O plano completo, com o que muda no código e o checklist, está na [TASK-729](../docs/tasks/completed/TASK-729-hostinger-deploy.md).
 
 | Arquivo | Para quê |
 |---|---|
