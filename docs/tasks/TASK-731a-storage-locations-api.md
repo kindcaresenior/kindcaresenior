@@ -32,6 +32,25 @@ Dois problemas encontrados com a API publicada na Hostinger:
   - **com** medicamento vinculado: responder **409** com `code: "STORAGE_LOCATION_HAS_MEDICATIONS"`, mensagem em inglês e `linked_medications_count`; nada é excluído e não há evento de exclusão;
   - **sem** medicamento vinculado: exclusão lógica, resposta e auditoria (`RecordModified` `delete`) como hoje.
 
+### 3b. Bloqueio da desativação
+
+Um armário só pode ser **desativado** se estiver vazio, pela mesma regra da exclusão. A regra vale só na **transição de ativo para inativo** (`is_active` atual `true` e o payload com `is_active: false`). A tela sempre envia `is_active`, inclusive quando só o nome muda: um `PATCH` com `is_active: false` num armário que já estava inativo (por exemplo, com vínculos antigos) não é bloqueado, para que ele continue podendo ser renomeado.
+
+- **com** medicamento vinculado: **409** com `code: "STORAGE_LOCATION_HAS_MEDICATIONS"`, mensagem em inglês e `linked_medications_count`; o armário continua ativo e não há evento de alteração;
+- **sem** medicamento vinculado: desativa como hoje;
+- outras alterações (nome, descrição, ícone) e a reativação continuam livres.
+
+Desde a TASK-730a, o estoque só entra em armário ativo (cadastro com estoque inicial, entrada de estoque e troca de armário na edição). Com este bloqueio, um armário inativo nunca fica com medicamentos.
+
+### 3c. Sempre um armário ativo
+
+A instituição precisa ter **pelo menos um armário ativo** o tempo todo. Desativar ou excluir um armário **ativo** só é permitido se ele estiver vazio **e** a instituição tiver outro armário ativo (na prática: dois armários ativos, um deles vazio, para remover o vazio).
+
+- Desativar (transição de ativo para inativo) ou excluir o **último** armário ativo da instituição: **409** com `code: "STORAGE_LOCATION_LAST_ACTIVE"` e mensagem em inglês; nada muda e não há evento.
+- Ordem das checagens: primeiro os vínculos (`STORAGE_LOCATION_HAS_MEDICATIONS`, seção 3), depois o último ativo. Um armário com medicamentos responde com a contagem; um vazio que é o último ativo responde `STORAGE_LOCATION_LAST_ACTIVE`.
+- Excluir um armário **inativo** e vazio não muda a quantidade de armários ativos e continua permitido.
+- A contagem considera só armários não excluídos, ativos e da mesma instituição.
+
 ### 4. Realocação
 
 - Nova rota `POST /api/storage-locations/{storageLocation}/reassign` com:
@@ -49,6 +68,8 @@ Dois problemas encontrados com a API publicada na Hostinger:
 - Migration de dados: cria o Armário Geral em instituição sem local ativo; não cria em instituição que já tem; usa `general_2` quando `general` está ocupado por um local excluído; rodar de novo não duplica.
 - Atualizar a instituição não recria um Armário Geral excluído.
 - `linked_medications_count`: conta descontinuados e saldo zero, não conta medicamentos excluídos nem de outra instituição.
+- Último armário ativo: desativar ou excluir o único armário ativo (vazio) responde 409 `STORAGE_LOCATION_LAST_ACTIVE` sem alterar nada; com um segundo armário ativo, o vazio pode ser desativado e excluído; excluir um armário inativo vazio continua permitido mesmo com um só ativo; armários de outra instituição não contam.
+- Desativação: 409 com o código e a contagem quando há vínculo, sem alterar `is_active` nem emitir evento; desativa sem vínculo; renomear e reativar continuam livres; renomear um armário já inativo com vínculos (payload com `is_active: false`) é aceito.
 - `DELETE`: 409 com o código e a contagem quando há vínculo, sem `RecordModified` de exclusão; exclusão normal sem vínculo; policy atual preservada (não admin e outra instituição recebem 403).
 - Realocação: move todos ou só os escolhidos; preserva saldo, unidade, lote e validade; 422 para cada destino inválido e para medicamento fora da origem; 403 para papel sem permissão e para armário de outra instituição; `RecordModified` por medicamento movido; depois de mover tudo, o `DELETE` exclui o armário.
 - Isolamento entre instituições em todas as rotas e `RecordAccessed` nas consultas, como já fazem os testes do módulo.
@@ -60,7 +81,8 @@ Dois problemas encontrados com a API publicada na Hostinger:
 ## Critérios de aceite
 
 - [ ] Toda instituição nova tem um Armário Geral, e as existentes sem armário ganham um no deploy.
-- [ ] Não é possível excluir um armário com medicamentos vinculados; a API diz quantos são.
+- [ ] Não é possível excluir nem desativar um armário com medicamentos vinculados; a API diz quantos são.
+- [ ] A instituição nunca fica sem armário ativo: o último armário ativo não pode ser desativado nem excluído.
 - [ ] Os medicamentos podem ser realocados para outro armário ativo, sem mudar o saldo, e depois o armário vazio pode ser excluído.
 - [ ] Deploy na Hostinger com `deploy/api/deploy.sh` (a migration de dados roda no deploy) antes da TASK-731b.
 

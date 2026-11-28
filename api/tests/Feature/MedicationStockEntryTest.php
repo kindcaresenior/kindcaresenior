@@ -17,11 +17,14 @@ beforeEach(function () {
     $this->seed(PermissionSeeder::class);
     $this->facility = Facility::factory()->create();
     $this->user = User::factory()->withRole('admin')->create(['facility_id' => $this->facility->id]);
+    // Entries need an active location; omitting the field keeps this one.
+    $this->location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
     $this->medication = Medication::factory()->create([
         'facility_id' => $this->facility->id,
         'stock_quantity' => 500,
         'stock_unit' => 'tablet',
         'status' => 'active',
+        'storage_location_id' => $this->location->id,
     ]);
 });
 
@@ -266,10 +269,39 @@ it('clears nullable metadata only when explicitly supplied', function () {
     expect($this->medication->fresh()->lot_number)->toBe('existing')->and($this->medication->fresh()->storage_location_id)->toBe($location->id)
         ->and($this->medication->fresh()->expiration_date->format('Y-m-d'))->toBe('2030-01-01');
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
-        'quantity' => 1, 'expected_stock_unit' => 'tablet', 'lot_number' => null, 'expiration_date' => null, 'storage_location_id' => null,
+        'quantity' => 1, 'expected_stock_unit' => 'tablet', 'lot_number' => null, 'expiration_date' => null,
     ])->assertCreated();
     expect($this->medication->fresh()->lot_number)->toBeNull()->and($this->medication->fresh()->expiration_date)->toBeNull()
-        ->and($this->medication->fresh()->storage_location_id)->toBeNull();
+        ->and($this->medication->fresh()->storage_location_id)->toBe($location->id);
+});
+
+it('never adds stock without an active location on the medication', function (string $case) {
+    $payload = ['quantity' => 10, 'expected_stock_unit' => 'tablet'];
+    match ($case) {
+        // null would unlink the location while adding stock
+        'null' => $payload['storage_location_id'] = null,
+        // omitted: the current location is inactive, deleted or missing
+        'current inactive' => $this->location->update(['is_active' => false]),
+        'current deleted' => $this->location->delete(),
+        'no current' => $this->medication->update(['storage_location_id' => null]),
+    };
+
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors('storage_location_id');
+
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
+})->with(['null', 'current inactive', 'current deleted', 'no current']);
+
+it('accepts an omitted location when the current one is active, and a new active one', function () {
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 10, 'expected_stock_unit' => 'tablet',
+    ])->assertCreated()->assertJsonPath('data.storage_location_id', $this->location->id);
+
+    $this->location->update(['is_active' => false]);
+    $other = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 10, 'expected_stock_unit' => 'tablet', 'storage_location_id' => $other->id,
+    ])->assertCreated()->assertJsonPath('data.storage_location_id', $other->id);
 });
 
 it('rejects a missing expected unit before starting a transaction', function () {
@@ -281,6 +313,18 @@ it('rejects a missing expected unit before starting a transaction', function () 
     expect($this->medication->fresh()->stock_quantity)->toBe('500.00')->and($this->medication->fresh()->dosage)->toBe($originalDosage);
     Event::assertNotDispatched(RecordModified::class);
     Event::assertNotDispatched(TransactionBeginning::class);
+});
+
+it('rejects a stock entry into an inactive storage location', function () {
+    $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id, 'is_active' => false]);
+
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        'quantity' => 10,
+        'expected_stock_unit' => 'tablet',
+        'storage_location_id' => $location->id,
+    ])->assertUnprocessable()->assertJsonValidationErrors('storage_location_id');
+
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
 });
 
 describe('initial stock on medication creation', function () {
@@ -353,13 +397,16 @@ describe('initial stock on medication creation', function () {
         if ($kind === 'deleted') {
             $location->delete();
         }
+        if ($kind === 'inactive') {
+            $location->update(['is_active' => false]);
+        }
 
         $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
             'storage_location_id' => $location->id,
         ]))->assertUnprocessable()->assertJsonValidationErrors('storage_location_id');
 
         expect(Medication::count())->toBe($before);
-    })->with(['other', 'deleted']);
+    })->with(['other', 'deleted', 'inactive']);
 
     it('rejects a quantity above the maximum and creates nothing', function () {
         $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);

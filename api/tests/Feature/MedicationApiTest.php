@@ -555,6 +555,45 @@ it('admin of facility A cannot use facility B storage_location when updating med
         ->assertJsonValidationErrors(['storage_location_id']);
 });
 
+it('updating a medication cannot move it to an inactive storage location', function () {
+    $inactive = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id, 'is_active' => false]);
+
+    $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'storage_location_id' => $inactive->id,
+    ])->assertStatus(422)
+        ->assertJsonValidationErrors(['storage_location_id' => 'The storage location must be active.']);
+
+    expect($this->medicationA->fresh()->storage_location_id)->not->toBe($inactive->id);
+});
+
+it('updating a medication keeps its current location even after it was deactivated', function () {
+    $location = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
+    $this->medicationA->update(['storage_location_id' => $location->id]);
+    $location->update(['is_active' => false]);
+
+    $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'storage_location_id' => $location->id,
+        'name' => 'Renamed',
+    ])->assertOk()->assertJsonPath('data.name', 'Renamed');
+});
+
+it('updating a medication with an invalid storage_location_id answers 422, not 500', function () {
+    $this->medicationA->update(['storage_location_id' => null]);
+
+    $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'storage_location_id' => [1, 2],
+    ])->assertStatus(422)->assertJsonValidationErrors(['storage_location_id']);
+});
+
+it('updating a medication cannot move it to a deleted storage location', function () {
+    $deleted = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
+    $deleted->delete();
+
+    $this->actingAs($this->adminA)->putJson('/api/medications/'.$this->medicationA->id, [
+        'storage_location_id' => $deleted->id,
+    ])->assertStatus(422)->assertJsonValidationErrors(['storage_location_id']);
+});
+
 it('admin of facility A CAN use own facility storage_location when creating medication', function () {
     $storageLocationA = StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
 

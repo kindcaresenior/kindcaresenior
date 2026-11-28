@@ -41,14 +41,27 @@ class UpdateMedicationRequest extends FormRequest
     {
         $validator->after(function ($validator) {
             $storageLocationId = $this->input('storage_location_id');
+            $current = $this->route('medication')?->storage_location_id;
 
-            if ($storageLocationId) {
+            // Moving to another location requires an active, non-deleted one of
+            // the user's facility; keeping the current one is always allowed.
+            // Skip the lookup when the field already failed (e.g. an array).
+            if ($validator->errors()->has('storage_location_id') || ! is_numeric($storageLocationId)) {
+                return;
+            }
+
+            if ((int) $storageLocationId !== (int) $current) {
                 $storageLocation = StorageLocation::find($storageLocationId);
 
-                if ($storageLocation && $storageLocation->facility_id !== $this->user()->facility_id) {
+                if (! $storageLocation || $storageLocation->facility_id !== $this->user()->facility_id) {
                     $validator->errors()->add(
                         'storage_location_id',
                         'The storage location must belong to the same facility as the user.'
+                    );
+                } elseif (! $storageLocation->is_active) {
+                    $validator->errors()->add(
+                        'storage_location_id',
+                        'The storage location must be active.'
                     );
                 }
             }
