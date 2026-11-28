@@ -36,6 +36,10 @@ export interface StorageLocation {
   deleted_at: string | null;
 }
 
+export interface StorageLocationWithCount extends StorageLocation {
+  linked_medications_count: number;
+}
+
 export interface MedicationStockAlert {
   id: number;
   medication_id: number;
@@ -261,11 +265,16 @@ export async function listMedications(params?: {
   page?: number;
   search?: string;
 }): Promise<Medication[]> {
+  const data = await fetchMedicationPage(params);
+  return data.data.map(mapMedication);
+}
+
+async function fetchMedicationPage(params?: { page?: number; search?: string }) {
   const { data } = await api.get<PaginatedResponse<MedicationDto>>(
     "/medications",
     { params },
   );
-  return data.data.map(mapMedication);
+  return data;
 }
 
 export interface StockEntryPayload {
@@ -319,8 +328,8 @@ export async function updateMedication(
 
 // --- Storage Location CRUD ---
 
-export async function listStorageLocations(): Promise<StorageLocation[]> {
-  const { data } = await api.get<{ data: StorageLocation[] }>(
+export async function listStorageLocations(): Promise<StorageLocationWithCount[]> {
+  const { data } = await api.get<{ data: StorageLocationWithCount[] }>(
     "/storage-locations",
   );
   return data.data;
@@ -364,4 +373,30 @@ export async function updateStorageLocation(
 
 export async function deleteStorageLocation(id: number): Promise<void> {
   await api.delete(`/storage-locations/${id}`);
+}
+
+export async function listLinkedMedications(locationId: number): Promise<Medication[]> {
+  const linked = new Map<number, Medication>();
+  let page = 1;
+  let lastPage: number;
+  do {
+    const response = await fetchMedicationPage({ page });
+    for (const item of response.data) {
+      if (item.storage_location_id === locationId) linked.set(item.id, mapMedication(item));
+    }
+    lastPage = response.meta?.last_page ?? page;
+    page += 1;
+  } while (page <= lastPage);
+  return [...linked.values()];
+}
+
+export async function reassignStorageLocation(
+  id: number,
+  payload: { target_storage_location_id: number; medication_ids: number[] },
+) {
+  const { data } = await api.post<{ moved_count: number; linked_medications_count: number }>(
+    `/storage-locations/${id}/reassign`,
+    payload,
+  );
+  return data;
 }

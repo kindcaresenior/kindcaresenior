@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useMedicationsModuleStore } from "../store";
 import { useTranslator } from "@/i18n";
 import { useToast } from "@/shared/composables/useToast";
-import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
-import type { StorageLocation } from "../api";
+import { extractApiErrorLocalized, type ApiErrorLike, type Translator } from "@/shared/errors";
+import type { StorageLocation, StorageLocationWithCount } from "../api";
+import StorageLocationActionDialog from "../components/StorageLocationActionDialog.vue";
 import {
   createStorageLocation as apiCreate,
-  deleteStorageLocation as apiDelete,
   updateStorageLocation as apiUpdate,
 } from "../api";
 
@@ -20,8 +20,15 @@ const { push } = useToast();
 const searchQuery = ref("");
 const showDialog = ref(false);
 const dialogMode = ref<"create" | "edit">("create");
-const editingLocation = ref<StorageLocation | null>(null);
+const editingId = ref<number>();
 const submitting = ref(false);
+const activeConflict = ref<"lastActive" | "deactivateWithMedications">();
+const action = ref<{ mode: "move" | "delete"; location: StorageLocationWithCount }>();
+const creatingDestination = ref(false);
+const addButton = ref<HTMLButtonElement>();
+const nameInput = ref<HTMLInputElement>();
+const editMoveButton = ref<HTMLButtonElement>();
+let actionTrigger: HTMLElement | null = null;
 
 const formErrors = ref<Record<string, string>>({});
 
@@ -34,8 +41,32 @@ const initialForm = () => ({
 });
 
 const form = reactive(initialForm());
+let suspendedEdit: {
+  id: number;
+  values: ReturnType<typeof initialForm>;
+  errors: Record<string, string>;
+  conflict: typeof activeConflict.value;
+} | undefined;
 
 const { storageLocations, loading } = storeToRefs(store);
+const editingLocation = computed(() => storageLocations.value.find(({ id }) => id === editingId.value));
+const actionLocation = computed(() => {
+  const initial = action.value?.location;
+  return storageLocations.value.find(({ id }) => id === initial?.id) ?? initial;
+});
+const editingHasLinks = computed(() =>
+  (editingLocation.value?.linked_medications_count ?? 0) > 0 || activeConflict.value === "deactivateWithMedications",
+);
+const editingLastActive = computed(() =>
+  isLastActive(editingLocation.value) || activeConflict.value === "lastActive",
+);
+const activationLocked = computed(() => editingLocation.value?.is_active
+  && (editingHasLinks.value || editingLastActive.value),
+);
+
+function isLastActive(location?: StorageLocation) {
+  return !!location?.is_active && store.activeStorageLocations.length === 1;
+}
 
 /**
  * Ícones fixos para local de armazenamento. Cobrem os 4 que o
@@ -87,7 +118,8 @@ const displayedLocations = computed(() => {
 
 function openCreate() {
   dialogMode.value = "create";
-  editingLocation.value = null;
+  editingId.value = undefined;
+  activeConflict.value = undefined;
   Object.assign(form, initialForm());
   formErrors.value = {};
   showDialog.value = true;
@@ -95,7 +127,8 @@ function openCreate() {
 
 function openEdit(location: StorageLocation) {
   dialogMode.value = "edit";
-  editingLocation.value = location;
+  editingId.value = location.id;
+  activeConflict.value = undefined;
   form.name = location.name;
   form.code = location.code;
   form.description = location.description ?? "";
@@ -106,8 +139,19 @@ function openEdit(location: StorageLocation) {
 }
 
 function closeDialog() {
+  creatingDestination.value = false;
+  if (suspendedEdit) {
+    dialogMode.value = "edit";
+    editingId.value = suspendedEdit.id;
+    Object.assign(form, suspendedEdit.values);
+    formErrors.value = suspendedEdit.errors;
+    activeConflict.value = suspendedEdit.conflict;
+    suspendedEdit = undefined;
+    return;
+  }
   showDialog.value = false;
-  editingLocation.value = null;
+  editingId.value = undefined;
+  activeConflict.value = undefined;
   Object.assign(form, initialForm());
   formErrors.value = {};
 }
@@ -121,7 +165,7 @@ function validate(): boolean {
 }
 
 async function submit() {
-  if (!validate() || submitting.value) return;
+  if (submitting.value || (!form.is_active && activationLocked.value) || !validate()) return;
   submitting.value = true;
   try {
     if (dialogMode.value === "create") {
@@ -143,39 +187,67 @@ async function submit() {
       });
       push(t("medications.storageLocations.updateSuccess"), "success");
     }
-    closeDialog();
     await store.loadStorageLocations();
+    closeDialog();
   } catch (e) {
-    const msg = extractApiErrorLocalized(translator, e, "medications.messages.medicationUpdateError");
-    const fieldErrors = (e as { response?: { data?: { errors?: Record<string, string[]> } } })
-      ?.response?.data?.errors;
-    if (fieldErrors?.code?.length) {
+    const response = (e as ApiErrorLike | undefined)?.response;
+    const code = response?.data?.code;
+    if (response?.status === 409 && (code === "STORAGE_LOCATION_LAST_ACTIVE" || code === "STORAGE_LOCATION_HAS_MEDICATIONS")) {
+      activeConflict.value = code === "STORAGE_LOCATION_LAST_ACTIVE" ? "lastActive" : "deactivateWithMedications";
+      form.is_active = true;
+      await store.loadStorageLocations();
+      return;
+    }
+    const fieldErrors = response?.data?.errors;
+    if (fieldErrors && !Array.isArray(fieldErrors) && Array.isArray(fieldErrors.code) && fieldErrors.code.length) {
       formErrors.value.code = t("medications.storageLocations.codeTaken");
       push(t("medications.storageLocations.codeTaken"), "error");
     } else {
-      push(msg, "error");
+      const errorKey = dialogMode.value === "create" ? "medications.storageLocations.createError" : "medications.storageLocations.updateError";
+      push(extractApiErrorLocalized(translator, e, errorKey), "error");
     }
   } finally {
     submitting.value = false;
   }
 }
 
-async function handleDelete(location: StorageLocation) {
-  if (!confirm(t("medications.storageLocations.confirmDelete"))) return;
-  try {
-    await apiDelete(location.id);
-    push(t("medications.storageLocations.deleteSuccess"), "success");
-    await store.loadStorageLocations();
-  } catch (e) {
-    push(
-      extractApiErrorLocalized(
-        translator,
-        e,
-        "medications.storageLocations.deleteError",
-      ),
-      "error",
-    );
+function openAction(mode: "move" | "delete", location: StorageLocationWithCount, event: MouseEvent) {
+  if (mode === "delete" && isLastActive(location)) return;
+  actionTrigger = event.currentTarget as HTMLElement;
+  action.value = { mode, location };
+}
+
+async function closeAction() {
+  const locationId = action.value?.location.id;
+  action.value = undefined;
+  if (activeConflict.value === "deactivateWithMedications" && editingLocation.value?.linked_medications_count === 0) {
+    activeConflict.value = undefined;
   }
+  await nextTick();
+  if (actionTrigger?.isConnected && !actionTrigger.matches(":disabled")) {
+    actionTrigger.focus();
+  } else {
+    const editButton = showDialog.value
+      ? editMoveButton.value ?? nameInput.value
+      : document.getElementById(`edit-storage-location-${locationId}`);
+    (editButton ?? addButton.value)?.focus();
+  }
+  actionTrigger = null;
+}
+
+async function createDestination() {
+  if (editingId.value !== undefined) {
+    suspendedEdit = {
+      id: editingId.value,
+      values: { ...form },
+      errors: formErrors.value,
+      conflict: activeConflict.value,
+    };
+  }
+  creatingDestination.value = true;
+  openCreate();
+  await nextTick();
+  nameInput.value?.focus();
 }
 
 function iconFor(location: StorageLocation): string {
@@ -204,6 +276,8 @@ function iconOptionLabel(labelKey: string): string {
         </p>
       </div>
       <button
+        id="new-storage-location"
+        ref="addButton"
         type="button"
         data-test="btn-add"
         class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-on-primary text-sm font-semibold hover:bg-primary-container transition-colors shadow-sm"
@@ -216,7 +290,7 @@ function iconOptionLabel(labelKey: string): string {
 
     <!-- Loading -->
     <div
-      v-if="loading"
+      v-if="loading && storageLocations.length === 0"
       class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] overflow-hidden"
       data-test="loading"
     >
@@ -262,6 +336,9 @@ function iconOptionLabel(labelKey: string): string {
             <th class="px-4 py-2 text-left text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
               {{ t("medications.storageLocations.activeLabel") }}
             </th>
+            <th class="px-4 py-2 text-left text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
+              {{ t("medications.storageLocations.linkedMedicationsLabel") }}
+            </th>
             <th class="px-4 py-2 text-right text-xs font-semibold text-on-surface-variant uppercase tracking-wider">
               —
             </th>
@@ -285,21 +362,48 @@ function iconOptionLabel(labelKey: string): string {
               >
                 {{ loc.is_active ? t("medications.storageLocations.activeLabel") : t("medications.storageLocations.inactiveLabel") }}
               </span>
+              <p
+                v-if="isLastActive(loc)"
+                :id="`last-active-${loc.id}`"
+                class="mt-1 max-w-xs text-xs text-on-surface-variant"
+              >
+                {{ t("medications.storageLocations.lastActive") }}
+              </p>
+            </td>
+            <td class="px-4 py-3 text-sm text-on-surface-variant" :data-test="`linked-count-${loc.id}`">
+              {{ loc.linked_medications_count }}
             </td>
             <td class="px-4 py-3 text-right space-x-1">
               <button
+                :id="`edit-storage-location-${loc.id}`"
                 type="button"
                 :data-test="`edit-${loc.id}`"
+                :aria-label="t('medications.storageLocations.editButton')"
                 class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
                 @click="openEdit(loc)"
               >
                 <span class="material-symbols-outlined text-sm">edit</span>
               </button>
               <button
+                v-if="loc.linked_medications_count > 0"
+                type="button"
+                :data-test="`move-${loc.id}`"
+                :aria-label="t('medications.storageLocations.moveButton')"
+                :title="t('medications.storageLocations.moveButton')"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
+                @click="openAction('move', loc, $event)"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined text-sm">drive_file_move</span>
+              </button>
+              <button
                 type="button"
                 :data-test="`delete-${loc.id}`"
-                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant hover:bg-error-container hover:text-on-error-container transition-colors"
-                @click="handleDelete(loc)"
+                :aria-label="t('medications.storageLocations.deleteButton')"
+                :title="t(isLastActive(loc) ? 'medications.storageLocations.lastActive' : 'medications.storageLocations.deleteButton')"
+                :aria-describedby="isLastActive(loc) ? `last-active-${loc.id}` : undefined"
+                :disabled="isLastActive(loc)"
+                class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-on-surface-variant enabled:hover:bg-error-container enabled:hover:text-on-error-container disabled:opacity-50 transition-colors"
+                @click="openAction('delete', loc, $event)"
               >
                 <span class="material-symbols-outlined text-sm">delete</span>
               </button>
@@ -329,11 +433,20 @@ function iconOptionLabel(labelKey: string): string {
     </div>
 
     <!-- Dialog overlay -->
+    <StorageLocationActionDialog
+      v-if="action && actionLocation && !creatingDestination"
+      :location="actionLocation"
+      :mode="action.mode"
+      :last-active="isLastActive(actionLocation)"
+      @close="closeAction"
+      @create="createDestination"
+    />
+
     <div
-      v-if="showDialog"
+      v-if="showDialog && (!action || creatingDestination)"
       class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
       data-test="dialog-overlay"
-      @click.self="closeDialog"
+      @click.self="!submitting && closeDialog()"
     >
       <div
         class="bg-surface-container-lowest rounded-2xl shadow-xl w-full max-w-lg mx-4 p-6"
@@ -358,6 +471,7 @@ function iconOptionLabel(labelKey: string): string {
               {{ t("medications.storageLocations.nameLabel") }} <span class="text-error">*</span>
             </label>
             <input
+              ref="nameInput"
               v-model="form.name"
               type="text"
               data-test="field-name"
@@ -439,14 +553,31 @@ function iconOptionLabel(labelKey: string): string {
               id="field-active"
               type="checkbox"
               data-test="field-active"
-              class="w-5 h-5 rounded accent-primary cursor-pointer"
+              :disabled="activationLocked || submitting"
+              :aria-describedby="activationLocked ? 'active-restrictions' : undefined"
+              class="w-5 h-5 rounded accent-primary enabled:cursor-pointer disabled:opacity-50"
             />
             <label for="field-active" class="text-sm font-semibold text-on-surface cursor-pointer">
               {{ t("medications.storageLocations.activeLabel") }}
             </label>
           </div>
 
-          <p class="text-xs text-on-surface-variant">
+          <div v-if="activationLocked" id="active-restrictions" aria-live="polite" class="space-y-2 text-sm text-on-surface-variant">
+            <p v-if="editingHasLinks">{{ t("medications.storageLocations.deactivateWithMedications") }}</p>
+            <p v-if="editingLastActive">{{ t("medications.storageLocations.lastActive") }}</p>
+            <button
+              v-if="editingHasLinks && editingLocation"
+              ref="editMoveButton"
+              type="button"
+              data-test="move-from-edit"
+              class="font-semibold text-primary underline"
+              :disabled="submitting"
+              @click="openAction('move', editingLocation, $event)"
+            >
+              {{ t("medications.storageLocations.moveButton") }}
+            </button>
+          </div>
+          <p v-else class="text-xs text-on-surface-variant">
             {{ t("medications.storageLocations.activeHint") }}
           </p>
         </form>
@@ -456,6 +587,7 @@ function iconOptionLabel(labelKey: string): string {
           <button
             type="button"
             data-test="btn-cancel"
+            :disabled="submitting"
             class="px-5 py-2.5 rounded-xl border border-outline-variant bg-surface text-on-surface-variant text-sm font-semibold hover:bg-surface-container transition-colors"
             @click="closeDialog"
           >

@@ -51,6 +51,9 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "Stock cannot be added to a discontinued medication.": "errors.api.stockDiscontinued",
   "A medication with initial stock cannot be created as discontinued.": "errors.api.initialStockDiscontinued",
   "The storage location must be active.": "errors.api.storageLocationInactive",
+  "The target storage location must differ from the source.": "errors.api.storageTargetIsSource",
+  "The target storage location must be active and belong to the same facility.": "errors.api.storageTargetUnavailable",
+  "Each medication must be linked to the source storage location.": "errors.api.storageMedicationUnlinked",
   "The storage location must belong to the same facility as the user.": "errors.api.storageLocationOtherFacility",
   "The resulting stock exceeds the maximum quantity.": "errors.api.stockOverflow",
   "The expected stock quantity field is required.": "errors.api.expectedStockRequired",
@@ -354,6 +357,7 @@ export interface ApiErrorLike {
   response?: {
     status?: number;
     data?: {
+      code?: string;
       message?: string;
       errors?: Record<string, unknown> | unknown[];
     };
