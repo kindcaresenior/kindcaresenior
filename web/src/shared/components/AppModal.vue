@@ -7,6 +7,7 @@ const props = withDefaults(
     open: boolean;
     title?: string;
     closeOnBackdrop?: boolean;
+    trapFocus?: boolean;
   }>(),
   { closeOnBackdrop: true },
 );
@@ -23,6 +24,17 @@ function close() {
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
     close();
+  } else if (event.key === "Tab" && props.trapFocus && dialog.value) {
+    const focusable = Array.from(dialog.value.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex="0"]',
+    ));
+    const first = focusable[0];
+    const last = focusable.at(-1);
+    const active = document.activeElement;
+    if (!focusable.some((element) => element === active) || active === (event.shiftKey ? first : last)) {
+      event.preventDefault();
+      (event.shiftKey ? last : first)?.focus();
+    }
   }
 }
 
@@ -36,6 +48,7 @@ watch(
       window.removeEventListener("keydown", onKeydown);
     }
   },
+  { immediate: true },
 );
 
 onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));

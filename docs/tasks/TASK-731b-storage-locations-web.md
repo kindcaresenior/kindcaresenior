@@ -28,9 +28,9 @@ Em **Locais de Armazenamento**, o botão **Excluir** remove o armário mesmo com
 
 ### Modal de exclusão
 
-- **Excluir** abre um modal com o nome do armário, usando o padrão de diálogo do projeto (título acessível, foco inicial, navegação por teclado, `Esc` fecha e o foco volta ao botão).
+- **Excluir** abre um modal com o nome do armário, usando o padrão de diálogo do projeto (título acessível, foco inicial, navegação por teclado, `Esc` fecha e o foco volta ao botão). O modal usa o `AppModal` compartilhado, que ganhou a opção `trapFocus` (o `Tab` não sai do diálogo) e passou a escutar o teclado também quando é montado já aberto, o que vale para os outros modais do projeto.
 - **Sem medicamentos vinculados:** pede confirmação; o `DELETE` só é chamado depois de confirmar; durante o envio o botão fica bloqueado (sem duplo clique); com sucesso, fecha o modal e atualiza a lista.
-- **Com medicamentos vinculados:** mostra a mensagem "Este armário tem medicamentos vinculados. Para excluí-lo, eles precisam ser realocados para outro armário.", a contagem e a lista dos medicamentos vinculados (nome, saldo e unidade; os descontinuados e de saldo zero também aparecem).
+- **Com medicamentos vinculados:** mostra a mensagem "Este armário tem medicamentos vinculados. Para excluí-lo, eles precisam ser realocados para outro armário.", a contagem e a lista dos medicamentos vinculados (nome, saldo e unidade; os descontinuados e de saldo zero também aparecem). Como `GET /api/medications` não filtra por armário, a lista é montada percorrendo todas as páginas e filtrando no navegador (ver Fora do escopo).
   - **Realocar:** escolher o armário de destino (só armários ativos, sem o próprio) e marcar quais medicamentos mover (todos marcados por padrão). Confirmar chama `POST /api/storage-locations/{id}/reassign`. Ao terminar, a lista do modal e a contagem são atualizadas; quando não sobrar nenhum, o modal passa para o estado de confirmação da exclusão.
   - Sem outro armário ativo para receber: explicar e oferecer o link para cadastrar um novo local.
 - Se o `DELETE` responder **409 `STORAGE_LOCATION_HAS_MEDICATIONS`** (alguém vinculou um medicamento depois que o modal abriu), recarregar a lista do modal e voltar ao estado "com medicamentos vinculados", sem excluir.
@@ -66,4 +66,5 @@ Em `web/`: `npm run test`, `npm run lint` e `npm run build`.
 ## Fora do escopo
 
 - Transferência parcial de quantidade e saldo por armário ou lote.
+- Filtro `storage_location_id` em `GET /api/medications`. Sem ele, a lista do modal faz uma requisição por página do catálogo (20 medicamentos cada) ao abrir e depois de cada realocação ou erro. Um medicamento cadastrado durante essa busca pode deslocar outro para uma página já lida e deixá-lo de fora; nesse caso a exclusão é recusada pela API (409) e o modal recarrega a lista. Fica para uma task de API se o catálogo crescer.
 - Armário na edição do medicamento.
