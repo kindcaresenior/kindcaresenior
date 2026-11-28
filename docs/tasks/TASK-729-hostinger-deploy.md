@@ -54,6 +54,12 @@ O que o teste revelou, já refletido nos scripts e nesta task:
 
 Depois disso, as duas entradas de cron foram cadastradas no hPanel (agendador a cada 5 minutos, fila a cada 2), os itens 1 a 3 abaixo foram implementados e o `setup.sh --seed` criou os papéis, os catálogos, a instituição e o admin; o login do admin pela API funciona. Com `APP_ENV=production`, o gancho `created` do `User` recusava todo usuário salvo antes do papel (inclusive pelo `UserService`, que atribui o papel logo depois): passou a só registrar um aviso no log depois da transação.
 
+## Resultado do deploy do frontend (27/11/2026)
+
+O SPA foi publicado com `deploy/web/deploy.sh` em `https://app.residencialflowersgarden.com.br`, um subdomínio com pasta própria (`domains/app.residencialflowersgarden.com.br/public_html`), separada da API e do site principal. O build aponta para `https://solemn-teal-mole-73.hostingersite.com/api`, e o `.env` da API recebeu `CORS_ALLOWED_ORIGINS=https://app.residencialflowersgarden.com.br` (com backup do `.env` anterior no servidor).
+
+Conferido num navegador: login do admin, dashboard, e `/nutrition/clinical`, `/residentes` e `/configuracoes` abertos direto pelo endereço (o `web/public/.htaccess` manda as rotas para o `index.html`), sem erros no console nem respostas 5xx. Um preflight de outra origem recebe a origem do app no `Access-Control-Allow-Origin` e é bloqueado pelo navegador.
+
 ## Escopo
 
 ### 1. Agendador sem processos filhos (`api/bootstrap/app.php`)

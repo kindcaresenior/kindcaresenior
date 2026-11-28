@@ -1,0 +1,12 @@
+# SPA fallback (TASK-729): serve existing files and folders as they are and
+# send every other path (/dashboard, /nutrition/clinical…) to index.html, so
+# reloading a route of the Vue router does not return 404.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule . /index.html [L]
+</IfModule>
