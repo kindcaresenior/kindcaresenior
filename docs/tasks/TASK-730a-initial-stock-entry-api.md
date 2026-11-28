@@ -18,7 +18,7 @@ Fluxo combinado com o usuário (a tela fica na [TASK-730b](TASK-730b-initial-sto
 - Com `stock_quantity` maior que 0, passam a ser **obrigatórios**, com as mesmas regras de `StoreStockEntryRequest`:
   - `lot_number` (texto, até 100);
   - `expiration_date` (data);
-  - `storage_location_id` (armário não excluído da instituição do usuário, mesma regra `exists` da entrada de estoque).
+  - `storage_location_id` (armário **ativo**, não excluído, da instituição do usuário, mesma regra `exists` da entrada de estoque).
 - Faltando qualquer um, responder 422 por campo, em inglês, sem criar o medicamento.
 - Com `stock_quantity` maior que 0, o medicamento não pode ser criado como `discontinued`: 422 no campo `status` ("A medication with initial stock cannot be created as discontinued."), a mesma regra da entrada de estoque, que recusa estoque em medicamento descontinuado. Sem estoque inicial, cadastrar como descontinuado continua permitido.
 - A autorização (`MedicationPolicy::create`) roda no `authorize()` do `StoreMedicationRequest`, **antes** da validação: quem não pode cadastrar recebe 403 com qualquer payload, inclusive com quantidade e sem os campos da entrada.
@@ -39,6 +39,16 @@ Numa única transação:
 Se a entrada falhar (validação do serviço, saldo acima do máximo), nada é gravado: nem o medicamento, nem o saldo.
 
 **Auditoria:** depois do commit, `RecordModified` `create` e, se houve estoque, `RecordModified` `update`, **nessa ordem**, num único callback de pós-commit (o `addEntry` usa uma transação aninhada, e o Laravel roda os callbacks dela antes dos da externa). Em rollback, nenhum dos dois é emitido. Para isso, a regra da entrada (lock, checagens, novo saldo) fica num método sem transação nem evento (`applyEntry`), usado tanto pelo `addEntry` quanto pelo cadastro.
+
+### Armário ativo para guardar estoque
+
+Ajuste feito junto com a TASK-730b, depois da revisão: o estoque só entra num armário **ativo**.
+
+- `StoreMedicationRequest` (estoque inicial) e `StoreStockEntryRequest` (entrada de estoque) passam a exigir `is_active = true` no `exists` do `storage_location_id`.
+- Na entrada de estoque vale o armário que **fica vinculado** ao medicamento depois da entrada: `storage_location_id` informado precisa ser um armário ativo (`null` não é aceito, porque desvincularia o armário somando saldo); omitido, mantém o atual, e então o atual precisa existir, não estar excluído e estar ativo. Caso contrário, 422 em `storage_location_id`.
+- Na edição, um `storage_location_id` que já falhou na validação (ex.: lista) não chega à consulta do armário: responde 422, nunca 500.
+- `UpdateMedicationRequest`: trocar o medicamento para outro armário exige um armário ativo, não excluído e da mesma instituição ("The storage location must be active." / "The storage location must belong to the same facility as the user."). Manter o armário atual é sempre permitido, mesmo que ele tenha sido desativado depois.
+- O bloqueio da desativação de armário com medicamentos é da [TASK-731a](TASK-731a-storage-locations-api.md).
 
 ### O que não muda
 

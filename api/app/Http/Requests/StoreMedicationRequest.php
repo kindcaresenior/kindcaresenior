@@ -51,8 +51,9 @@ class StoreMedicationRequest extends FormRequest
             'status' => ['sometimes', 'in:'.implode(',', MedicationStatus::values()), Rule::notIn([MedicationStatus::Discontinued->value])],
             'lot_number' => ['required', 'string', 'max:100'],
             'expiration_date' => ['required', 'date'],
+            // Stock is only kept in an active location of the user's facility.
             'storage_location_id' => ['required', 'integer', Rule::exists('storage_locations', 'id')
-                ->whereNull('deleted_at')->where('facility_id', $this->user()->facility_id)],
+                ->whereNull('deleted_at')->where('is_active', true)->where('facility_id', $this->user()->facility_id)],
         ];
     }
 
