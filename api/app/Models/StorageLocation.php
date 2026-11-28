@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\StorageLocationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,5 +55,18 @@ class StorageLocation extends Model
     public function medications(): HasMany
     {
         return $this->hasMany(Medication::class, 'storage_location_id');
+    }
+
+    /** Non-deleted medications of the same facility linked to the location. */
+    public function scopeWithLinkedMedicationsCount(Builder $query): void
+    {
+        $query->withCount(['medications as linked_medications_count' => fn ($medications) => $medications
+            ->whereColumn('medications.facility_id', 'storage_locations.facility_id')]);
+    }
+
+    public function loadLinkedMedicationsCount(): static
+    {
+        return $this->loadCount(['medications as linked_medications_count' => fn ($medications) => $medications
+            ->where('medications.facility_id', $this->facility_id)]);
     }
 }

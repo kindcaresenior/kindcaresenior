@@ -76,6 +76,8 @@ it('PUT storage-location generates an audit log (update)', function () {
 });
 
 it('DELETE storage-location generates an audit log (delete)', function () {
+    // The facility must keep another active location (TASK-731a).
+    StorageLocation::factory()->create(['facility_id' => $this->facilityA->id]);
     Event::fake();
 
     $this->actingAs($this->adminA)->deleteJson("/api/storage-locations/{$this->storageLocationA->id}");
