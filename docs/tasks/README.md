@@ -72,8 +72,12 @@ TASK-505
 | [TASK-716](completed/TASK-716-frontend-dose-quantity-and-administration.md) | **Web:** campo "quantidade por dose" no formulário de prescrição e tratamento dos novos erros 422/409 | **Concluída (mergeada na `develop`, `e2418d1`)** | `feature/TASK-716-frontend-dose-quantity-and-administration` |
 | [TASK-717](completed/TASK-717-stock-entry-atomic-delta.md) | **API:** entrada de estoque por delta atômico (`POST /medications/{id}/stock-entries`) e trava otimista (`expected_stock_quantity`) no ajuste absoluto | **Concluída** (mergeada na `develop`, `722a21c`) | `feature/TASK-717-stock-entry-atomic-delta` |
 | [TASK-718](completed/TASK-718-frontend-stock-entry-and-medication-edit.md) | **Web:** telas de entrada de estoque e de edição no novo contrato, e correção do interruptor que impedia descontinuar medicamento (`inactive` → `discontinued`) | **Concluída** (mergeada na `develop`, `bef2f31`). A paginação do catálogo (web) da [ISSUE-003](../issues/ISSUE-003-catalogo-medicamentos-so-primeira-pagina.md) foi feita aqui; falta o desempate de ordenação na API | `feature/TASK-718-frontend-stock-entry-and-medication-edit` |
+| [TASK-730a](TASK-730a-initial-stock-entry-api.md) | **API:** estoque inicial do cadastro do medicamento registrado pelo serviço de entrada de estoque; lote, validade e armário obrigatórios quando a quantidade é maior que 0 | Planejada | `feature/TASK-730a-initial-stock-entry-api` |
+| [TASK-730b](TASK-730b-initial-stock-entry-web.md) | **Web:** interruptor "Registrar entrada de estoque" no cadastro (desligado: quantidade 0 e somente leitura; ligado: quantidade, lote, validade e armário obrigatórios) | Planejada | `feature/TASK-730b-initial-stock-entry-web` |
+| [TASK-731a](TASK-731a-storage-locations-api.md) | **API:** Armário Geral para cada instituição, bloqueio (409) da exclusão de armário com medicamentos e realocação dos medicamentos | Planejada | `feature/TASK-731a-storage-locations-api` |
+| [TASK-731b](TASK-731b-storage-locations-web.md) | **Web:** contagem de medicamentos por armário e modal de exclusão com realocação | Planejada | `feature/TASK-731b-storage-locations-web` |
 
-> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (todas concluídas e na `develop`).
+> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (todas concluídas e na `develop`). TASK-730a → TASK-730b; TASK-731a → TASK-731b (as duas duplas são independentes).
 > **Publicação:** seguir o plano coordenado da TASK-715. Preparar os pares 715/716 e 717/718 antes de publicar, interromper escritas durante a troca e atualizar clientes abertos. A proteção do saldo contra sobrescrita só fica completa com 717/718; não liberar o estado intermediário com baixas e edição absoluta concorrentes.
 
 ---
