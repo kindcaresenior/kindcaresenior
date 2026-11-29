@@ -18,7 +18,7 @@
         ┌──────────────────┼──────────────────┐
         ▼                  ▼                   ▼
  ┌─────────────┐   ┌───────────────┐   ┌───────────────┐
- │ MySQL/MariaDB│   │ Queue (Redis) │   │ Storage (S3/  │
+ │   MariaDB   │   │ Queue (Redis) │   │ Storage (S3/  │
  │  (dados)     │   │ (alertas,     │   │  local disk)  │
  │              │   │  notificações)│   │  fotos, docs  │
  └─────────────┘   └───────────────┘   └───────────────┘
@@ -75,5 +75,9 @@ a UI de consulta de auditoria só apareça na Fase 5.
 
 ## Ambientes
 
-- **Local/dev**: Docker Compose (api + web + mysql + redis) — a definir na Fase 0.
-- **CI**: lint + testes (Pest e Vitest) em cada PR.
+- **Local/dev**: Docker Compose para API, MariaDB e Redis. O frontend roda no host.
+  O MariaDB 10.11 é o padrão, configurável com `MARIADB_VERSION`. No Laravel,
+  `DB_CONNECTION=mysql` seleciona a conexão usada para o MariaDB e
+  `DB_HOST=mysql` aponta para o serviço do Compose.
+- **CI**: lint e testes (Pest e Vitest) em cada PR. A suíte padrão do Pest
+  usa SQLite em memória.

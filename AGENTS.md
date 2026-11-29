@@ -29,6 +29,11 @@ npm run dev
 # Expected: http://localhost:5173, public landing page at "/"
 ```
 
+The local database defaults to MariaDB 10.11. Set `MARIADB_VERSION` to
+select another image version. Keep `DB_CONNECTION=mysql`, `DB_HOST=mysql`,
+and `DB_PORT=3306` for the API inside Compose. The default Pest suite uses
+in-memory SQLite.
+
 ## Commands
 
 ### Backend (`api/`)
@@ -55,7 +60,7 @@ npm run dev
 
 ## Monorepo boundaries
 
-- `api/` — Laravel **13** API backend (PHP 8.3, MySQL, Redis, Sanctum, Spatie
+- `api/` — Laravel **13** API backend (PHP 8.3, MariaDB, Redis, Sanctum, Spatie
   Permissions). **Correction: this project runs Laravel 13, not 12 —
   double-check any scaffolding/syntax choices against Laravel 13 docs,
   since some conventions (task scheduling registration, service provider

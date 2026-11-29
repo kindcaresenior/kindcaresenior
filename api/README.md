@@ -17,8 +17,17 @@ docker compose up -d --build
 ```
 Isso iniciará:
 *   A API Laravel rodando em `http://localhost:8000`
-*   Banco de dados MySQL rodando em `localhost:3306`
-*   Serviço Redis rodando em `localhost:6379`
+*   MariaDB 10.11 por padrão, acessível pelo host em `localhost:33061`
+*   Serviço Redis acessível pelo host em `localhost:63791`
+
+O backend conecta ao MariaDB dentro da rede do Compose usando
+`DB_CONNECTION=mysql`, `DB_HOST=mysql` e `DB_PORT=3306`. A variável
+`MARIADB_VERSION` permite selecionar outra versão da imagem.
+
+O MariaDB usa o volume `mariadb_data`. Na primeira subida com esse volume,
+execute as migrações e os seeders para preparar a base local. Os dados de
+instalações antigas ficam no volume `mysql_data` e podem ser transferidos
+por exportação e importação SQL.
 
 ### 2. Verificar a Saúde da API
 Para garantir que o container da API subiu e a rota de verificação de integridade está respondendo:
@@ -69,7 +78,7 @@ O deploy da API Laravel é suportado no Render utilizando o `Dockerfile` na raiz
    * `APP_KEY`: Chave do Laravel (gerada via `php artisan key:generate --show`)
    * `APP_DEBUG`: `false`
    * `DB_CONNECTION`: `mysql`
-   * `DB_HOST`: Host do banco MySQL gerenciado (por exemplo, Render MySQL ou AWS RDS)
+   * `DB_HOST`: Host do servidor MariaDB
    * `DB_PORT`: `3306`
    * `DB_DATABASE`: Nome do banco
    * `DB_USERNAME`: Usuário do banco

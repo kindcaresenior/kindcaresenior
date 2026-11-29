@@ -16,7 +16,7 @@ dashboard.
 ### Stack
 - Backend: Laravel 13 / PHP 8.3 (API Stateless com Sanctum + Bearer token).
 - Frontend: Vue 3 + Vite + TypeScript + Pinia + vue-i18n (vue Router).
-- Auth/DB: Spatie Laravel-Permission (RBAC), MySQL, Redis.
+- Auth/DB: Spatie Laravel-Permission (RBAC), MariaDB, Redis.
 
 ### Domínios & entidades
 | Entidade | Tabela | Observação |

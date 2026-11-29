@@ -8,7 +8,7 @@ de comunicação com familiares.
 
 - **Backend / API**: PHP 8.3 + Laravel 13
 - **Frontend**: Vue 3 + Vite + TypeScript + Pinia + Vue Router
-- **Banco de dados**: MySQL / MariaDB
+- **Banco de dados**: MariaDB por padrão. O Docker Compose usa MariaDB 10.11 e permite ajustar a versão com `MARIADB_VERSION`.
 - **Autenticação**: Laravel Sanctum
 - **Autorização**: Spatie Laravel-Permission (roles: admin, enfermeiro, cuidador, familiar)
 - **Testes**: Pest (backend) + Vitest (frontend)
