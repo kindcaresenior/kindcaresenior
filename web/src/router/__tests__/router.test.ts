@@ -184,6 +184,18 @@ describe("router navigation guards", () => {
     }
   });
 
+  it.each(["admin", "nurse"])("permite movimentações de estoque para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/reports/stock-movements?type[]=entry");
+    expect(router.currentRoute.value.name).toBe("reports-stock-movements");
+  });
+
+  it.each(["caregiver", "nutritionist", "kitchen", "familiar", "doctor"])("restringe movimentações de estoque para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/reports/stock-movements");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("redireciona usuário não autenticado de /instituicoes para /login (rota de admin protegida)", async () => {
     await router.push("/instituicoes");
     expect(router.currentRoute.value.name).toBe("login");

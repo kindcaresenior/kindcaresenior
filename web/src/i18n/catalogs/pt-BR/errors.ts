@@ -57,6 +57,7 @@ export default {
       serverError: "Erro no servidor. Tente novamente mais tarde.",
       sessionExpired: "Sessão expirada. Faça login novamente.",
       timeout: "A requisição demorou demais. Tente novamente.",
+      reportRangeTooLong: "O período do relatório pode ter no máximo 366 dias.",
       unauthorized: "Você não tem permissão para realizar esta ação.",
       // Fallback para mensagem desconhecida: preferimos uma frase localizada
       // (o texto original fica no console em dev) a english na tela.

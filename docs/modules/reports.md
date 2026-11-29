@@ -2,7 +2,7 @@
 
 > Documentação técnica dos relatórios de leitura do KindCareSenior, com
 > exportação CSV auditada e acesso pelo hub. O relatório de movimentações de
-> estoque tem API própria, com tela prevista na TASK-733c.
+> estoque (API na TASK-733b, tela na TASK-733c) lê só o histórico gravado.
 
 O módulo consolida indicadores operacionais da ILPI a partir de dados que já
 existem (residentes, medicações/schedules, estoque, movimentações e registros de
@@ -83,6 +83,7 @@ Rotas (todas com `requiresAuth` e `roles` em inglês, espelhando a policy):
 | `/reports/occupancy` | `reports-occupancy` | admin, nurse |
 | `/reports/medication-adherence` | `reports-medication-adherence` | admin, nurse |
 | `/reports/stock` | `reports-stock` | admin, nurse |
+| `/reports/stock-movements` | `reports-stock-movements` | admin, nurse |
 | `/reports/nutrition` | `reports-nutrition` | admin, nutritionist, nurse |
 
 ---
@@ -450,7 +451,14 @@ evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
   horizontal esconderia quase todos os dados em 360–390px. A primeira coluna
   vira o título do cartão e os slots `cell-<key>` valem nos dois layouts.
 - **Filtros de período**: `ReportPeriodFilter` mantém estado local e só aplica
-  no botão/atalho (sem requisição por tecla).
+  no botão/atalho (sem requisição por tecla). Antes de enviar, aplica as mesmas
+  regras da API: início ≤ fim e `to - from` ≤ `maxRangeDays` (padrão 366, o
+  `DateRangeRequest`; Evoluções de Enfermagem e Movimentações de Estoque passam
+  365; Evolução do Residente, 89). Fora disso, o botão fica desativado, os
+  campos de data limitam o calendário e a mensagem indica a data final máxima.
+  "Aplicar" só vale para as datas (os demais filtros das telas aplicam na hora),
+  então fica ativo apenas quando há datas novas e válidas; sem mudança de
+  data, ele não recarrega o relatório.
 - **Paginação**: estoque, ocupação e nutrição paginam **no cliente** (10 linhas por
   página, padrão de `UserListView`) — o backend devolve a lista inteira, então
   paginar no servidor exigiria um contrato novo. A lógica vive em
@@ -460,6 +468,25 @@ evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
   `scroll-mt-20 md:scroll-mt-0` para o topbar sticky do mobile) e qualquer filtro
   aplicado volta para a página 1. Adesão ainda é uma lista curta — ao crescer,
   basta reusar os dois artefatos.
+- **Movimentações de Estoque** (`StockMovementReportView`, TASK-733c): a URL é
+  a fonte dos filtros (`from`, `to`, `medication_id`, `type[]`, `page`). Sem
+  datas válidas na URL, o padrão é o mês atual até hoje **no fuso do
+  relatório**: uma primeira consulta com o período padrão da API traz o fuso, e
+  a URL recebe as datas. Datas fora do calendário (`2026-99-99`) são
+  descartadas; uma data válida explícita é mantida. A paginação é do servidor,
+  qualquer filtro volta para a página 1 e uma página além da última vai para a
+  última. Ao trocar filtros, o resumo e a lista anteriores somem até a resposta
+  nova (trocar de página mantém o resumo). Datas editadas e ainda não aplicadas (evento
+  `pending` do `ReportPeriodFilter`) escondem o resumo, a lista e a paginação e
+  desativam a exportação até o clique em "Aplicar"; os outros filtros podem
+  mudar nesse meio-tempo, mas o resultado só volta com as datas aplicadas. O
+  botão "Atualizar" consulta de novo os filtros aplicados (a URL, inclusive a
+  página) para trazer movimentos registrados depois da abertura da tela; fica
+  desativado durante o carregamento e com datas pendentes. O seletor de medicamento busca nas opções do próprio
+  histórico; um `medication_id` vindo da URL é resolvido com `ids[]` e sai da
+  URL se não voltar na resposta. O estado vazio depende só de
+  `pagination.total`, nunca de `history_started_at`. Todos os nomes exibidos são
+  os gravados no movimento; o saldo inicial aparece com autor "Sistema".
 
 - **Dados de demonstração (seed)**: o relatório de **Nutrição e Hidratação**
   chega vazio na base do `db:seed` base (só cria papéis + admin + residentes).

@@ -280,6 +280,112 @@ export async function fetchNursingEvolutions(
   return data.data;
 }
 
+// ─── Movimentações de estoque (TASK-733b) ────────────────────────────
+
+/** Valores do enum `StockMovementType` da API. */
+export const STOCK_MOVEMENT_TYPES = [
+  "opening_balance",
+  "entry",
+  "initial_entry",
+  "adjustment",
+  "dose_deduction",
+  "unit_change",
+] as const;
+
+export type StockMovementType = (typeof STOCK_MOVEMENT_TYPES)[number];
+
+export interface StockMovementFilters extends Partial<ReportPeriod> {
+  medication_id?: number;
+  type?: StockMovementType[];
+  page?: number;
+}
+
+/**
+ * Uma movimentação como a API grava. Nomes (medicamento, armário, residente,
+ * autor) são os do momento do movimento, nunca os do cadastro atual.
+ * Quantidades são strings decimais com ponto e duas casas (`"-2.00"`).
+ */
+export interface StockMovementRow {
+  id: number;
+  created_at: string;
+  type: StockMovementType;
+  medication: { id: number; name: string; dosage: string | null };
+  quantity_before: string;
+  quantity_change: string;
+  quantity_after: string;
+  requested_quantity: string | null;
+  stock_unit: string;
+  previous_stock_unit: string | null;
+  lot_number: string | null;
+  expiration_date: string | null;
+  storage_location: { id: number; name: string | null } | null;
+  medication_schedule_id: number | null;
+  resident_name: string | null;
+  user: { id: number; name: string | null } | null;
+}
+
+interface StockMovementGroup {
+  medication_id: number;
+  medication_name: string;
+  medication_dosage: string | null;
+  stock_unit: string;
+  movements: number;
+}
+
+export interface StockMovementEntryTotal extends StockMovementGroup {
+  total_quantity: string;
+}
+
+export interface StockMovementDeductionTotal extends StockMovementGroup {
+  deducted_quantity: string;
+  uncovered_quantity: string;
+}
+
+export interface StockMovementReport {
+  period: ReportPeriod & { timezone: string };
+  /** Primeiro movimento da instituição, sem depender dos filtros. */
+  history_started_at: string | null;
+  summary: {
+    entries: StockMovementEntryTotal[];
+    deductions: StockMovementDeductionTotal[];
+  };
+  rows: StockMovementRow[];
+  pagination: { current_page: number; last_page: number; per_page: number; total: number };
+}
+
+export interface StockMovementMedicationOption {
+  id: number;
+  name: string;
+  dosage: string | null;
+}
+
+export async function fetchStockMovements(
+  filters: StockMovementFilters,
+): Promise<StockMovementReport> {
+  const qs = serializeFilters(filters as Record<string, FilterValue>);
+  const { data } = await api.get<{ data: StockMovementReport }>(
+    `/reports/stock-movements${qs ? `?${qs}` : ""}`,
+  );
+  return data.data;
+}
+
+/**
+ * Opções do filtro de medicamento, tiradas do próprio histórico: encontra
+ * também medicamentos que já saíram do catálogo. `ids` resolve o rótulo de um
+ * `medication_id` vindo da URL (a busca devolve no máximo 50 opções).
+ */
+export async function fetchStockMovementMedications(
+  query: { search: string } | { ids: number[] },
+): Promise<StockMovementMedicationOption[]> {
+  const qs = serializeFilters(
+    "ids" in query ? { ids: query.ids.map(String) } : { search: query.search },
+  );
+  const { data } = await api.get<{ data: StockMovementMedicationOption[] }>(
+    `/reports/stock-movements/medications${qs ? `?${qs}` : ""}`,
+  );
+  return data.data;
+}
+
 // ─── Evolução do residente (TASK-724) ────────────────────────────────
 
 /** Período do relatório; `from`/`to` são dias no fuso `timezone`. */
@@ -432,9 +538,11 @@ export type ReportSlug =
   | "occupancy"
   | "medication-adherence"
   | "stock"
+  | "stock-movements"
   | "nutrition";
 
 const EXPORT_PATHS: Record<ReportSlug, string> = {
+  "stock-movements": "/reports/stock-movements/export",
   "nursing-evolutions": "/reports/nursing-evolutions/export",
   "resident-evolution": "/reports/resident-evolution/export",
   occupancy: "/reports/occupancy/export",

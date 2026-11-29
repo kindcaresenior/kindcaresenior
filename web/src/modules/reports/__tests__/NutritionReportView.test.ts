@@ -174,6 +174,9 @@ describe("NutritionReportView", () => {
     await wrapper.find("[data-test='next-page']").trigger("click");
     expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 2 de 3");
 
+    // "Aplicar" only works with new dates: move the start to the end date.
+    const end = (wrapper.get("[data-test='period-to']").element as HTMLInputElement).value;
+    await wrapper.get("[data-test='period-from']").setValue(end);
     await wrapper.find("[data-test='period-apply']").trigger("click");
     await flushPromises();
 

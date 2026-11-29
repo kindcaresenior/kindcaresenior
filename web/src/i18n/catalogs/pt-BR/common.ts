@@ -50,6 +50,8 @@ export default {
     // módulo, porque `shared/errors.ts` precisa nomear o campo de qualquer
     // endpoint: é o vocabulário da API, não de uma tela.
     fields: {
+      from: "Data inicial",
+      to: "Data final",
       reason: "Motivo",
       measured_at: "Data e hora da pesagem",
       weight_kg: "Peso",

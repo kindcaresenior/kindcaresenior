@@ -181,6 +181,7 @@ async function mountView(component: Component) {
     routes: [
       { path: "/", name: "root", component: { template: "<div />" } },
       { path: "/reports", name: "reports", component: { template: "<div />" } },
+      { path: "/reports/stock-movements", name: "reports-stock-movements", component: { template: "<div />" } },
     ],
   });
 

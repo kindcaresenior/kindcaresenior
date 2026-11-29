@@ -150,6 +150,8 @@ export const ptBR = {
       apply: "Aplicar",
       reset: "Limpar filtros",
       backToReports: "Voltar para Relatórios",
+      refresh: "Atualizar",
+      refreshAria: "Atualizar o relatório com os filtros aplicados",
       viewHistory: "Histórico de atividades",
       select: "Selecione",
     },
@@ -171,6 +173,8 @@ export const ptBR = {
       quick90: "90 dias",
       generatedAt: "Gerado em",
       snapshot: "Foto do momento — não depende do período",
+      invalidOrder: "A data inicial precisa ser igual ou anterior à data final.",
+      tooLong: "Para essa data inicial, a data final pode ir até {date}.",
     },
 
     pagination: {
@@ -217,6 +221,10 @@ export const ptBR = {
           title: "Estoque",
           description:
             "Posição de medicamentos, rupturas, itens abaixo do mínimo e validade.",
+        },
+        "stock-movements": {
+          title: "Movimentações de Estoque",
+          description: "Entradas, baixas por dose e ajustes de cada medicamento no período.",
         },
         nutrition: {
           title: "Nutrição",
@@ -297,10 +305,66 @@ export const ptBR = {
       noRate: "Sem doses",
     },
 
+    stockMovements: {
+      title: "Movimentações de Estoque",
+      subtitle:
+        "Entradas, baixas por dose, ajustes e trocas de unidade de cada medicamento, com o saldo antes e depois.",
+      historyStart: "Histórico registrado a partir de {date}.",
+      historyBefore: "Movimentações anteriores a essa data não foram registradas.",
+      noHistory: "Ainda não há movimentações de estoque registradas nesta instituição.",
+      controlledNotice:
+        "Relatório operacional. Não substitui a escrituração oficial de medicamentos sujeitos a controle especial (Portaria SVS/MS nº 344/1998).",
+      empty: "Nenhuma movimentação no período e nos filtros escolhidos.",
+      pendingDates: "As datas foram alteradas. Clique em Aplicar para ver o relatório do novo período.",
+      listTitle: "Movimentações ({count})",
+      system: "Sistema",
+      balance: "{before} → {after}",
+      filters: {
+        medication: "Medicamento",
+        medicationPlaceholder: "Buscar no histórico...",
+        allMedications: "Todos os medicamentos",
+        type: "Tipo de movimentação",
+      },
+      summary: {
+        title: "Resumo do filtro",
+        scope: "Os totais consideram todo o período e os filtros, não só esta página. O saldo inicial não entra nos totais.",
+        entries: "Entradas recebidas",
+        deductions: "Baixas por dose",
+        none: "Nenhuma no período.",
+        movements: "{count} movimentação | {count} movimentações",
+        uncovered: "Não coberto: {quantity} {unit}",
+      },
+      table: {
+        date: "Data e hora",
+        type: "Tipo",
+        medication: "Medicamento",
+        change: "Variação",
+        balance: "Saldo (antes → depois)",
+        details: "Detalhes",
+        author: "Registrado por",
+      },
+      details: {
+        lot: "Lote {lot}",
+        expiration: "validade {date}",
+        uncovered: "Dose de {requested} {unit}, descontado {deducted}",
+        unitChange: "Unidade: {from} → {to}",
+        openingBalance: "Saldo registrado no início do histórico",
+      },
+      types: {
+        opening_balance: "Saldo inicial",
+        entry: "Entrada",
+        initial_entry: "Estoque do cadastro",
+        adjustment: "Ajuste manual",
+        dose_deduction: "Baixa por dose",
+        unit_change: "Troca de unidade",
+      },
+    },
+
     stock: {
       title: "Posição de Estoque",
       subtitle:
-        "Foto do momento do estoque. Não há tabela de movimentação, então não há histórico de entradas e saídas.",
+        "Foto do momento do estoque. O histórico de entradas e saídas fica em Movimentações de Estoque.",
+      movementsLink: "Ver movimentações de estoque",
       table: {
         name: "Medicamento",
         activeIngredient: "Princípio ativo",
@@ -540,6 +604,8 @@ export const en: typeof ptBR = {
       apply: "Apply",
       reset: "Clear filters",
       backToReports: "Back to Reports",
+      refresh: "Refresh",
+      refreshAria: "Refresh the report with the applied filters",
       viewHistory: "Activity history",
       select: "Select",
     },
@@ -561,6 +627,8 @@ export const en: typeof ptBR = {
       quick90: "90 days",
       generatedAt: "Generated on",
       snapshot: "Point-in-time snapshot — does not depend on the period",
+      invalidOrder: "The start date must be on or before the end date.",
+      tooLong: "For this start date, the end date can be up to {date}.",
     },
 
     pagination: {
@@ -607,6 +675,10 @@ export const en: typeof ptBR = {
           title: "Stock",
           description:
             "Medication position, stockouts, items below minimum and expiry.",
+        },
+        "stock-movements": {
+          title: "Stock Movements",
+          description: "Entries, dose deductions and adjustments of each medication in the period.",
         },
         nutrition: {
           title: "Nutrition",
@@ -687,10 +759,66 @@ export const en: typeof ptBR = {
       noRate: "No doses",
     },
 
+    stockMovements: {
+      title: "Stock Movements",
+      subtitle:
+        "Entries, dose deductions, adjustments and unit changes of each medication, with the balance before and after.",
+      historyStart: "History recorded since {date}.",
+      historyBefore: "Movements before that date were not recorded.",
+      noHistory: "No stock movements have been recorded in this facility yet.",
+      controlledNotice:
+        "Operational report. It does not replace the official bookkeeping of controlled medications (SVS/MS Ordinance No. 344/1998).",
+      empty: "No movements in the selected period and filters.",
+      pendingDates: "The dates were changed. Click Apply to see the report for the new period.",
+      listTitle: "Movements ({count})",
+      system: "System",
+      balance: "{before} → {after}",
+      filters: {
+        medication: "Medication",
+        medicationPlaceholder: "Search the history...",
+        allMedications: "All medications",
+        type: "Movement type",
+      },
+      summary: {
+        title: "Filter summary",
+        scope: "Totals cover the whole period and filters, not only this page. The opening balance is not included in the totals.",
+        entries: "Entries received",
+        deductions: "Dose deductions",
+        none: "None in the period.",
+        movements: "{count} movement | {count} movements",
+        uncovered: "Not covered: {quantity} {unit}",
+      },
+      table: {
+        date: "Date and time",
+        type: "Type",
+        medication: "Medication",
+        change: "Change",
+        balance: "Balance (before → after)",
+        details: "Details",
+        author: "Recorded by",
+      },
+      details: {
+        lot: "Lot {lot}",
+        expiration: "expires {date}",
+        uncovered: "Dose of {requested} {unit}, {deducted} deducted",
+        unitChange: "Unit: {from} → {to}",
+        openingBalance: "Balance recorded at the start of the history",
+      },
+      types: {
+        opening_balance: "Opening balance",
+        entry: "Entry",
+        initial_entry: "Initial stock",
+        adjustment: "Manual adjustment",
+        dose_deduction: "Dose deduction",
+        unit_change: "Unit change",
+      },
+    },
+
     stock: {
       title: "Stock Position",
       subtitle:
-        "Current stock snapshot. There is no movement table, so there is no in/out history.",
+        "Current stock snapshot. The in/out history is in Stock Movements.",
+      movementsLink: "View stock movements",
       table: {
         name: "Medication",
         activeIngredient: "Active ingredient",

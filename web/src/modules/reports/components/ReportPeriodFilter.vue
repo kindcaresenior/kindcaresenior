@@ -11,7 +11,7 @@ import { facilityDate } from "@/modules/emergency/domain";
  * Estado local enquanto edita; só emite quando o período é aplicado (botão ou
  * atalho), para não disparar uma requisição a cada tecla.
  */
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   from: string;
   to: string;
   loading?: boolean;
@@ -33,10 +33,21 @@ const props = defineProps<{
    * yet, so they never count back from the browser's day instead.
    */
   quickDisabled?: boolean;
-}>();
+  /**
+   * Largest `to - from` in days the report API accepts. The default matches
+   * `DateRangeRequest` (366); stock movements accept 365 (366 dates).
+   */
+  maxRangeDays?: number;
+}>(), { maxRangeDays: 366 });
 
 const emit = defineEmits<{
   (e: "apply", period: { from: string; to: string }): void;
+  /**
+   * Dates being edited and not applied yet (`null` when they match the
+   * applied ones). Lets a screen hide a result that no longer matches the
+   * dates on the filter.
+   */
+  (e: "pending", period: { from: string; to: string } | null): void;
 }>();
 
 const { t, d } = useLocale();
@@ -62,8 +73,43 @@ watch(
   },
 );
 
+// Compared on both sides: applying moves the props onto the edited dates
+// without changing them, and that must clear the pending state too.
+watch([localFrom, localTo, () => props.from, () => props.to], ([from, to, appliedFrom, appliedTo]) => {
+  emit("pending", from === appliedFrom && to === appliedTo ? null : { from, to });
+});
+
+/** `YYYY-MM-DD` plus whole days, as plain calendar math (no time zone). */
+function addDays(iso: string, days: number): string {
+  const [year, month, day] = iso.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day + days));
+  return `${String(date.getUTCFullYear()).padStart(4, "0")}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+/** Last end date the API accepts for the start date being edited. */
+const maxTo = computed(() => (localFrom.value ? addDays(localFrom.value, props.maxRangeDays) : undefined));
+
+/** Same checks as the API (from ≤ to, `to - from` ≤ maxRangeDays), before sending. */
+const rangeError = computed<string | null>(() => {
+  if (!localFrom.value || !localTo.value) return null;
+  if (localFrom.value > localTo.value) return t("reports.period.invalidOrder");
+  if (maxTo.value && localTo.value > maxTo.value) {
+    return t("reports.period.tooLong", { date: d(new Date(`${maxTo.value}T12:00:00`), { day: "2-digit", month: "2-digit", year: "numeric" }) });
+  }
+  return null;
+});
+
+/**
+ * "Aplicar" only applies the dates (the other filters of a screen apply right
+ * away), so it is only enabled when there are new, valid dates to apply.
+ */
+const canApply = computed(() =>
+  !!localFrom.value && !!localTo.value && !rangeError.value
+    && (localFrom.value !== props.from || localTo.value !== props.to),
+);
+
 function apply() {
-  if (!localFrom.value || !localTo.value) return;
+  if (!canApply.value) return;
   emit("apply", { from: localFrom.value, to: localTo.value });
 }
 
@@ -129,6 +175,9 @@ function isQuickActive(days: number): boolean {
         <input
           v-model="localFrom"
           type="date"
+          :max="localTo || undefined"
+          :aria-invalid="rangeError ? 'true' : undefined"
+          :aria-describedby="rangeError ? 'period-range-error' : undefined"
           :class="plain ? 'rounded-xl px-3 py-2 min-h-11 body-md text-on-surface bg-surface-container-low focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary' : 'border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface focus-visible:outline-2 focus-visible:outline-primary'"
           data-test="period-from"
         />
@@ -144,6 +193,10 @@ function isQuickActive(days: number): boolean {
         <input
           v-model="localTo"
           type="date"
+          :min="localFrom || undefined"
+          :max="maxTo"
+          :aria-invalid="rangeError ? 'true' : undefined"
+          :aria-describedby="rangeError ? 'period-range-error' : undefined"
           :class="plain ? 'rounded-xl px-3 py-2 min-h-11 body-md text-on-surface bg-surface-container-low focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary' : 'border border-surface-variant rounded-lg px-3 py-2 body-md text-on-surface bg-surface focus-visible:outline-2 focus-visible:outline-primary'"
           data-test="period-to"
         />
@@ -157,7 +210,7 @@ function isQuickActive(days: number): boolean {
           plain ? 'rounded-xl min-h-11 shadow-sm' : 'rounded-lg',
           plain && !datesOpen ? 'hidden md:inline-flex' : 'inline-flex',
         ]"
-        :disabled="loading"
+        :disabled="loading || !canApply"
         data-test="period-apply"
         @click="apply"
       >
@@ -196,5 +249,14 @@ function isQuickActive(days: number): boolean {
         </button>
       </div>
     </div>
+    <p
+      v-if="rangeError"
+      id="period-range-error"
+      role="alert"
+      class="mt-2 body-sm text-error"
+      data-test="period-error"
+    >
+      {{ rangeError }}
+    </p>
   </fieldset>
 </template>

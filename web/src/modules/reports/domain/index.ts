@@ -10,7 +10,12 @@
  * `reports.residentStatus.active`, etc.
  */
 
-import type { NamedCount, StockLevel } from "../api";
+import type { NamedCount, StockLevel, StockMovementType } from "../api";
+
+/** `StockMovementType` (enum PHP, TASK-733a): a chave é o valor da API. */
+export function stockMovementTypeLabelKey(type: StockMovementType): string {
+  return `reports.stockMovements.types.${type}`;
+}
 
 // ─── Chaves de rótulo (valor do enum → chave do catálogo) ────────────
 

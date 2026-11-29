@@ -92,6 +92,7 @@ const createTestRouter = () =>
         name: "reports-stock",
         component: { template: "<div />" },
       },
+      { path: "/reports/stock-movements", name: "reports-stock-movements", component: { template: "<div />" } },
     ],
   });
 
@@ -145,6 +146,16 @@ describe("StockReportView", () => {
     expect(wrapper.find("[data-test='stock-level-2']").text()).toBe(
       "Abaixo do mínimo",
     );
+  });
+
+  it("links to the stock movement history", async () => {
+    fetchStockReport.mockResolvedValue(stockReport);
+    const { wrapper } = await mountView();
+
+    const link = wrapper.get("[data-test='stock-movements-link']");
+    expect(link.attributes("href")).toBe("/reports/stock-movements");
+    expect(link.text()).toContain("Ver movimentações de estoque");
+    expect(wrapper.text()).not.toContain("Não há tabela de movimentação");
   });
 
   it("mostra o estado vazio quando não há linhas", async () => {
