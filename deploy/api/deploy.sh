@@ -34,7 +34,10 @@ echo "⏸️  Maintenance mode on"
 remote_script "$API_APP_DIR" "$PHP_BIN" <<'EOF'
 set -e
 cd "$1"
-if [ -f vendor/autoload.php ]; then "$2" artisan down --retry=15 || true; fi
+if [ -f vendor/autoload.php ] && ! "$2" artisan down --retry=15; then
+  echo "❌ Could not enable maintenance mode. Deployment aborted before rsync or migrations." >&2
+  exit 1
+fi
 EOF
 
 echo "📦 Sending files (rsync)"

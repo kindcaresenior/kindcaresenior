@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\StockMovementType;
 use App\Events\RecordModified;
 use App\Models\Facility;
 use App\Models\Medication;
 use App\Models\MedicationStockAlert;
+use App\Models\MedicationStockMovement;
 use App\Models\StorageLocation;
 use App\Models\User;
 use App\Services\MedicationStockService;
@@ -18,6 +20,7 @@ beforeEach(function () {
     $this->facility = Facility::factory()->create();
     $this->user = User::factory()->withRole('admin')->create(['facility_id' => $this->facility->id]);
     // Entries need an active location; omitting the field keeps this one.
+    $this->entryMetadata = ['lot_number' => 'LT-100', 'expiration_date' => '2030-01-01'];
     $this->location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
     $this->medication = Medication::factory()->create([
         'facility_id' => $this->facility->id,
@@ -31,15 +34,33 @@ beforeEach(function () {
 it('adds to the current balance and ignores client stock', function () {
     $this->medication->update(['stock_quantity' => 485]);
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 100, 'expected_stock_unit' => 'tablet', 'stock_quantity' => 600,
     ])->assertCreated()->assertJsonPath('data.stock_quantity', '585.00');
 });
 
 it('rejects invalid entry quantities', function ($quantity) {
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => $quantity, 'expected_stock_unit' => 'tablet',
     ])->assertUnprocessable()->assertJsonValidationErrors('quantity');
 })->with([0, -1, '0.001', 'text', '100000000']);
+
+it('rejects missing, null or empty lot and expiration values even when the medication already has them', function (string $field, string $case) {
+    $this->medication->update($this->entryMetadata);
+    $payload = $this->entryMetadata + ['quantity' => 1, 'expected_stock_unit' => 'tablet'];
+    if ($case === 'omitted') {
+        unset($payload[$field]);
+    } else {
+        $payload[$field] = $case === 'null' ? null : '';
+    }
+
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", $payload)
+        ->assertUnprocessable()->assertJsonValidationErrors($field);
+
+    expect($this->medication->fresh()->stock_quantity)->toBe('500.00')
+        ->and($this->medication->stockMovements()->exists())->toBeFalse();
+})->with(['lot_number', 'expiration_date'])->with(['omitted', 'null', 'empty']);
 
 it('prevents stale adjustments and preserves other fields', function () {
     Event::fake([RecordModified::class]);
@@ -48,6 +69,7 @@ it('prevents stale adjustments and preserves other fields', function () {
         'expected_stock_unit' => 'tablet', 'dosage' => 'changed',
     ])->assertStatus(409);
     expect($this->medication->fresh()->dosage)->not->toBe('changed');
+    expect($this->medication->stockMovements()->exists())->toBeFalse();
     Event::assertNotDispatched(RecordModified::class);
 });
 
@@ -60,9 +82,11 @@ it('requires the expected unit even for the same balance', function () {
 it('rejects users from other facilities', function () {
     $other = User::factory()->withRole('admin')->create(['facility_id' => Facility::factory()->create()->id]);
     $this->actingAs($other)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 5, 'expected_stock_unit' => 'tablet',
     ])->assertForbidden();
     expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
+    expect($this->medication->stockMovements()->exists())->toBeFalse();
 });
 
 it('applies an adjustment only with the expected balance and unit', function () {
@@ -73,18 +97,22 @@ it('applies an adjustment only with the expected balance and unit', function () 
 
 it('rejects a changed unit and preserves the balance', function () {
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 5, 'expected_stock_unit' => 'ml',
     ])->assertStatus(409);
     expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
+    expect($this->medication->stockMovements()->exists())->toBeFalse();
 });
 
 it('rejects discontinued medication and overflow', function () {
     $this->medication->update(['status' => 'discontinued']);
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 1, 'expected_stock_unit' => 'tablet',
     ])->assertUnprocessable()->assertJsonValidationErrors('medication');
     $this->medication->update(['status' => 'active', 'stock_quantity' => '99999999.99']);
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => '0.01', 'expected_stock_unit' => 'tablet',
     ])->assertUnprocessable()->assertJsonValidationErrors('quantity');
 });
@@ -99,25 +127,108 @@ it('rejects an expected balance without an adjustment', function () {
 it('checks roles for stock entries', function (string $role, int $status) {
     $user = User::factory()->withRole($role)->create(['facility_id' => $this->facility->id]);
     $this->actingAs($user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => '0.25', 'expected_stock_unit' => 'tablet',
     ])->assertStatus($status);
+    expect($this->medication->stockMovements()->count())->toBe($status === 201 ? 1 : 0);
 })->with([['admin', 201], ['nurse', 201], ['caregiver', 403], ['familiar', 403]]);
 
-it('preserves metadata when omitted and applies supplied metadata', function () {
-    $this->medication->update(['lot_number' => 'old']);
-    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
-        'quantity' => '0.25', 'expected_stock_unit' => 'tablet',
+it('keeps the first entry and its attribution unchanged after a different lot and source record edits', function () {
+    $this->freezeTime();
+    $this->medication->update(['name' => 'Original medication', 'dosage' => '20 mg']);
+    $endpoint = "/api/medications/{$this->medication->id}/stock-entries";
+
+    $this->actingAs($this->user)->postJson($endpoint, $this->entryMetadata + [
+        'quantity' => '0.25', 'expected_stock_unit' => 'tablet', 'user_name' => 'Untrusted',
     ])->assertCreated()->assertJsonPath('data.stock_quantity', '500.25');
-    expect($this->medication->fresh()->lot_number)->toBe('old');
-    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
-        'quantity' => '12.5', 'expected_stock_unit' => 'tablet', 'lot_number' => 'new',
-    ])->assertCreated()->assertJsonPath('data.stock_quantity', '512.75');
-    expect($this->medication->fresh()->lot_number)->toBe('new');
+
+    $first = $this->medication->stockMovements()->sole();
+    expect($first)->toMatchArray([
+        'facility_id' => $this->facility->id,
+        'medication_id' => $this->medication->id,
+        'medication_name' => 'Original medication',
+        'medication_dosage' => '20 mg',
+        'type' => StockMovementType::Entry->value,
+        'quantity_before' => '500.00',
+        'quantity_change' => '0.25',
+        'quantity_after' => '500.25',
+        'stock_unit' => 'tablet',
+        'lot_number' => 'LT-100',
+        'storage_location_id' => $this->location->id,
+        'storage_location_name' => $this->location->name,
+        'user_id' => $this->user->id,
+        'user_name' => $this->user->name,
+    ]);
+    expect($first->expiration_date->toDateString())->toBe('2030-01-01')
+        ->and($first->created_at->toDateTimeString())->toBe(now()->toDateTimeString());
+
+    $this->user->update(['name' => 'Renamed user']);
+    $this->medication->update(['name' => 'Renamed medication']);
+    $this->location->update(['name' => 'Renamed location']);
+    $destination = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+    $this->postJson($endpoint, [
+        'quantity' => 2, 'expected_stock_unit' => 'tablet', 'lot_number' => 'LT-200',
+        'expiration_date' => '2030-12-01', 'storage_location_id' => $destination->id,
+    ])->assertCreated();
+
+    $second = $this->medication->stockMovements()->whereKeyNot($first->id)->sole();
+    expect($second->lot_number)->toBe('LT-200')
+        ->and($second->storage_location_name)->toBe($destination->name);
+
+    $this->medication->delete();
+    $this->location->delete();
+    expect($first->fresh()->getAttributes())->toBe($first->getAttributes());
+});
+
+it('records only real adjustments and records a unit change before any combined adjustment', function () {
+    $endpoint = "/api/medications/{$this->medication->id}";
+    $this->actingAs($this->user)->putJson($endpoint, [
+        'stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
+    ])->assertOk();
+    expect($this->medication->stockMovements()->exists())->toBeFalse();
+
+    $this->putJson($endpoint, [
+        'stock_quantity' => '501.25', 'expected_stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
+    ])->assertOk();
+    $this->putJson($endpoint, ['stock_unit' => 'ml'])->assertOk();
+    $this->putJson($endpoint, [
+        'stock_quantity' => '500.25', 'expected_stock_quantity' => '501.25',
+        'expected_stock_unit' => 'ml', 'stock_unit' => 'capsule',
+    ])->assertOk();
+
+    $movements = $this->medication->stockMovements()->orderBy('id')->get();
+    expect($movements->map(fn ($movement) => [
+        $movement->type, $movement->quantity_before, $movement->quantity_change,
+        $movement->quantity_after, $movement->previous_stock_unit, $movement->stock_unit,
+    ])->all())->toBe([
+        [StockMovementType::Adjustment, '500.00', '1.25', '501.25', null, 'tablet'],
+        [StockMovementType::UnitChange, '501.25', '0.00', '501.25', 'tablet', 'ml'],
+        [StockMovementType::UnitChange, '501.25', '0.00', '501.25', 'ml', 'capsule'],
+        [StockMovementType::Adjustment, '501.25', '-1.00', '500.25', null, 'capsule'],
+    ]);
+    expect($movements->pluck('user_id')->unique()->all())->toBe([$this->user->id])
+        ->and($movements->pluck('lot_number')->unique()->all())->toBe([null]);
+});
+
+it('rolls back entry metadata and stock if creating the movement fails', function () {
+    Event::fake([RecordModified::class]);
+    $before = $this->medication->fresh()->only(['stock_quantity', 'lot_number', 'expiration_date', 'storage_location_id']);
+    $destination = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
+    MedicationStockMovement::creating(fn () => throw new RuntimeException('Movement could not be recorded.'));
+
+    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", $this->entryMetadata + [
+        'quantity' => 2, 'expected_stock_unit' => 'tablet', 'storage_location_id' => $destination->id,
+    ])->assertInternalServerError();
+
+    expect($this->medication->fresh()->only(array_keys($before)))->toEqual($before)
+        ->and($this->medication->stockMovements()->exists())->toBeFalse();
+    Event::assertNotDispatched(RecordModified::class);
 });
 
 it('audits an entry and an applied adjustment after commit', function () {
     Event::fake([RecordModified::class]);
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 1, 'expected_stock_unit' => 'tablet',
     ])->assertCreated();
     Event::assertDispatched(RecordModified::class, fn ($event) => $event->modelClass === Medication::class && $event->modelId === (string) $this->medication->id && $event->userId === (string) $this->user->id && $event->action === 'update');
@@ -133,6 +244,7 @@ it('does not dispatch audit events when an outer transaction rolls back', functi
     DB::beginTransaction();
     if ($operation === 'entry') {
         $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+            ...$this->entryMetadata,
             'quantity' => 1, 'expected_stock_unit' => 'tablet',
         ])->assertCreated();
     } else {
@@ -150,6 +262,7 @@ it('resolves an active stock alert through the observer', function () {
     $this->medication->update(['stock_quantity' => 5, 'minimum_stock_threshold' => 20]);
     $alert = MedicationStockAlert::where('medication_id', $this->medication->id)->where('status', 'active')->firstOrFail();
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 20, 'expected_stock_unit' => 'tablet',
     ])->assertCreated();
     expect($alert->fresh()->status)->toBe('resolved');
@@ -206,9 +319,11 @@ it('validates the absolute stock adjustment range', function (mixed $value, int 
 it('accepts the largest decimal result and rejects overflow', function () {
     $this->medication->update(['stock_quantity' => '99999999.98']);
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => '0.01', 'expected_stock_unit' => 'tablet',
     ])->assertCreated()->assertJsonPath('data.stock_quantity', '99999999.99');
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => '0.01', 'expected_stock_unit' => 'tablet',
     ])->assertUnprocessable()->assertJsonValidationErrors('quantity');
     expect($this->medication->fresh()->stock_quantity)->toBe('99999999.99');
@@ -220,6 +335,7 @@ it('rejects locations from another facility or soft deleted locations', function
         $location->delete();
     }
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 1, 'expected_stock_unit' => 'tablet', 'storage_location_id' => $location->id,
     ])->assertUnprocessable()->assertJsonValidationErrors('storage_location_id');
 })->with([true, false]);
@@ -227,6 +343,7 @@ it('rejects locations from another facility or soft deleted locations', function
 it('rejects stock entries for deleted medications', function () {
     $this->medication->delete();
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 1, 'expected_stock_unit' => 'tablet',
     ])->assertNotFound();
 });
@@ -260,23 +377,8 @@ it('rechecks medication status from the database after an earlier read', functio
     Event::assertNotDispatched(RecordModified::class);
 });
 
-it('clears nullable metadata only when explicitly supplied', function () {
-    $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
-    $this->medication->update(['lot_number' => 'existing', 'expiration_date' => '2030-01-01', 'storage_location_id' => $location->id]);
-    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
-        'quantity' => 1, 'expected_stock_unit' => 'tablet',
-    ])->assertCreated();
-    expect($this->medication->fresh()->lot_number)->toBe('existing')->and($this->medication->fresh()->storage_location_id)->toBe($location->id)
-        ->and($this->medication->fresh()->expiration_date->format('Y-m-d'))->toBe('2030-01-01');
-    $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
-        'quantity' => 1, 'expected_stock_unit' => 'tablet', 'lot_number' => null, 'expiration_date' => null,
-    ])->assertCreated();
-    expect($this->medication->fresh()->lot_number)->toBeNull()->and($this->medication->fresh()->expiration_date)->toBeNull()
-        ->and($this->medication->fresh()->storage_location_id)->toBe($location->id);
-});
-
 it('never adds stock without an active location on the medication', function (string $case) {
-    $payload = ['quantity' => 10, 'expected_stock_unit' => 'tablet'];
+    $payload = ['quantity' => 10, 'expected_stock_unit' => 'tablet'] + $this->entryMetadata;
     match ($case) {
         // null would unlink the location while adding stock
         'null' => $payload['storage_location_id'] = null,
@@ -294,12 +396,14 @@ it('never adds stock without an active location on the medication', function (st
 
 it('accepts an omitted location when the current one is active, and a new active one', function () {
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 10, 'expected_stock_unit' => 'tablet',
     ])->assertCreated()->assertJsonPath('data.storage_location_id', $this->location->id);
 
     $this->location->update(['is_active' => false]);
     $other = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 10, 'expected_stock_unit' => 'tablet', 'storage_location_id' => $other->id,
     ])->assertCreated()->assertJsonPath('data.storage_location_id', $other->id);
 });
@@ -319,6 +423,7 @@ it('rejects a stock entry into an inactive storage location', function () {
     $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id, 'is_active' => false]);
 
     $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+        ...$this->entryMetadata,
         'quantity' => 10,
         'expected_stock_unit' => 'tablet',
         'storage_location_id' => $location->id,
@@ -354,7 +459,8 @@ describe('initial stock on medication creation', function () {
             ->and($medication->stock_quantity)->toBe('0.00')
             ->and($medication->lot_number)->toBeNull()
             ->and($medication->expiration_date)->toBeNull()
-            ->and($medication->storage_location_id)->toBeNull();
+            ->and($medication->storage_location_id)->toBeNull()
+            ->and($medication->stockMovements()->exists())->toBeFalse();
     })->with([[[]], [['stock_quantity' => 0]], [['stock_quantity' => '0.00']]]);
 
     it('registers the initial stock through the stock entry service', function () {
@@ -370,7 +476,21 @@ describe('initial stock on medication creation', function () {
             ->assertJsonPath('data.storage_location_id', $location->id);
 
         $id = $response->json('data.id');
-        expect(Medication::find($id)->stock_quantity)->toBe('40.00');
+        $medication = Medication::findOrFail($id);
+        expect($medication->stock_quantity)->toBe('40.00');
+        $movement = $medication->stockMovements()->sole();
+        expect($movement)->toMatchArray([
+            'type' => StockMovementType::InitialEntry->value,
+            'quantity_before' => '0.00',
+            'quantity_change' => '40.00',
+            'quantity_after' => '40.00',
+            'stock_unit' => 'tablet',
+            'lot_number' => 'LT-INIT',
+            'storage_location_id' => $location->id,
+            'storage_location_name' => $location->name,
+            'user_id' => $this->user->id,
+        ]);
+        expect($movement->expiration_date->toDateString())->toBe('2028-05-31');
         // Emitted in order: the creation first, then the stock entry.
         expect(collect(Event::dispatched(RecordModified::class))
             ->map(fn (array $args) => [$args[0]->action, (int) $args[0]->modelId])->all())
@@ -423,12 +543,11 @@ describe('initial stock on medication creation', function () {
         Event::fake([RecordModified::class]);
         $location = StorageLocation::factory()->create(['facility_id' => $this->facility->id]);
         $before = Medication::count();
-        $this->mock(MedicationStockService::class, fn ($mock) => $mock->makePartial()
-            ->shouldReceive('applyEntry')->andThrow(ValidationException::withMessages(['quantity' => 'boom'])));
+        MedicationStockMovement::creating(fn () => throw new RuntimeException('Movement could not be recorded.'));
 
         $this->actingAs($this->user)->postJson('/api/medications', initialStockPayload([
             'storage_location_id' => $location->id,
-        ]))->assertUnprocessable();
+        ]))->assertInternalServerError();
 
         expect(Medication::count())->toBe($before);
         Event::assertNotDispatched(RecordModified::class);

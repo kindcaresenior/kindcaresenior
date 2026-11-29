@@ -18,8 +18,8 @@ class StoreStockEntryRequest extends FormRequest
         return [
             'expected_stock_unit' => ['required', 'string', 'max:50'],
             'quantity' => ['required', 'numeric', 'min:0.01', 'max:99999999.99', 'decimal:0,2'],
-            'lot_number' => ['sometimes', 'nullable', 'string', 'max:100'],
-            'expiration_date' => ['sometimes', 'nullable', 'date'],
+            'lot_number' => ['required', 'string', 'max:100'],
+            'expiration_date' => ['required', 'date'],
             // Stock is only kept in an active location of the user's facility:
             // the location the medication ends up with must be valid. Omitting
             // the field keeps the current one, so it is required whenever the
