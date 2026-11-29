@@ -234,6 +234,12 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-407](completed/TASK-407-nursing-notes-tab.md) | Aba de Notas de Enfermagem | Concluída |
 | [TASK-FIX-MEDICATIONS-MOBILE-003](completed/TASK-FIX-MEDICATIONS-MOBILE-003-agenda-responsive.md) | Ajuste Mobile da Agenda | Concluída |
 
+### Navegação e layout
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-734](TASK-734-mobile-navigation-review.md) | **Revisão (só análise):** navegação mobile por papel — barra inferior, menu "Mais" e divergências com a sidebar; relatório com respostas e plano de implementação | Planejada | `docs/TASK-734-mobile-navigation-review` |
+
 ### Infraestrutura e Configuração (Infra/Scaffold)
 
 | Tarefa | Título | Status |
