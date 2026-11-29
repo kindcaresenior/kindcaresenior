@@ -238,7 +238,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
-| [TASK-734](TASK-734-mobile-navigation-review.md) | **Revisão (só análise):** navegação mobile por papel — barra inferior, menu "Mais" e divergências com a sidebar; relatório com respostas e plano de implementação | Planejada | `docs/TASK-734-mobile-navigation-review` |
+| [TASK-734](TASK-734-mobile-navigation-review.md) | **Revisão (só análise):** navegação mobile por papel — barra inferior, menu "Mais" e divergências com a sidebar; relatório com respostas e plano de implementação | Concluída — matriz por papel, 48 capturas e medição de toques com chegada confirmada ([relatório](../reviews/TASK-734-mobile-navigation-review.md)) | `docs/TASK-734-mobile-navigation-review` |
 
 ### Infraestrutura e Configuração (Infra/Scaffold)
 
