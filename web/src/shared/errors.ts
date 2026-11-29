@@ -59,6 +59,8 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "The expected stock quantity field is required.": "errors.api.expectedStockRequired",
   "The expected stock unit field is required when stock quantity is present.": "errors.api.expectedStockRequired",
   "A PRN dose for this prescription was already registered at this time.": "errors.api.duplicatePrn",
+  // Relatórios (DateRangeRequest e TASK-733b)
+  "The date range cannot exceed 366 days.": "errors.api.reportRangeTooLong",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",
   "These credentials do not match our records.": "errors.api.invalidCredentials",

@@ -202,6 +202,13 @@ const routes = [
     component: () => import("@/modules/reports/views/StockReportView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
+  // Histórico de movimentações (TASK-733c): `viewStock` da ReportPolicy.
+  {
+    path: "/reports/stock-movements",
+    name: "reports-stock-movements",
+    component: () => import("@/modules/reports/views/StockMovementReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
   {
     path: "/reports/nutrition",
     name: "reports-nutrition",

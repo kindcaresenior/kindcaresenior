@@ -177,6 +177,14 @@ onMounted(() => {
       <p class="body-md text-on-surface-variant mt-1">
         {{ t("reports.stock.subtitle") }}
       </p>
+      <RouterLink
+        :to="{ name: 'reports-stock-movements' }"
+        class="inline-flex items-center gap-1 label-md text-primary hover:underline mt-2 focus-visible:outline-2 focus-visible:outline-primary rounded"
+        data-test="stock-movements-link"
+      >
+        <span class="material-symbols-outlined text-lg" aria-hidden="true">swap_vert</span>
+        {{ t("reports.stock.movementsLink") }}
+      </RouterLink>
     </div>
 
     <div

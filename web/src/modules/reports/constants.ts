@@ -44,6 +44,12 @@ export const REPORT_CARDS: ReportCard[] = [
     roles: ["admin", "nurse"],
   },
   {
+    slug: "stock-movements",
+    routeName: "reports-stock-movements",
+    icon: "swap_vert",
+    roles: ["admin", "nurse"],
+  },
+  {
     slug: "nutrition",
     routeName: "reports-nutrition",
     icon: "restaurant",

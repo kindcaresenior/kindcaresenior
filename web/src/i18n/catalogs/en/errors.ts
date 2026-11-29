@@ -46,6 +46,7 @@ export default {
       serverError: "Server error. Please try again later.",
       sessionExpired: "Your session expired. Please sign in again.",
       timeout: "The request took too long. Please try again.",
+      reportRangeTooLong: "The report period can have at most 366 days.",
       unauthorized: "You are not allowed to perform this action.",
       unknown: "The operation could not be completed.",
       validationFailed: "Check the fields you filled in and try again.",

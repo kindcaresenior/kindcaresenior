@@ -28,6 +28,7 @@ const createTestRouter = () =>
         name: "reports-stock",
         component: { template: "<div />" },
       },
+      { path: "/reports/stock-movements", name: "reports-stock-movements", component: { template: "<div />" } },
       {
         path: "/reports/nutrition",
         name: "reports-nutrition",
@@ -71,6 +72,17 @@ describe("ReportsHubView", () => {
   it.each(["admin", "nurse", "caregiver"])("shows resident evolution for %s", async (role) => {
     const { wrapper } = await mountWithUser([role]);
     expect(wrapper.get("[data-test='report-card-resident-evolution']").attributes("href")).toBe("/reports/resident-evolution");
+  });
+
+  it.each(["admin", "nurse"])("shows stock movements for %s", async (role) => {
+    const { wrapper } = await mountWithUser([role]);
+    expect(wrapper.get("[data-test='report-card-stock-movements']").attributes("href")).toBe("/reports/stock-movements");
+    expect(wrapper.text()).toContain("Movimentações de Estoque");
+  });
+
+  it.each(["caregiver", "nutritionist", "kitchen"])("hides stock movements for %s", async (role) => {
+    const { wrapper } = await mountWithUser([role]);
+    expect(wrapper.find("[data-test='report-card-stock-movements']").exists()).toBe(false);
   });
 
   it("renderiza cabeçalho com badge, título e subtítulo", async () => {

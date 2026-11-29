@@ -247,6 +247,7 @@ onBeforeUnmount(() => {
         :loading="loading"
         :time-zone="timezone"
         :quick-disabled="!timezone"
+        :max-range-days="89"
         @apply="applyPeriod"
       />
     </section>
