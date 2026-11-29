@@ -63,6 +63,11 @@ class Medication extends Model
         return $this->hasMany(MedicationSchedule::class);
     }
 
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(MedicationStockMovement::class);
+    }
+
     /**
      * Whether any prescription (including soft-deleted ones) or medication
      * schedule still references this medication.

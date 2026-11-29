@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\StockMovementType;
 use App\Events\RecordModified;
 use App\Jobs\CheckMedicationStockJob;
 use App\Models\Facility;
 use App\Models\Medication;
 use App\Models\MedicationSchedule;
 use App\Models\MedicationStockAlert;
+use App\Models\MedicationStockMovement;
 use App\Models\Prescription;
 use App\Models\Resident;
 use App\Models\SystemSetting;
@@ -149,11 +151,27 @@ it('never overwrites who administered the dose or when', function () {
 // --- Stock deduction ---
 
 it('deducts the dose quantity from stock when a dose is administered', function () {
+    $this->freezeTime();
     $schedule = ($this->makeSchedule)('pending', '15.00');
 
     ($this->patchStatus)($schedule, 'administered')->assertStatus(200);
 
     expect(($this->stock)())->toBe('485.00');
+    $movement = $this->medication->stockMovements()->sole();
+    expect($movement->type)->toBe(StockMovementType::DoseDeduction)
+        ->and($movement->quantity_before)->toBe('500.00')
+        ->and($movement->quantity_change)->toBe('-15.00')
+        ->and($movement->quantity_after)->toBe('485.00')
+        ->and($movement->requested_quantity)->toBe('15.00')
+        ->and($movement->stock_unit)->toBe('ml')
+        ->and($movement->resident_name)->toBe($this->resident->name)
+        ->and($movement->medication_schedule_id)->toBe($schedule->id)
+        ->and($movement->user_id)->toBe($this->nurseA->id)
+        ->and($movement->user_name)->toBe($this->nurseA->name)
+        ->and($movement->facility_id)->toBe($this->facilityA->id)
+        ->and($movement->created_at->toDateTimeString())->toBe(now()->toDateTimeString())
+        ->and($movement->lot_number)->toBeNull()
+        ->and($movement->storage_location_id)->toBeNull();
 });
 
 it('keeps two decimals when deducting fractional quantities', function () {
@@ -171,6 +189,7 @@ it('does not deduct stock when the schedule has no dose quantity', function () {
     ($this->patchStatus)($schedule, 'administered')->assertStatus(200);
 
     expect(($this->stock)())->toBe('500.00');
+    expect($this->medication->stockMovements()->exists())->toBeFalse();
 });
 
 it('uses the quantity stored on the schedule, not the current prescription value', function () {
@@ -182,15 +201,20 @@ it('uses the quantity stored on the schedule, not the current prescription value
     expect(($this->stock)())->toBe('485.00');
 });
 
-it('never lets stock go negative and never blocks the administration', function () {
-    $this->medication->update(['stock_quantity' => 3]);
-    $schedule = ($this->makeSchedule)('pending', '5.00');
+it('records a shortfall without letting stock go negative or blocking administration', function (int $balance, string $before, string $change) {
+    $this->medication->update(['stock_quantity' => $balance]);
+    $schedule = ($this->makeSchedule)('pending', '3.00');
 
     ($this->patchStatus)($schedule, 'administered')->assertStatus(200);
 
     expect(($this->stock)())->toBe('0.00')
         ->and($schedule->fresh()->status->value)->toBe('administered');
-});
+    $movement = $this->medication->stockMovements()->sole();
+    expect($movement->quantity_before)->toBe($before)
+        ->and($movement->quantity_change)->toBe($change)
+        ->and($movement->quantity_after)->toBe('0.00')
+        ->and($movement->requested_quantity)->toBe('3.00');
+})->with([[2, '2.00', '-2.00'], [0, '0.00', '0.00']]);
 
 it('does not deduct stock when the dose is cancelled', function () {
     $schedule = ($this->makeSchedule)('pending', '15.00');
@@ -207,6 +231,7 @@ it('deducts only once when the same dose is administered twice', function () {
     ($this->patchStatus)($schedule, 'administered')->assertStatus(422);
 
     expect(($this->stock)())->toBe('485.00');
+    expect($this->medication->stockMovements()->count())->toBe(1);
 });
 
 it('does not deduct stock when a rejected transition is attempted', function () {
@@ -241,12 +266,17 @@ function sosPrescription(object $test, ?string $doseQuantity = '10.00'): Prescri
 it('deducts stock on a PRN administration and stores the quantity on the dose', function () {
     $sos = sosPrescription($this);
 
-    $this->actingAs($this->caregiverA)
+    $response = $this->actingAs($this->caregiverA)
         ->postJson("/api/residents/{$this->resident->id}/prescriptions/{$sos->id}/administer-prn")
         ->assertStatus(201)
         ->assertJsonPath('data.dose_quantity', '10.00');
 
     expect(($this->stock)())->toBe('490.00');
+    $movement = $this->medication->stockMovements()->sole();
+    expect($movement->type)->toBe(StockMovementType::DoseDeduction)
+        ->and($movement->medication_schedule_id)->toBe($response->json('data.id'))
+        ->and($movement->user_id)->toBe($this->caregiverA->id)
+        ->and($movement->quantity_change)->toBe('-10.00');
 });
 
 it('does not deduct stock on a PRN administration without dose quantity', function () {
@@ -380,9 +410,9 @@ it('rolls back status, stock, audit events and the alert job when a failure happ
     // later in the same transaction.
     $this->app->instance(MedicationStockService::class, new class extends MedicationStockService
     {
-        public function deduct(?Medication $lockedMedication, string|int|float|null $doseQuantity, int $userId): bool
+        public function deduct(?Medication $lockedMedication, MedicationSchedule $schedule, User $user): bool
         {
-            $changed = parent::deduct($lockedMedication, $doseQuantity, $userId);
+            parent::deduct($lockedMedication, $schedule, $user);
 
             throw new RuntimeException('failure after the real deduction');
         }
@@ -412,9 +442,9 @@ it('rolls back a PRN dose, its stock deduction and its side effects on failure a
 
     $this->app->instance(MedicationStockService::class, new class extends MedicationStockService
     {
-        public function deduct(?Medication $lockedMedication, string|int|float|null $doseQuantity, int $userId): bool
+        public function deduct(?Medication $lockedMedication, MedicationSchedule $schedule, User $user): bool
         {
-            parent::deduct($lockedMedication, $doseQuantity, $userId);
+            parent::deduct($lockedMedication, $schedule, $user);
 
             throw new RuntimeException('failure after the real deduction');
         }
@@ -425,9 +455,33 @@ it('rolls back a PRN dose, its stock deduction and its side effects on failure a
         ->assertStatus(500);
 
     expect(MedicationSchedule::where('prescription_id', $sos->id)->count())->toBe(0)
-        ->and(($this->stock)())->toBe('20.00');
+        ->and(($this->stock)())->toBe('20.00')
+        ->and($this->medication->stockMovements()->exists())->toBeFalse();
     Event::assertNotDispatched(RecordModified::class);
 });
+
+it('rolls back an administered or PRN dose if recording its movement fails', function (string $source) {
+    Event::fake([RecordModified::class]);
+    MedicationStockMovement::creating(fn () => throw new RuntimeException('Movement could not be recorded.'));
+
+    if ($source === 'scheduled') {
+        $schedule = ($this->makeSchedule)();
+        ($this->patchStatus)($schedule, 'administered')->assertInternalServerError();
+        expect($schedule->fresh()->status->value)->toBe('pending')
+            ->and($schedule->fresh()->administered_at)->toBeNull()
+            ->and($schedule->fresh()->administered_by)->toBeNull();
+    } else {
+        $sos = sosPrescription($this);
+        $this->actingAs($this->caregiverA)
+            ->postJson("/api/residents/{$this->resident->id}/prescriptions/{$sos->id}/administer-prn")
+            ->assertInternalServerError();
+        expect(MedicationSchedule::where('prescription_id', $sos->id)->exists())->toBeFalse();
+    }
+
+    expect(($this->stock)())->toBe('500.00')
+        ->and($this->medication->stockMovements()->exists())->toBeFalse();
+    Event::assertNotDispatched(RecordModified::class);
+})->with(['scheduled', 'PRN']);
 
 it('does not even process the stock alert job when an outer transaction rolls back after the deduction', function () {
     // The test queue connection is "sync", which honours ->afterCommit(). Counting
@@ -443,11 +497,12 @@ it('does not even process the stock alert job when an outer transaction rolls ba
     });
 
     $service = app(MedicationStockService::class);
+    $schedule = ($this->makeSchedule)();
 
     try {
-        DB::transaction(function () use ($service) {
+        DB::transaction(function () use ($service, $schedule) {
             $medication = $service->lockMedication($this->medication->id);
-            $service->deduct($medication, '15.00', $this->nurseA->id);
+            $service->deduct($medication, $schedule, $this->nurseA);
 
             throw new RuntimeException('outer failure');
         });
@@ -466,10 +521,11 @@ it('creates the stock alert and the audit event once the outer transaction commi
     $this->medication->update(['stock_quantity' => 20]);
 
     $service = app(MedicationStockService::class);
+    $schedule = ($this->makeSchedule)();
 
-    DB::transaction(function () use ($service) {
+    DB::transaction(function () use ($service, $schedule) {
         $medication = $service->lockMedication($this->medication->id);
-        $service->deduct($medication, '15.00', $this->nurseA->id);
+        $service->deduct($medication, $schedule, $this->nurseA);
     });
 
     expect(($this->stock)())->toBe('5.00')
