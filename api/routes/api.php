@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\Reports\NursingEvolutionReportController;
 use App\Http\Controllers\Api\Reports\NutritionReportController;
 use App\Http\Controllers\Api\Reports\OccupancyReportController;
 use App\Http\Controllers\Api\Reports\ResidentEvolutionReportController;
+use App\Http\Controllers\Api\Reports\StockMovementReportController;
 use App\Http\Controllers\Api\Reports\StockReportController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
@@ -161,6 +162,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('medication-adherence/export', [MedicationAdherenceReportController::class, 'export'])->name('medication-adherence.export');
         Route::get('stock', [StockReportController::class, 'index'])->name('stock');
         Route::get('stock/export', [StockReportController::class, 'export'])->name('stock.export');
+        Route::get('stock-movements', [StockMovementReportController::class, 'index'])->name('stock-movements');
+        Route::get('stock-movements/medications', [StockMovementReportController::class, 'medications'])->name('stock-movements.medications');
+        Route::get('stock-movements/export', [StockMovementReportController::class, 'export'])->name('stock-movements.export');
         Route::get('nutrition', [NutritionReportController::class, 'index'])->name('nutrition');
         Route::get('nutrition/export', [NutritionReportController::class, 'export'])->name('nutrition.export');
     });
