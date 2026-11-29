@@ -77,8 +77,11 @@ TASK-505
 | [TASK-731a](TASK-731a-storage-locations-api.md) | **API:** Armário Geral para cada instituição, bloqueio (409) da exclusão e da desativação de armário com medicamentos ou do último armário ativo, e realocação dos medicamentos | Planejada | `feature/TASK-731a-storage-locations-api` |
 | [TASK-731b](TASK-731b-storage-locations-web.md) | **Web:** contagem de medicamentos por armário, ação "Mover medicamentos", desativação bloqueada com vínculos e modal de exclusão com realocação | Planejada | `feature/TASK-731b-storage-locations-web` |
 | [TASK-732](TASK-732-stock-entry-remove-unavailable-fields.md) | **Web:** remover da entrada de estoque os campos sempre desabilitados (data de fabricação, fornecedor, nota fiscal e observações), que a API não grava | Planejada | `feature/TASK-732-stock-entry-remove-unavailable-fields` |
+| [TASK-733a](TASK-733a-stock-movements-api.md) | **API:** histórico de movimentações de estoque (entrada, estoque inicial, ajuste, baixa por dose e troca de unidade) gravado na mesma transação, e saldo inicial de cada medicamento no deploy | Planejada | `feature/TASK-733a-stock-movements-api` |
+| [TASK-733b](TASK-733b-stock-movements-report-api.md) | **API:** relatório de movimentações com filtros, paginação, totais por medicamento e unidade, CSV, isolamento e auditoria | Planejada | `feature/TASK-733b-stock-movements-report-api` |
+| [TASK-733c](TASK-733c-stock-movements-report-web.md) | **Web:** tela do relatório de movimentações em `/reports`, com início do histórico, filtros, resumo e exportação | Planejada | `feature/TASK-733c-stock-movements-report-web` |
 
-> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (todas concluídas e na `develop`). TASK-730a → TASK-730b; TASK-731a → TASK-731b (as duas duplas são independentes).
+> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (todas concluídas e na `develop`). TASK-730a → TASK-730b; TASK-731a → TASK-731b (as duas duplas são independentes). TASK-733a → TASK-733b → TASK-733c.
 > **Publicação:** seguir o plano coordenado da TASK-715. Preparar os pares 715/716 e 717/718 antes de publicar, interromper escritas durante a troca e atualizar clientes abertos. A proteção do saldo contra sobrescrita só fica completa com 717/718; não liberar o estado intermediário com baixas e edição absoluta concorrentes.
 
 ---
