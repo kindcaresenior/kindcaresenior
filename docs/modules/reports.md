@@ -1,11 +1,11 @@
 # Relatórios — Módulo de Indicadores (TASK-312)
 
-> Documentação técnica do módulo de Relatórios: cinco relatórios de só
-> leitura (Ocupação, Adesão à Medicação, Estoque, Nutrição e Evoluções de
-> Enfermagem), com exportação CSV auditada e UI em hub + cinco telas.
+> Documentação técnica dos relatórios de leitura do KindCareSenior, com
+> exportação CSV auditada e acesso pelo hub. O relatório de movimentações de
+> estoque tem API própria, com tela prevista na TASK-733c.
 
 O módulo consolida indicadores operacionais da ILPI a partir de dados que já
-existem (residentes, medicações/schedules, estoque e registros de
+existem (residentes, medicações/schedules, estoque, movimentações e registros de
 nutrição/hidratação). **Não cria tabelas nem escritas**: é puramente leitura,
 isolado por `facility_id` e auditado no export.
 
@@ -18,6 +18,7 @@ isolado por `facility_id` e auditado no export.
 | Ocupação | `occupancy` | Retrato atual da população: status, nível de cuidado e faixa etária. |
 | Adesão à Medicação | `medication-adherence` | Doses agendadas no período × administradas/atradas/pendentes/canceladas. |
 | Estoque | `stock` | Posição atual do estoque de medicamentos (ruptura, mínimo, validade). |
+| Movimentações de Estoque | `stock-movements` | Histórico de entradas, baixas, ajustes, trocas de unidade e saldo inicial, com totais por medicamento e unidade (TASK-733a/733b). |
 | Nutrição | `nutrition` | Aceitação de refeições, recusas, intercorrências e hidratação vs. meta. |
 | Evoluções de Enfermagem | `nursing-evolutions` | Evoluções registradas no período, com resumo, leitura do registro e CSV do índice (TASK-722a/722b). |
 | Evolução do Residente | `resident-evolution` | Um residente no período (até 90 dias): identificação, resumo de evoluções, sinais vitais e peso (TASK-724a); séries dos gráficos (TASK-724b); medicação (TASK-724c). Tela com gráficos e histórico (TASK-724d a 724f) e exportação CSV (TASK-724g). |
@@ -25,12 +26,18 @@ isolado por `facility_id` e auditado no export.
 ### Fora de escopo (limitações conhecidas)
 
 - **Sem exportação PDF/XLSX** — apenas CSV.
-- **Sem livro de escrituração ANVISA** (retentivas/entorpecentes): o relatório
-  de estoque é indicativo, não substitui o livro oficial.
-- **Sem tabela de movimentação de estoque** — não há histórico de entradas e
-  saídas; o estoque é um *snapshot* do momento.
+- **Medicamentos sujeitos a controle especial.** Estoque e Movimentações de
+  Estoque são relatórios operacionais. Os arts. 62 a 65 da Portaria SVS/MS
+  nº 344/1998 tratam da escrituração e preveem aprovação prévia da autoridade
+  sanitária para o livro informatizado. Confirme o enquadramento da instituição
+  e o formato oficial aceito com a Vigilância Sanitária local.
+- **Histórico a partir do deploy da TASK-733a.** O saldo inicial retrata a
+  posição no horário de corte. As movimentações anteriores a esse marco e o
+  saldo por lote ficam fora do relatório. O relatório Estoque continua
+  mostrando a posição atual.
 - **Sem paginação** — os relatórios devolvem o conjunto completo do período.
-  Exceção: Evoluções de Enfermagem pagina no servidor (25 por página).
+  Exceções: Evoluções de Enfermagem e Movimentações de Estoque paginam no
+  servidor (25 por página).
 - **Evoluções de Enfermagem, neste momento:** sem filtro "Tipo de registro",
   sem cards de intercorrências e de cobertura COFEN, sem leito, prontuário e
   idade do residente, sem COREN do autor, sem classificação clínica dos sinais
@@ -177,6 +184,64 @@ linhas** — o estoque é snapshot.
 - `days_to_expire` negativo quando já vencido; `expiring_in_days` inclui os já
   vencidos.
 
+### `GET /api/reports/stock-movements`
+
+Filtros: `from` e `to` em `Y-m-d` (últimos 30 dias por padrão, com limite
+de 366 datas inclusive), `medication_id` opcional, `type[]` opcional e
+`page` (inteiro ≥ 1). As datas representam dias no fuso configurado em
+`SystemSettingsService::timezone()`. A consulta usa o intervalo UTC do início
+do primeiro dia local até o início do dia seguinte ao último dia local,
+com limite superior exclusivo.
+
+- `medication_id` exige ao menos um movimento do medicamento na instituição.
+  IDs sem movimento nessa instituição retornam o mesmo erro 422.
+- `type[]` aceita um ou mais destes valores: `opening_balance`, `entry`,
+  `initial_entry`, `adjustment`, `dose_deduction`, `unit_change`.
+  Exemplo de query: `type[]=entry&type[]=initial_entry`.
+
+A resposta contém um objeto `data` com os seguintes campos.
+
+| Campo | Conteúdo |
+|---|---|
+| `period` | `from`, `to` e `timezone` efetivos. |
+| `history_started_at` | Data e hora do primeiro movimento da instituição, independentemente dos filtros, ou `null` se ela ainda estiver sem histórico. |
+| `summary.entries` | Grupos com `medication_id`, `medication_name`, `medication_dosage`, `stock_unit`, `total_quantity` e `movements`. |
+| `summary.deductions` | Os mesmos identificadores e contagem, com `deducted_quantity` e `uncovered_quantity` no lugar de `total_quantity`. |
+| `rows` | Movimentos do filtro por `created_at` e `id` decrescentes. Uma página além da última devolve uma lista vazia e mantém o resumo do filtro. |
+| `pagination` | `current_page`, `last_page`, `per_page` (25) e `total`. |
+
+Cada linha tem `id`, `created_at`, `type`, `medication` (`id`, `name`,
+`dosage`), `quantity_before`, `quantity_change`, `quantity_after`,
+`requested_quantity`, `stock_unit`, `previous_stock_unit`, `lot_number`,
+`expiration_date`, `storage_location` (`id`, `name`), `medication_schedule_id`,
+`resident_name` e `user` (`id`, `name`). Campos ausentes são `null`, inclusive
+os objetos `storage_location` e `user` quando inaplicáveis. Quantidades e
+totais são strings decimais de duas casas com ponto. A variação pode ser
+negativa. Instantes são ISO 8601 no fuso do relatório e validade é `Y-m-d`.
+Linhas, totais e nomes vêm da tabela `medication_stock_movements`, com os
+valores registrados no momento da movimentação.
+
+### `GET /api/reports/stock-movements/medications`
+
+Devolve `{ "data": [{ "id": 7, "name": "Dipirona", "dosage": "500 mg" }] }`,
+com uma opção por medicamento presente no histórico da instituição. O rótulo
+vem do movimento mais recente, com desempate pelo maior `id`. Com `search`,
+a busca encontra nomes e dosagens de movimentos antigos sem distinguir
+maiúsculas de minúsculas e trata `%` e `_` literalmente. A resposta é ordenada
+por nome e limitada a 50 opções. Com `ids[]` (até 50), resolve os IDs
+pedidos e ignora a busca. IDs fora do histórico da instituição são omitidos.
+
+### `GET /api/reports/stock-movements/export`
+
+Aplica os mesmos filtros e a mesma ordem da consulta. Ignora `page` e exporta
+todas as linhas em `stock-movements-<to>.csv`, com BOM UTF-8, delimitador
+`;`, fórmulas neutralizadas nos campos de texto e quantidades com duas casas.
+As colunas são, na ordem:
+
+```text
+movement_id;created_at;type;medication_id;medication_name;medication_dosage;quantity_before;quantity_change;quantity_after;requested_quantity;stock_unit;previous_stock_unit;lot_number;expiration_date;storage_location_id;storage_location_name;medication_schedule_id;resident_name;user_id;user_name
+```
+
 ### `GET /api/reports/nutrition`
 
 Filtros: `from`, `to`, `diet_type`, `meal_type` (restringem as métricas de
@@ -309,6 +374,7 @@ Mesmos filtros do relatório correspondente. Resposta:
 | `adherence_rate` | `administered / (scheduled - cancelled) × 100`; `null` quando o denominador é 0. Canceladas saem do denominador. |
 | `stock_level` | `out` (quantidade 0), `low` (abaixo do mínimo), `regular` (demais). |
 | `days_to_expire` | dias entre hoje e `expiration_date`; negativo se vencido. |
+| Movimentações de Estoque | Cada grupo usa medicamento e unidade, considerando todo o período filtrado. Entradas somam `quantity_change` dos tipos `entry` e `initial_entry`. Baixas somam os valores absolutos de `quantity_change` nas `dose_deduction`. A quantidade não coberta é a soma de `requested_quantity` menos o total baixado. O saldo inicial fica fora dos totais. Nome e dosagem vêm do movimento mais recente somado em cada grupo. Os grupos são ordenados por nome e unidade. |
 | `average_acceptance_percentage` | média das aceitações registradas no período (null quando sem registros). |
 | `hydration_percentage` | `hydration_ml_total / hydration_days / hydration_target_ml × 100`. |
 
@@ -325,7 +391,7 @@ Mesmos filtros do relatório correspondente. Resposta:
 | `viewResidentEvolution` | admin, nurse, caregiver |
 | `viewOccupancy` | admin, nurse |
 | `viewMedicationAdherence` | admin, nurse |
-| `viewStock` | admin, nurse |
+| `viewStock` (Estoque e os três endpoints de Movimentações de Estoque) | admin, nurse |
 | `viewNutrition` | admin, nutritionist, nurse |
 
 - Todas as capacidades exigem `facility_id` não nulo (senão 403).
@@ -359,6 +425,9 @@ Evoluções de Enfermagem (TASK-722a) audita consulta e exportação com
 `export`. Evolução do Residente (TASK-724a) usa
 `modelClass: 'report.resident-evolution'`, `modelId: null` e o `residentId`
 preenchido, com ação `view` ou `export`.
+Movimentações de Estoque (TASK-733b) audita consulta e exportação com
+`modelClass: 'report.stock-movements'`, `modelId: null` e ação `view` ou
+`export`. O endpoint de opções do filtro fica fora da auditoria.
 
 O listener existente (TASK-107) persiste em `audit_logs`. **Nenhuma classe de
 evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
