@@ -1,8 +1,8 @@
 # TASK-730a — API: estoque inicial do cadastro registrado como entrada de estoque
 
-**Status:** Planejada\
+**Status:** Concluída (mergeada na `develop` local, `441682c`). Publicação sem confirmação.\
 **Branch:** `feature/TASK-730a-initial-stock-entry-api`\
-**Referências:** [TASK-717](completed/TASK-717-stock-entry-atomic-delta.md) (entrada atômica), [TASK-718](completed/TASK-718-frontend-stock-entry-and-medication-edit.md) (tela de entrada), [TASK-730b](TASK-730b-initial-stock-entry-web.md) (tela de cadastro), `StoreMedicationRequest`, `MedicationController::store`, `MedicationStockService::addEntry`, `StoreStockEntryRequest`, `api/tests/Feature/MedicationStockEntryTest.php`.
+**Referências:** [TASK-717](TASK-717-stock-entry-atomic-delta.md) (entrada atômica), [TASK-718](TASK-718-frontend-stock-entry-and-medication-edit.md) (tela de entrada), [TASK-730b](TASK-730b-initial-stock-entry-web.md) (tela de cadastro), `StoreMedicationRequest`, `MedicationController::store`, `MedicationStockService::addEntry`, `StoreStockEntryRequest`, `api/tests/Feature/MedicationStockEntryTest.php`.
 
 ## Contexto
 

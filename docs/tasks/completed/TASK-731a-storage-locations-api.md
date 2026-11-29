@@ -1,6 +1,6 @@
 # TASK-731a — API: armário inicial, bloqueio de exclusão com medicamentos e realocação
 
-**Status:** Planejada\
+**Status:** Concluída (mergeada na `develop` local, `4e391c7`). Publicação sem confirmação.\
 **Branch:** `feature/TASK-731a-storage-locations-api`\
 **Depende de:** nada (pode ser feita em paralelo à [TASK-730a](TASK-730a-initial-stock-entry-api.md)).\
 **Referências:** [TASK-731b](TASK-731b-storage-locations-web.md) (tela), `FacilityService::create`, `StorageLocationController`, `StorageLocationPolicy`, `StorageLocationResource`, `StorageLocationSeeder` (armários de demonstração), `api/tests/Feature/StorageLocation*`.

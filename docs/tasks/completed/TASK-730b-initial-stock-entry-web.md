@@ -1,9 +1,9 @@
 # TASK-730b — Web: interruptor "Registrar entrada de estoque" no cadastro do medicamento
 
-**Status:** Planejada\
+**Status:** Concluída (mergeada na `develop` local, `9dd7af2`). Publicação sem confirmação.\
 **Branch:** `feature/TASK-730b-initial-stock-entry-web`\
 **Depende de:** [TASK-730a](TASK-730a-initial-stock-entry-api.md) mergeada na `develop`.\
-**Referências:** [TASK-718](completed/TASK-718-frontend-stock-entry-and-medication-edit.md), `web/src/modules/medications/views/MedicationCreateView.vue`, `web/src/modules/medications/views/StockEntryView.vue`, `web/src/modules/medications/api.ts`, `web/src/modules/medications/messages.ts`.
+**Referências:** [TASK-718](TASK-718-frontend-stock-entry-and-medication-edit.md), `web/src/modules/medications/views/MedicationCreateView.vue`, `web/src/modules/medications/views/StockEntryView.vue`, `web/src/modules/medications/api.ts`, `web/src/modules/medications/messages.ts`.
 
 ## Contexto
 

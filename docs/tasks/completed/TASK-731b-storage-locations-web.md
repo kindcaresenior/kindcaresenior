@@ -1,6 +1,6 @@
 # TASK-731b — Web: modal de exclusão de armário com realocação dos medicamentos
 
-**Status:** Planejada\
+**Status:** Concluída (mergeada na `develop` local, `c68ff1f`). Publicação sem confirmação.\
 **Branch:** `feature/TASK-731b-storage-locations-web`\
 **Depende de:** [TASK-731a](TASK-731a-storage-locations-api.md) mergeada na `develop`.\
 **Referências:** `web/src/modules/medications/views/StorageLocationListView.vue`, `web/src/modules/medications/api.ts`, `web/src/modules/medications/store.ts`, `web/src/modules/medications/messages.ts`.
