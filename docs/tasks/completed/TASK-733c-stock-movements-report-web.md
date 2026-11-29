@@ -1,9 +1,9 @@
 # TASK-733c — Web: tela do relatório de movimentações de estoque
 
-**Status:** Planejada\
+**Status:** Concluída (mergeada na `develop`, `c26c61c`). Publicada na Hostinger (`c26c61c`).\
 **Branch:** `feature/TASK-733c-stock-movements-report-web`\
 **Depende de:** [TASK-733b](TASK-733b-stock-movements-report-api.md) mergeada na `develop`.\
-**Referências:** `web/src/modules/reports/` (`ReportsHubView.vue`, `StockReportView.vue`, `NursingEvolutionReportView.vue` como modelo de lista paginada com exportação, `api.ts`, `store.ts`, `messages.ts`, `constants.ts`), `web/src/router/index.ts`, `docs/modules/reports.md` (seção 7, padrões do frontend), [TASK-722b](completed/TASK-722b-nursing-evolution-report-web.md).
+**Referências:** `web/src/modules/reports/` (`ReportsHubView.vue`, `StockReportView.vue`, `NursingEvolutionReportView.vue` como modelo de lista paginada com exportação, `api.ts`, `store.ts`, `messages.ts`, `constants.ts`), `web/src/router/index.ts`, `docs/modules/reports.md` (seção 7, padrões do frontend), [TASK-722b](TASK-722b-nursing-evolution-report-web.md).
 
 ## Contexto
 

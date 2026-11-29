@@ -1,6 +1,6 @@
 # TASK-732 — Web: remover os campos indisponíveis da entrada de estoque
 
-**Status:** Concluída (mergeada na `develop` local, `a2a9353`). Publicação sem confirmação.\
+**Status:** Concluída (mergeada na `develop`, `a2a9353`). Publicada na Hostinger (`c26c61c`).\
 **Branch:** `feature/TASK-732-stock-entry-remove-unavailable-fields`\
 **Depende de:** nada (a API não muda).\
 **Referências:** `web/src/modules/medications/views/StockEntryView.vue`, `web/src/modules/medications/messages.ts`, `web/src/modules/medications/__tests__/StockEntryView.test.ts`, [TASK-718](TASK-718-frontend-stock-entry-and-medication-edit.md) (que deixou os campos desabilitados), [TASK-717](TASK-717-stock-entry-atomic-delta.md) (contrato da API).

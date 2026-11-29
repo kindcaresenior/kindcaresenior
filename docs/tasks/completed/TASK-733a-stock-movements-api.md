@@ -1,9 +1,9 @@
 # TASK-733a — API: histórico de movimentações de estoque
 
-**Status:** Planejada\
+**Status:** Concluída (mergeada na `develop`, `f0ee9b9`). Publicada na Hostinger (`c26c61c`).\
 **Branch:** `feature/TASK-733a-stock-movements-api`\
 **Depende de:** nada.\
-**Referências:** `MedicationStockService` (`addEntry`, `createWithInitialStock`, `applyEntry`, `validateAdjustment`, `deduct`), `MedicationWriteService::update` e `assertUnitCanChange`, `MedicationAdministrationService` (`changeStatus` e `administerPrn`), `docs/modules/reports.md` (limitação "Sem tabela de movimentação de estoque"), `deploy/api/deploy.sh` (modo de manutenção), [TASK-717](completed/TASK-717-stock-entry-atomic-delta.md), [TASK-733b](TASK-733b-stock-movements-report-api.md) (relatório), [TASK-733c](TASK-733c-stock-movements-report-web.md) (tela).
+**Referências:** `MedicationStockService` (`addEntry`, `createWithInitialStock`, `applyEntry`, `validateAdjustment`, `deduct`), `MedicationWriteService::update` e `assertUnitCanChange`, `MedicationAdministrationService` (`changeStatus` e `administerPrn`), `docs/modules/reports.md` (limitação "Sem tabela de movimentação de estoque"), `deploy/api/deploy.sh` (modo de manutenção), [TASK-717](TASK-717-stock-entry-atomic-delta.md), [TASK-733b](TASK-733b-stock-movements-report-api.md) (relatório), [TASK-733c](TASK-733c-stock-movements-report-web.md) (tela).
 
 ## Contexto
 

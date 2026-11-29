@@ -1,9 +1,9 @@
 # TASK-733b — API: relatório de movimentações de estoque
 
-**Status:** Planejada\
+**Status:** Concluída (mergeada na `develop`, `cc71c94`). Publicada na Hostinger (`c26c61c`).\
 **Branch:** `feature/TASK-733b-stock-movements-report-api`\
 **Depende de:** [TASK-733a](TASK-733a-stock-movements-api.md) mergeada na `develop`.\
-**Referências:** `docs/modules/reports.md` (padrão de relatórios, exportação, RBAC e auditoria), `NursingEvolutionReportController` e `NursingEvolutionReportService` (modelo de relatório paginado com exportação, [TASK-722a](completed/TASK-722a-nursing-evolution-report-api.md)), `DateRangeRequest`, `MedicationAdherenceReportRequest` (filtro com vários valores), `StockReportController`, `CsvReportExporter`, `ReportPolicy`, [TASK-733c](TASK-733c-stock-movements-report-web.md) (tela).
+**Referências:** `docs/modules/reports.md` (padrão de relatórios, exportação, RBAC e auditoria), `NursingEvolutionReportController` e `NursingEvolutionReportService` (modelo de relatório paginado com exportação, [TASK-722a](TASK-722a-nursing-evolution-report-api.md)), `DateRangeRequest`, `MedicationAdherenceReportRequest` (filtro com vários valores), `StockReportController`, `CsvReportExporter`, `ReportPolicy`, [TASK-733c](TASK-733c-stock-movements-report-web.md) (tela).
 
 ## Contexto
 
