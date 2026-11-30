@@ -187,6 +187,17 @@ const ptBR = {
       care_station: "Posto de Atendimento",
     },
 
+    linkUser: {
+      title: "Vincular usuário",
+      question: "Deseja vincular ao usuário {name} ({role})?",
+      details: "O usuário mantém a senha e o nome passa a ser {name}.",
+      selectedRole: "O usuário terá o papel {role}.",
+      role: "Papel",
+      select: "Selecione o papel",
+      change: "O papel muda de {from} para {to}.",
+      cancel: "Cancelar",
+      continue: "Continuar",
+    },
     wingModal: {
       title: "Nova Ala / Posto de Atendimento",
       name: "Nome",
@@ -430,6 +441,17 @@ const en: EmployeesMessages = {
       care_station: "Care station",
     },
 
+    linkUser: {
+      title: "Link user",
+      question: "Link user {name} ({role})?",
+      details: "The user keeps their password and their name becomes {name}.",
+      selectedRole: "The user will have the role {role}.",
+      role: "Role",
+      select: "Select a role",
+      change: "The role changes from {from} to {to}.",
+      cancel: "Cancel",
+      continue: "Continue",
+    },
     wingModal: {
       title: "New wing / care station",
       name: "Name",

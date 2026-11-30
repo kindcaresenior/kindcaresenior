@@ -3,11 +3,15 @@
 namespace App\Services;
 
 use App\Enums\Status;
+use App\Enums\UserRole;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeService
 {
@@ -37,7 +41,17 @@ class EmployeeService
     public function create(User $actor, array $data): Employee
     {
         return DB::transaction(function () use ($actor, $data) {
+            if (array_key_exists('access_enabled', $data)) {
+                $data['access_enabled'] = filter_var($data['access_enabled'], FILTER_VALIDATE_BOOLEAN);
+            }
             $facilityId = $actor->facilityIdFor($data['facility_id'] ?? null);
+            $candidate = $this->candidate($actor, $data, $data['email'], $facilityId, $data['status']);
+            if ($candidate === null) {
+                Validator::make($data, ['password' => ['nullable', 'string', 'min:8']])->validate();
+                if ($data['status'] === Status::Active->value && ($data['access_enabled'] ?? false) === true) {
+                    Validator::make($data, ['role' => ['required']])->validate();
+                }
+            }
             if (isset($data['wing_id'])) {
                 WingAssignment::validate(WingAssignment::lock((int) $data['wing_id']), $facilityId, requiresActive: true);
             }
@@ -46,7 +60,10 @@ class EmployeeService
                 'facility_id' => $facilityId,
             ]);
 
-            if ($employee->status === Status::Active && ($data['access_enabled'] ?? false) === true) {
+            if ($candidate !== null) {
+                $this->attachCandidate($employee, $candidate, $data);
+            } elseif ($employee->status === Status::Active && ($data['access_enabled'] ?? false) === true) {
+                $this->requirePassword($data);
                 $this->linkUser($employee, $data);
             }
 
@@ -57,6 +74,9 @@ class EmployeeService
     public function update(User $actor, Employee $employee, array $data): Employee
     {
         return DB::transaction(function () use ($actor, $employee, $data) {
+            if (array_key_exists('access_enabled', $data)) {
+                $data['access_enabled'] = filter_var($data['access_enabled'], FILTER_VALIDATE_BOOLEAN);
+            }
             // Only the payload can change the facility; without it the wing
             // rules judge the facility the reloaded record is in.
             $requestedFacilityId = array_key_exists('facility_id', $data)
@@ -70,6 +90,28 @@ class EmployeeService
                 fn (Employee $reloaded) => abort_if($actor->cannot('update', $reloaded), 403),
             );
 
+            if (isset($data['link_user_id'])) {
+                abort_unless($actor->hasRole('admin'), 403);
+            }
+
+            $email = $data['email'] ?? $employee->email;
+            $facilityId = array_key_exists('facility_id', $data) ? $actor->facilityIdFor($data['facility_id']) : $employee->facility_id;
+            $candidate = null;
+            if ($employee->user_id === null) {
+                $candidate = $this->candidate($actor, $data, $email, $facilityId, $data['status'] ?? $employee->status->value);
+            } elseif (isset($data['link_user_id'])) {
+                throw ValidationException::withMessages(['email' => 'The selected user does not match this email.']);
+            } elseif (array_key_exists('email', $data) && User::withTrashed()->where('email', $email)->whereKeyNot($employee->user_id)->exists()) {
+                throw ValidationException::withMessages(['email' => 'A user with this email already exists.']);
+            }
+
+            if ($candidate === null) {
+                Validator::make($data, ['password' => ['nullable', 'string', 'min:8']])->validate();
+                if (($data['status'] ?? $employee->status->value) === Status::Active->value && ($data['access_enabled'] ?? false) === true) {
+                    Validator::make($data, ['role' => ['required']])->validate();
+                }
+            }
+
             $fields = Arr::only($data, self::EMPLOYEE_FIELDS);
             if (array_key_exists('facility_id', $data)) {
                 $fields['facility_id'] = $actor->facilityIdFor($data['facility_id']);
@@ -78,10 +120,16 @@ class EmployeeService
             $employee->update($fields);
             $facilityChanged = $employee->wasChanged('facility_id');
 
-            if ($employee->status === Status::Inactive) {
+            if ($candidate !== null) {
+                $this->attachCandidate($employee, $candidate, $data);
+                $employee->setRelation('user', $candidate);
+            } elseif ($employee->status === Status::Inactive) {
                 $this->deactivateUser($employee);
             } elseif (array_key_exists('access_enabled', $data)) {
                 if ($data['access_enabled'] === true) {
+                    if ($employee->user === null) {
+                        $this->requirePassword($data);
+                    }
                     $this->linkUser($employee, $data, $employee->user);
                 } else {
                     $this->deactivateUser($employee);
@@ -160,5 +208,64 @@ class EmployeeService
             $employee->user->update(['status' => Status::Inactive->value]);
             $employee->user->tokens()->delete();
         }
+    }
+
+    private function candidate(User $actor, array $data, string $email, ?int $facilityId, string $status): ?User
+    {
+        if (isset($data['link_user_id'])) {
+            abort_unless($actor->hasRole('admin'), 403);
+        }
+        $user = User::withTrashed()->where('email', $email)->first();
+        if ($user === null) {
+            if (isset($data['link_user_id'])) {
+                throw ValidationException::withMessages(['email' => 'The selected user does not match this email.']);
+            }
+
+            return null;
+        }
+        abort_unless($actor->hasRole('admin'), 403);
+        if ($user->is($actor)) {
+            throw ValidationException::withMessages(['email' => 'You cannot link your own user. Ask another administrator.']);
+        }
+        if ($user->trashed()) {
+            throw ValidationException::withMessages(['email' => 'This email belongs to a deleted user.']);
+        }
+        if ($user->facility_id !== $facilityId) {
+            throw ValidationException::withMessages(['email' => 'This email belongs to a user from another facility.']);
+        }
+        if (Employee::withTrashed()->where('user_id', $user->id)->exists()) {
+            throw ValidationException::withMessages(['email' => 'This email is already linked to another employee.']);
+        }
+        if ($status === Status::Inactive->value && $user->status === Status::Active) {
+            throw ValidationException::withMessages(['status' => 'An inactive employee cannot be linked to an active user.']);
+        }
+        if (! isset($data['link_user_id'])) {
+            throw new HttpResponseException(response()->json([
+                'message' => 'A user with this email already exists.',
+                'user' => ['id' => $user->id, 'name' => $user->name, 'roles' => $user->orderedRoleNames(), 'status' => $user->status->value],
+            ], 409));
+        }
+        if ((int) $data['link_user_id'] !== $user->id) {
+            throw ValidationException::withMessages(['email' => 'The selected user does not match this email.']);
+        }
+        if (empty($data['role'])) {
+            throw ValidationException::withMessages(['role' => 'The role field is required.']);
+        }
+
+        return $user;
+    }
+
+    private function attachCandidate(Employee $employee, User $user, array $data): void
+    {
+        if ($user->orderedRoleNames()->first() !== $data['role']) {
+            $user->syncRoles(UserRole::rolesToAssign($data['role']));
+        }
+        $user->update(['name' => $employee->name]);
+        $employee->update(['user_id' => $user->id]);
+    }
+
+    private function requirePassword(array $data): void
+    {
+        Validator::make($data, ['password' => ['required', 'string', 'min:8']])->validate();
     }
 }

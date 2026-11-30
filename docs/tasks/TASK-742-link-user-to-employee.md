@@ -1,6 +1,6 @@
 # TASK-742 — Vínculo entre usuário e funcionário pelo e-mail
 
-**Status:** Planejada.\
+**Status:** Implementada — aguardando review.\
 **Branch:** `feature/TASK-742-link-user-to-employee`\
 **Depende de:** [TASK-739](TASK-739-revoke-access-on-deactivation.md) mergeada na `develop`.\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`.\

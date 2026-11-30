@@ -645,7 +645,8 @@ describe("EmployeeFormView", () => {
     expect(createEmployeeFn).not.toHaveBeenCalled();
   });
 
-  it("requires password when access is enabled in create mode", async () => {
+  it("shows the password error returned by the API for a new account", async () => {
+    createEmployeeFn.mockRejectedValue({ response: { status: 422, data: { errors: { password: ["The password field is required."] } } } });
     const wrapper = mountForm();
     await flushPromises();
 
@@ -659,8 +660,107 @@ describe("EmployeeFormView", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(wrapper.text()).toContain("Defina uma senha para o primeiro acesso.");
-    expect(createEmployeeFn).not.toHaveBeenCalled();
+    expect(createEmployeeFn).toHaveBeenCalled();
+    expect((wrapper.find("[data-test='input-name']").element as HTMLInputElement).value).toBe("Test");
+    expect(wrapper.text()).toContain("obrigat");
+  });
+
+  it("confirms linking an existing user without submitting a password", async () => {
+    createEmployeeFn.mockRejectedValueOnce({ response: { status: 409, data: { user: { id: 21, name: "Maria", roles: ["caregiver"] } } } });
+    createEmployeeFn.mockResolvedValueOnce({ id: 12, name: "Test" });
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.find("[data-test='input-name']").setValue("Test");
+    await wrapper.find("[data-test='input-email']").setValue("test@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Deseja vincular ao usuário Maria");
+    const continueButton = wrapper.findAll("button").find((button) => button.text() === "Continuar");
+    expect(continueButton).toBeDefined();
+    await continueButton!.trigger("click");
+    await flushPromises();
+    expect(createEmployeeFn).toHaveBeenLastCalledWith(expect.objectContaining({ link_user_id: 21 }));
+    expect(createEmployeeFn.mock.calls[1][0]).not.toHaveProperty("password");
+  });
+
+  it("keeps the form when a link is cancelled and requires a role when access was off", async () => {
+    createEmployeeFn.mockRejectedValueOnce({ response: { status: 409, data: { user: { id: 21, name: "Maria", roles: ["nurse"] } } } });
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.find("[data-test='input-name']").setValue("Test");
+    await wrapper.find("[data-test='input-email']").setValue("test@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    const continueButton = wrapper.findAll("button").find((button) => button.text() === "Continuar");
+    expect(continueButton?.attributes("disabled")).toBeDefined();
+    await wrapper.find("#link-role").setValue("caregiver");
+    expect(wrapper.text()).toContain("O papel muda de Enfermeiro para Cuidador");
+    const cancelButton = wrapper.findAll("button").find((button) => button.text() === "Cancelar" && button.element.closest("[role=dialog]"));
+    await cancelButton!.trigger("click");
+    expect(createEmployeeFn).toHaveBeenCalledTimes(1);
+    expect((wrapper.find("[data-test='input-name']").element as HTMLInputElement).value).toBe("Test");
+  });
+
+  async function submitNewEmployee(wrapper: ReturnType<typeof mountForm>, accessEnabled: boolean) {
+    await wrapper.find("[data-test='input-name']").setValue("Test");
+    await wrapper.find("[data-test='input-email']").setValue("test@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    if (accessEnabled) await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+  }
+
+  it("does not warn about a role change when the role stays the same", async () => {
+    createEmployeeFn.mockRejectedValueOnce({ response: { status: 409, data: { user: { id: 21, name: "Maria", roles: ["nurse"] } } } });
+    const wrapper = mountForm();
+    await flushPromises();
+    await submitNewEmployee(wrapper, false);
+
+    await wrapper.find("#link-role").setValue("nurse");
+    expect(wrapper.text()).toContain("Deseja vincular ao usuário Maria (Enfermeiro)?");
+    expect(wrapper.text()).not.toContain("O papel muda de");
+  });
+
+  it.each([
+    ["You cannot link your own user. Ask another administrator.", "Você não pode vincular o seu próprio usuário. Peça a outro administrador."],
+    ["This email belongs to a user from another facility.", "Este e-mail é de um usuário de outra unidade."],
+    ["This email is already linked to another employee.", "Este e-mail já está vinculado a outro funcionário."],
+    ["This email belongs to a deleted user.", "Este e-mail é de um usuário excluído."],
+  ])("shows the link error %s in the email field", async (message, translated) => {
+    createEmployeeFn.mockRejectedValueOnce({ response: { status: 422, data: { errors: { email: [message] } } } });
+    const wrapper = mountForm();
+    await flushPromises();
+    await submitNewEmployee(wrapper, false);
+
+    expect(wrapper.text()).toContain(translated);
+    expect(wrapper.find("[role=dialog]").exists()).toBe(false);
+  });
+
+  it("closes the link modal and shows the field error when the confirmation fails", async () => {
+    createEmployeeFn.mockRejectedValueOnce({ response: { status: 409, data: { user: { id: 21, name: "Maria", roles: ["caregiver"] } } } });
+    createEmployeeFn.mockRejectedValueOnce({
+      response: { status: 422, data: { errors: { status: ["An inactive employee cannot be linked to an active user."] } } },
+    });
+    const wrapper = mountForm();
+    await flushPromises();
+    await submitNewEmployee(wrapper, false);
+
+    await wrapper.find("#link-role").setValue("caregiver");
+    await wrapper.find("[data-test='btn-confirm-link']").trigger("click");
+    await flushPromises();
+
+    expect(createEmployeeFn).toHaveBeenCalledTimes(2);
+    expect(wrapper.find("[role=dialog]").exists()).toBe(false);
+    expect(wrapper.text()).toContain("Uma ficha inativa não pode ser vinculada a um usuário ativo.");
   });
 
   /* ---------- API validation errors ---------- */

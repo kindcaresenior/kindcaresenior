@@ -45,6 +45,9 @@ const isEditing = computed(() => route.params.id !== undefined);
 const loading = ref(false);
 const loadingCatalogs = ref(false);
 const saving = ref(false);
+const linkCandidate = ref<{ id: number; name: string; roles: string[] } | null>(null);
+const linkPayload = ref<EmployeePayload | null>(null);
+const linkRole = ref<EmployeeRole | "">("");
 const loadError = ref<string | null>(null);
 const uploading = ref(false);
 const deletingPhoto = ref(false);
@@ -376,6 +379,7 @@ function validate(): boolean {
   fieldErrors.position_id = "";
   fieldErrors.access_role = "";
   fieldErrors.password = "";
+  fieldErrors.status = "";
 
   if (!formData.name.trim()) fieldErrors.name = t("employees.messages.errors.name");
   if (!formData.email.trim()) fieldErrors.email = t("employees.messages.errors.email");
@@ -393,9 +397,6 @@ function validate(): boolean {
   if (formData.access_enabled) {
     if (!formData.access_role) {
       fieldErrors.access_role = t("employees.messages.errors.accessRole");
-    }
-    if (!hasLinkedUser.value && !formData.password) {
-      fieldErrors.password = t("employees.messages.errors.password");
     }
   }
 
@@ -473,7 +474,7 @@ async function handlePhotoDelete() {
 }
 
 /* ---------- Submit ---------- */
-const onSubmit = async () => {
+const onSubmit = async (confirmed = false) => {
   if (saving.value) return;
   if (!validate()) return;
 
@@ -501,6 +502,11 @@ const onSubmit = async () => {
     payload.access_enabled = false;
   }
 
+  if (confirmed && linkCandidate.value && linkPayload.value && linkRole.value) {
+    Object.assign(payload, linkPayload.value, { link_user_id: linkCandidate.value.id, role: linkRole.value });
+    delete payload.password;
+  }
+
   try {
     let createdId: number | null = null;
     if (isEditing.value && store.currentEmployee?.id) {
@@ -522,10 +528,21 @@ const onSubmit = async () => {
     clearPendingPhoto();
     router.push({ name: "funcionarios-list" });
   } catch (e: unknown) {
+    const response = (e as { response?: { status?: number; data?: { user?: { id: number; name: string; roles: string[] } } } }).response;
+    if (response?.status === 409 && response.data?.user) {
+      linkCandidate.value = response.data.user;
+      linkPayload.value = { ...payload } as EmployeePayload;
+      linkRole.value = formData.access_enabled ? formData.access_role : "";
+      return;
+    }
+    // A failed confirmation closes the modal so the field errors are visible.
+    linkCandidate.value = null;
     const apiErrors = (e as { response?: { data?: { errors?: Record<string, string[]> } } })?.response?.data?.errors;
     if (apiErrors) {
       for (const [key, messages] of Object.entries(apiErrors)) {
-        fieldErrors[key] = translateValidationMessage(translator, key, messages[0]);
+        // The API names the access role field "role".
+        const field = key === "role" ? "access_role" : key;
+        fieldErrors[field] = translateValidationMessage(translator, key, messages[0]);
       }
     } else {
       push(extractApiErrorLocalized(translator, e, "errors.api.unknown"), "error");
@@ -642,7 +659,7 @@ const goBack = () => {
       data-test="employee-form"
       class="space-y-6"
       novalidate
-      @submit.prevent="onSubmit"
+      @submit.prevent="onSubmit()"
     >
       <!-- CARD 1: Dados Pessoais -->
       <section
@@ -978,6 +995,7 @@ const goBack = () => {
                   <option value="active">Ativo (Regular)</option>
                   <option value="inactive">Inativo / Desligado</option>
                 </select>
+                <p v-if="fieldErrors.status" class="mt-1 body-sm text-error" role="alert">{{ fieldErrors.status }}</p>
               </div>
             </div>
 
@@ -1518,6 +1536,36 @@ const goBack = () => {
     </form>
 
     <!-- Nova Ala modal -->
+    <AppModal :open="!!linkCandidate" :title="t('employees.linkUser.title')" trap-focus @close="linkCandidate = null">
+      <p v-if="linkCandidate">{{ t('employees.linkUser.question', { name: linkCandidate.name, role: t(roleLabelKey(linkCandidate.roles[0] ?? '')) }) }}</p>
+      <p class="mt-3">{{ t('employees.linkUser.details', { name: formData.name }) }}</p>
+      <label v-if="!formData.access_enabled" for="link-role" class="block mt-3">{{ t('employees.linkUser.role') }}</label>
+      <select v-if="!formData.access_enabled" id="link-role" v-model="linkRole" class="form-field">
+        <option value="">{{ t('employees.linkUser.select') }}</option>
+        <option v-for="role in roleOptions" :key="role.value" :value="role.value">{{ t(roleLabelKey(role.value)) }}</option>
+      </select>
+      <p v-if="linkCandidate && linkRole && linkCandidate.roles[0] !== linkRole" class="mt-3">{{ t('employees.linkUser.change', { from: t(roleLabelKey(linkCandidate.roles[0] ?? '')), to: t(roleLabelKey(linkRole)) }) }}</p>
+      <p v-if="linkRole" class="mt-3">{{ t('employees.linkUser.selectedRole', { role: t(roleLabelKey(linkRole)) }) }}</p>
+      <template #footer>
+        <button
+          type="button"
+          class="px-4 py-2 rounded-field border border-outline-variant text-on-surface text-sm font-semibold hover:bg-surface-container-low transition-colors"
+          data-test="btn-cancel-link"
+          @click="linkCandidate = null"
+        >
+          {{ t('employees.linkUser.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="px-5 py-2 rounded-field bg-primary hover:bg-primary-container hover:text-on-primary-container text-white text-sm font-bold transition-colors disabled:opacity-50"
+          data-test="btn-confirm-link"
+          :disabled="!linkRole || saving"
+          @click="onSubmit(true)"
+        >
+          {{ t('employees.linkUser.continue') }}
+        </button>
+      </template>
+    </AppModal>
     <AppModal
       :open="wingModalOpen"
       :title="t('employees.wingModal.title')"

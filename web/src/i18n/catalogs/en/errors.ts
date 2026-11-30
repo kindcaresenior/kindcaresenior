@@ -3,6 +3,14 @@
 export default {
   errors: {
     api: {
+      employeeEmailExists: "An employee with this email already exists.",
+      linkOwnUser: "You cannot link your own user. Ask another administrator.",
+      linkDeletedUser: "This email belongs to a deleted user.",
+      linkOtherFacility: "This email belongs to a user from another facility.",
+      linkAlreadyLinked: "This email is already linked to another employee.",
+      linkMismatch: "The selected user does not match this email.",
+      linkInactiveEmployee: "An inactive employee cannot be linked to an active user.",
+      linkUserExists: "A user with this email already exists.",
       nutritionalPrescriptionAlreadyClosed: "This dietary prescription is already closed.",
       prescriptionStartInFuture: "The validity period cannot start in the future.",
       prescribedMealUnavailable: "The prescribed meal is unavailable for this resident.",
