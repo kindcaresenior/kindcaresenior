@@ -1,6 +1,6 @@
 # TASK-735 — Web: o menu só mostra o que o papel consegue abrir
 
-**Status:** Implementada na branch, aguardando review.\
+**Status:** Concluída (mergeada na `develop`, `1a7a3e5`).\
 **Branch:** `fix/TASK-735-mobile-menu-route-access`\
 **Depende de:** nada.\
 **Referências:** [relatório da TASK-734](../reviews/TASK-734-mobile-navigation-review.md) (achados 1, 2 e 4; "Divergências adicionais"), `web/src/components/AppBottomNav.vue`, `web/src/components/MobileSecondaryMenu.vue`, `web/src/components/AppSidebar.vue`, `web/src/router/index.ts`, `web/src/shared/composables/usePermission.ts`.
