@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Status;
 use App\Enums\UserRole;
 use App\Models\Employee;
 use App\Models\User;
@@ -51,6 +52,10 @@ class UserService
             }
 
             $target->update($data);
+
+            if (($data['status'] ?? null) === Status::Inactive->value) {
+                $target->tokens()->delete();
+            }
 
             // The linked employee always follows the user's facility and drops
             // the wing of the old one.

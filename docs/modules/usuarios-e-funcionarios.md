@@ -62,9 +62,10 @@ Hoje, sem a TASK-742, o caso abaixo gera duplicidade e erro 500. Foi reproduzido
 | Trocar a unidade do funcionário | O usuário vinculado acompanha | Vale hoje |
 | Trocar a unidade do usuário | O funcionário acompanha e perde a ala | Vale hoje |
 | Editar nome ou e-mail do usuário | O funcionário acompanha | Planejada — TASK-740 (hoje não acompanha) |
-| Desligar "acesso" no funcionário | O usuário fica inativo | Vale hoje |
-| Desativar ou excluir o funcionário | O usuário vinculado fica inativo e perde as sessões. A desativação prevalece se o formulário também enviar `access_enabled: true`. Reativar só a ficha mantém o usuário inativo. | Planejada — TASK-739 (hoje continua ativo) |
-| Desativar o usuário | A sessão ativa é encerrada (tokens apagados; middleware responde 401) | Planejada — TASK-739 (hoje o token antigo continua valendo) |
+| Desligar "acesso" no funcionário | O usuário fica inativo e perde as sessões | Implementada — TASK-739 |
+| Desativar ou excluir o funcionário | O usuário vinculado fica inativo e perde as sessões. A desativação prevalece se o formulário também enviar `access_enabled: true`. Reativar só a ficha mantém o usuário inativo. | Implementada — TASK-739 |
+| Desativar o usuário | A sessão ativa é encerrada (tokens apagados; middleware responde 401) | Implementada — TASK-739 |
+| Desativar usuário vinculado pela tela de usuários | O usuário perde as sessões; a ficha de funcionário mantém seu status e seus dados | Implementada — TASK-739 |
 
 ## 5. Ideias para o futuro (sem task)
 

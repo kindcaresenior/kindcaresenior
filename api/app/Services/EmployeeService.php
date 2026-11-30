@@ -46,7 +46,7 @@ class EmployeeService
                 'facility_id' => $facilityId,
             ]);
 
-            if (($data['access_enabled'] ?? false) === true) {
+            if ($employee->status === Status::Active && ($data['access_enabled'] ?? false) === true) {
                 $this->linkUser($employee, $data);
             }
 
@@ -78,7 +78,9 @@ class EmployeeService
             $employee->update($fields);
             $facilityChanged = $employee->wasChanged('facility_id');
 
-            if (array_key_exists('access_enabled', $data)) {
+            if ($employee->status === Status::Inactive) {
+                $this->deactivateUser($employee);
+            } elseif (array_key_exists('access_enabled', $data)) {
                 if ($data['access_enabled'] === true) {
                     $this->linkUser($employee, $data, $employee->user);
                 } else {
@@ -113,7 +115,10 @@ class EmployeeService
 
     public function delete(Employee $employee): void
     {
-        $employee->delete();
+        DB::transaction(function () use ($employee) {
+            $this->deactivateUser($employee);
+            $employee->delete();
+        });
     }
 
     private function linkUser(Employee $employee, array $data, ?User $existing = null): void
@@ -153,6 +158,7 @@ class EmployeeService
     {
         if ($employee->user !== null) {
             $employee->user->update(['status' => Status::Inactive->value]);
+            $employee->user->tokens()->delete();
         }
     }
 }

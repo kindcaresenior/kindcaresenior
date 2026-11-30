@@ -32,7 +32,7 @@ class UpdateEmployeeRequest extends FormRequest
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
             'access_enabled' => ['sometimes', 'boolean'],
-            'role' => ['required_if:access_enabled,true', Rule::in(['nurse', 'caregiver'])],
+            'role' => [Rule::requiredIf($this->boolean('access_enabled') && ($this->input('status') ?? $this->route('employee')?->status?->value) === Status::Active->value), Rule::in(['nurse', 'caregiver'])],
             'password' => ['nullable', 'string', 'min:8'],
             'send_instructions' => ['sometimes', 'boolean'],
         ];

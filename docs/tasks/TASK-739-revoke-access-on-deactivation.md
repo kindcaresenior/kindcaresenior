@@ -1,6 +1,6 @@
 # TASK-739 — API: quem é desativado ou sai perde o acesso
 
-**Status:** Planejada.\
+**Status:** Implementada — aguardando review.\
 **Branch:** `fix/TASK-739-revoke-access-on-deactivation`\
 **Depende de:** nada.\
 **Prioridade:** alta (segurança).\
@@ -36,6 +36,7 @@ Os erros 500 de e-mail repetido entre usuário e funcionário saíram desta task
 - Middleware no grupo autenticado (`auth:sanctum`) que responde **401** quando o usuário do token não está `active`, com mensagem em inglês (ex.: `"Account inactive."`). O frontend já trata 401 levando ao login.
 - Ao desativar um usuário por qualquer caminho, apagar os tokens dele (`$user->tokens()->delete()`). O middleware cobre o caso de algo passar sem revogar.
   - Caminhos: `UserService::update` com `status: inactive`, `EmployeeService::deactivateUser` e os itens 2 e 3 abaixo. Em cada caminho, persistir o status e apagar os tokens na mesma transação.
+- A tela de usuários também permite ao admin desativar um usuário vinculado a funcionário. Essa operação preserva o status e os dados do funcionário.
 
 ### 2. Desativar funcionário desativa o acesso
 
@@ -51,6 +52,7 @@ Os erros 500 de e-mail repetido entre usuário e funcionário saíram desta task
 ## Testes (Pest)
 
 - Usuário desativado pela API de usuários: o token antigo recebe 401 em `/api/me` e em uma rota de dados, e os tokens dele são apagados.
+- Desativar usuário vinculado pela API de usuários mantém a ficha ativa e revoga os tokens do usuário.
 - Middleware: um usuário inativo com token criado diretamente recebe 401.
 - Desligar o acesso, desativar e excluir o funcionário: o usuário ligado fica inativo, sem tokens, e recebe 401.
 - Salvar `status: inactive` com `access_enabled: true`: a ficha é salva, o usuário permanece ou fica inativo, todos os tokens são removidos e o token antigo recebe 401. Se a ficha ainda não tem usuário, salvar assim não cria um.
