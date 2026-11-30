@@ -47,6 +47,20 @@ describe("UserFormView facility", () => {
     setUser(admin);
   });
 
+  it("shows the employee email conflict in the email field", async () => {
+    createUser.mockRejectedValue({ response: { data: { errors: { email: ["An employee with this email already exists."] } } } });
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("#name").setValue("Maria Souza");
+    await wrapper.get("#email").setValue("maria@test.com");
+    await wrapper.get("#password").setValue("senha-segura-123");
+    await wrapper.get("#password-confirmation").setValue("senha-segura-123");
+    await wrapper.get("input[type='radio'][value='caregiver']").setValue(true);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Já existe um funcionário com este e-mail.");
+  });
+
   it("starts with the admin facility and sends the chosen one on create", async () => {
     createUser.mockResolvedValue({ id: 9, name: "Maria", email: "maria@test.com", facility_id: 2, status: "active", roles: ["caregiver"] });
     const wrapper = mountForm();

@@ -33,6 +33,14 @@ export interface Translator {
 // ---------------------------------------------------------------------------
 
 const API_MESSAGE_KEYS: Record<string, string> = {
+  "An employee with this email already exists.": "errors.api.employeeEmailExists",
+  "You cannot link your own user. Ask another administrator.": "errors.api.linkOwnUser",
+  "This email belongs to a deleted user.": "errors.api.linkDeletedUser",
+  "This email belongs to a user from another facility.": "errors.api.linkOtherFacility",
+  "This email is already linked to another employee.": "errors.api.linkAlreadyLinked",
+  "The selected user does not match this email.": "errors.api.linkMismatch",
+  "An inactive employee cannot be linked to an active user.": "errors.api.linkInactiveEmployee",
+  "A user with this email already exists.": "errors.api.linkUserExists",
   "This dietary prescription is already closed.": "errors.api.nutritionalPrescriptionAlreadyClosed",
   "The valid from date cannot be in the future.": "errors.api.prescriptionStartInFuture",
   "The prescribed meal must belong to the same resident and facility.": "errors.api.prescribedMealUnavailable",

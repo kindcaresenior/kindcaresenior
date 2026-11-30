@@ -14,6 +14,14 @@ export default {
     // Mensagens de resposta da API (401/403/404/409/422) e mensagens
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
+      employeeEmailExists: "Já existe um funcionário com este e-mail.",
+      linkOwnUser: "Você não pode vincular o seu próprio usuário. Peça a outro administrador.",
+      linkDeletedUser: "Este e-mail é de um usuário excluído.",
+      linkOtherFacility: "Este e-mail é de um usuário de outra unidade.",
+      linkAlreadyLinked: "Este e-mail já está vinculado a outro funcionário.",
+      linkMismatch: "O usuário selecionado não corresponde a este e-mail.",
+      linkInactiveEmployee: "Uma ficha inativa não pode ser vinculada a um usuário ativo.",
+      linkUserExists: "Já existe um usuário com este e-mail.",
       nutritionalPrescriptionAlreadyClosed: "Esta prescrição dietética já está encerrada.",
       prescriptionStartInFuture: "A vigência não pode começar no futuro.",
       prescribedMealUnavailable: "A refeição prescrita está indisponível para este residente.",

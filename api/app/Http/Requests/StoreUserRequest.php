@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Enums\Status;
 use App\Enums\UserRole;
+use App\Models\Employee;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -18,7 +20,11 @@ class StoreUserRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email', function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && Employee::where('email', $value)->exists()) {
+                    $fail('An employee with this email already exists.');
+                }
+            }],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
             'password' => ['required', 'string', 'min:8'],
             'role' => ['required', Rule::in($this->validRoles())],

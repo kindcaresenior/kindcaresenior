@@ -246,7 +246,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-739](TASK-739-revoke-access-on-deactivation.md) | **API (segurança):** usuário desativado perde a sessão; desativar ou excluir funcionário tira o acesso do usuário ligado | Implementada — aguardando review | `fix/TASK-739-revoke-access-on-deactivation` |
 | [TASK-740](TASK-740-employee-list-server-side.md) | **API + Web:** lista de funcionários com busca, filtros e paginação na API em ordem A–Z, sincronização de nome/e-mail do usuário com a ficha e correção do scanner de textos fixos | Planejada — depois da TASK-738 | `fix/TASK-740-employee-list-server-side` |
 | [TASK-741](TASK-741-wing-screens.md) | **API + Web:** botão e título do modal de ala no celular, com criação de ala na unidade selecionada no formulário de funcionário | Planejada — independente | `fix/TASK-741-employee-wing-field` |
-| [TASK-742](TASK-742-link-user-to-employee.md) | **API + Web:** vínculo por e-mail confirmado por admin, preservação da senha existente e validação de conflitos de e-mail nos dois cadastros | Planejada — depois da TASK-739 | `feature/TASK-742-link-user-to-employee` |
+| [TASK-742](TASK-742-link-user-to-employee.md) | **API + Web:** vínculo por e-mail confirmado por admin, preservação da senha existente e validação de conflitos de e-mail nos dois cadastros | Implementada — aguardando review | `feature/TASK-742-link-user-to-employee` |
 
 ### Infraestrutura e Configuração (Infra/Scaffold)
 
