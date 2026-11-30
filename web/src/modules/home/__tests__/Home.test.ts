@@ -50,8 +50,13 @@ vi.mock("@/modules/home/store", () => ({
   useDashboardStore: () => dashboardStore,
 }));
 
+// Só a rota que a tela consulta por `canAccess`, com os papéis de `router/index.ts`.
+const getRoutes = () => [
+  { name: "nutrition-intake-register", meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] } },
+];
+
 vi.mock("vue-router", () => ({
-  useRouter: () => ({ push, hasRoute }),
+  useRouter: () => ({ push, hasRoute, getRoutes }),
   useRoute: () => ({ params: {} }),
 }));
 
@@ -123,6 +128,25 @@ describe("Dashboard (HomeView)", () => {
     expect(dashboardStore.loadAlerts).not.toHaveBeenCalled();
     expect(dashboardStore.loadSummary).not.toHaveBeenCalled();
     expect(dashboardStore.loadActivity).not.toHaveBeenCalled();
+  });
+
+  // TASK-737: refeição e hidratação em 2 toques a partir do início.
+  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["nutritionist"]]])(
+    "%j vê o atalho de refeição e hidratação, que abre o registro de ingestão",
+    async (roles) => {
+      setUser({ ...authedUser, roles });
+      const wrapper = mountHome();
+
+      const shortcut = wrapper.get("[data-test='intake-shortcut']");
+      expect(shortcut.text()).toContain("Refeição e hidratação");
+      await shortcut.trigger("click");
+      expect(push).toHaveBeenCalledWith({ name: "nutrition-intake-register" });
+    },
+  );
+
+  it.each([[["kitchen"]], [["familiar"]], [["doctor"]]])("%j não vê o atalho de refeição e hidratação", (roles) => {
+    setUser({ ...authedUser, roles });
+    expect(mountHome().find("[data-test='intake-shortcut']").exists()).toBe(false);
   });
 
   it.each([[["admin"]], [["head_nurse", "nurse"]], [["nurse"]], [["caregiver"]], [["kitchen", "nurse"]]])(

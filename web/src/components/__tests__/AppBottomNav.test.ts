@@ -30,25 +30,48 @@ const item = (w: Awaited<ReturnType<typeof mountNav>>) => w.find("[data-test='bo
 describe("AppBottomNav", () => {
   beforeEach(() => useMobileMenu().close());
 
-  // TASK-735: a barra mostra só o que o papel abre (meta.roles da rota).
-  it.each([["familiar"], ["kitchen"], ["nutritionist"], ["doctor"]])(
-    "%s: only Início and Mais, on a two column grid",
-    async (role) => {
-      const w = await mountNav([role]);
-      expect(grid(w).classes()).toContain("grid-cols-2");
-      const tests = w.findAll("[data-test='bottom-nav'] button").map((b) => b.attributes("data-test"));
-      expect(tests).toEqual(["bottom-nav-dashboard", "bottom-nav-more"]);
-    },
-  );
+  // TASK-737: barra por papel. Cada papel vê as posições cujas rotas abre
+  // (meta.roles, TASK-735), até quatro destinos, mais o "Mais".
+  const labels = (w: Awaited<ReturnType<typeof mountNav>>) =>
+    w.findAll("[data-test='bottom-nav'] button").map((b) => b.findAll("span").at(-1)!.text());
+
+  it.each([
+    [["kitchen"], ["Início", "Cozinha", "Mais"], "grid-cols-3"],
+    [["nutritionist"], ["Início", "Nutrição", "Relatórios", "Mais"], "grid-cols-4"],
+    [["doctor"], ["Início", "Contatos", "Mais"], "grid-cols-3"],
+    [["familiar"], ["Início", "Mais"], "grid-cols-2"],
+    [["nutritionist", "kitchen"], ["Início", "Nutrição", "Relatórios", "Mais"], "grid-cols-4"],
+    [["kitchen", "caregiver"], ["Início", "Residentes", "Evoluções", "Remédios", "Mais"], "grid-cols-5"],
+  ])("%j: bar shows %j", async (roles, expected, cols) => {
+    const w = await mountNav(roles);
+    expect(labels(w)).toEqual(expected);
+    expect(grid(w).classes()).toContain(cols);
+  });
+
+  it.each([
+    ["kitchen", "/nutrition/kitchen", "bottom-nav-nutrition-kitchen-map"],
+    ["nutritionist", "/nutrition/dashboard", "bottom-nav-nutrition-dashboard"],
+    ["nutritionist", "/reports", "bottom-nav-reports"],
+    ["doctor", "/sos/contatos", "bottom-nav-emergency-contacts"],
+  ])("%s on %s: the bar item is current and Mais is not", async (role, path, testId) => {
+    const w = await mountNav([role], path);
+    const current = w.get(`[data-test='${testId}']`);
+    expect(current.classes()).toContain("text-primary");
+    expect(current.attributes("aria-current")).toBe("page");
+    expect(w.get("[data-test='bottom-nav-more']").classes()).not.toContain("text-primary");
+  });
+
+  it("only the active item has aria-current", async () => {
+    const w = await mountNav(["nurse"], "/evolucoes");
+    const current = w.findAll("[data-test='bottom-nav'] [aria-current='page']").map((b) => b.attributes("data-test"));
+    expect(current).toEqual(["bottom-nav-daily-evolution"]);
+  });
 
   it.each([[["caregiver"]], [["nurse"]], [["head_nurse", "nurse"]], [["admin"]]])("%j: shows Evoluções after Residentes on a five column grid", async (roles) => {
     const w = await mountNav(roles);
     expect(grid(w).classes()).toContain("grid-cols-5");
     expect(item(w).exists()).toBe(true);
-    const labels = w
-      .findAll("[data-test='bottom-nav'] button")
-      .map((b) => b.findAll("span").at(-1)!.text());
-    expect(labels).toEqual(["Início", "Residentes", "Evoluções", "Medicamentos", "Mais"]);
+    expect(labels(w)).toEqual(["Início", "Residentes", "Evoluções", "Remédios", "Mais"]);
   });
 
   it("a role with dashboard plus kitchen access still sees the care items", async () => {
@@ -71,9 +94,9 @@ describe("AppBottomNav", () => {
   });
 
   it.each([
-    ["kitchen", "/nutrition/kitchen"],
     ["caregiver", "/nutrition/caregiver"],
-  ])("destaca Mais em páginas da Nutrição para %s", async (role, path) => {
+    ["admin", "/nutrition/dashboard"],
+  ])("destaca Mais em páginas da Nutrição para %s, sem Nutrição na barra", async (role, path) => {
     const w = await mountNav([role], path);
     expect(w.get("[data-test='bottom-nav-more']").classes()).toContain("text-primary");
   });
@@ -100,7 +123,7 @@ describe("AppBottomNav", () => {
 describe("Nutrição no menu Mais", () => {
   it.each([
     ["kitchen", "/nutrition/kitchen"],
-    ["caregiver", "/nutrition/caregiver"],
+    ["caregiver", "/nutrition/dashboard"],
     ["familiar", "/dashboard"],
     ["doctor", "/dashboard"],
   ])("respeita visibilidade, destaque e destino para %s", async (role, path) => {
@@ -128,5 +151,65 @@ describe("Nutrição no menu Mais", () => {
       menu.close();
       wrapper.unmount();
     }
+  });
+});
+
+// TASK-737: subitem "Registrar Hidratação / Refeição" logo abaixo de Nutrição.
+describe("Registrar Hidratação / Refeição no menu Mais", () => {
+  async function openMenu(roles: string[], path: string) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    setUser({ id: 1, name: "Ana", email: "a@t.com", facility_id: 1, status: "active", roles });
+    const router = buildRouter();
+    await router.push(path);
+    const menu = useMobileMenu();
+    menu.open();
+    const wrapper = mount(MobileSecondaryMenu, { global: { plugins: [router, pinia] } });
+    return { wrapper, router, menu };
+  }
+
+  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["nutritionist"]]])("aparece para %j e abre o registro", async (roles) => {
+    const { wrapper, router, menu } = await openMenu(roles, "/dashboard");
+    try {
+      const tests = wrapper.findAll("[data-test^='more-item-']").map((b) => b.attributes("data-test"));
+      expect(tests.indexOf("more-item-nutrition-intake")).toBe(tests.indexOf("more-item-nutrition") + 1);
+      const item = wrapper.get("[data-test='more-item-nutrition-intake']");
+      expect(item.text()).toContain("Registrar Hidratação / Refeição");
+      await item.trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.name).toBe("nutrition-intake-register");
+    } finally {
+      menu.close();
+      wrapper.unmount();
+    }
+  });
+
+  it("não aparece para a cozinha", async () => {
+    const { wrapper, menu } = await openMenu(["kitchen"], "/dashboard");
+    try {
+      expect(wrapper.find("[data-test='more-item-nutrition-intake']").exists()).toBe(false);
+    } finally {
+      menu.close();
+      wrapper.unmount();
+    }
+  });
+
+  it.each([[["caregiver"]], [["nutritionist"]]])("%j: no registro, só o subitem fica atual (Nutrição não)", async (roles) => {
+    const { wrapper, menu } = await openMenu(roles, "/nutrition/caregiver");
+    try {
+      expect(wrapper.get("[data-test='more-item-nutrition-intake']").attributes("aria-current")).toBe("page");
+      expect(wrapper.get("[data-test='more-item-nutrition']").attributes("aria-current")).toBeUndefined();
+    } finally {
+      menu.close();
+      wrapper.unmount();
+    }
+  });
+
+  it("nutritionist no registro: Nutrição da barra não fica atual, o Mais acende", async () => {
+    const w = await mountNav(["nutritionist"], "/nutrition/caregiver");
+    const nutrition = w.get("[data-test='bottom-nav-nutrition-dashboard']");
+    expect(nutrition.attributes("aria-current")).toBeUndefined();
+    expect(nutrition.classes()).not.toContain("text-primary");
+    expect(w.get("[data-test='bottom-nav-more']").classes()).toContain("text-primary");
   });
 });

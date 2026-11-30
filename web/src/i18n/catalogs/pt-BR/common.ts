@@ -154,6 +154,8 @@ export default {
       dailyEvolution: "Evoluções",
       medications: "Medicamentos",
       medicationsOverview: "Visão Geral",
+      nutritionOverview: "Visão Geral",
+      nutritionIntake: "Registrar Hidratação / Refeição",
       medicationsSchedule: "Agenda de Medicamentos",
       pharmacy: "Farmácia",
       medicationsStorage: "Locais de Armazenamento",
@@ -206,6 +208,10 @@ export default {
       closeMenu: "Fechar menu",
       emergency: "Emergência",
       emergencyButton: "Botão de Emergência",
+      // Rótulos curtos da barra inferior (TASK-737): cabem em 360 px.
+      medicationsShort: "Remédios",
+      kitchen: "Cozinha",
+      contacts: "Contatos",
     },
   },
 };

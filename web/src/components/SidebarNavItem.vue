@@ -73,6 +73,8 @@ const isExpanded = computed(() => {
   ) {
     return true;
   }
+  // Abre o grupo quando a rota atual é de um dos subitens (ex.: Nutrição, TASK-737).
+  if (props.item.children?.some(isSubItemActive)) return true;
   return expanded.value;
 });
 

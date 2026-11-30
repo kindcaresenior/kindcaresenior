@@ -146,6 +146,8 @@ export default {
       dailyEvolution: "Evolutions",
       medications: "Medications",
       medicationsOverview: "Overview",
+      nutritionOverview: "Overview",
+      nutritionIntake: "Log hydration / meal",
       medicationsSchedule: "Medication schedule",
       pharmacy: "Pharmacy",
       medicationsStorage: "Storage locations",
@@ -196,6 +198,9 @@ export default {
       closeMenu: "Close menu",
       emergency: "Emergency",
       emergencyButton: "Emergency button",
+      medicationsShort: "Meds",
+      kitchen: "Kitchen",
+      contacts: "Contacts",
     },
   },
 };
