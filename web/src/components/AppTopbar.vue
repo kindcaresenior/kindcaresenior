@@ -144,6 +144,7 @@ const breadcrumbMap: Record<
       "reports-occupancy",
       "reports-medication-adherence",
       "reports-stock",
+      "reports-stock-movements",
       "reports-nutrition",
     ].map((name) => [name, { icon: "assessment", crumbKey: "common.nav.reports" }]),
   ),

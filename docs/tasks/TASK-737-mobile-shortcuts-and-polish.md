@@ -1,6 +1,6 @@
-# TASK-737 — Web: atalhos mobile por papel, SOS em um toque e ajustes visuais
+# TASK-737 — Web: atalhos mobile por papel e ajustes visuais
 
-**Status:** Planejada. **Precisa de decisão do produto antes de implementar** (seção "Decisões").\
+**Status:** Implementada na branch, aguardando review. Decisões confirmadas em 2026-11-29 (seção "Decisões").\
 **Branch:** `feature/TASK-737-mobile-shortcuts`\
 **Depende de:** [TASK-735](TASK-735-mobile-menu-route-access.md) mergeada (usa o helper de acesso à rota).\
 **Referências:** [relatório da TASK-734](../reviews/TASK-734-mobile-navigation-review.md) ("Medição de toques" e "Observações visuais"), `web/src/components/AppBottomNav.vue`, `web/src/components/MobileSecondaryMenu.vue`, `web/src/components/AppTopbar.vue`, `web/src/modules/home/views/Home.vue`.
@@ -16,7 +16,7 @@ A medição da TASK-734, feita a partir do dashboard, chegou a estes números:
 | Administrar dose | 3 | Medicamentos → Abrir agenda → Checar |
 | Registrar evolução | 2 | Evoluções → Registrar |
 
-Refeição e hidratação se repetem várias vezes por turno e são o caminho mais longo. O SOS, que é de emergência, fica dentro do "Mais". Depois da TASK-735, `kitchen`, `nutritionist`, `familiar` e `doctor` ficam com a barra só com Início e Mais.
+Refeição e hidratação se repetem várias vezes por turno e são o caminho mais longo. Depois da TASK-735, `kitchen`, `nutritionist`, `familiar` e `doctor` ficam com a barra só com Início e Mais.
 
 Também foram vistos alguns problemas visuais:
 
@@ -25,11 +25,9 @@ Também foram vistos alguns problemas visuais:
 - os itens da barra e do "Mais" não informam o item atual a leitores de tela (`aria-current`);
 - a rota `reports-stock-movements` não tem breadcrumb no topo.
 
-## Decisões (confirmar antes de começar)
+## Decisões (confirmadas em 2026-11-29)
 
-Cada item traz a proposta recomendada. Se o responsável escolher outra coisa, atualizar esta seção antes de implementar.
-
-1. **SOS:** botão fixo no topo (`AppTopbar`, só no mobile), para os papéis de `EMERGENCY_VIEWER_ROLES`, levando a `emergency-sos` em **1 toque**. A linha SOS sai do "Mais".
+1. **SOS:** **fica onde está**, no topo do "Mais" (2 toques). Proposta de botão fixo no topo recusada.
 2. **Refeição e hidratação:** atalho "Registrar refeição/hidratação" na tela inicial, apontando para `nutrition-intake-register`, visível para quem abre a rota (`admin`, `nurse`, `caregiver`, `nutritionist`). O caminho cai para **2 toques**. Não entra na barra, porque com Evoluções ela já tem 5 colunas, e a 6ª coluna foi removida antes justamente porque os rótulos ficavam cortados.
 3. **Barra por papel** (até quatro destinos mais o "Mais", sem completar por obrigação):
 
@@ -41,12 +39,14 @@ Cada item traz a proposta recomendada. Se o responsável escolher outra coisa, a
 | `doctor` | Início, Contatos de emergência, Mais |
 | `familiar` | Início, Mais |
 
-   A configuração da barra lista os destinos possíveis em ordem de prioridade, e cada papel vê os que o helper de acesso permitir, até quatro. Não criar listas de papéis por item.
+   A configuração da barra lista os destinos possíveis em ordem de prioridade, e cada papel vê os que o helper de acesso permitir, até quatro. Não criar listas de papéis por item. Nutrição e Cozinha ocupam a mesma posição: aparece Nutrição para quem abre `nutrition-dashboard` e Cozinha para os demais que abrem `nutrition-kitchen-map` (a nutricionista também abre a cozinha, mas fica com Nutrição).
 4. **Rótulo curto em 360 px:** usar um rótulo curto só na barra, com nova chave i18n (por exemplo, "Remédios" / "Meds"). A sidebar mantém "Medicamentos".
 
 ## Escopo
 
-- Implementar as decisões 1 a 4, conforme confirmadas.
+- Implementar as decisões 2 a 4.
+- Agrupar o "Mais" como a sidebar (pedido em 2026-11-29): SOS no topo; bloco principal com Nutrição, Escalas e Relatórios; grupo "Administração" com Instituição, o subgrupo "Cadastros" (Funcionários, Usuários, Alas, Contatos de emergência) e Configurações. Itens, subgrupos e grupos sem acesso não aparecem.
+- Subitem **"Registrar Hidratação / Refeição"** (`nutrition-intake-register`) logo abaixo de Nutrição, no "Mais" e na sidebar (pedido em 2026-11-29). Na sidebar, Nutrição vira grupo com "Visão Geral" e esse subitem; para quem não abre o registro (cozinha), continua um link simples. Na tela de registro, só o subitem fica marcado como atual.
 - "Sair" sempre visível no "Mais": no cabeçalho do painel, ao lado do botão de fechar, ou num rodapé fixo fora da área que rola.
 - `aria-current="page"` no item ativo da barra e do "Mais".
 - Breadcrumb de `reports-stock-movements` no `AppTopbar`, no grupo Relatórios, igual a `reports-stock`.
@@ -54,10 +54,11 @@ Cada item traz a proposta recomendada. Se o responsável escolher outra coisa, a
 
 ## Testes (Vitest)
 
-- SOS no topo: visível para os papéis de emergência, ausente para `kitchen`, `nutritionist` e `familiar`, e leva a `emergency-sos`.
 - Atalho de refeição/hidratação na tela inicial: aparece só para quem abre `nutrition-intake-register`.
 - Barra por papel: para cada um dos 8 papéis, os itens e a ordem batem com a tabela da decisão 3, nunca passam de 4 destinos mais o "Mais".
 - "Sair" fica fora do contêiner que rola.
+- Subitem de registro: aparece para admin, nurse, caregiver e nutritionist, logo depois de Nutrição; some para kitchen; é o único item atual na tela de registro. Na sidebar, o grupo Nutrição abre sozinho nas rotas de Nutrição.
+- Grupos do "Mais": ordem igual à da sidebar para admin, e grupos ou subgrupos vazios somem (caregiver, familiar, kitchen).
 - `aria-current` no item ativo.
 - Breadcrumb do relatório de movimentações.
 
@@ -67,10 +68,10 @@ Em `web/`: `npm run test`, `npm run lint` e `npm run build`. Conferir manualment
 
 ## Critérios de aceite
 
-- [ ] SOS em 1 toque de qualquer tela para os papéis autorizados.
-- [ ] Refeição e hidratação em no máximo 2 toques a partir do início.
+- [ ] Refeição e hidratação em no máximo 2 toques a partir do início, e a lista de registro em 2 toques de qualquer tela (Mais → Registrar Hidratação / Refeição).
 - [ ] Cozinha, nutrição e médico têm a própria área na barra.
 - [ ] Nenhum rótulo cortado em 360 px e "Sair" visível sem rolar.
+- [ ] O "Mais" tem os mesmos grupos e a mesma ordem da sidebar.
 
 ## Fora do escopo
 

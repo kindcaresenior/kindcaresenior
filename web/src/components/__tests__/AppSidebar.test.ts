@@ -56,10 +56,29 @@ describe("AppSidebar", () => {
     expect(wrapper.find("a[href='/reports']").exists()).toBe(true);
   });
 
-  it.each(["caregiver", "kitchen"])("mostra o link de Nutrição para %s", async (role) => {
-    setUser({ id: 3, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: [role] });
+  // TASK-737: Nutrição tem os subitens Visão Geral e Registrar Hidratação / Refeição.
+  const nutritionGroup = (wrapper: Awaited<ReturnType<typeof mountSidebar>>["wrapper"]) =>
+    wrapper.findAll("[data-test='nav-parent']").find((b) => b.text().includes("Nutrição"));
+
+  it.each([[["caregiver"]], [["nurse"]], [["nutritionist"]], [["admin"]]])(
+    "mostra Nutrição com os subitens para %j",
+    async (roles) => {
+      setUser({ id: 3, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles });
+      const { wrapper } = await mountSidebar();
+      const group = nutritionGroup(wrapper)!;
+      expect(group.exists()).toBe(true);
+      await group.trigger("click");
+      expect(wrapper.get("a[href='/nutrition']").text()).toContain("Visão Geral");
+      expect(wrapper.get("a[href='/nutrition/caregiver']").text()).toContain("Registrar Hidratação / Refeição");
+    },
+  );
+
+  it("cozinha não abre o registro: Nutrição é um link simples, sem subitens", async () => {
+    setUser({ id: 3, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: ["kitchen"] });
     const { wrapper } = await mountSidebar();
+    expect(nutritionGroup(wrapper)).toBeUndefined();
     expect(wrapper.get("a[href='/nutrition']").text()).toContain("Nutrição");
+    expect(wrapper.find("a[href='/nutrition/caregiver']").exists()).toBe(false);
   });
 
   it.each(["familiar", "doctor"])("oculta Nutrição para %s", async (role) => {
@@ -68,9 +87,18 @@ describe("AppSidebar", () => {
     expect(wrapper.find("a[href='/nutrition']").exists()).toBe(false);
   });
 
-  it.each(["/nutrition/kitchen", "/nutrition/clinical/residents/1/prescriptions/new"])("destaca Nutrição em %s", async (path) => {
+  it.each([
+    ["/nutrition/kitchen", "/nutrition"],
+    ["/nutrition/clinical/residents/1/prescriptions/new", "/nutrition"],
+    ["/nutrition/caregiver", "/nutrition/caregiver"],
+  ])("em %s abre o grupo Nutrição e destaca só o subitem %s", async (path, currentHref) => {
     const { wrapper } = await mountSidebar(path);
-    expect(wrapper.get("a[href='/nutrition']").classes()).toContain("bg-primary");
+    const group = nutritionGroup(wrapper)!;
+    expect(group.classes()).toContain("bg-primary/10");
+    expect(group.attributes("aria-expanded")).toBe("true");
+    for (const href of ["/nutrition", "/nutrition/caregiver"]) {
+      expect(wrapper.get(`a[href='${href}']`).classes().includes("text-primary")).toBe(href === currentHref);
+    }
   });
 
   // Tooltip e flyout são renderizados via `<Teleport to="body">` (para

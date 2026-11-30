@@ -82,6 +82,22 @@ const nav: NavItem[] = [
     icon: "restaurant_menu",
     to: { name: NUTRITION_ROUTES.entry },
     activeNames: Object.values(NUTRITION_ROUTES),
+    // TASK-737: registro de hidratação/refeição como subitem, igual ao "Mais".
+    // Quem não abre o registro (cozinha) fica só com Visão Geral, e o grupo
+    // vira um link simples (ver `visibleItems`).
+    children: [
+      {
+        labelKey: "common.nav.nutritionOverview",
+        icon: "dashboard",
+        to: { name: NUTRITION_ROUTES.entry },
+        activeNames: Object.values(NUTRITION_ROUTES).filter((n) => n !== NUTRITION_ROUTES.intakeRegister),
+      },
+      {
+        labelKey: "common.nav.nutritionIntake",
+        icon: "water_drop",
+        to: { name: NUTRITION_ROUTES.intakeRegister },
+      },
+    ],
   },
   // Escalas de funcionários (TASK-703): lista de profissionais e, a partir
   // dela, a grade semanal de cada um.
@@ -103,6 +119,8 @@ function visibleItems(items: NavItem[]): NavItem[] {
   return items
     .filter(canOpen)
     .map((item) => (item.children ? { ...item, children: item.children.filter(canOpen) } : item))
+    // Um grupo com rota própria e um só subitem visível vira link simples.
+    .map((item) => (item.to && item.children?.length === 1 ? { ...item, children: undefined } : item))
     // Um grupo sem nenhum subitem visível não leva a lugar nenhum.
     .filter((item) => !item.children || item.children.length > 0);
 }

@@ -12,6 +12,7 @@ async function mountAt(path: string) {
       { path: "/dashboard", name: "dashboard", component: stub },
       { path: "/nutrition/dashboard", name: "nutrition-dashboard", component: stub },
       { path: "/reports/nutrition", name: "reports-nutrition", component: stub },
+      { path: "/reports/stock/movements", name: "reports-stock-movements", component: stub },
       { path: "/configuracoes", name: "settings", component: stub },
       { path: "/unmapped", name: "unmapped", component: stub },
       { path: "/ajuda", name: "help", component: stub },
@@ -33,6 +34,7 @@ describe("AppTopbar breadcrumb", () => {
     ["/dashboard", "dashboard", "Dashboard"],
     ["/nutrition/dashboard", "restaurant_menu", "Nutrição"],
     ["/reports/nutrition", "assessment", "Relatórios"],
+    ["/reports/stock/movements", "assessment", "Relatórios"],
     ["/configuracoes", "settings", "Configurações"],
   ])("shows the section of %s", async (path, icon, label) => {
     const wrapper = await mountAt(path);
