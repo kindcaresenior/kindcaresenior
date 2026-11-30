@@ -16,6 +16,8 @@ vi.mock("@/modules/funcionarios/views/EmployeeDetailView.vue", () => ({
   default: { template: "<div>funcionarios-detail</div>" },
 }));
 
+vi.mock("@/modules/users/views/UserListView.vue", () => ({ default: { template: "<div>users</div>" } }));
+
 // TASK-719: evita carregar a tela de Evolução Diária
 vi.mock("@/modules/nursing-notes/views/DailyEvolutionView.vue", () => ({
   default: { template: "<div>daily-evolution</div>" },
@@ -220,6 +222,22 @@ describe("router navigation guards", () => {
     loginAs([role]);
     await router.push(path);
     expect(router.currentRoute.value.name).toBe(name);
+  });
+
+  // TASK-735: a lista de usuários segue a `UserPolicy::viewAny` (só admin).
+  it.each(["head_nurse", "nurse", "caregiver", "kitchen", "nutritionist", "familiar", "doctor"])(
+    "redireciona %s de /usuarios para /dashboard",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/usuarios");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
+
+  it("permite admin em /usuarios", async () => {
+    loginAs(["admin"]);
+    await router.push("/usuarios");
+    expect(router.currentRoute.value.name).toBe("users");
   });
 
   it("redireciona não autenticado de /configuracoes para /login", async () => {

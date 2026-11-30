@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { defineComponent, h } from "vue";
 import { mount, flushPromises } from "@vue/test-utils";
-import { createRouter, createMemoryHistory } from "vue-router";
+import { createAppTestRouter } from "@/test/appRouter";
 import { createPinia, setActivePinia } from "pinia";
 import AppTopbar from "../AppTopbar.vue";
 import AppBottomNav from "../AppBottomNav.vue";
@@ -23,26 +23,7 @@ const Harness = defineComponent({
   },
 });
 
-function buildRouter() {
-  return createRouter({
-    history: createMemoryHistory(),
-    routes: [
-      { path: "/dashboard", name: "dashboard", component: { template: "<div />" } },
-      { path: "/ajuda", name: "help", component: { template: "<div />" } },
-      { path: "/configuracoes", name: "settings", component: { template: "<div />" } },
-      { path: "/residentes", name: "resident-list", component: { template: "<div />" } },
-      { path: "/evolucoes", name: "daily-evolution", component: { template: "<div />" } },
-      { path: "/medicamentos", name: "medications-hub", component: { template: "<div />" } },
-      { path: "/medicamentos/agenda", name: "medications-schedule", component: { template: "<div />" } },
-      { path: "/instituicoes", name: "facilities", component: { template: "<div />" } },
-      { path: "/funcionarios", name: "funcionarios-list", component: { template: "<div />" } },
-      { path: "/usuarios", name: "users", component: { template: "<div />" } },
-      { path: "/alas", name: "wings", component: { template: "<div />" } },
-      { path: "/sos", name: "emergency-sos", component: { template: "<div />" } },
-      { path: "/login", name: "login", component: { template: "<div />" } },
-    ],
-  });
-}
+const buildRouter = createAppTestRouter;
 
 const flushTransition = () => new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -106,18 +87,52 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(nav.text()).toContain("Mais");
   });
 
-  it.each(["admin", "nurse", "caregiver", "familiar"])(
-    "Escalas fica no menu Mais para %s e abre a agenda (saiu da barra na TASK-719)",
+  // TASK-735: "Escalas" é a escala de funcionários, como na sidebar.
+  // `head_nurse` sempre vem com `nurse` (ver AGENTS.md).
+  it.each([[["admin"]], [["nurse"]], [["head_nurse", "nurse"]]])("Escalas abre a escala de funcionários para %j", async (roles) => {
+    setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles });
+    const { wrapper, router } = await mountNav();
+    await openDrawer(wrapper);
+
+    await wrapper.find("[data-test='more-item-scales']").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("staff-schedule-list");
+  });
+
+  it.each(["caregiver", "kitchen", "nutritionist", "familiar", "doctor"])(
+    "Escalas não aparece para %s, que não abre a escala",
     async (role) => {
       setUser({ id: 2, name: "Pessoa", email: "p@test.com", facility_id: 1, status: "active", roles: [role] });
-      const { wrapper, router } = await mountNav();
+      const { wrapper } = await mountNav();
       await openDrawer(wrapper);
 
-      await wrapper.find("[data-test='more-item-scales']").trigger("click");
-      await flushPromises();
-      expect(router.currentRoute.value.name).toBe("medications-schedule");
+      expect(wrapper.find("[data-test='more-item-scales']").exists()).toBe(false);
     },
   );
+
+  it("Escalas fica destacado na grade semanal de um funcionário", async () => {
+    const { wrapper } = await mountNav("/escalas/7");
+    await openDrawer(wrapper);
+
+    expect(wrapper.get("[data-test='more-item-scales']").classes()).toContain("text-primary");
+  });
+
+  it("nenhum item do Mais leva à agenda de medicação", async () => {
+    const { wrapper, router } = await mountNav();
+    await openDrawer(wrapper);
+
+    const pushed: string[] = [];
+    router.beforeEach((to) => {
+      pushed.push(String(to.name));
+      return false;
+    });
+    for (const button of wrapper.findAll("[data-test='more-drawer'] button")) {
+      if (button.attributes("data-test") === "more-item-logout") continue;
+      await button.trigger("click");
+    }
+    await flushPromises();
+    expect(pushed).not.toContain("medications-schedule");
+  });
 
   it("não mostra o menu secundário por padrão", async () => {
     const { wrapper } = await mountNav();
@@ -276,7 +291,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     expect(wrapper.find("[data-test='more-item-emergency-contacts']").exists()).toBe(false);
   });
 
-  it("respeita permissões: enfermeiro não vê Usuários/Instituição, mas vê Funcionários", async () => {
+  it("respeita permissões: enfermeiro não vê Usuários, Instituição nem Funcionários (rota só admin)", async () => {
     setUser({
       id: 2,
       name: "Bruno",
@@ -288,7 +303,7 @@ describe("Mobile navigation (hamburger + Mais + secondary menu)", () => {
     const { wrapper } = await mountNav();
     await openDrawer(wrapper);
 
-    expect(wrapper.find("[data-test='more-item-funcionarios']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='more-item-funcionarios']").exists()).toBe(false);
     expect(wrapper.find("[data-test='more-item-users']").exists()).toBe(false);
     expect(wrapper.find("[data-test='more-item-facilities']").exists()).toBe(false);
   });

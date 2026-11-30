@@ -2,18 +2,18 @@
 import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { roleLabelKey } from "@/shared/composables/usePermission";
+import { useRouteAccess } from "@/router/access";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 import { useLocale } from "@/i18n";
-import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
-import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
-import { NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
+import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const { t } = useLocale();
-const { hasRole, isAdmin } = usePermission();
+// Cada item aparece só para quem abre a rota de destino (`meta.roles`, TASK-735).
+const { canAccess } = useRouteAccess();
 const { isOpen, close } = useMobileMenu();
 
 const user = computed(() => authStore.user);
@@ -40,6 +40,7 @@ const emergencyActive = computed(() =>
     String(route.name ?? ""),
   ),
 );
+const staffScheduleActive = computed(() => String(route.name ?? "").startsWith("staff-schedule"));
 const nutritionActive = computed(() =>
   Object.values(NUTRITION_ROUTES).some((name) => route.name === name),
 );
@@ -127,7 +128,7 @@ async function handleLogout() {
         <!-- Drawer Navigation Items -->
         <div class="p-3 overflow-y-auto space-y-1">
           <!-- Emergency / SOS (compact) -->
-          <template v-if="hasRole(EMERGENCY_VIEWER_ROLES)">
+          <template v-if="canAccess('emergency-sos')">
           <div
             class="px-4 py-3 flex items-center gap-3"
             data-test="sos-row"
@@ -158,21 +159,23 @@ async function handleLogout() {
           <div class="my-2 border-t border-outline-variant/30" />
           </template>
 
-          <!-- Escalas: saiu da barra inferior na TASK-719 (mesma rota e visibilidade de antes) -->
+          <!-- Escalas de funcionários, como na sidebar (TASK-735). A agenda de
+               medicação fica em Medicamentos → "Abrir agenda". -->
           <button
+            v-if="canAccess('staff-schedule-list')"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'medications-schedule' }"
+            :class="{ 'bg-primary/10 text-primary font-bold': staffScheduleActive }"
             data-test="more-item-scales"
-            @click="router.push({ name: 'medications-schedule' }); close()"
+            @click="router.push({ name: 'staff-schedule-list' }); close()"
           >
             <span class="material-symbols-outlined text-primary">calendar_month</span>
             <span>{{ t("common.nav.scales") }}</span>
           </button>
 
-          <!-- Funcionários (Admin / Nurse) -->
+          <!-- Funcionários -->
           <button
-            v-if="hasRole(['admin', 'nurse'])"
+            v-if="canAccess('funcionarios-list')"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'funcionarios-list' }"
@@ -183,9 +186,9 @@ async function handleLogout() {
             <span>{{ t("common.nav.employees") }}</span>
           </button>
 
-          <!-- Usuários (Admin only) -->
+          <!-- Usuários -->
           <button
-            v-if="isAdmin"
+            v-if="canAccess('users')"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'users' }"
@@ -196,9 +199,9 @@ async function handleLogout() {
             <span>{{ t("common.nav.users") }}</span>
           </button>
 
-          <!-- Alas (Admin / Nurse), mesmos papéis da rota -->
+          <!-- Alas -->
           <button
-            v-if="hasRole(['admin', 'nurse'])"
+            v-if="canAccess('wings')"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': String(route.name ?? '').startsWith('wings') }"
@@ -209,9 +212,9 @@ async function handleLogout() {
             <span>{{ t("common.nav.wings") }}</span>
           </button>
 
-          <!-- Contatos de emergência: junto dos cadastros, mesmos papéis da rota -->
+          <!-- Contatos de emergência: junto dos cadastros -->
           <button
-            v-if="hasRole(EMERGENCY_VIEWER_ROLES)"
+            v-if="canAccess('emergency-contacts')"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': emergencyActive }"
@@ -222,9 +225,9 @@ async function handleLogout() {
             <span>{{ t("common.nav.emergencyContacts") }}</span>
           </button>
 
-          <!-- Instituição (Admin only) -->
+          <!-- Instituição -->
           <button
-            v-if="isAdmin"
+            v-if="canAccess('facilities')"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'facilities' }"
@@ -236,7 +239,7 @@ async function handleLogout() {
           </button>
 
           <button
-            v-if="hasRole(NUTRITION_ENTRY_ROLES)"
+            v-if="canAccess(NUTRITION_ROUTES.entry)"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': nutritionActive }"
@@ -248,9 +251,9 @@ async function handleLogout() {
             <span>{{ t("common.nav.nutrition") }}</span>
           </button>
 
-          <!-- Relatórios: papéis de ReportPolicy::viewAny -->
+          <!-- Relatórios -->
           <button
-            v-if="hasRole(REPORTS_HUB_ROLES)"
+            v-if="canAccess('reports')"
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
             :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'reports' }"

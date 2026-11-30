@@ -3,22 +3,22 @@ import BrandMark from "@/components/BrandMark.vue";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { roleLabelKey } from "@/shared/composables/usePermission";
+import { useRouteAccess } from "@/router/access";
 import { useLocale } from "@/i18n";
-import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
-import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
-import { NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
+import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import SidebarNavItem, { type NavItem } from "./SidebarNavItem.vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
-const { hasRole } = usePermission();
+// Itens visíveis só para quem abre a rota de destino (`meta.roles`, TASK-735).
+const { canAccess } = useRouteAccess();
 const { t } = useLocale();
 
 const collapsed = ref(localStorage.getItem("sidebar-collapsed") !== "false");
 
 const user = computed(() => authStore.user);
-const canViewEmergency = computed(() => hasRole(EMERGENCY_VIEWER_ROLES));
+const canViewEmergency = computed(() => canAccess("emergency-sos"));
 
 const userInitials = computed(() => {
   const name = user.value?.name?.trim() ?? "";
@@ -49,13 +49,7 @@ function toggleCollapsed() {
 const nav: NavItem[] = [
   { labelKey: "common.nav.dashboard", icon: "dashboard", to: { name: "dashboard" } },
   { labelKey: "common.nav.residents", icon: "groups", to: { name: "resident-list" } },
-  // Evolução diária (TASK-719): mesmos papéis da rota e da NursingNotePolicy::create.
-  {
-    labelKey: "common.nav.dailyEvolution",
-    icon: "assignment",
-    to: { name: "daily-evolution" },
-    roles: ["admin", "nurse", "caregiver"],
-  },
+  { labelKey: "common.nav.dailyEvolution", icon: "assignment", to: { name: "daily-evolution" } },
   {
     labelKey: "common.nav.medications",
     icon: "medication",
@@ -87,69 +81,59 @@ const nav: NavItem[] = [
     labelKey: "common.nav.nutrition",
     icon: "restaurant_menu",
     to: { name: NUTRITION_ROUTES.entry },
-    roles: NUTRITION_ENTRY_ROLES,
     activeNames: Object.values(NUTRITION_ROUTES),
   },
   // Escalas de funcionários (TASK-703): lista de profissionais e, a partir
-  // dela, a grade semanal de cada um. Mesmos papéis das rotas.
+  // dela, a grade semanal de cada um.
   {
     labelKey: "common.nav.scales",
     icon: "calendar_month",
     to: { name: "staff-schedule-list" },
     activeNames: ["staff-schedule"],
-    roles: ["admin", "nurse"],
   },
-  // Relatórios (TASK-312): o item só aparece para os papéis que passam na
-  // `ReportPolicy::viewAny`. A autorização real continua no backend.
-  {
-    labelKey: "common.nav.reports",
-    icon: "assessment",
-    to: { name: "reports" },
-    roles: REPORTS_HUB_ROLES,
-  },
+  // Relatórios (TASK-312). A autorização real continua no backend.
+  { labelKey: "common.nav.reports", icon: "assessment", to: { name: "reports" } },
 ];
 
-// Filtra itens e subitens por papel (`roles`). Ausente = visível para todos, então
-// os itens existentes continuam exatamente como estavam.
+// Filtra itens e subitens pela rota de destino: só aparece o que o usuário abre.
 const visibleNav = computed(() => visibleItems(nav));
 const visibleAdminNav = computed(() => visibleItems(adminNav));
 
 function visibleItems(items: NavItem[]): NavItem[] {
   return items
-    .filter(hasRoleForNav)
-    .map((item) => (item.children ? { ...item, children: item.children.filter(hasRoleForNav) } : item))
+    .filter(canOpen)
+    .map((item) => (item.children ? { ...item, children: item.children.filter(canOpen) } : item))
     // Um grupo sem nenhum subitem visível não leva a lugar nenhum.
     .filter((item) => !item.children || item.children.length > 0);
 }
 
-function hasRoleForNav(item: Pick<NavItem, "roles">): boolean {
-  return !item.roles || item.roles.length === 0 || hasRole(item.roles);
+// Um grupo sem rota própria (`to: null`) depende só dos subitens.
+function canOpen(item: Pick<NavItem, "to">): boolean {
+  return !item.to || canAccess(item.to.name);
 }
 
 const adminNav: NavItem[] = [
-  { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" }, roles: ["admin"] },
+  { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" } },
   {
     labelKey: "common.nav.records",
     icon: "folder",
     to: null,
     children: [
       // TODO: rota 'rooms' será criada pela tarefa de quartos.
-      { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" }, roles: ["admin"] },
-      { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" }, roles: ["admin"] },
+      { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" } },
+      { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" } },
       {
         labelKey: "common.nav.wings",
         icon: "meeting_room",
         to: { name: "wings" },
         activeNames: ["wings-new", "wings-edit"],
-        roles: ["admin", "nurse"],
       },
-      // Contatos de emergência e lista de plantão (TASK-706). Mesmos papéis da rota.
+      // Contatos de emergência e lista de plantão (TASK-706).
       {
         labelKey: "common.nav.emergencyContacts",
         icon: "contact_phone",
         to: { name: "emergency-contacts" },
         activeNames: ["emergency-contact-new", "emergency-contact-edit", "on-call-list"],
-        roles: EMERGENCY_VIEWER_ROLES,
       },
     ],
   },

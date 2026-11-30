@@ -2,12 +2,14 @@ import { createRouter, createWebHistory, type RouteLocationNormalized, type Rout
 import HomeView from "@/modules/home/views/Home.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
+import { metaAllowsUser } from "./access";
 import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
 import { NUTRITION_DASHBOARD_ROLES, NUTRITION_ENTRY_PATH, NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 
-const routes = [
+// Exported so tests can build a router with the real names and `meta.roles`.
+export const routes = [
   // Help center (placeholder while the module is in development). Any
   // signed-in user reaches it from the topbar.
   { path: "/ajuda", name: "help", component: () => import("@/modules/help/views/HelpView.vue"), meta: { requiresAuth: true } },
@@ -62,7 +64,8 @@ const routes = [
     path: "/usuarios",
     name: "users",
     component: () => import("@/modules/users/views/UserListView.vue"),
-    meta: { requiresAuth: true },
+    // Same role as `UserPolicy::viewAny`.
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/usuarios/novo",
@@ -402,7 +405,7 @@ router.beforeEach(
         };
       }
 
-      if (to.meta.roles && !hasRole(to.meta.roles)) {
+      if (!metaAllowsUser(to.meta, hasRole)) {
         return "/dashboard";
       }
 

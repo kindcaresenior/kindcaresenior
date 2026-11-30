@@ -108,6 +108,13 @@ never match. Example:
 meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 ```
 
+Menus (`AppSidebar`, `AppBottomNav`, `MobileSecondaryMenu`) show an item only
+when the user can open its target route (`useRouteAccess().canAccess(name)`
+from `web/src/router/access.ts`, the same rule as the guard). Never add a role
+list to a nav item: change the route's `meta.roles` instead (TASK-735). Menu
+tests build their router with `createAppTestRouter()` (`web/src/test/appRouter.ts`)
+so they see the real route roles.
+
 `router.beforeEach` logic:
 - Authenticated user hitting a public-only route (`login`, or any route
   without `meta.requiresAuth`) → redirected to `/dashboard`, not `/`

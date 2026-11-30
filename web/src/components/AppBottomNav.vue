@@ -3,48 +3,43 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 import { useLocale } from "@/i18n";
-import { usePermission } from "@/shared/composables/usePermission";
+import { useRouteAccess } from "@/router/access";
 import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
 const router = useRouter();
 const { isOpen, toggle } = useMobileMenu();
 const { t } = useLocale();
-const { hasRole } = usePermission();
+const { canAccess } = useRouteAccess();
 
 interface MainNavItem {
   labelKey: string;
   icon: string;
   routeName: string;
-  /** Ausente = visível para todos (como os itens que já existiam). */
-  roles?: string[];
 }
 
-// Escalas (`medications-schedule`) saiu da barra na TASK-719 e vive no menu "Mais"
-// (`MobileSecondaryMenu`): com Evoluções a barra tem seis colunas (~57 px em 360 px)
-// e os rótulos truncavam de forma ilegível.
+// A agenda de medicação saiu da barra na TASK-719 (com seis colunas, ~57 px em
+// 360 px, os rótulos truncavam) e fica em Medicamentos → "Abrir agenda".
 // Main bottom navigation items (chave de tradução + ícone; o texto é
-// resolvido no template para acompanhar a troca de idioma).
+// resolvido no template para acompanhar a troca de idioma). A visibilidade
+// vem do `meta.roles` da rota de destino (TASK-735), nunca de uma lista aqui.
 const mainNav: MainNavItem[] = [
   { labelKey: "common.mobile.home", icon: "home", routeName: "dashboard" },
   { labelKey: "common.nav.residents", icon: "groups", routeName: "resident-list" },
-  // Evolução diária (TASK-719): mesmos papéis da rota `/evolucoes`.
-  {
-    labelKey: "common.nav.dailyEvolution",
-    icon: "assignment",
-    routeName: "daily-evolution",
-    roles: ["admin", "nurse", "caregiver"],
-  },
+  { labelKey: "common.nav.dailyEvolution", icon: "assignment", routeName: "daily-evolution" },
   { labelKey: "common.nav.medications", icon: "medication", routeName: "medications-hub" },
 ];
 
-const visibleMainNav = computed(() =>
-  mainNav.filter((item) => !item.roles || item.roles.length === 0 || hasRole(item.roles)),
-);
+const visibleMainNav = computed(() => mainNav.filter((item) => canAccess(item.routeName)));
 
 // Tailwind v4 não gera classes montadas dinamicamente: mapa literal. Os itens
-// visíveis mais o "Mais".
-const GRID_COLS: Record<number, string> = { 4: "grid-cols-4", 5: "grid-cols-5" };
+// visíveis mais o "Mais": de 2 (só Início) a 5 colunas.
+const GRID_COLS: Record<number, string> = {
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+  5: "grid-cols-5",
+};
 const gridClass = computed(() => GRID_COLS[visibleMainNav.value.length + 1] ?? "grid-cols-4");
 
 function isNavActive(routeName: string): boolean {
@@ -56,9 +51,10 @@ function isNavActive(routeName: string): boolean {
   return current === routeName;
 }
 
-// Check if any "Mais"/secondary menu item route is currently active
+// Check if any "Mais"/secondary menu item route is currently active. A agenda
+// de medicação pertence a "Medicamentos", então não acende o "Mais".
 const isMoreActive = computed(() => {
-  const moreRouteNames = ["medications-schedule", "funcionarios-list", "users", "facilities", "emergency-sos", "emergency-contact", "on-call-list", "wings", NUTRITION_ROUTES.entry];
+  const moreRouteNames = ["staff-schedule", "funcionarios-list", "users", "facilities", "emergency-sos", "emergency-contact", "on-call-list", "wings", NUTRITION_ROUTES.entry];
   return moreRouteNames.some((r) => String(route.name ?? "").startsWith(r));
 });
 
