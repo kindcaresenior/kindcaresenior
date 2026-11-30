@@ -32,8 +32,8 @@ class StoreEmployeeRequest extends FormRequest
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
             'access_enabled' => ['sometimes', 'boolean'],
-            'role' => ['required_if:access_enabled,true', Rule::in(['nurse', 'caregiver'])],
-            'password' => ['required_if:access_enabled,true', 'string', 'min:8'],
+            'role' => [Rule::requiredIf($this->boolean('access_enabled') && $this->input('status') === Status::Active->value), Rule::in(['nurse', 'caregiver'])],
+            'password' => [Rule::requiredIf($this->boolean('access_enabled') && $this->input('status') === Status::Active->value), 'string', 'min:8'],
             'send_instructions' => ['sometimes', 'boolean'],
         ];
     }

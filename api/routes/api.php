@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\VitalSignController;
 use App\Http\Controllers\Api\WingController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
 // Public / Guest routes
@@ -52,7 +53,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Authenticated routes
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
     // Auth session
     Route::controller(LoginController::class)->group(function () {
         Route::get('/me', 'me')->name('me');
