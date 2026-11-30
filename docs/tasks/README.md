@@ -239,7 +239,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | Tarefa | Título | Status | Branch |
 |--------|--------|--------|--------|
 | [TASK-734](TASK-734-mobile-navigation-review.md) | **Revisão (só análise):** navegação mobile por papel — barra inferior, menu "Mais" e divergências com a sidebar; relatório com respostas e plano de implementação | Concluída — matriz por papel, 48 capturas e medição de toques com chegada confirmada ([relatório](../reviews/TASK-734-mobile-navigation-review.md)) | `docs/TASK-734-mobile-navigation-review` |
-| [TASK-735](TASK-735-mobile-menu-route-access.md) | **Web:** o menu (barra, "Mais" e sidebar) só mostra o que o papel abre, com visibilidade derivada de `meta.roles`; "Escalas" passa a abrir a escala de funcionários; `/usuarios` exige `admin` | Planejada | `fix/TASK-735-mobile-menu-route-access` |
+| [TASK-735](TASK-735-mobile-menu-route-access.md) | **Web:** o menu (barra, "Mais" e sidebar) só mostra o que o papel abre, com visibilidade derivada de `meta.roles`; "Escalas" passa a abrir a escala de funcionários; `/usuarios` exige `admin` | Implementada, aguardando review | `fix/TASK-735-mobile-menu-route-access` |
 | [TASK-736](TASK-736-home-by-role.md) | **Web:** tela inicial sem cartões de erro para cozinha, nutrição e familiar, com atalho para a área de cada papel | Planejada | `fix/TASK-736-home-by-role` |
 | [TASK-737](TASK-737-mobile-shortcuts-and-polish.md) | **Web:** barra por papel, SOS em um toque, atalho de refeição/hidratação e ajustes visuais em 360 px (precisa de decisão de produto) | Planejada — depende da TASK-735 | `feature/TASK-737-mobile-shortcuts` |
 
