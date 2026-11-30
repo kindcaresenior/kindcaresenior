@@ -79,6 +79,12 @@ in-memory SQLite.
   self-contained AI agent prompt with context, scope, acceptance criteria,
   and explicit "do not do" boundaries.
 - Module docs: `docs/modules/` (e.g. `senior-nutri.md`, `reports.md`).
+- **Users and employees:** read `docs/modules/usuarios-e-funcionarios.md`
+  before touching user or employee code (services, policies, requests,
+  resources, `web/src/modules/users`, `web/src/modules/funcionarios`). It is
+  the source of truth for how a user (login) and an employee (HR record) link,
+  which roles each screen offers and who may manage them, and it marks which
+  rules are already in the code and which are still planned (with the task).
 
 ## Frontend routing (read before touching `web/src/router`)
 

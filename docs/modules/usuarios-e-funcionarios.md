@@ -1,0 +1,89 @@
+# Usuários e Funcionários — regras de cadastro, vínculo e papéis
+
+> Fonte de verdade das regras de negócio entre **usuário** (login no app) e
+> **funcionário** (ficha da pessoa na instituição). Leia antes de mexer em
+> `api/app/Services/UserService.php`, `api/app/Services/EmployeeService.php`,
+> nas policies, requests e resources de usuário e funcionário, ou nas telas
+> `web/src/modules/users/` e `web/src/modules/funcionarios/`.
+>
+> Regras decididas com o responsável do produto em 2026-11-29 e 2026-11-30.
+> Cada regra diz se **já vale no código** ou se está **planejada**, e em qual
+> task. Uma regra planejada ainda **não** existe no código: não presuma que existe.
+
+---
+
+## 1. Os dois cadastros
+
+| | Usuário (`users`) | Funcionário (`employees`) |
+|---|---|---|
+| O que é | Login no app: e-mail, senha, **papel**, unidade, status | Ficha da pessoa na instituição: nome, e-mail, CPF, nascimento, **cargo**, ala, unidade, status |
+| Tela | `/usuarios` (só admin) | `/funcionarios` (lista e cadastro só admin; a enfermeira abre o detalhe, só leitura) |
+| Exclusão | Lógica (`SoftDeletes`); o e-mail continua ocupado | Lógica (`SoftDeletes`); o e-mail continua reservado pelo índice único de `employees.email` |
+
+- **Vínculo:** `employees.user_id`, opcional. Um funcionário tem no máximo um usuário, e um usuário tem no máximo um funcionário (`User::employee()`).
+- **Cargo e papel são independentes.** O cargo (`EmployeePosition`: Cuidador, Enfermeiro, Médico, Nutricionista...) é informação de RH. O papel (`UserRole`) é o que a pessoa pode fazer no app. Nada liga um ao outro automaticamente.
+- **O papel não diz se a pessoa é funcionária.** Médico e nutricionista podem ser da equipe (com funcionário) ou **externos** (só usuário). Familiar nunca é funcionário.
+
+## 2. Regras de vínculo
+
+| # | Regra | Situação |
+|---|---|---|
+| 1 | Pode existir usuário **sem** funcionário (ex.: médico externo, familiar, admin). | Vale hoje |
+| 2 | Pode existir funcionário **sem** usuário (ex.: quem não usa o app). | Vale hoje |
+| 3 | **Só a tela de funcionário vincula.** A tela de usuários nunca liga usuário a funcionário. | Vale hoje (não há vínculo pela tela de usuários) |
+| 4 | Funcionário ativo com "Criar acesso" e e-mail livre: a API exige senha para criar um usuário novo já vinculado. | Criação vale hoje. A TASK-739 limita o acesso a fichas ativas e a TASK-742 exige senha apenas depois de identificar que precisa criar conta. |
+| 5 | Funcionário sem usuário salvo com o e-mail de um candidato elegível da mesma unidade da ficha: ao clicar em Salvar, o app mostra o modal **"Deseja vincular ao usuário <nome> (<papel>)?"** com Continuar e Cancelar, mesmo com senha vazia. Continuar vincula. Cancelar volta ao formulário preenchido. | Planejada — TASK-742 |
+| 6 | Ao vincular, **o papel passa a ser o do cadastro do funcionário, nunca o do usuário**, mesmo que o usuário seja admin. Se for o mesmo, nada muda. A senha não muda. | Planejada — TASK-742 |
+| 7 | Só admin recebe o resumo do candidato e confirma o vínculo. Ao tentar vincular o próprio usuário, recebe erro no campo e-mail. | Planejada — TASK-742 |
+| 8 | A tela de usuários **recusa o e-mail de outro funcionário não excluído**: "Já existe um funcionário com este e-mail." A própria ficha vinculada é aceita. Quando o e-mail também será gravado na ficha vinculada, outras fichas excluídas continuam reservando o endereço pelo índice único. | Regra do cadastro — TASK-742. Regra da sincronização — TASK-740. |
+
+Hoje, sem a TASK-742, o caso abaixo gera duplicidade e erro 500. Foi reproduzido em 2026-11-29:
+1. criar o funcionário `nutri311@example.com` sem acesso: 201;
+2. criar um usuário com o mesmo e-mail: 201, e ficam dois cadastros sem ligação;
+3. dar acesso ao funcionário: **500** (`users_email_unique`).
+
+## 3. Quem cadastra e quais papéis cada tela oferece
+
+| Tela | Quem usa | Papéis oferecidos | Situação |
+|---|---|---|---|
+| Usuários | Só admin | Todos: `admin`, `head_nurse`, `nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`, `familiar` | Hoje faltam `nutritionist` e `kitchen` — TASK-738 |
+| Funcionários (acesso) | Só admin | `nurse`, `head_nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`. **Nunca** `admin` nem `familiar`. | A TASK-742 usa `nurse` e `caregiver`, os papéis disponíveis hoje. A TASK-738 amplia a lista no formulário e no modal. |
+
+- **Só o admin cria e edita funcionários**, pela tela e pela API. Hoje a `EmployeePolicy` ainda deixa a enfermeira criar e editar pela API; isso muda na TASK-738. A enfermeira pode **ver** os funcionários da própria unidade.
+- A lista de papéis do funcionário **não** é `UserRole::staffValues()`, que exclui `doctor` (escala de funcionários). Usar uma lista própria (TASK-738).
+- `head_nurse` sempre recebe também `nurse` (`UserRole::rolesToAssign()`). O papel principal se lê com `User::orderedRoleNames()->first()`, nunca com `getRoleNames()->first()`. Hoje o `EmployeeResource` (`access.role`) e o `EmployeeService::linkUser` ainda leem e trocam o papel sem essas regras; a TASK-738 corrige.
+- As duas telas escolhem o papel com o **mesmo componente** (cards com nome e descrição) e o mesmo título — TASK-738.
+
+## 4. O que um cadastro atualiza no outro
+
+| Ação | Efeito no outro cadastro | Situação |
+|---|---|---|
+| Editar nome ou e-mail do funcionário | O usuário vinculado acompanha. E-mail de outro usuário, inclusive excluído, dá 422 no campo e-mail e preserva os dois cadastros. | Sincronização vale hoje. Tratamento do conflito — TASK-742. |
+| Trocar a unidade do funcionário | O usuário vinculado acompanha | Vale hoje |
+| Trocar a unidade do usuário | O funcionário acompanha e perde a ala | Vale hoje |
+| Editar nome ou e-mail do usuário | O funcionário acompanha | Planejada — TASK-740 (hoje não acompanha) |
+| Desligar "acesso" no funcionário | O usuário fica inativo | Vale hoje |
+| Desativar ou excluir o funcionário | O usuário vinculado fica inativo e perde as sessões. A desativação prevalece se o formulário também enviar `access_enabled: true`. Reativar só a ficha mantém o usuário inativo. | Planejada — TASK-739 (hoje continua ativo) |
+| Desativar o usuário | A sessão ativa é encerrada (tokens apagados; middleware responde 401) | Planejada — TASK-739 (hoje o token antigo continua valendo) |
+
+## 5. Ideias para o futuro (sem task)
+
+- Familiar acompanhar relatórios do residente dele.
+
+## 6. Ao implementar algo nesta área
+
+- Respeite a tabela da seção 2: vínculo só pela tela de funcionário, papel vindo do funcionário.
+- Use as listas de papéis de cada cadastro. A do usuário é `AVAILABLE_ROLES` (`web/src/shared/composables/usePermission.ts`). O formulário e o modal de vínculo usam a mesma lista de funcionário, ampliada pela TASK-738.
+- `facility_id` em escrita: o admin pode enviar para usuário e funcionário (exceção TASK-709 no `AGENTS.md`); os outros papéis usam sempre a própria unidade.
+- Ao concluir uma task citada aqui, **atualize a coluna "Situação"** deste documento no mesmo PR.
+
+## Tasks relacionadas
+
+| Task | Assunto |
+|---|---|
+| [TASK-739](../tasks/TASK-739-revoke-access-on-deactivation.md) | Usuário desativado perde a sessão; desativar ou excluir funcionário tira o acesso |
+| [TASK-742](../tasks/TASK-742-link-user-to-employee.md) | Vínculo pelo e-mail (modal), papel do funcionário, e-mail de funcionário recusado na tela de usuários |
+| [TASK-738](../tasks/TASK-738-assign-nutritionist-role.md) | Papéis nas duas telas, só admin cadastra funcionário, seletor de papel único |
+| [TASK-740](../tasks/TASK-740-employee-list-server-side.md) | Lista de funcionários pela API; usuário atualiza funcionário |
+
+Ordem de execução: TASK-739 → TASK-742 → TASK-738 → TASK-740.
