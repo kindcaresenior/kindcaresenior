@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { activityTitle, activityCategoryKey, formatFeedTime, formatTime } from "@/modules/home/utils";
+import { activityTitle, activityCategoryKey, formatFeedTime, formatTime, homeAreaFor } from "@/modules/home/utils";
 import type { DashboardActivity } from "@/modules/home/api";
 import type { Translator } from "@/shared/errors";
 import { messages } from "@/i18n/catalogs/pt-BR";
@@ -167,5 +167,27 @@ describe("formatTime", () => {
 
     expect(out).toBe("formatted");
     expect(calls).toEqual([{ hour: "2-digit", minute: "2-digit" }]);
+  });
+});
+
+// TASK-736: cartão "Sua área" da tela inicial.
+describe("homeAreaFor", () => {
+  const userWith = (roles: string[]) => (wanted: string[]) => wanted.some((r) => roles.includes(r));
+
+  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["head_nurse", "nurse"]], [["kitchen", "caregiver"]]])(
+    "%j sees the dashboard (no area card)",
+    (roles) => {
+      expect(homeAreaFor(userWith(roles))).toBeNull();
+    },
+  );
+
+  it.each([
+    [["nutritionist"], "nutrition", "nutrition-dashboard"],
+    [["kitchen"], "kitchen", "nutrition-kitchen-map"],
+    [["doctor"], "emergency", "emergency-contacts"],
+    [["familiar"], "none", "settings"],
+    [["kitchen", "nutritionist"], "nutrition", "nutrition-dashboard"],
+  ])("%j gets the %s area", (roles, area, routeName) => {
+    expect(homeAreaFor(userWith(roles))).toMatchObject({ area, routeName });
   });
 });

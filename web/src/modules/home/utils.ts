@@ -166,3 +166,40 @@ export function activityCategory(item: DashboardActivity): {
     ...classes,
   };
 }
+
+/**
+ * Papéis que recebem os dados do dashboard: os mesmos da `DashboardPolicy::view`
+ * (`api/app/Policies/DashboardPolicy.php`). `head_nurse` entra por ter `nurse`.
+ * Os outros papéis veem o cartão da própria área em vez de cartões com 403.
+ */
+export const DASHBOARD_DATA_ROLES = ["admin", "nurse", "caregiver"];
+
+export type HomeArea = "nutrition" | "kitchen" | "emergency" | "none";
+
+export interface HomeAreaCard {
+  area: HomeArea;
+  /** Rota do atalho; a view só o mostra se a rota existir. */
+  routeName: string;
+  icon: string;
+}
+
+const HOME_AREAS: Array<HomeAreaCard & { roles: string[] }> = [
+  { area: "nutrition", roles: ["nutritionist"], routeName: "nutrition-dashboard", icon: "restaurant_menu" },
+  { area: "kitchen", roles: ["kitchen"], routeName: "nutrition-kitchen-map", icon: "soup_kitchen" },
+  { area: "emergency", roles: ["doctor"], routeName: "emergency-contacts", icon: "contact_phone" },
+];
+
+const NO_AREA: HomeAreaCard = { area: "none", routeName: "settings", icon: "settings" };
+
+/**
+ * Cartão "Sua área" da tela inicial (TASK-736). `null` quando o usuário vê o
+ * dashboard completo: com qualquer papel da `DashboardPolicy`, vale a regra mais
+ * ampla. Fora disso, o primeiro papel da lista decide; sem área, aponta para
+ * Configurações.
+ */
+export function homeAreaFor(hasRole: (roles: string[]) => boolean): HomeAreaCard | null {
+  if (hasRole(DASHBOARD_DATA_ROLES)) return null;
+  const match = HOME_AREAS.find((a) => hasRole(a.roles));
+  if (!match) return NO_AREA;
+  return { area: match.area, routeName: match.routeName, icon: match.icon };
+}
