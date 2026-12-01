@@ -1,8 +1,27 @@
 import type { Wing } from "@/modules/wings/types";
 
+// Stable area of a position (TASK-750). `null` means unclassified.
+export type EmployeePositionCode =
+  | "nurse"
+  | "caregiver"
+  | "doctor"
+  | "physiotherapist"
+  | "nutritionist"
+  | "psychologist";
+
+export const EMPLOYEE_POSITION_CODES: EmployeePositionCode[] = [
+  "nurse",
+  "caregiver",
+  "doctor",
+  "physiotherapist",
+  "nutritionist",
+  "psychologist",
+];
+
 export interface EmployeePosition {
   id: number;
   name: string;
+  code?: EmployeePositionCode | null;
   description?: string | null;
   status?: EmployeeStatus;
 }
@@ -59,6 +78,7 @@ export interface EmployeePayload {
 
 export interface EmployeePositionPayload {
   name: string;
+  code?: EmployeePositionCode | null;
   description?: string | null;
   status?: EmployeeStatus;
 }

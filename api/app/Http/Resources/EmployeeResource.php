@@ -22,6 +22,7 @@ class EmployeeResource extends JsonResource
             'position' => $this->position ? [
                 'id' => $this->position->id,
                 'name' => $this->position->name,
+                'code' => $this->position->code?->value,
             ] : null,
             'status' => $this->status?->value,
             'registry' => $this->registry,

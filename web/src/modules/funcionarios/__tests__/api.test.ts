@@ -27,7 +27,7 @@ const rawEmployee = {
   admission_date: "2024-02-01",
   status: "active",
   registry: "CBO 5162-10",
-  position: { id: 2, name: "Enfermeiro" },
+  position: { id: 2, name: "Enfermeiro", code: "nurse" },
   wing: { id: 3, name: "Ala A", type: "wing", floor: "Térreo" },
   access: { id: 9, email: "test@test.com", role: "nurse" },
   facility_id: 1,
@@ -115,7 +115,7 @@ describe("employee API", () => {
       phone: "(11) 99999-9999",
       birth_date: "1988-08-15",
       admission_date: "2024-02-01",
-      position: { id: 2, name: "Enfermeiro" },
+      position: { id: 2, name: "Enfermeiro", code: "nurse" },
       wing: { id: 3, name: "Ala A", type: "wing", floor: "Térreo" },
       access: { id: 9, email: "test@test.com", role: "nurse" },
     });
@@ -208,13 +208,15 @@ describe("employee API", () => {
         data: {
           data: [
             { id: 1, name: "Cuidador", description: null, status: "active" },
-            { id: 2, name: "Enfermeiro", description: null, status: "active" },
+            { id: 2, name: "Enfermeiro", code: "nurse", description: null, status: "active" },
+            { id: 3, name: "Recepção", code: "receptionist", description: null, status: "active" },
           ],
         },
       });
       const positions = await EmployeeApi.listEmployeePositions();
       expect(httpGet).toHaveBeenCalledWith("/employee-positions?active=true");
-      expect(positions).toHaveLength(2);
+      expect(positions).toHaveLength(3);
+      expect(positions.map((p) => p.code)).toEqual([null, "nurse", null]);
       expect(positions[1]).toMatchObject({ id: 2, name: "Enfermeiro" });
     });
 

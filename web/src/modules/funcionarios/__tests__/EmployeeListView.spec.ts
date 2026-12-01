@@ -48,7 +48,7 @@ const makeEmployees = (count: number) =>
     phone: null,
     birth_date: "1990-01-01",
     admission_date: null,
-    position: { id: 1, name: i % 2 === 0 ? "Enfermeiro" : "Cuidador" },
+    position: i % 2 === 0 ? { id: 1, name: "Enfermeiro", code: "nurse" } : { id: 2, name: "Cuidador", code: "caregiver" },
     registry: null,
     wing: { id: 1, name: "Ala A", type: "wing", floor: "Térreo", status: "active" },
     access: null,
@@ -146,6 +146,17 @@ describe("EmployeeListView", () => {
     const firstRow = wrapper.find("[data-test='employee-row']");
     expect(firstRow.text()).toContain("Enfermeiro");
     expect(firstRow.text()).toContain("Inativo");
+  });
+
+  it("colors the position badge by code, not by name", async () => {
+    const [first] = makeEmployees(1);
+    const wrapper = await mountPage([
+      { ...first, id: 1, position: { id: 1, name: "Enfermeiro(a)", code: "nurse" } },
+      { ...first, id: 2, position: { id: 2, name: "Enfermeiro", code: null } },
+    ]);
+    const rows = wrapper.findAll("[data-test='employee-row']");
+    expect(rows[0]!.get("[data-test='position-badge']").classes()).toContain("badge-success");
+    expect(rows[1]!.get("[data-test='position-badge']").classes()).toContain("badge-muted");
   });
 
   it("renders avatar initials when no photo_url", async () => {

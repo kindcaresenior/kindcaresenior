@@ -509,12 +509,6 @@ const SCRIPT_TEXT_EXCEPTIONS: ScriptTextException[] = [
     resolves: "Permanente.",
   },
   {
-    file: "modules/funcionarios/domain.ts",
-    texts: ["enfermeiro chefe", "cuidador sênior"],
-    reason: "Cor do selo escolhida pelo nome do cargo, texto livre da API.",
-    resolves: "TASK-750 (decisão pendente).",
-  },
-  {
     file: "modules/landing/views/LandingView.vue",
     texts: ["<AJUSTAR: URL do repositório no GitHub>"],
     reason: "URL do repositório ainda não definida.",
