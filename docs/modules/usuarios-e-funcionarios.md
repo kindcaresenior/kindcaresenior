@@ -85,6 +85,6 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 | [TASK-739](../tasks/completed/TASK-739-revoke-access-on-deactivation.md) | Usuário desativado perde a sessão; desativar ou excluir funcionário tira o acesso |
 | [TASK-742](../tasks/completed/TASK-742-link-user-to-employee.md) | Vínculo pelo e-mail (modal), papel do funcionário, e-mail de funcionário recusado na tela de usuários |
 | [TASK-738](../tasks/completed/TASK-738-assign-nutritionist-role.md) | Papéis nas duas telas, só admin cadastra funcionário, seletor de papel único |
-| [TASK-740](../tasks/TASK-740-employee-list-server-side.md) | Lista de funcionários pela API; usuário atualiza funcionário |
+| [TASK-740](../tasks/completed/TASK-740-employee-list-server-side.md) | Lista de funcionários pela API; usuário atualiza funcionário |
 
 Ordem de execução: TASK-739 → TASK-742 → TASK-738 → TASK-740.

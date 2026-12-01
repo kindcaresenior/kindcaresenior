@@ -2,7 +2,7 @@
 
 **Status:** Planejada.\
 **Branch:** `fix/TASK-743-medications-template-literals`\
-**Depende de:** [TASK-740](TASK-740-employee-list-server-side.md) mergeada na `develop` (é ela que passa a varrer os templates).\
+**Depende de:** [TASK-740](completed/TASK-740-employee-list-server-side.md), já mergeada na `develop` (é ela que passa a varrer os templates).\
 **Referências:** `web/src/modules/medications/views/MedicationsView.vue`, `web/src/modules/medications/views/MedicationsHubView.vue`, `web/src/modules/medications/messages.ts`, `web/src/test/literal-scan.test.ts` (`KNOWN_TEMPLATE_LITERALS`).
 
 ## Contexto
