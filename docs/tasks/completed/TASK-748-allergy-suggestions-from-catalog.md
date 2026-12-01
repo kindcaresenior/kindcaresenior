@@ -1,6 +1,6 @@
 # TASK-748 — Sugestões de alergia: lista fixa no front × catálogo da API
 
-**Status:** Concluída (mergeada na `develop`).\
+**Status:** Concluída (mergeada na `develop`, `db94c19`).\
 **Branch:** `fix/TASK-748-allergy-suggestions`\
 **Depende de:** nada.\
 **Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 3.1, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
