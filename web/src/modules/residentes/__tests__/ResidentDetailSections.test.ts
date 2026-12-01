@@ -367,6 +367,14 @@ describe("NursingNotesSection", () => {
 });
 
 describe("HealthRecordsSection", () => {
+  it("shows the add button label without a second plus sign", async () => {
+    const { wrapper } = await mountSection(HealthRecordsSection);
+    const button = wrapper.get("[data-test='btn-add-health-record']");
+
+    expect(button.get(".material-symbols-outlined").text()).toBe("add");
+    expect(button.text().replace("add", "").trim()).toBe("Adicionar registro");
+  });
+
   it("only offers backend-valid status options", async () => {
     const { wrapper } = await mountSection(HealthRecordsSection);
     await wrapper.find("[data-test='btn-add-health-record']").trigger("click");

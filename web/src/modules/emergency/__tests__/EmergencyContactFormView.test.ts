@@ -97,6 +97,15 @@ describe("EmergencyContactFormView", () => {
     expect(wrapper.find("[data-test='doctor-fields']").exists()).toBe(false);
   });
 
+  it("mostra os exemplos de CRM e telefone vindos do catálogo", async () => {
+    const wrapper = await mountForm();
+    const placeholder = (field: string) => wrapper.get(`[data-test='${field}']`).attributes("placeholder");
+
+    expect(placeholder("input-crm")).toBe("142.890/SP");
+    expect(placeholder("input-phone")).toBe("(11) 90000-0000");
+    expect(placeholder("input-whatsapp")).toBe("(11) 90000-0000");
+  });
+
   it.each(["input-phone", "input-whatsapp"])("aplica a máscara certa em %s", async (field) => {
     const wrapper = await mountForm();
     const input = wrapper.find(`[data-test='${field}']`);

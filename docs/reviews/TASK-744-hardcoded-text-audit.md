@@ -6,7 +6,7 @@
 > - a afirmação de que "insuficiência cardíaca" cai em `cardio` estava errada ("cardíaca" não contém `cardio`);
 > - faltava o risco de **ícone errado** nas condições: `"press"` casa com "depressão" e `"rim"` com "primário" (1.4, tabela e 3.2);
 > - os totais das seções 1.1, 1.2 e 4.4 não fechavam;
-> - o plano da seção 5 foi agrupado em tasks maiores: [TASK-745](../tasks/TASK-745-fix-static-attribute-texts.md) e [TASK-746](../tasks/TASK-746-script-text-scan-rules.md).
+> - o plano da seção 5 foi agrupado em tasks maiores: [TASK-745](../tasks/completed/TASK-745-fix-static-attribute-texts.md) e [TASK-746](../tasks/TASK-746-script-text-scan-rules.md).
 >
 > Durante a análise, `web/src/modules/residentes/messages.ts` apareceu alterado no working tree: `"+ Adicionar registro"` → `"Adicionar registro"`, só em pt-BR. A alteração não faz parte desta análise e não foi commitada. A correção, com o en, entrou no escopo da TASK-745.
 >
@@ -221,7 +221,7 @@ Revisado em 2026-11-30: as correções de uma linha foram agrupadas para que cad
 
 | Ordem | Task | Escopo | Tamanho |
 |---|---|---|---|
-| 1 | [TASK-745](../tasks/TASK-745-fix-static-attribute-texts.md) — textos fixos em atributos | Os 4 textos de interface da tabela 2 (#4 a #7 e #9), a correção do `"+ Adicionar registro"` (pt-BR e en) e a regra 1 (atributos estáticos) com a exceção `KindCareSenior` | 5 ocorrências + 1 chave ajustada + ~20 linhas de teste |
+| 1 | [TASK-745](../tasks/completed/TASK-745-fix-static-attribute-texts.md) — textos fixos em atributos | Os 4 textos de interface da tabela 2 (#4 a #7 e #9), a correção do `"+ Adicionar registro"` (pt-BR e en) e a regra 1 (atributos estáticos) com a exceção `KindCareSenior` | 5 ocorrências + 1 chave ajustada + ~20 linhas de teste |
 | 2 | [TASK-746](../tasks/TASK-746-script-text-scan-rules.md) — varredura de `<script>` e `.ts` | Regras 2, 3, 4 e 6, com exceções nomeadas para os casos de decisão (alérgenos, condições, cargos) e para a URL provisória, cada uma citando o que a resolve | ~40 linhas de teste, sem mudança de UI |
 | 3 | URL do repositório na landing | `LandingView.vue:11`. Depende da URL definitiva (decisão de produto); remove a exceção da TASK-746 | 1 linha |
 | 4 | Decisão — alérgenos (3.1) | Opção escolhida. Se B: task de API (catálogo + migração) e front | 8 textos |

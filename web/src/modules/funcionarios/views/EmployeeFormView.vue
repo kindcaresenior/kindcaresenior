@@ -609,7 +609,7 @@ const goBack = () => {
   <section class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-10">
     <!-- Title & Page Header Context -->
     <header class="mb-8">
-      <nav class="flex body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+      <nav class="flex body-sm text-on-surface-variant mb-2" :aria-label="t('employees.form.breadcrumbAriaLabel')">
         <ol class="flex items-center gap-2">
           <li>
             <RouterLink :to="{ name: 'funcionarios-list' }" class="hover:text-primary transition-colors">

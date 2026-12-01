@@ -171,6 +171,44 @@ describe("Guardrail: varredura de literais de texto visível", () => {
 // Tag de abertura ou fechamento; atributos entre aspas podem conter `>`.
 const TEMPLATE_TAG = /<\/?[A-Za-z][^\s/>]*(?:"[^"]*"|'[^']*'|[^'">])*>/g;
 
+// Atributo estático (TASK-745): precedido de espaço, então `:title`,
+// `v-bind:title` e `@click` ficam de fora; o valor de um binding é código.
+const STATIC_ATTRIBUTE = /(?<=\s)([A-Za-z][\w-]*)=(?:"([^"]*)"|'([^']*)')/g;
+
+// Atributos e props que mostram texto ao usuário ou ao leitor de tela, em
+// kebab-case (`emptyMessage` e `empty-message` são o mesmo prop).
+const TEXT_ATTRIBUTES = new Set([
+  "placeholder",
+  "title",
+  "alt",
+  "aria-label",
+  "aria-description",
+  "aria-placeholder",
+  "aria-roledescription",
+  "aria-valuetext",
+  "label",
+  "hint",
+  "caption",
+  "subtitle",
+  "description",
+  "message",
+  "error",
+  "empty-message",
+  "empty-text",
+  "link-label",
+  "confirm-text",
+  "cancel-text",
+]);
+
+const toKebabCase = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+const normalizeText = (raw: string) =>
+  raw.replace(/&[a-z]+;|&#\d+;/g, " ").split(/\s+/).filter(Boolean).join(" ");
+const hasWord = (text: string) => /[A-Za-zÀ-ÿ]{2,}/.test(text);
+// Num atributo, um exemplo de formato sem letras também é texto regional
+// (`"(11) 90000-0000"`). Valor vazio (`alt=""`) e máscara pura (`"0"`,
+// `"00:00"`) não são.
+const isAttributeText = (text: string) => hasWord(text) || /[()/-]/.test(text);
+
 // Textos que não são traduzidos: marcas e siglas/unidades universais.
 const TEMPLATE_TEXT_ALLOWLIST = new Set([
   "KindCareSenior", // marca do produto
@@ -197,10 +235,18 @@ function findTemplateTextLiterals(source: string): { line: number; text: string 
     const raw = template.slice(position, tag.index);
     // O nome do ícone dentro de um elemento material-symbols não é texto.
     const isIcon = previousTag !== null && /^<[A-Za-z]/.test(previousTag) && previousTag.includes("material-symbols");
-    const text = raw.replace(/&[a-z]+;|&#\d+;/g, " ").split(/\s+/).filter(Boolean).join(" ");
-    if (previousTag !== null && !isIcon && /[A-Za-zÀ-ÿ]{2,}/.test(text)) {
+    const text = normalizeText(raw);
+    if (previousTag !== null && !isIcon && hasWord(text)) {
       const leading = raw.length - raw.trimStart().length;
       found.push({ line: template.slice(0, position + leading).split("\n").length, text });
+    }
+    if (/^<[A-Za-z]/.test(tag[0])) {
+      for (const attribute of tag[0].matchAll(STATIC_ATTRIBUTE)) {
+        if (!TEXT_ATTRIBUTES.has(toKebabCase(attribute[1]))) continue;
+        const value = normalizeText(attribute[2] ?? attribute[3] ?? "");
+        if (!isAttributeText(value)) continue;
+        found.push({ line: template.slice(0, tag.index + attribute.index).split("\n").length, text: value });
+      }
     }
     previousTag = tag[0];
     position = tag.index + tag[0].length;
@@ -243,6 +289,37 @@ describe("Guardrail: texto visível nos templates .vue", () => {
   <h2 class="headline-sm">
     <span class="material-symbols-outlined">admin_panel_settings</span> {{ t("users.form.accessProfile") }}
   </h2>
+</template>`;
+
+    expect(findTemplateTextLiterals(source)).toEqual([]);
+  });
+
+  it("acusa atributos estáticos com texto (TASK-745)", () => {
+    const source = `<template>
+  <nav aria-label="Trilha de navegação">
+    <AppTextField
+      label="Telefone"
+      placeholder="(11) 90000-0000"
+      emptyMessage="Nada aqui"
+    />
+  </nav>
+</template>`;
+
+    expect(findTemplateTextLiterals(source)).toEqual([
+      { line: 2, text: "Trilha de navegação" },
+      { line: 4, text: "Telefone" },
+      { line: 5, text: "(11) 90000-0000" },
+      { line: 6, text: "Nada aqui" },
+    ]);
+  });
+
+  it("aceita bindings, valor vazio, máscaras e atributos técnicos", () => {
+    const source = `<template>
+  <nav :aria-label="t('a.b')" v-bind:title="t('c.d')" class="flex items-center" data-test="nav-test">
+    <img src="/logo.png" alt="" />
+    <input placeholder="00:00" type="text" autocomplete="tel-national" />
+    <AppTextField :placeholder="t('e.f')" icon="call" />
+  </nav>
 </template>`;
 
     expect(findTemplateTextLiterals(source)).toEqual([]);

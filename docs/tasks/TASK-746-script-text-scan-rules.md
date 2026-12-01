@@ -2,7 +2,7 @@
 
 **Status:** Planejada.\
 **Branch:** `test/TASK-746-script-text-scan-rules`\
-**Depende de:** [TASK-745](TASK-745-fix-static-attribute-texts.md) mergeada na `develop`.\
+**Depende de:** [TASK-745](completed/TASK-745-fix-static-attribute-texts.md), já mergeada na `develop`.\
 **Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), [`docs/reviews/TASK-744-hardcoded-text-audit.md`](../reviews/TASK-744-hardcoded-text-audit.md): regras 2, 3, 4 e 6 da seção 4 e casos que pedem decisão da seção 3.\
 **Referências:** `web/src/test/literal-scan.test.ts`, `web/src/modules/residentes/views/sections/AllergiesSection.vue`, `web/src/modules/residentes/views/sections/HealthRecordsSection.vue`, `web/src/modules/funcionarios/domain.ts`, `web/src/modules/landing/views/LandingView.vue`, `web/src/i18n/index.ts`.
 
@@ -89,4 +89,4 @@ Em `literal-scan.test.ts`, com trechos de código como string:
 ## Fora do escopo
 
 - As decisões das seções 3.1, 3.2 e 3.3 do relatório e a URL da landing.
-- Atributos estáticos ([TASK-745](TASK-745-fix-static-attribute-texts.md)).
+- Atributos estáticos ([TASK-745](completed/TASK-745-fix-static-attribute-texts.md)).
