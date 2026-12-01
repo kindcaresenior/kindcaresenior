@@ -1,6 +1,6 @@
 # TASK-745 — Textos fixos em atributos e varredura de atributos estáticos
 
-**Status:** Concluída (mergeada na `develop`).\
+**Status:** Concluída (mergeada na `develop`, `9d84da1`).\
 **Branch:** `fix/TASK-745-static-attribute-texts`\
 **Depende de:** [TASK-743](TASK-743-medications-template-literals.md), já mergeada na `develop`.\
 **Origem:** relatório da [TASK-744](../TASK-744-hardcoded-text-audit.md), [`docs/reviews/TASK-744-hardcoded-text-audit.md`](../../reviews/TASK-744-hardcoded-text-audit.md): tabela de achados (#1, #4 a #7 e #9) e regra 1 da seção 4.\
@@ -68,10 +68,10 @@ Nas telas:
 
 ## Não faça
 
-- Não mexa nos casos que pedem decisão (alérgenos, condições de saúde, cargos) nem na URL da landing. Eles ficam com a [TASK-746](../TASK-746-script-text-scan-rules.md) e com as tasks de decisão.
+- Não mexa nos casos que pedem decisão (alérgenos, condições de saúde, cargos) nem na URL da landing. Eles ficam com a [TASK-746](TASK-746-script-text-scan-rules.md) e com as tasks de decisão.
 - Não mude as máscaras de CRM e telefone.
 
 ## Fora do escopo
 
 - Outros rótulos de catálogo que começam com "+" ao lado de um ícone `add` (por exemplo `employees.form.photo.add`). Se aparecerem, registre numa task própria.
-- Varredura de `<script>` e `.ts` ([TASK-746](../TASK-746-script-text-scan-rules.md)).
+- Varredura de `<script>` e `.ts` ([TASK-746](TASK-746-script-text-scan-rules.md)).

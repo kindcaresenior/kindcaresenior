@@ -1,6 +1,6 @@
 # TASK-744 — Revisão (só análise): textos fixos que ainda escapam da varredura
 
-**Status:** Concluída — [relatório](../reviews/TASK-744-hardcoded-text-audit.md) revisado em 2026-11-30. Correções: [TASK-745](completed/TASK-745-fix-static-attribute-texts.md) e [TASK-746](TASK-746-script-text-scan-rules.md).\
+**Status:** Concluída — [relatório](../reviews/TASK-744-hardcoded-text-audit.md) revisado em 2026-11-30. Correções: [TASK-745](completed/TASK-745-fix-static-attribute-texts.md) e [TASK-746](completed/TASK-746-script-text-scan-rules.md).\
 **Branch:** `docs/TASK-744-hardcoded-text-audit`\
 **Depende de:** [TASK-743](completed/TASK-743-medications-template-literals.md) mergeada na `develop`. Ela zera os textos fixos que a varredura atual já encontra.\
 **Tipo:** só análise. **Não altere código.** O entregável é um relatório.\
