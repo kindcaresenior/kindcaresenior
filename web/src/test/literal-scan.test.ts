@@ -508,12 +508,6 @@ const SCRIPT_TEXT_EXCEPTIONS: ScriptTextException[] = [
     reason: "Nome do idioma escrito no próprio idioma; não se traduz.",
     resolves: "Permanente.",
   },
-  {
-    file: "modules/landing/views/LandingView.vue",
-    texts: ["<AJUSTAR: URL do repositório no GitHub>"],
-    reason: "URL do repositório ainda não definida.",
-    resolves: "TASK-751 (decisão pendente).",
-  },
 ];
 
 function compareWithExceptions(literals: ScriptLiteral[], exceptions: ScriptTextException[]) {

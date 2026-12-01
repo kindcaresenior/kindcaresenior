@@ -7,8 +7,9 @@ import BrandMark from "@/components/BrandMark.vue";
 const router = useRouter();
 const { t } = useTranslator();
 
-// Placeholder até definir a URL definitiva do repositório no GitHub
-const GITHUB_URL = "<AJUSTAR: URL do repositório no GitHub>";
+// URL do repositório vinda do ambiente (TASK-751). Sem ela, os links do
+// GitHub não aparecem, em vez de apontar para um endereço inválido.
+const repositoryUrl = import.meta.env.VITE_REPOSITORY_URL?.trim() ?? "";
 
 const mobileMenuOpen = ref(false);
 
@@ -24,142 +25,148 @@ const toggleMobileMenu = () => {
 <template>
   <div class="landing">
     <!-- Nav -->
-    <nav class="nav">
-      <div class="nav-inner">
-        <div class="nav-brand">
-          <BrandMark class="nav-logo" />
-          <span class="nav-title">{{ t("landing.nav.brand") }}</span>
+    <header>
+      <nav class="nav">
+        <div class="nav-inner">
+          <div class="nav-brand">
+            <BrandMark class="nav-logo" />
+            <span class="nav-title">{{ t("landing.nav.brand") }}</span>
+          </div>
+
+          <div class="nav-links">
+            <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
+            <a class="nav-link" href="#sobre">{{ t("landing.nav.about") }}</a>
+            <a v-if="repositoryUrl" class="nav-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+            <button class="nav-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
+          </div>
+
+          <button class="nav-toggle" :aria-expanded="mobileMenuOpen" aria-controls="landing-mobile-menu" :aria-label="t('landing.nav.mobileMenu')" @click="toggleMobileMenu">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
         </div>
 
-        <div class="nav-links">
-          <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
-          <a class="nav-link" href="#sobre">{{ t("landing.nav.about") }}</a>
-          <a class="nav-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
-          <button class="nav-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
+        <div v-if="mobileMenuOpen" id="landing-mobile-menu" class="mobile-menu">
+          <a class="mobile-link" href="#funcionalidades" @click="mobileMenuOpen = false">{{ t("landing.nav.features") }}</a>
+          <a class="mobile-link" href="#sobre" @click="mobileMenuOpen = false">{{ t("landing.nav.about") }}</a>
+          <a v-if="repositoryUrl" class="mobile-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+          <button class="mobile-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
         </div>
+      </nav>
+    </header>
 
-        <button class="nav-toggle" :aria-label="t('landing.nav.mobileMenu')" @click="toggleMobileMenu">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-      </div>
+    <main>
 
-      <div v-if="mobileMenuOpen" class="mobile-menu">
-        <a class="mobile-link" href="#funcionalidades" @click="mobileMenuOpen = false">{{ t("landing.nav.features") }}</a>
-        <a class="mobile-link" href="#sobre" @click="mobileMenuOpen = false">{{ t("landing.nav.about") }}</a>
-        <a class="mobile-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
-        <button class="mobile-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
-      </div>
-    </nav>
+      <!-- Hero -->
+      <section class="hero">
+        <div class="hero-inner">
+          <div class="hero-text">
+            <h1 class="hero-title">
+              {{ t("landing.hero.title") }}
+              <span class="hero-highlight">{{ t("landing.hero.highlight") }}</span>
+            </h1>
+            <p class="hero-subtitle">
+              {{ t("landing.hero.subtitle") }}
+            </p>
+            <div class="hero-actions">
+              <button class="btn-primary" @click="goToLogin">{{ t("landing.hero.portalBtn") }}</button>
+              <a v-if="repositoryUrl" class="btn-outline" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.hero.githubBtn") }}</a>
+            </div>
+          </div>
 
-    <!-- Hero -->
-    <section class="hero">
-      <div class="hero-inner">
-        <div class="hero-text">
-          <h1 class="hero-title">
-            {{ t("landing.hero.title") }}
-            <span class="hero-highlight">{{ t("landing.hero.highlight") }}</span>
-          </h1>
-          <p class="hero-subtitle">
-            {{ t("landing.hero.subtitle") }}
-          </p>
-          <div class="hero-actions">
-            <a class="btn-primary" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.hero.githubBtn") }}</a>
-            <button class="btn-outline" @click="goToLogin">{{ t("landing.hero.portalBtn") }}</button>
+          <div class="hero-art" aria-hidden="true">
+            <svg class="hero-art-icon" viewBox="0 0 24 24">
+              <path
+                d="M4 13h3v7H4v-7zm6-4h3v11h-3V9zm6-6h3v17h-3V3z"
+              />
+            </svg>
           </div>
         </div>
+      </section>
 
-        <div class="hero-art" aria-hidden="true">
-          <svg class="hero-art-icon" viewBox="0 0 24 24">
-            <path
-              d="M4 13h3v7H4v-7zm6-4h3v11h-3V9zm6-6h3v17h-3V3z"
-            />
-          </svg>
+      <!-- Benefícios -->
+      <section class="features" id="funcionalidades">
+        <div class="features-inner">
+          <div class="features-header">
+            <h2 class="features-title">{{ t("landing.features.title") }}</h2>
+            <p class="features-subtitle">
+              {{ t("landing.features.subtitle") }}
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card feature-card--primary">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
+                  />
+                </svg>
+              </div>
+              <h3 class="feature-card-title">{{ t("landing.features.clinical.title") }}</h3>
+              <p class="feature-card-text">
+                {{ t("landing.features.clinical.text") }}
+              </p>
+            </article>
+
+            <article class="feature-card feature-card--secondary">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2a7 7 0 0 0-7 7v4l-2 3v1h18v-1l-2-3V9a7 7 0 0 0-7-7zM10 19a2 2 0 0 0 4 0" />
+                </svg>
+              </div>
+              <h3 class="feature-card-title">{{ t("landing.features.safety.title") }}</h3>
+              <p class="feature-card-text">
+                {{ t("landing.features.safety.text") }}
+              </p>
+            </article>
+
+            <article class="feature-card feature-card--tertiary">
+              <div class="feature-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z" />
+                </svg>
+              </div>
+              <h3 class="feature-card-title">{{ t("landing.features.organization.title") }}</h3>
+              <p class="feature-card-text">
+                {{ t("landing.features.organization.text") }}
+              </p>
+            </article>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Benefícios -->
-    <section class="features" id="funcionalidades">
-      <div class="features-inner">
-        <div class="features-header">
-          <h2 class="features-title">{{ t("landing.features.title") }}</h2>
-          <p class="features-subtitle">
-            {{ t("landing.features.subtitle") }}
-          </p>
-        </div>
-
-        <div class="features-grid">
-          <article class="feature-card feature-card--primary">
-            <div class="feature-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
+      <!-- CTA -->
+      <section class="cta" id="sobre">
+        <div class="cta-inner">
+          <div class="cta-card">
+            <div class="cta-art" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
                 <path
                   d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
                 />
               </svg>
             </div>
-            <h3 class="feature-card-title">{{ t("landing.features.clinical.title") }}</h3>
-            <p class="feature-card-text">
-              {{ t("landing.features.clinical.text") }}
-            </p>
-          </article>
-
-          <article class="feature-card feature-card--secondary">
-            <div class="feature-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2a7 7 0 0 0-7 7v4l-2 3v1h18v-1l-2-3V9a7 7 0 0 0-7-7zM10 19a2 2 0 0 0 4 0" />
-              </svg>
+            <div class="cta-text">
+              <h2 class="cta-title">{{ t("landing.cta.title") }}</h2>
+              <p class="cta-subtitle">
+                {{ t("landing.cta.subtitle") }}
+              </p>
             </div>
-            <h3 class="feature-card-title">{{ t("landing.features.safety.title") }}</h3>
-            <p class="feature-card-text">
-              {{ t("landing.features.safety.text") }}
-            </p>
-          </article>
-
-          <article class="feature-card feature-card--tertiary">
-            <div class="feature-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z" />
-              </svg>
+            <div v-if="repositoryUrl" class="cta-actions">
+              <a class="cta-btn" :href="repositoryUrl" target="_blank" rel="noopener">
+                <span>{{ t("landing.cta.githubBtn") }}</span>
+                <svg class="cta-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12h12M13 6l6 6-6 6" />
+                </svg>
+              </a>
             </div>
-            <h3 class="feature-card-title">{{ t("landing.features.organization.title") }}</h3>
-            <p class="feature-card-text">
-              {{ t("landing.features.organization.text") }}
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- CTA -->
-    <section class="cta" id="sobre">
-      <div class="cta-inner">
-        <div class="cta-card">
-          <div class="cta-art" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-              />
-            </svg>
-          </div>
-          <div class="cta-text">
-            <h2 class="cta-title">{{ t("landing.cta.title") }}</h2>
-            <p class="cta-subtitle">
-              {{ t("landing.cta.subtitle") }}
-            </p>
-          </div>
-          <div class="cta-actions">
-            <a class="cta-btn" :href="GITHUB_URL" target="_blank" rel="noopener">
-              <span>{{ t("landing.cta.githubBtn") }}</span>
-              <svg class="cta-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h12M13 6l6 6-6 6" />
-              </svg>
-            </a>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+    </main>
 
     <!-- Footer -->
     <footer class="footer">
@@ -168,10 +175,7 @@ const toggleMobileMenu = () => {
           <span class="footer-title">{{ t("landing.footer.brand") }}</span>
         </div>
         <div class="footer-links">
-          <a class="footer-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
-          <a class="footer-link" href="#">{{ t("landing.footer.docs") }}</a>
-          <a class="footer-link" href="#">{{ t("landing.footer.privacy") }}</a>
-          <a class="footer-link" href="#">{{ t("landing.footer.terms") }}</a>
+          <a v-if="repositoryUrl" class="footer-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
         </div>
         <div class="footer-copy">{{ t("landing.footer.copyright", { year: new Date().getFullYear() }) }}</div>
       </div>

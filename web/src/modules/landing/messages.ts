@@ -30,11 +30,11 @@ const ptBR = {
       },
       safety: {
         title: "Segurança",
-        text: "Botão de emergência instantâneo, alertas de rotina e monitoramento em tempo real para tranquilidade total.",
+        text: "Acione ajuda com os contatos do residente à mão, acompanhe alertas de estoque e controle o acesso por papel.",
       },
       organization: {
         title: "Organização",
-        text: "Escalas inteligentes para a equipe, relatórios gerenciais claros e gestão simplificada de tarefas diárias.",
+        text: "Escalas e plantões da equipe, relatórios gerenciais e alimentação acompanhada por residente.",
       },
     },
     cta: {
@@ -84,11 +84,11 @@ const en: LandingMessages = {
       },
       safety: {
         title: "Safety",
-        text: "Instant emergency button, routine alerts, and real-time monitoring for total peace of mind.",
+        text: "Call for help with resident contacts at hand, track medication stock alerts, and manage access by role.",
       },
       organization: {
         title: "Organization",
-        text: "Smart team schedules, clear management reports, and simplified daily task management.",
+        text: "Team schedules and on-call shifts, management reports, and per-resident nutrition tracking.",
       },
     },
     cta: {

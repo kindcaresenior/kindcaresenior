@@ -1,7 +1,7 @@
 # TASK-751 — URL do repositório na página inicial
 
-**Status:** Planejada — aguardando decisão.\
-**Branch:** `fix/TASK-751-landing-repository-url`\
+**Status:** Em andamento.\
+**Branch:** `fix/TASK-751-landing-repository-url` (o mesmo PR inclui a [TASK-752](TASK-752-landing-fixes.md)).\
 **Depende de:** nada.\
 **Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 5, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
 **Referências:** `web/src/modules/landing/views/LandingView.vue` (`GITHUB_URL`), `web/src/modules/landing/__tests__/LandingView.test.ts`, `web/src/vite-env.d.ts`, `web/.env.example`, `deploy/web/deploy.sh`, `deploy/lib.sh`, `web/src/test/literal-scan.test.ts` (`SCRIPT_TEXT_EXCEPTIONS`).
@@ -27,7 +27,7 @@ O valor não aparece como texto, mas vai para o `href`. Hoje, clicar em qualquer
 
 ## Decisão
 
-**Pendente.** Recomendação: **B**. Se a URL já existir, informe-a na decisão: ela vai para o `.env` de produção.
+**Opção B escolhida.** A URL definitiva ainda não foi informada: até ela entrar em `deploy/deploy.env` (ou `web/.env`), os links ficam ocultos.
 
 ## Escopo (se a decisão for B)
 
@@ -49,9 +49,9 @@ O valor não aparece como texto, mas vai para o `href`. Hoje, clicar em qualquer
 
 ## Critérios de aceite
 
-- [ ] Nenhum link da página inicial leva a um endereço inválido.
-- [ ] A URL vem do ambiente, e os links somem quando ela não está definida.
-- [ ] A exceção de `LandingView.vue` saiu da varredura.
+- [x] Nenhum link da página inicial leva a um endereço inválido.
+- [x] A URL vem do ambiente, e os links somem quando ela não está definida.
+- [x] A exceção de `LandingView.vue` saiu da varredura.
 
 ## Fora do escopo
 

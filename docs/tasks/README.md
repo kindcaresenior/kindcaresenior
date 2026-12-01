@@ -293,7 +293,11 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-748](completed/TASK-748-allergy-suggestions-from-catalog.md) | **API + Web:** sugestões de alergia vindas do catálogo global da API, com os mesmos nomes exibidos no prontuário | Concluída (mergeada na `develop`, `db94c19`) | `fix/TASK-748-allergy-suggestions` |
 | [TASK-749](completed/TASK-749-health-condition-icons.md) | **Web:** ícone do registro de saúde escolhido por trecho do texto ("depressão" ganha ícone de coração, "primário" ganha de rim) | Concluída (mergeada na `develop`, `673dcc1`) | `fix/TASK-749-health-condition-icons` |
 | [TASK-750](completed/TASK-750-position-badge-code.md) | **API + Web:** cor do selo do cargo pelo código do cargo, não pelo nome | Concluída (mergeada na `develop`, `954015d`) | `fix/TASK-750-position-badge` |
-| [TASK-751](TASK-751-landing-repository-url.md) | **Decisão + Web:** URL do repositório na página inicial (cinco links quebrados em produção) | Planejada — aguardando decisão | `fix/TASK-751-landing-repository-url` |
+| [TASK-751](TASK-751-landing-repository-url.md) | **Web:** URL do repositório na página inicial por `VITE_REPOSITORY_URL`, com os links ocultos sem ela | Em andamento | `fix/TASK-751-landing-repository-url` |
+| [TASK-752](TASK-752-landing-fixes.md) | **Web:** página inicial sem links mortos no rodapé (ocultos até a 754/755), "Acessar Portal" como botão principal, textos dos cards fiéis ao sistema, `<header>`/`<main>`/`aria-expanded` e descrição + Open Graph no `index.html` (`og:url`/`og:image` absolutos por `VITE_PUBLIC_URL`) | Em andamento (no PR da TASK-751) | `fix/TASK-751-landing-repository-url` |
+| [TASK-753](TASK-753-landing-content.md) | **Web:** landing focada na rotina das casas de repouso, com comparativo antes/depois, quatro benefícios, documentação, GitHub e comunidade conforme disponibilidade | Planejada — aguardando design (Stitch) | `feature/TASK-753-landing-content` |
+| [TASK-754](TASK-754-privacy-and-terms-pages.md) | **Web:** páginas públicas de Privacidade e Termos de Uso, com uma classe de rota aberta a todos (logado ou não) e conteúdo jurídico revisado | Planejada — aguardando decisões e conteúdo jurídico | `feature/TASK-754-privacy-and-terms` |
+| [TASK-755](TASK-755-documentation-page.md) | **Web:** página pública de Documentação (guia de uso por área), também usada em `/ajuda` | Planejada — aguardando decisões | `feature/TASK-755-documentation-page` |
 
 #### Dependências
 
