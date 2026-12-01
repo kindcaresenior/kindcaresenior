@@ -62,6 +62,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
 
     Route::get('/system/today', SystemTodayController::class);
     Route::get('/allergies', AllergyNamesController::class);
+    Route::get('/allergy-catalog', [AllergyController::class, 'catalog']);
     Route::get('/settings', [SystemSettingsController::class, 'index']);
     Route::put('/settings', [SystemSettingsController::class, 'update']);
 

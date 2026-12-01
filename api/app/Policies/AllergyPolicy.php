@@ -21,6 +21,11 @@ class AllergyPolicy extends BasePolicy
         return $this->hasRole($user, self::READ_ROLES);
     }
 
+    public function viewCatalog(User $user): bool
+    {
+        return $this->hasRole($user, self::WRITE_ROLES);
+    }
+
     public function viewNames(User $user): bool
     {
         return $this->hasRole($user, self::NAME_READ_ROLES);

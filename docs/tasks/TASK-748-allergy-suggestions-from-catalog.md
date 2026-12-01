@@ -1,6 +1,6 @@
 # TASK-748 — Sugestões de alergia: lista fixa no front × catálogo da API
 
-**Status:** Planejada — aguardando decisão.\
+**Status:** Em andamento.\
 **Branch:** `fix/TASK-748-allergy-suggestions`\
 **Depende de:** nada.\
 **Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 3.1, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
@@ -42,7 +42,7 @@ O relatório da TASK-744 tratava a lista como "dado gravado, sem catálogo". A c
 
 ## Decisão
 
-**Pendente.** Recomendação: **B**.
+**Opção B escolhida.** As sugestões vêm do catálogo global da API.
 
 ## Escopo (se a decisão for B)
 
