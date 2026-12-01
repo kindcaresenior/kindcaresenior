@@ -15,6 +15,8 @@ export default {
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
       employeeEmailExists: "Já existe um funcionário com este e-mail.",
+      wingFacilityRequired:
+        "Escolha a unidade da ala: no formulário de funcionário, selecione a unidade e use o botão “Nova Ala”.",
       linkOwnUser: "Você não pode vincular o seu próprio usuário. Peça a outro administrador.",
       linkDeletedUser: "Este e-mail é de um usuário excluído.",
       linkOtherFacility: "Este e-mail é de um usuário de outra unidade.",

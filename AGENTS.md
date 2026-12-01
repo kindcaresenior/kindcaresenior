@@ -167,9 +167,10 @@ so they see the real route roles.
   this applies to every model scoped by facility (`Resident`, `Medication`,
   `Prescription`, etc.)
   - **Exception:** `admin` is the system root and may send `facility_id` when
-    listing, creating or updating users and employees (TASK-709). For other
-    roles the value is ignored. Changing the facility of a user or employee
-    moves the linked record too.
+    listing, creating or updating users and employees (TASK-709) and when
+    creating wings (TASK-741; required for an admin without a facility). For
+    other roles the value is ignored. Changing the facility of a user or
+    employee moves the linked record too.
 - Auditoria: `HealthRecord`/`Allergy`/`NursingNote`/`Medication*` writes
   trigger `RecordAccessed`/`RecordModified` events asynchronously, consumed
   by the listener created in TASK-107

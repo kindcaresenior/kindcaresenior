@@ -82,6 +82,9 @@ async function submit() {
       fieldErrors.value = Object.fromEntries(
         Object.entries(errors).map(([field, messages]) => [field, translateValidationMessage(translator, field, messages[0])]),
       );
+      // The form has no facility field: an admin without a facility gets the
+      // guidance as a general error (TASK-741).
+      if (fieldErrors.value.facility_id) generalError.value = fieldErrors.value.facility_id;
     } else {
       generalError.value = extractApiErrorLocalized(translator, e, "wings.form.saveError");
     }

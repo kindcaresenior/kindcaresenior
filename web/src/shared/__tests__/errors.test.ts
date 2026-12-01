@@ -46,6 +46,7 @@ describe("TASK-716 API messages", () => {
 describe("translateValidationMessage", () => {
   it.each([
     ["An employee with this email already exists.", "employeeEmailExists"],
+    ["Choose the facility of the wing.", "wingFacilityRequired"],
     ["You cannot link your own user. Ask another administrator.", "linkOwnUser"],
     ["This email belongs to a deleted user.", "linkDeletedUser"],
     ["This email belongs to a user from another facility.", "linkOtherFacility"],

@@ -198,7 +198,8 @@ const ptBR = {
       continue: "Continuar",
     },
     wingModal: {
-      title: "Nova Ala / Posto de Atendimento",
+      title: "Nova ala ou posto",
+      facilityRequired: "Selecione a unidade no formulário antes de criar a ala.",
       name: "Nome",
       namePlaceholder: "Ex.: Ala D - Reabilitação",
       type: "Tipo",
@@ -451,7 +452,8 @@ const en: EmployeesMessages = {
       continue: "Continue",
     },
     wingModal: {
-      title: "New wing / care station",
+      title: "New wing or station",
+      facilityRequired: "Select the facility in the form before creating the wing.",
       name: "Name",
       namePlaceholder: "Ex.: Wing D - Rehabilitation",
       type: "Type",

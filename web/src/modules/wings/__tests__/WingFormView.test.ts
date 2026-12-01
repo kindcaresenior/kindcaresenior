@@ -132,4 +132,23 @@ describe("WingFormView", () => {
     expect(routerPush).not.toHaveBeenCalled();
     expect(wrapper.text()).not.toContain("The name field");
   });
+
+  it("shows the facility guidance as a general error and keeps the form filled", async () => {
+    setUser({ id: 1, name: "Admin", email: "a@test.com", facility_id: null, status: "active", roles: ["admin"] });
+    createWing.mockRejectedValue({
+      response: { status: 422, data: { errors: { facility_id: ["Choose the facility of the wing."] } } },
+    });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.get("#wing-name").setValue("Ala Nova");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.get("[data-test='wing-form-error']").text()).toBe(
+      "Escolha a unidade da ala: no formulário de funcionário, selecione a unidade e use o botão “Nova Ala”.",
+    );
+    expect((wrapper.get("#wing-name").element as HTMLInputElement).value).toBe("Ala Nova");
+    expect(routerPush).not.toHaveBeenCalled();
+  });
 });

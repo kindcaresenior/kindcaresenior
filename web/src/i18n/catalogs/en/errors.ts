@@ -4,6 +4,8 @@ export default {
   errors: {
     api: {
       employeeEmailExists: "An employee with this email already exists.",
+      wingFacilityRequired:
+        "Choose the wing's facility: in the employee form, select the facility and use the “New wing” button.",
       linkOwnUser: "You cannot link your own user. Ask another administrator.",
       linkDeletedUser: "This email belongs to a deleted user.",
       linkOtherFacility: "This email belongs to a user from another facility.",
