@@ -287,8 +287,8 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-607](completed/TASK-607-i18n-fechamento-guardrails.md) | Fechamento: conformidade do backend, guardrails e documentação | Concluída | `feat/i18n` |
 | [TASK-743](completed/TASK-743-medications-template-literals.md) | Quatro textos fixos nas telas de medicamentos, achados pela varredura de templates da TASK-740 | Concluída (mergeada na `develop`, `e249ea3`) | `fix/TASK-743-medications-template-literals` |
 | [TASK-744](TASK-744-hardcoded-text-audit.md) | **Revisão (só análise):** textos fixos que ainda escapam da varredura (atributos, strings curtas, texto montado em `.ts`, idioma fixo), com relatório, propostas de regra e plano de tasks | Concluída — [relatório](../reviews/TASK-744-hardcoded-text-audit.md) revisado em 2026-11-30 | `docs/TASK-744-hardcoded-text-audit` |
-| [TASK-745](completed/TASK-745-fix-static-attribute-texts.md) | **Web:** textos fixos em atributos (placeholders de CRM e telefone, `aria-label` de breadcrumbs), "+" duplicado em "Adicionar registro" e varredura de atributos estáticos | Concluída (mergeada na `develop`) | `fix/TASK-745-static-attribute-texts` |
-| [TASK-746](TASK-746-script-text-scan-rules.md) | **Web (teste):** varredura de textos fixos em `<script>` e `.ts` (acento, listas exibidas, comparações em português, textos provisórios), com exceções nomeadas para os casos em decisão | Planejada | `test/TASK-746-script-text-scan-rules` |
+| [TASK-745](completed/TASK-745-fix-static-attribute-texts.md) | **Web:** textos fixos em atributos (placeholders de CRM e telefone, `aria-label` de breadcrumbs), "+" duplicado em "Adicionar registro" e varredura de atributos estáticos | Concluída (mergeada na `develop`, `9d84da1`) | `fix/TASK-745-static-attribute-texts` |
+| [TASK-746](completed/TASK-746-script-text-scan-rules.md) | **Web (teste):** varredura de textos fixos em `<script>` e `.ts` (acento, listas exibidas, comparações em português, textos provisórios), com exceções nomeadas para os casos em decisão | Concluída (mergeada na `develop`) | `test/TASK-746-script-text-scan-rules` |
 
 #### Dependências
 
