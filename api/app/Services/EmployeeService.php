@@ -29,12 +29,36 @@ class EmployeeService
         'photo_url',
     ];
 
-    public function list(User $actor, mixed $facilityId = null): LengthAwarePaginator
+    /**
+     * @param  array{facility_id?: mixed, search?: ?string, status?: ?string, position_id?: ?int}  $filters
+     */
+    public function list(User $actor, array $filters = []): LengthAwarePaginator
     {
+        $search = trim((string) ($filters['search'] ?? ''));
+        $escaped = addcslashes($search, '%_\\');
+        // Only a search made of CPF characters is compared with the CPF
+        // without its mask: digits taken from a name or an email would match
+        // almost every record.
+        $digits = preg_match('/^[\d.\-\s]+$/', $search) ? preg_replace('/\D/', '', $search) : '';
+
         return Employee::query()
-            ->where('facility_id', $actor->facilityIdFor($facilityId))
+            ->where('facility_id', $actor->facilityIdFor($filters['facility_id'] ?? null))
+            ->when($search !== '', function ($query) use ($escaped, $digits) {
+                $query->where(function ($query) use ($escaped, $digits) {
+                    $query->where('name', 'like', "%{$escaped}%")
+                        ->orWhere('email', 'like', "%{$escaped}%")
+                        ->orWhere('cpf', 'like', "%{$escaped}%");
+                    // CPF may be typed with or without the mask.
+                    if ($digits !== '') {
+                        $query->orWhereRaw("REPLACE(REPLACE(cpf, '.', ''), '-', '') like ?", ["%{$digits}%"]);
+                    }
+                });
+            })
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->when($filters['position_id'] ?? null, fn ($query, $positionId) => $query->where('position_id', $positionId))
             ->with(['position', 'wing', 'user'])
-            ->latest('name')
+            ->orderBy('name')
+            ->orderBy('id')
             ->paginate(20);
     }
 

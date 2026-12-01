@@ -607,7 +607,7 @@ const goBack = () => {
         <ol class="flex items-center gap-2">
           <li>
             <RouterLink :to="{ name: 'funcionarios-list' }" class="hover:text-primary transition-colors">
-              Funcionários
+              {{ t("employees.list.title") }}
             </RouterLink>
           </li>
           <li>
@@ -681,9 +681,9 @@ const goBack = () => {
             <div class="w-8 h-8 rounded-field bg-primary/10 flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-lg">badge</span>
             </div>
-            <h2 class="text-base font-bold text-on-surface">Dados Pessoais</h2>
+            <h2 class="text-base font-bold text-on-surface">{{ t("employees.form.sections.personal") }}</h2>
           </div>
-          <span class="text-xs text-on-surface-variant font-medium">* Campos obrigatórios</span>
+          <span class="text-xs text-on-surface-variant font-medium">{{ t("employees.form.requiredHint") }}</span>
         </div>
 
         <div class="space-y-6">
@@ -705,9 +705,9 @@ const goBack = () => {
               </div>
             </div>
             <div class="flex-1 space-y-1 text-center sm:text-left">
-              <h3 class="text-sm font-bold text-on-surface">Foto de Perfil &amp; Identificação do Crachá</h3>
+              <h3 class="text-sm font-bold text-on-surface">{{ t("employees.form.photo.title") }}</h3>
               <p class="text-xs text-on-surface-variant">
-                Foto nítida em alta resolução para exibição nas prescrições, crachá funcional e prontuários.
+                {{ t("employees.form.photo.description") }}
               </p>
               <div class="flex flex-wrap items-center gap-3 pt-1.5 justify-center sm:justify-start">
                 <label
@@ -741,7 +741,7 @@ const goBack = () => {
                       : t("employees.form.photo.remove")
                   }}
                 </button>
-                <span class="text-[11px] text-outline">Formatos aceitos: JPG, PNG ou WebP até 5MB</span>
+                <span class="text-[11px] text-outline">{{ t("employees.form.photo.formats") }}</span>
               </div>
             </div>
           </div>
@@ -842,7 +842,7 @@ const goBack = () => {
             <div class="w-8 h-8 rounded-field bg-primary/10 flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-lg">work</span>
             </div>
-            <h2 class="text-base font-bold text-on-surface">Dados Profissionais &amp; Lotação</h2>
+            <h2 class="text-base font-bold text-on-surface">{{ t("employees.form.sections.professional") }}</h2>
           </div>
           <span
             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-field bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-medium"
@@ -1002,8 +1002,8 @@ const goBack = () => {
                   aria-hidden="true"
                   data-test="input-status"
                 >
-                  <option value="active">Ativo (Regular)</option>
-                  <option value="inactive">Inativo / Desligado</option>
+                  <option value="active">{{ t("employees.form.statusOptions.active") }}</option>
+                  <option value="inactive">{{ t("employees.form.statusOptions.inactive") }}</option>
                 </select>
                 <p v-if="fieldErrors.status" class="mt-1 body-sm text-error" role="alert">{{ fieldErrors.status }}</p>
               </div>
@@ -1024,7 +1024,7 @@ const goBack = () => {
             <!-- Ala / Posto de Atendimento Principal -->
             <div class="space-y-1.5">
               <label id="label_wing_id" class="block text-xs font-bold text-on-surface">
-                Ala / Posto de Atendimento Principal
+                {{ t("employees.form.fields.wing") }}
               </label>
               <div class="flex items-center gap-2">
                 <div class="relative flex-1">
@@ -1328,8 +1328,8 @@ const goBack = () => {
                 <div class="flex items-center gap-3">
                   <span class="material-symbols-outlined text-xl text-primary">lock</span>
                   <div>
-                    <p class="text-sm font-bold text-on-surface">Senha definida</p>
-                    <p class="text-xs text-on-surface-variant">A senha atual não é exibida por segurança.</p>
+                    <p class="text-sm font-bold text-on-surface">{{ t("employees.form.password.set") }}</p>
+                    <p class="text-xs text-on-surface-variant">{{ t("employees.form.password.setHint") }}</p>
                   </div>
                 </div>
                 <button
@@ -1339,7 +1339,7 @@ const goBack = () => {
                   @click="toggleResetPassword"
                 >
                   <span class="material-symbols-outlined text-sm">key</span>
-                  Redefinir senha
+                  {{ t("employees.form.password.reset") }}
                 </button>
               </div>
 
@@ -1386,7 +1386,7 @@ const goBack = () => {
                     data-test="btn-apply-reset-password"
                     @click="applyResetPassword"
                   >
-                    Salvar nova senha
+                    {{ t("employees.form.password.save") }}
                   </button>
                 </div>
               </div>
@@ -1406,7 +1406,7 @@ const goBack = () => {
           @click="deactivate"
         >
           <span class="material-symbols-outlined text-base">person_off</span>
-          Desativar Funcionário
+          {{ t("employees.form.actions.deactivate") }}
         </button>
         <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
           <button
@@ -1416,7 +1416,7 @@ const goBack = () => {
             data-test="btn-cancel"
             @click="goBack"
           >
-            Cancelar
+            {{ t("employees.form.actions.cancel") }}
           </button>
           <button
             type="submit"
@@ -1475,7 +1475,7 @@ const goBack = () => {
       <div data-test="modal-wing" class="space-y-5">
         <div class="space-y-1.5">
           <label for="wing_name" class="block text-xs font-bold text-on-surface">
-            Nome <span class="text-error">*</span>
+            {{ t("employees.wingModal.name") }} <span class="text-error">*</span>
           </label>
           <input
             id="wing_name"
@@ -1493,7 +1493,7 @@ const goBack = () => {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div class="space-y-1.5">
-            <label id="label_wing_type" class="block text-xs font-bold text-on-surface">Tipo</label>
+            <label id="label_wing_type" class="block text-xs font-bold text-on-surface">{{ t("employees.wingModal.type") }}</label>
             <div class="relative">
               <Listbox v-model="wingForm.type" as="div" class="relative">
                 <ListboxButton
@@ -1588,7 +1588,7 @@ const goBack = () => {
           data-test="btn-cancel-wing"
           @click="wingModalOpen = false"
         >
-          Cancelar
+          {{ t("employees.wingModal.actions.cancel") }}
         </button>
         <button
           type="button"

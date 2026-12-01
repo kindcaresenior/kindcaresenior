@@ -20,15 +20,24 @@ class UpdateUserRequest extends FormRequest
     {
         $userId = $this->route('user')?->id;
         $currentEmail = $this->route('user')?->email;
+        $linkedEmployeeId = $this->route('user')?->employee?->id;
 
         return [
             'name' => ['sometimes', 'string', 'max:255'],
-            'email' => ['sometimes', 'email', 'max:255', 'unique:users,email'.($userId ? ','.$userId : ''), function (string $attribute, mixed $value, Closure $fail) use ($userId, $currentEmail): void {
+            'email' => ['sometimes', 'email', 'max:255', 'unique:users,email'.($userId ? ','.$userId : ''), function (string $attribute, mixed $value, Closure $fail) use ($currentEmail, $linkedEmployeeId): void {
                 // Only a new email is checked, so an existing duplicate does not
                 // block other edits of the user.
-                if (is_string($value) && $value !== $currentEmail && Employee::where('email', $value)->where(function ($query) use ($userId) {
-                    $query->whereNull('user_id')->orWhere('user_id', '!=', $userId);
-                })->exists()) {
+                if (! is_string($value) || $value === $currentEmail) {
+                    return;
+                }
+                // The new email is also written to the linked employee, so every
+                // other employee, deleted ones included, still holds its email
+                // through the unique index. Without a linked employee only the
+                // employees that are not deleted count.
+                $taken = $linkedEmployeeId !== null
+                    ? Employee::withTrashed()->where('email', $value)->whereKeyNot($linkedEmployeeId)->exists()
+                    : Employee::where('email', $value)->exists();
+                if ($taken) {
                     $fail('An employee with this email already exists.');
                 }
             }],

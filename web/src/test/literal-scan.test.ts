@@ -161,3 +161,123 @@ describe("Guardrail: varredura de literais de texto visível", () => {
     expect(literals.length).toBe(0);
   });
 });
+// ---------------------------------------------------------------------------
+// Texto visível nos templates .vue (TASK-740). A varredura acima só olha
+// strings entre aspas e pula linhas com `class=`, então um texto solto entre
+// tags (ex.: `<span class="...">icone</span> Perfil de Acesso &amp; Papel`)
+// passava. Aqui o template é lido como nós de texto entre tags.
+// ---------------------------------------------------------------------------
+
+// Tag de abertura ou fechamento; atributos entre aspas podem conter `>`.
+const TEMPLATE_TAG = /<\/?[A-Za-z][^\s/>]*(?:"[^"]*"|'[^']*'|[^'">])*>/g;
+
+// Textos que não são traduzidos: marcas e siglas/unidades universais.
+const TEMPLATE_TEXT_ALLOWLIST = new Set([
+  "KindCareSenior", // marca do produto
+  "SeniorNutri", // marca do módulo de nutrição
+  "SOS", // sigla universal do alerta de emergência
+  "+ ml", // `+{{ ml }}ml`: unidade de medida
+]);
+
+// Débito conhecido: textos fixos que já existiam quando a varredura passou a
+// ler os templates. Saem daqui na TASK-743. Um texto novo nunca entra nesta lista.
+const KNOWN_TEMPLATE_LITERALS: Record<string, string[]> = {
+  "modules/medications/views/MedicationsView.vue": ["Próximas Horas"],
+  "modules/medications/views/MedicationsHubView.vue": ["Pendentes Hoje", "alertas", "Fármacos Ativos"],
+};
+
+function findTemplateTextLiterals(source: string): { line: number; text: string }[] {
+  const root = /<template>([\s\S]*)<\/template>/.exec(source);
+  if (!root) return [];
+
+  // Apagar trechos trocando cada caractere por espaço mantém o número da linha.
+  const blank = (text: string) => text.replace(/[^\n]/g, " ");
+  const template = (blank(source.slice(0, root.index + "<template>".length)) + root[1])
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/\{\{[\s\S]*?\}\}/g, blank);
+
+  const found: { line: number; text: string }[] = [];
+  let previousTag: string | null = null;
+  let position = 0;
+  for (const tag of template.matchAll(TEMPLATE_TAG)) {
+    const raw = template.slice(position, tag.index);
+    // O nome do ícone dentro de um elemento material-symbols não é texto.
+    const isIcon = previousTag !== null && /^<[A-Za-z]/.test(previousTag) && previousTag.includes("material-symbols");
+    const text = raw.replace(/&[a-z]+;|&#\d+;/g, " ").split(/\s+/).filter(Boolean).join(" ");
+    if (previousTag !== null && !isIcon && /[A-Za-zÀ-ÿ]{2,}/.test(text)) {
+      const leading = raw.length - raw.trimStart().length;
+      found.push({ line: template.slice(0, position + leading).split("\n").length, text });
+    }
+    previousTag = tag[0];
+    position = tag.index + tag[0].length;
+  }
+  return found;
+}
+
+function findVueTemplateLiterals(): { file: string; line: number; text: string }[] {
+  const results: { file: string; line: number; text: string }[] = [];
+  function scanDir(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules" && entry.name !== ".git") scanDir(fullPath);
+      } else if (entry.isFile() && extname(entry.name) === ".vue" && !shouldIgnoreFile(fullPath)) {
+        const file = relative(SRC_ROOT, fullPath);
+        for (const literal of findTemplateTextLiterals(readFileSync(fullPath, "utf-8"))) {
+          if (!TEMPLATE_TEXT_ALLOWLIST.has(literal.text)) results.push({ file, ...literal });
+        }
+      }
+    }
+  }
+  scanDir(SRC_ROOT);
+  return results;
+}
+
+describe("Guardrail: texto visível nos templates .vue", () => {
+  it("acusa o título antigo escrito depois de um ícone na mesma linha", () => {
+    const source = `<template>
+  <h2 class="headline-sm">
+    <span class="material-symbols-outlined">admin_panel_settings</span> Perfil de Acesso &amp; Papel
+  </h2>
+</template>`;
+
+    expect(findTemplateTextLiterals(source)).toEqual([{ line: 3, text: "Perfil de Acesso Papel" }]);
+  });
+
+  it("aceita o mesmo trecho com o título vindo de t()", () => {
+    const source = `<template>
+  <h2 class="headline-sm">
+    <span class="material-symbols-outlined">admin_panel_settings</span> {{ t("users.form.accessProfile") }}
+  </h2>
+</template>`;
+
+    expect(findTemplateTextLiterals(source)).toEqual([]);
+  });
+
+  it("ignora atributos com `>`, comentários e o bloco de script", () => {
+    const source = `<script setup lang="ts">
+const label = "fora do template";
+</script>
+<template>
+  <!-- Comentário com texto -->
+  <p v-if="items.length > 0" :title="t('a.b')">{{ count > 1 ? t("x") : t("y") }}</p>
+</template>`;
+
+    expect(findTemplateTextLiterals(source)).toEqual([]);
+  });
+
+  it("não tem texto fixo novo nos templates", () => {
+    const literals = findVueTemplateLiterals();
+    const isKnown = (literal: { file: string; text: string }) =>
+      KNOWN_TEMPLATE_LITERALS[literal.file]?.includes(literal.text) ?? false;
+
+    const unexpected = literals.filter((literal) => !isKnown(literal));
+    expect(unexpected.map((l) => `${l.file}:${l.line} → ${l.text}`)).toEqual([]);
+
+    // Quando um texto conhecido sai do template, ele precisa sair da lista também.
+    const stale = Object.entries(KNOWN_TEMPLATE_LITERALS).flatMap(([file, texts]) =>
+      texts.filter((text) => !literals.some((l) => l.file === file && l.text === text)).map((text) => `${file} → ${text}`),
+    );
+    expect(stale).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 # TASK-740 — Lista de funcionários completa e ajustes nos cadastros
 
-**Status:** Planejada.\
+**Status:** Implementada — aguardando review.\
 **Branch:** `fix/TASK-740-employee-list-server-side`\
 **Depende de:** [TASK-738](completed/TASK-738-assign-nutritionist-role.md) mergeada na `develop`.\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`. A TASK-741 é independente.\
@@ -27,6 +27,15 @@ Editar nome ou e-mail pelo cadastro de **funcionário** atualiza o usuário liga
 ### Varredura de textos fixos com falha
 
 O título "Perfil de Acesso & Papel" (`UserFormView.vue`) estava escrito direto no template, e a varredura de textos (`literal-scan.test.ts`) não detectou. O título em si é trocado na TASK-738; aqui fica a correção da varredura, para que casos parecidos não passem de novo.
+
+## Decisões
+
+1. **Textos fixos já existentes (2026-11-30).** A varredura nova dos templates encontrou 36 textos:
+   - 10 são marcas, siglas ou unidades (KindCareSenior, SeniorNutri, SOS, "ml"). Entram numa lista de exceções, cada uma com a justificativa.
+   - 22 estavam em `EmployeeFormView.vue` e `UserFormView.vue`, que são do tema desta task. Foram trocados pelas chaves que **já existiam** nos catálogos.
+   - 4 estão nas telas de medicamentos. Ficam como débito em `KNOWN_TEMPLATE_LITERALS` e saem na [TASK-743](TASK-743-medications-template-literals.md). A varredura falha com qualquer texto novo e também quando um texto do débito some do template sem sair da lista.
+2. **Página de 20 na tela.** A tela passa a mostrar a página da API (20 por página); antes ela fatiava em páginas de 8 no navegador.
+3. **Filtro de cargo com todos os cargos do catálogo**, inclusive os inativos, porque uma ficha pode ter um cargo que foi desativado depois.
 
 ## Escopo
 

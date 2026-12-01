@@ -9,8 +9,8 @@ const ptBR = {
       title: "Funcionários",
       subtitle: "Gerencie a equipe da instituição.",
       new: "Novo Funcionário",
-      searchPlaceholder: "Buscar por nome ou email...",
-      searchAriaLabel: "Buscar por nome ou email",
+      searchPlaceholder: "Buscar por nome, e-mail ou CPF...",
+      searchAriaLabel: "Buscar por nome, e-mail ou CPF",
       filters: "Filtros",
       clearFilters: "Limpar filtros",
       filter: {
@@ -262,8 +262,8 @@ const en: EmployeesMessages = {
       title: "Employees",
       subtitle: "Manage the institution team.",
       new: "New employee",
-      searchPlaceholder: "Search by name or email...",
-      searchAriaLabel: "Search by name or email",
+      searchPlaceholder: "Search by name, email or CPF...",
+      searchAriaLabel: "Search by name, email or CPF",
       filters: "Filters",
       clearFilters: "Clear filters",
       filter: {

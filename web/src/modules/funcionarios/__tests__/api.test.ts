@@ -47,6 +47,20 @@ describe("employee API", () => {
     expect(httpGet).toHaveBeenCalledWith("/employees?page=1");
   });
 
+  it("listEmployees sends the search, filters and facility", async () => {
+    httpGet.mockResolvedValue({ data: { data: [rawEmployee] } });
+    await EmployeeApi.listEmployees(3, 2, { search: " Maria ", status: "inactive", positionId: 4 });
+    expect(httpGet).toHaveBeenCalledWith(
+      "/employees?page=3&facility_id=2&search=Maria&status=inactive&position_id=4",
+    );
+  });
+
+  it("listEmployees leaves empty filters out", async () => {
+    httpGet.mockResolvedValue({ data: { data: [rawEmployee] } });
+    await EmployeeApi.listEmployees(1, null, { search: "  ", status: "", positionId: null });
+    expect(httpGet).toHaveBeenCalledWith("/employees?page=1");
+  });
+
   it("listEmployees defaults to page 1", async () => {
     httpGet.mockResolvedValue({ data: { data: [rawEmployee] } });
     await EmployeeApi.listEmployees();

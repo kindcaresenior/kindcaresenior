@@ -19,7 +19,7 @@ class EmployeeController extends Controller
     public function index(IndexEmployeeRequest $request): AnonymousResourceCollection
     {
         return EmployeeResource::collection(
-            $this->service->list($request->user(), $request->validated('facility_id'))
+            $this->service->list($request->user(), $request->validated())
         );
     }
 

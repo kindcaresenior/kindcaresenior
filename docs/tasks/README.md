@@ -244,7 +244,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-737](completed/TASK-737-mobile-shortcuts-and-polish.md) | **Web:** barra por papel, atalho de refeição/hidratação e ajustes visuais em 360 px | Concluída (mergeada na `develop`, `5c9164d`) | `feature/TASK-737-mobile-shortcuts` |
 | [TASK-738](completed/TASK-738-assign-nutritionist-role.md) | **API + Web:** papéis de nutricionista e cozinha nos cadastros de usuário e de funcionário; só o admin cadastra funcionários; corrige a edição de funcionário que rebaixava o papel para cuidador | Concluída (mergeada na `develop`) | `feature/TASK-738-assign-nutritionist-role` |
 | [TASK-739](completed/TASK-739-revoke-access-on-deactivation.md) | **API (segurança):** usuário desativado perde a sessão; desativar ou excluir funcionário tira o acesso do usuário ligado | Concluída (mergeada na `develop`, `b4f1bcb`) | `fix/TASK-739-revoke-access-on-deactivation` |
-| [TASK-740](TASK-740-employee-list-server-side.md) | **API + Web:** lista de funcionários com busca, filtros e paginação na API em ordem A–Z, sincronização de nome/e-mail do usuário com a ficha e correção do scanner de textos fixos | Planejada — depois da TASK-738 | `fix/TASK-740-employee-list-server-side` |
+| [TASK-740](TASK-740-employee-list-server-side.md) | **API + Web:** lista de funcionários com busca, filtros e paginação na API em ordem A–Z, sincronização de nome/e-mail do usuário com a ficha e correção do scanner de textos fixos | Implementada — aguardando review | `fix/TASK-740-employee-list-server-side` |
 | [TASK-741](TASK-741-wing-screens.md) | **API + Web:** botão e título do modal de ala no celular, com criação de ala na unidade selecionada no formulário de funcionário | Planejada — independente | `fix/TASK-741-employee-wing-field` |
 | [TASK-742](completed/TASK-742-link-user-to-employee.md) | **API + Web:** vínculo por e-mail confirmado por admin, preservação da senha existente e validação de conflitos de e-mail nos dois cadastros | Concluída (mergeada na `develop`, `8941ef8`) | `feature/TASK-742-link-user-to-employee` |
 
@@ -285,6 +285,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-605](completed/TASK-605-i18n-usuarios-funcionarios-instituicoes.md) | i18n de Usuários/Funcionários/Instituições + máscaras via `v-mask` | Concluída | `feat/i18n` |
 | [TASK-606](completed/TASK-606-i18n-home-historico-stores.md) | i18n do Home/Histórico, stores Pinia e telas públicas | Concluída | `feat/i18n` |
 | [TASK-607](completed/TASK-607-i18n-fechamento-guardrails.md) | Fechamento: conformidade do backend, guardrails e documentação | Concluída | `feat/i18n` |
+| [TASK-743](TASK-743-medications-template-literals.md) | Quatro textos fixos nas telas de medicamentos, achados pela varredura de templates da TASK-740 | Planejada — depois da TASK-740 | `fix/TASK-743-medications-template-literals` |
 
 #### Dependências
 

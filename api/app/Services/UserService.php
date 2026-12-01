@@ -52,6 +52,8 @@ class UserService
             }
 
             $target->update($data);
+            // The linked employee follows the user's name and email.
+            $employeeChanges = array_intersect_key($target->getChanges(), array_flip(['name', 'email']));
 
             if (($data['status'] ?? null) === Status::Inactive->value) {
                 $target->tokens()->delete();
@@ -71,6 +73,10 @@ class UserService
                     $employee = Employee::query()->lockForUpdate()->find($employee->id);
                     $employee?->update(['facility_id' => $target->facility_id, 'wing_id' => null]);
                 }
+            }
+
+            if ($employeeChanges !== [] && $target->employee !== null) {
+                $target->employee->update($employeeChanges);
             }
 
             if (isset($data['role'])) {

@@ -35,7 +35,7 @@
 | 5 | Funcionário sem usuário salvo com o e-mail de um candidato elegível da mesma unidade da ficha: ao clicar em Salvar, o app mostra o modal **"Deseja vincular ao usuário <nome> (<papel>)?"** com Continuar e Cancelar, mesmo com senha vazia. Continuar vincula. Cancelar volta ao formulário preenchido. | Implementada — TASK-742 |
 | 6 | Ao vincular, **o papel passa a ser o do cadastro do funcionário, nunca o do usuário**, mesmo que o usuário seja admin. Se for o mesmo, nada muda. A senha não muda. | Implementada — TASK-742 |
 | 7 | Só admin recebe o resumo do candidato e confirma o vínculo. Ao tentar vincular o próprio usuário, recebe erro no campo e-mail. | Implementada — TASK-742 |
-| 8 | A tela de usuários **recusa o e-mail de outro funcionário não excluído**: "Já existe um funcionário com este e-mail." A própria ficha vinculada é aceita. Quando o e-mail também será gravado na ficha vinculada, outras fichas excluídas continuam reservando o endereço pelo índice único. | Cadastro implementado — TASK-742. Sincronização planejada — TASK-740. |
+| 8 | A tela de usuários **recusa o e-mail de outro funcionário não excluído**: "Já existe um funcionário com este e-mail." A própria ficha vinculada é aceita. Quando o e-mail também será gravado na ficha vinculada, outras fichas excluídas continuam reservando o endereço pelo índice único. | Cadastro implementado — TASK-742. Sincronização implementada — TASK-740. |
 
 Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido em 2026-11-29:
 1. criar o funcionário `nutri311@example.com` sem acesso: 201;
@@ -61,7 +61,7 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 | Editar nome ou e-mail do funcionário | O usuário vinculado acompanha. E-mail de outro usuário, inclusive excluído, dá 422 no campo e-mail e preserva os dois cadastros. | Implementada — TASK-742. |
 | Trocar a unidade do funcionário | O usuário vinculado acompanha | Vale hoje |
 | Trocar a unidade do usuário | O funcionário acompanha e perde a ala | Vale hoje |
-| Editar nome ou e-mail do usuário | O funcionário acompanha | Planejada — TASK-740 (hoje não acompanha) |
+| Editar nome ou e-mail do usuário | O funcionário acompanha | Implementada — TASK-740 |
 | Desligar "acesso" no funcionário | O usuário fica inativo e perde as sessões | Implementada — TASK-739 |
 | Desativar ou excluir o funcionário | O usuário vinculado fica inativo e perde as sessões. A desativação prevalece se o formulário também enviar `access_enabled: true`. Reativar só a ficha mantém o usuário inativo. | Implementada — TASK-739 |
 | Desativar o usuário | A sessão ativa é encerrada (tokens apagados; middleware responde 401) | Implementada — TASK-739 |
