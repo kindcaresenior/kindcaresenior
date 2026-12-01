@@ -512,25 +512,25 @@ const SCRIPT_TEXT_EXCEPTIONS: ScriptTextException[] = [
     file: "modules/residentes/views/sections/AllergiesSection.vue",
     texts: ["Dipirona", "Penicilina", "Amendoim", "Leite", "Glúten", "Pólen", "Látex", "Frutos do mar"],
     reason: "Sugestões do campo de alergia: são o dado gravado no prontuário, não rótulo.",
-    resolves: "Decisão pendente — relatório da TASK-744, seção 3.1.",
+    resolves: "TASK-748 (decisão pendente).",
   },
   {
     file: "modules/residentes/views/sections/HealthRecordsSection.vue",
     texts: ["coraç", "demên"],
     reason: "Heurística de ícone por trecho do texto livre da condição.",
-    resolves: "Decisão pendente — relatório da TASK-744, seção 3.2.",
+    resolves: "TASK-749 (decisão pendente).",
   },
   {
     file: "modules/funcionarios/domain.ts",
     texts: ["enfermeiro chefe", "cuidador sênior"],
     reason: "Cor do selo escolhida pelo nome do cargo, texto livre da API.",
-    resolves: "Decisão pendente — relatório da TASK-744, seção 3.3.",
+    resolves: "TASK-750 (decisão pendente).",
   },
   {
     file: "modules/landing/views/LandingView.vue",
     texts: ["<AJUSTAR: URL do repositório no GitHub>"],
     reason: "URL do repositório ainda não definida.",
-    resolves: "Decisão de produto — relatório da TASK-744, seção 5.",
+    resolves: "TASK-751 (decisão pendente).",
   },
 ];
 

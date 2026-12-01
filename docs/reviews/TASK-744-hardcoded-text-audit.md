@@ -223,10 +223,10 @@ Revisado em 2026-11-30: as correções de uma linha foram agrupadas para que cad
 |---|---|---|---|
 | 1 | [TASK-745](../tasks/completed/TASK-745-fix-static-attribute-texts.md) — textos fixos em atributos | Os 4 textos de interface da tabela 2 (#4 a #7 e #9), a correção do `"+ Adicionar registro"` (pt-BR e en) e a regra 1 (atributos estáticos) com a exceção `KindCareSenior` | 5 ocorrências + 1 chave ajustada + ~20 linhas de teste |
 | 2 | [TASK-746](../tasks/completed/TASK-746-script-text-scan-rules.md) — varredura de `<script>` e `.ts` | Regras 2, 3, 4 e 6, com exceções nomeadas para os casos de decisão (alérgenos, condições, cargos) e para a URL provisória, cada uma citando o que a resolve | ~40 linhas de teste, sem mudança de UI |
-| 3 | URL do repositório na landing | `LandingView.vue:11`. Depende da URL definitiva (decisão de produto); remove a exceção da TASK-746 | 1 linha |
-| 4 | Decisão — alérgenos (3.1) | Opção escolhida. Se B: task de API (catálogo + migração) e front | 8 textos |
-| 5 | Decisão — categoria de condição (3.2) | Opção escolhida. Se B: campo `category` + backfill + mapa no front. Os falsos positivos ("depressão", "primário") pesam a favor de B | 16 radicais |
-| 6 | Decisão — código de cargo (3.3) | Opção escolhida. Se B: `position.code` + cadastro + mapa no front | 4 strings |
+| 3 | [TASK-751](../tasks/TASK-751-landing-repository-url.md) — URL do repositório na landing | `LandingView.vue:11`. Depende da URL definitiva (decisão de produto); remove a exceção da TASK-746 | 1 linha |
+| 4 | [TASK-748](../tasks/TASK-748-allergy-suggestions-from-catalog.md) — alérgenos (3.1) | A API já tem um catálogo global (`allergies`); a task propõe usar ele como fonte das sugestões | 8 textos |
+| 5 | [TASK-749](../tasks/TASK-749-health-condition-icons.md) — ícone das condições (3.2) | Decisão pendente. B recomenda corrigir a busca no front; C propõe `body_system` na API e preenchimento dos registros antigos | 16 radicais |
+| 6 | [TASK-750](../tasks/TASK-750-position-badge-code.md) — código de cargo (3.3) | Decisão pendente. B recomenda `code` no cargo, com migração e mapa código → cor no front | 4 strings |
 
 As regras 5 (locale fixo) e 7 (`{{ }}` e bindings sem `t()`) não encontraram nada hoje. Ficam fora por enquanto: podem entrar depois, se aparecer um caso.
 
