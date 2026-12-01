@@ -1,9 +1,9 @@
 # TASK-746 — Varredura de textos fixos em `<script>` e `.ts`
 
-**Status:** Concluída (mergeada na `develop`).\
+**Status:** Concluída (mergeada na `develop`, `de6ebfc`).\
 **Branch:** `test/TASK-746-script-text-scan-rules`\
 **Depende de:** [TASK-745](TASK-745-fix-static-attribute-texts.md), já mergeada na `develop`.\
-**Origem:** relatório da [TASK-744](../TASK-744-hardcoded-text-audit.md), [`docs/reviews/TASK-744-hardcoded-text-audit.md`](../../reviews/TASK-744-hardcoded-text-audit.md): regras 2, 3, 4 e 6 da seção 4 e casos que pedem decisão da seção 3.\
+**Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), [`docs/reviews/TASK-744-hardcoded-text-audit.md`](../../reviews/TASK-744-hardcoded-text-audit.md): regras 2, 3, 4 e 6 da seção 4 e casos que pedem decisão da seção 3.\
 **Referências:** `web/src/test/literal-scan.test.ts`, `web/src/modules/residentes/views/sections/AllergiesSection.vue`, `web/src/modules/residentes/views/sections/HealthRecordsSection.vue`, `web/src/modules/funcionarios/domain.ts`, `web/src/modules/landing/views/LandingView.vue`, `web/src/i18n/index.ts`.
 
 ## Contexto
