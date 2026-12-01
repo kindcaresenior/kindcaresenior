@@ -7,14 +7,13 @@ import { i18n } from "@/i18n";
 
 // Named exports - Oxc/Vite compatible
 // Papéis atribuíveis nos formulários do módulo `users`. NÃO use esta lista
-// para rotular papéis — use `roleLabelKey()`. `nutritionist` fica fora daqui
-// até uma task torná-lo atribuível no formulário (o backend já o suporta).
-export const AVAILABLE_ROLES = ["admin", "head_nurse", "nurse", "caregiver", "doctor", "familiar"];
+// para rotular papéis — use `roleLabelKey()`.
+export const AVAILABLE_ROLES = ["admin", "head_nurse", "nurse", "caregiver", "doctor", "nutritionist", "kitchen", "familiar"];
 
 // Chave de catálogo do rótulo de um role. A chave é o valor do enum
 // UserRole (inglês, vindo da API) — ver AGENTS.md. Decide pela existência
 // da chave no catálogo (`te`), NÃO por `AVAILABLE_ROLES`: um papel pode ter
-// rótulo traduzido sem ser atribuível no formulário (`nutritionist`). Role
+// rótulo traduzido sem ser atribuível em um formulário. Role
 // sem rótulo no catálogo devolve o próprio valor da API: em um `t()` ele cai
 // no texto como está, em vez de exibir um caminho de chave na tela.
 export function roleLabelKey(role: string): string {

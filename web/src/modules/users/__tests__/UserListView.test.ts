@@ -75,6 +75,13 @@ describe("UserListView", () => {
     expect(wrapper.findAll(".badge-success").map((badge) => badge.text())).toContain("Enfermeira chefe");
   });
 
+  it("offers nutritionist and kitchen in the role filter", async () => {
+    const wrapper = await mountPage();
+    await wrapper.get("[data-test='filter-btn']").trigger("click");
+    expect(wrapper.find("option[value='nutritionist']").exists()).toBe(true);
+    expect(wrapper.find("option[value='kitchen']").exists()).toBe(true);
+  });
+
   it("lists users of the facility the admin picks, starting with their own", async () => {
     const wrapper = await mountPage();
     expect(fetchUsers).toHaveBeenCalledWith(1);

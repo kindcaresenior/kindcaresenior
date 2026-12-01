@@ -33,6 +33,8 @@ describe("papéis de emergência em usuários", () => {
   it.each([
     ["head_nurse", "Enfermeira chefe", "Head nurse"],
     ["doctor", "Médico", "Doctor"],
+    ["nutritionist", "Nutricionista", "Nutritionist"],
+    ["kitchen", "Cozinha", "Kitchen"],
   ])("%s pode ser atribuído e tem rótulo e descrição", (role, ptBR, en) => {
     expect(AVAILABLE_ROLES).toContain(role);
     expect(testI18n.global.t(roleLabelKey(role))).toBe(ptBR);

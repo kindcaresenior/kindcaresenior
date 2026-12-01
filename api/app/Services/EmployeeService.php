@@ -107,7 +107,7 @@ class EmployeeService
 
             if ($candidate === null) {
                 Validator::make($data, ['password' => ['nullable', 'string', 'min:8']])->validate();
-                if (($data['status'] ?? $employee->status->value) === Status::Active->value && ($data['access_enabled'] ?? false) === true) {
+                if (($data['status'] ?? $employee->status->value) === Status::Active->value && ($data['access_enabled'] ?? false) === true && $employee->user_id === null) {
                     Validator::make($data, ['role' => ['required']])->validate();
                 }
             }
@@ -174,8 +174,8 @@ class EmployeeService
         if ($existing !== null) {
             $updates = ['status' => Status::Active->value];
 
-            if (($data['role'] ?? null) !== null && $data['role'] !== $existing->getRoleNames()->first()) {
-                $existing->syncRoles($data['role']);
+            if (($data['role'] ?? null) !== null && $data['role'] !== $existing->orderedRoleNames()->first()) {
+                $existing->syncRoles(UserRole::rolesToAssign($data['role']));
             }
 
             if (($data['password'] ?? null) !== null) {
@@ -197,7 +197,7 @@ class EmployeeService
             'photo_url' => $employee->photo_url,
         ]);
         $user->saveQuietly();
-        $user->assignRole($data['role'] ?? 'caregiver');
+        $user->assignRole(UserRole::rolesToAssign($data['role'] ?? 'caregiver'));
 
         $employee->update(['user_id' => $user->id]);
     }

@@ -323,7 +323,9 @@ const goBack = () => {
                 {{ t("employees.detail.labels.linkedLogin") }}
               </dt>
               <dd class="body-md text-on-surface font-semibold break-all" data-test="employee-access-email">{{ employee.access.email }}</dd>
-              <dd class="body-sm text-on-surface-variant mt-1">{{ t(roleLabelKey(employee.access.role)) }}</dd>
+              <dd class="body-sm text-on-surface-variant mt-1" data-test="employee-access-role">
+                {{ employee.access.role ? t(roleLabelKey(employee.access.role)) : t("employees.form.access.noRole") }}
+              </dd>
             </div>
           </div>
           <div v-else class="flex items-start gap-3">

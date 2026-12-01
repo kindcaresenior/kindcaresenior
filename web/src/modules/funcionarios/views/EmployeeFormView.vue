@@ -7,6 +7,8 @@ import {
   ListboxOption,
   ListboxOptions,
 } from "@headlessui/vue";
+import RoleSelector from "@/modules/users/components/RoleSelector.vue";
+import { EMPLOYEE_ROLES } from "@/modules/funcionarios/types";
 import AppModal from "@/shared/components/AppModal.vue";
 import AppTextField from "@/shared/components/AppTextField.vue";
 import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
@@ -76,16 +78,13 @@ interface EmployeeForm {
   registry: string;
   wing_id: string;
   access_enabled: boolean;
-  access_role: EmployeeRole;
+  access_role: string;
   password: string;
   send_instructions: boolean;
   photo_url: string;
 }
 
-const roleOptions: { value: EmployeeRole; label: string }[] = [
-  { value: "nurse", label: t(roleLabelKey("nurse")) },
-  { value: "caregiver", label: t(roleLabelKey("caregiver")) },
-];
+const roleOptions = EMPLOYEE_ROLES.map((value) => ({ value }));
 
 // Opções carregadas de catálogo: o rótulo é resolvido na view para que a troca
 // de locale reaja sem remontar o array.
@@ -131,11 +130,6 @@ const selectedWingLabel = computed(() => {
     : t("employees.form.fields.wingPlaceholder");
 });
 
-const selectedRoleLabel = computed(() => {
-  if (!formData.access_role) return t("employees.form.access.profilePlaceholder");
-  return t(roleLabelKey(formData.access_role));
-});
-
 const selectedWingTypeLabel = computed(() =>
   wingForm.type ? wingTypeOptionLabel(wingForm.type) : wingTypeOptionLabel("wing"),
 );
@@ -163,6 +157,23 @@ const formData = reactive<EmployeeForm>(emptyForm());
 const fieldErrors = reactive<Record<string, string>>({});
 
 const hasLinkedUser = computed(() => store.currentEmployee?.access != null);
+
+// Role the linked user had when the record was loaded ("" when they have none).
+// On a linked record the role is sent only when the admin picks another one,
+// so saving without touching the profile never changes the user's roles.
+const loadedRole = ref("");
+
+const isEmployeeRole = (role: string): role is EmployeeRole =>
+  EMPLOYEE_ROLES.includes(role as EmployeeRole);
+
+// With access off the role is only shown: the API ignores it in that state.
+const canChooseLinkedRole = computed(
+  () => formData.access_enabled && (formData.access_role === "" || isEmployeeRole(formData.access_role)),
+);
+
+const linkedRoleLabel = computed(() =>
+  loadedRole.value ? t(roleLabelKey(loadedRole.value)) : t("employees.form.access.noRole"),
+);
 
 const toDateInputValue = (value: string | null | undefined): string => {
   if (!value) return "";
@@ -216,10 +227,8 @@ const loadEmployee = async (id: number) => {
       facilityId.value = employee.facility_id;
       if (isAdmin.value && wingsFacilityId.value !== employee.facility_id) await loadWings();
       formData.photo_url = employee.photo_url ?? "";
-      formData.access_role =
-        employee.access?.role === "nurse" || employee.access?.role === "caregiver"
-          ? employee.access.role
-          : DEFAULT_ROLE;
+      loadedRole.value = employee.access?.role ?? "";
+      formData.access_role = employee.access ? loadedRole.value : DEFAULT_ROLE;
       formData.password = "";
       formData.send_instructions = false;
       formData.access_enabled = employee.access?.status === "active";
@@ -394,7 +403,7 @@ function validate(): boolean {
   if (!formData.position_id) {
     fieldErrors.position_id = t("employees.messages.errors.position");
   }
-  if (formData.access_enabled) {
+  if (formData.access_enabled && !hasLinkedUser.value) {
     if (!formData.access_role) {
       fieldErrors.access_role = t("employees.messages.errors.accessRole");
     }
@@ -495,7 +504,8 @@ const onSubmit = async (confirmed = false) => {
 
   if (formData.access_enabled) {
     payload.access_enabled = true;
-    payload.role = formData.access_role;
+    const roleChanged = !hasLinkedUser.value || formData.access_role !== loadedRole.value;
+    if (roleChanged && isEmployeeRole(formData.access_role)) payload.role = formData.access_role;
     if (formData.password) payload.password = formData.password;
     if (!hasLinkedUser.value && formData.send_instructions) payload.send_instructions = true;
   } else if (hasLinkedUser.value) {
@@ -532,7 +542,7 @@ const onSubmit = async (confirmed = false) => {
     if (response?.status === 409 && response.data?.user) {
       linkCandidate.value = response.data.user;
       linkPayload.value = { ...payload } as EmployeePayload;
-      linkRole.value = formData.access_enabled ? formData.access_role : "";
+      linkRole.value = formData.access_enabled && isEmployeeRole(formData.access_role) ? formData.access_role : "";
       return;
     }
     // A failed confirmation closes the modal so the field errors are visible.
@@ -1218,73 +1228,18 @@ const goBack = () => {
                 </span>
               </div>
 
-              <!-- Perfil de Permissão -->
-              <div class="space-y-1.5">
-                <label id="label_access_role_create" class="block text-xs font-bold text-on-surface">
-                  {{ t("employees.form.access.permissionProfile") }} <span class="text-error">*</span>
-                </label>
-                <div class="relative">
-                  <Listbox v-model="formData.access_role" as="div" class="relative">
-                    <span class="form-icon material-symbols-outlined z-10">verified_user</span>
-                    <ListboxButton
-                      class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
-                      :class="{ 'form-field-error': fieldErrors.access_role }"
-                      :aria-invalid="!!fieldErrors.access_role"
-                      aria-labelledby="label_access_role_create"
-                    >
-                      <span class="block truncate">
-                        {{ selectedRoleLabel }}
-                      </span>
-                      <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
-                    </ListboxButton>
-
-                    <transition
-                      leave-active-class="transition duration-100 ease-in"
-                      leave-from-class="opacity-100"
-                      leave-to-class="opacity-0"
-                    >
-                      <ListboxOptions
-                        class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
-                      >
-                        <ListboxOption
-                          v-slot="{ active, selected }"
-                          v-for="r in roleOptions"
-                          :key="r.value"
-                          :value="r.value"
-                          as="template"
-                        >
-                          <li
-                            :class="[
-                              active ? 'bg-primary/10 text-primary' : 'text-on-surface',
-                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
-                            ]"
-                          >
-                            <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
-                              {{ r.label }}
-                            </span>
-                            <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
-                          </li>
-                        </ListboxOption>
-                      </ListboxOptions>
-                    </transition>
-                  </Listbox>
-
-                  <select
-                    id="access_role"
-                    v-model="formData.access_role"
-                    class="sr-only"
-                    tabindex="-1"
-                    aria-hidden="true"
-                    data-test="input-access-role"
-                  >
-                    <option v-for="r in roleOptions" :key="r.value" :value="r.value">
-                      {{ r.label }}
-                    </option>
-                  </select>
+              <div class="space-y-1.5 sm:col-span-2">
+                <RoleSelector
+                  v-if="isEmployeeRole(formData.access_role)"
+                  :roles="EMPLOYEE_ROLES"
+                  :model-value="formData.access_role"
+                  @update:model-value="formData.access_role = $event"
+                />
+                <div v-else>
+                  <p class="headline-sm font-semibold text-primary">{{ t("users.form.accessProfile") }}</p>
+                  <p>{{ t(roleLabelKey(formData.access_role)) }}</p>
                 </div>
-                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">
-                  {{ fieldErrors.access_role }}
-                </p>
+                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">{{ fieldErrors.access_role }}</p>
               </div>
 
               <!-- Senha -->
@@ -1349,74 +1304,20 @@ const goBack = () => {
                 </div>
               </div>
 
-              <!-- Perfil de Permissão -->
-              <div class="space-y-1.5">
-                <label id="label_access_role_manage" class="block text-xs font-bold text-on-surface">
-                  {{ t("employees.form.access.permissionProfile") }}
-                </label>
-                <div class="relative">
-                  <Listbox v-model="formData.access_role" as="div" class="relative">
-                    <span class="form-icon material-symbols-outlined z-10">verified_user</span>
-                    <ListboxButton
-                      class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
-                      :class="{ 'form-field-error': fieldErrors.access_role }"
-                      :aria-invalid="!!fieldErrors.access_role"
-                      aria-labelledby="label_access_role_manage"
-                    >
-                      <span class="block truncate">
-                        {{ selectedRoleLabel }}
-                      </span>
-                      <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
-                    </ListboxButton>
-
-                    <transition
-                      leave-active-class="transition duration-100 ease-in"
-                      leave-from-class="opacity-100"
-                      leave-to-class="opacity-0"
-                    >
-                      <ListboxOptions
-                        class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
-                      >
-                        <ListboxOption
-                          v-slot="{ active, selected }"
-                          v-for="r in roleOptions"
-                          :key="r.value"
-                          :value="r.value"
-                          as="template"
-                        >
-                          <li
-                            :class="[
-                              active ? 'bg-primary/10 text-primary' : 'text-on-surface',
-                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
-                            ]"
-                          >
-                            <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
-                              {{ r.label }}
-                            </span>
-                            <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
-                          </li>
-                        </ListboxOption>
-                      </ListboxOptions>
-                    </transition>
-                  </Listbox>
-
-                  <select
-                    id="access_role"
-                    v-model="formData.access_role"
-                    class="sr-only"
-                    tabindex="-1"
-                    aria-hidden="true"
-                    data-test="input-access-role"
-                  >
-                    <option v-for="r in roleOptions" :key="r.value" :value="r.value">
-                      {{ r.label }}
-                    </option>
-                  </select>
+              <div class="space-y-1.5 sm:col-span-2">
+                <RoleSelector
+                  v-if="canChooseLinkedRole"
+                  :roles="EMPLOYEE_ROLES"
+                  :model-value="formData.access_role"
+                  @update:model-value="formData.access_role = $event"
+                />
+                <div v-else data-test="access-role-readonly">
+                  <p class="headline-sm font-semibold text-primary">{{ t("users.form.accessProfile") }}</p>
+                  <p>{{ linkedRoleLabel }}</p>
                 </div>
-                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">
-                  {{ fieldErrors.access_role }}
-                </p>
+                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">{{ fieldErrors.access_role }}</p>
               </div>
+
             </div>
 
             <!-- Senha definida + Redefinir senha (apenas com acesso ativo) -->

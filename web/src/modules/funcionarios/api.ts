@@ -34,7 +34,7 @@ interface EmployeeApiDto {
   status: string;
   registry: string | null;
   wing: { id: number; name: string; type: string; floor: string | null } | null;
-  access: { id: number; email: string; role: string; status: string } | null;
+  access: { id: number; email: string; role: string | null; status: string } | null;
   facility_id: number | null;
   photo_url: string | null;
   created_at?: string;

@@ -3,7 +3,7 @@
 **Status:** Concluída (mergeada na `develop`, `c799ca5`).\
 **Branch:** `fix/TASK-736-home-by-role`\
 **Depende de:** nada (pode ir junto ou depois da TASK-735).\
-**Referências:** [relatório da TASK-734](../reviews/TASK-734-mobile-navigation-review.md) (linha "Início" da matriz), `web/src/modules/home/views/Home.vue`, `api/app/Policies/DashboardPolicy.php`, `web/src/modules/nutrition/constants.ts`.
+**Referências:** [relatório da TASK-734](../../reviews/TASK-734-mobile-navigation-review.md) (linha "Início" da matriz), `web/src/modules/home/views/Home.vue`, `api/app/Policies/DashboardPolicy.php`, `web/src/modules/nutrition/constants.ts`.
 
 ## Contexto
 

@@ -1,9 +1,9 @@
 # TASK-737 — Web: atalhos mobile por papel e ajustes visuais
 
-**Status:** Implementada na branch, aguardando review. Decisões confirmadas em 2026-11-29 (seção "Decisões").\
+**Status:** Concluída (mergeada na `develop`, `5c9164d`). Decisões confirmadas em 2026-11-29 (seção "Decisões").\
 **Branch:** `feature/TASK-737-mobile-shortcuts`\
 **Depende de:** [TASK-735](TASK-735-mobile-menu-route-access.md) mergeada (usa o helper de acesso à rota).\
-**Referências:** [relatório da TASK-734](../reviews/TASK-734-mobile-navigation-review.md) ("Medição de toques" e "Observações visuais"), `web/src/components/AppBottomNav.vue`, `web/src/components/MobileSecondaryMenu.vue`, `web/src/components/AppTopbar.vue`, `web/src/modules/home/views/Home.vue`.
+**Referências:** [relatório da TASK-734](../../reviews/TASK-734-mobile-navigation-review.md) ("Medição de toques" e "Observações visuais"), `web/src/components/AppBottomNav.vue`, `web/src/components/MobileSecondaryMenu.vue`, `web/src/components/AppTopbar.vue`, `web/src/modules/home/views/Home.vue`.
 
 ## Contexto
 

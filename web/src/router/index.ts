@@ -293,7 +293,7 @@ export const routes = [
     path: "/funcionarios/:id",
     name: "funcionarios-detail",
     component: () => import("@/modules/funcionarios/views/EmployeeDetailView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
   {
     path: "/funcionarios/:id/editar",

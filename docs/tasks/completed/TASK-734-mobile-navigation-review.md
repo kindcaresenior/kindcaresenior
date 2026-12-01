@@ -1,6 +1,6 @@
 # TASK-734 — Revisão da navegação mobile (só análise e proposta)
 
-**Status:** Planejada\
+**Status:** Concluída ([relatório](../../reviews/TASK-734-mobile-navigation-review.md)).\
 **Branch:** `docs/TASK-734-mobile-navigation-review`\
 **Tipo:** revisão. **Não implemente nada:** o resultado é um relatório com diagnóstico, respostas às perguntas e uma proposta de navegação. A implementação será uma task separada, escrita a partir deste relatório.\
 **Referências:** `web/src/App.vue`, `web/src/components/AppBottomNav.vue`, `web/src/components/MobileSecondaryMenu.vue`, `web/src/components/AppSidebar.vue` (e `SidebarNavItem.vue`, `SidebarFlyout.vue`), `web/src/components/AppTopbar.vue`, `web/src/shared/composables/useMobileMenu.ts`, `web/src/shared/composables/usePermission.ts`, `web/src/router/index.ts`, `web/src/i18n/catalogs/*/common.ts` (`common.nav`, `common.mobile`), tasks anteriores de mobile em `docs/tasks/completed/` (`TASK-FIX-MOBILE-NAV-002`, `TASK-FIX-MOBILE-OVERFLOW-001`, `TASK-309-frontend-caregiver-mobile`, `TASK-719-daily-nursing-evolution`), `AGENTS.md` (rotas, papéis, i18n, design system).

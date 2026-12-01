@@ -1,6 +1,6 @@
 import api from "@/shared/http";
 
-export type UserRole = "admin" | "head_nurse" | "nurse" | "caregiver" | "doctor" | "familiar";
+export type UserRole = "admin" | "head_nurse" | "nurse" | "caregiver" | "doctor" | "nutritionist" | "kitchen" | "familiar";
 export type UserStatus = "active" | "inactive";
 
 export interface User {

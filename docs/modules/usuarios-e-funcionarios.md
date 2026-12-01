@@ -46,12 +46,12 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 
 | Tela | Quem usa | Papéis oferecidos | Situação |
 |---|---|---|---|
-| Usuários | Só admin | Todos: `admin`, `head_nurse`, `nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`, `familiar` | Hoje faltam `nutritionist` e `kitchen` — TASK-738 |
-| Funcionários (acesso) | Só admin | `nurse`, `head_nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`. **Nunca** `admin` nem `familiar`. | A TASK-742 usa `nurse` e `caregiver`, os papéis disponíveis hoje. A TASK-738 amplia a lista no formulário e no modal. |
+| Usuários | Só admin | Todos: `admin`, `head_nurse`, `nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`, `familiar` | Implementada — TASK-738 |
+| Funcionários (acesso) | Só admin | `nurse`, `head_nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`. **Nunca** `admin` nem `familiar`. | Implementada — TASK-738 |
 
-- **Só o admin cria e edita funcionários**, pela tela e pela API. Hoje a `EmployeePolicy` ainda deixa a enfermeira criar e editar pela API; isso muda na TASK-738. A enfermeira pode **ver** os funcionários da própria unidade.
+- **Só o admin cria e edita funcionários**, pela tela e pela API. A enfermeira pode **ver** os funcionários da própria unidade.
 - A lista de papéis do funcionário **não** é `UserRole::staffValues()`, que exclui `doctor` (escala de funcionários). Usar uma lista própria (TASK-738).
-- `head_nurse` sempre recebe também `nurse` (`UserRole::rolesToAssign()`). O papel principal se lê com `User::orderedRoleNames()->first()`, nunca com `getRoleNames()->first()`. Hoje o `EmployeeResource` (`access.role`) e o `EmployeeService::linkUser` ainda leem e trocam o papel sem essas regras; a TASK-738 corrige.
+- `head_nurse` sempre recebe também `nurse` (`UserRole::rolesToAssign()`). O papel principal se lê com `User::orderedRoleNames()->first()`.
 - As duas telas escolhem o papel com o **mesmo componente** (cards com nome e descrição) e o mesmo título — TASK-738.
 
 ## 4. O que um cadastro atualiza no outro
@@ -82,9 +82,9 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 
 | Task | Assunto |
 |---|---|
-| [TASK-739](../tasks/TASK-739-revoke-access-on-deactivation.md) | Usuário desativado perde a sessão; desativar ou excluir funcionário tira o acesso |
-| [TASK-742](../tasks/TASK-742-link-user-to-employee.md) | Vínculo pelo e-mail (modal), papel do funcionário, e-mail de funcionário recusado na tela de usuários |
-| [TASK-738](../tasks/TASK-738-assign-nutritionist-role.md) | Papéis nas duas telas, só admin cadastra funcionário, seletor de papel único |
+| [TASK-739](../tasks/completed/TASK-739-revoke-access-on-deactivation.md) | Usuário desativado perde a sessão; desativar ou excluir funcionário tira o acesso |
+| [TASK-742](../tasks/completed/TASK-742-link-user-to-employee.md) | Vínculo pelo e-mail (modal), papel do funcionário, e-mail de funcionário recusado na tela de usuários |
+| [TASK-738](../tasks/completed/TASK-738-assign-nutritionist-role.md) | Papéis nas duas telas, só admin cadastra funcionário, seletor de papel único |
 | [TASK-740](../tasks/TASK-740-employee-list-server-side.md) | Lista de funcionários pela API; usuário atualiza funcionário |
 
 Ordem de execução: TASK-739 → TASK-742 → TASK-738 → TASK-740.

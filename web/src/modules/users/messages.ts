@@ -44,6 +44,7 @@ const ptBR = {
     },
 
     form: {
+      accessProfile: "Perfil de acesso",
       newTitle: "Novo Usuário",
       editTitle: "Editar Usuário",
       breadcrumbNew: "Cadastro",
@@ -54,7 +55,6 @@ const ptBR = {
       subtitleCreate: "Preencha as informações para cadastrar um novo usuário.",
       sections: {
         identification: "Identificação & Avatar",
-        access: "Perfil de Acesso & Papel",
         credentials: "Credenciais & Segurança",
       },
       requiredHint: "* Campos obrigatórios",
@@ -96,6 +96,8 @@ const ptBR = {
         status: "Status",
       },
       roleDescriptions: {
+        nutritionist: "Acesso à avaliação nutricional, refeições e hidratação.",
+        kitchen: "Acesso à produção e às informações da cozinha.",
         admin: "Acesso total a relatórios, usuários, configurações e auditoria.",
         nurse: "Gestão clínica, triagem, prescrições e sinais vitais.",
         caregiver: "Registro de rotina, administração de doses e alertas SOS.",
@@ -200,6 +202,7 @@ const en: UsersMessages = {
     },
 
     form: {
+      accessProfile: "Access profile",
       newTitle: "New user",
       editTitle: "Edit user",
       breadcrumbNew: "Registration",
@@ -209,7 +212,6 @@ const en: UsersMessages = {
       subtitleCreate: "Fill in the details to register a new user.",
       sections: {
         identification: "Identification & Avatar",
-        access: "Access Profile & Role",
         credentials: "Credentials & Security",
       },
       requiredHint: "* Required fields",
@@ -250,6 +252,8 @@ const en: UsersMessages = {
         status: "Status",
       },
       roleDescriptions: {
+        nutritionist: "Access to nutritional assessment, meals and hydration.",
+        kitchen: "Access to kitchen production and information.",
         admin: "Full access to reports, users, settings and audit.",
         nurse: "Clinical management, triage, prescriptions and vital signs.",
         caregiver: "Routine records, dose administration and SOS alerts.",

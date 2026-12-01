@@ -24,6 +24,11 @@ enum UserRole: string
         return array_values(array_diff(self::values(), [self::Familiar->value, self::Doctor->value]));
     }
 
+    public static function employeeAccessValues(): array
+    {
+        return [self::Nurse->value, self::HeadNurse->value, self::Caregiver->value, self::Nutritionist->value, self::Kitchen->value, self::Doctor->value];
+    }
+
     /**
      * Roles a user receives when given `$role`: a head nurse is also a nurse,
      * so they keep every permission granted to nurses.

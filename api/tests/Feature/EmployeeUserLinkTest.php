@@ -36,6 +36,15 @@ it('asks to link an existing user without a password and preserves the password 
         ->and(Hash::check('original-password', $user->password))->toBeTrue();
 });
 
+it('assigns both nursing roles when linking a head nurse', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $user = User::factory()->withRole('caregiver')->create(['facility_id' => $admin->facility_id]);
+    $payload = [...linkEmployeePayload($user->email), 'link_user_id' => $user->id, 'role' => 'head_nurse'];
+
+    $this->actingAs($admin)->postJson('/api/employees', $payload)->assertCreated()->assertJsonPath('data.access.role', 'head_nurse');
+    expect($user->refresh()->hasRole('head_nurse'))->toBeTrue()->and($user->hasRole('nurse'))->toBeTrue();
+});
+
 it('requires a password when creating a new account', function () {
     $admin = User::factory()->withRole('admin')->create();
     $this->actingAs($admin)->postJson('/api/employees', linkEmployeePayload('new@example.com'))->assertUnprocessable()->assertJsonValidationErrors('password');

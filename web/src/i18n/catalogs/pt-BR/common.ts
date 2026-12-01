@@ -43,6 +43,7 @@ export default {
       head_nurse: "Enfermeira chefe",
       nurse: "Enfermeiro",
       nutritionist: "Nutricionista",
+      kitchen: "Cozinha",
     },
     // Rótulos dos campos que a API aceita/retorna — a chave é exatamente o
     // nome do campo (snake_case) que a API usa, então a mensagem de erro
