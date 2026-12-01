@@ -1,6 +1,6 @@
 # TASK-750 — Cor do selo do cargo escolhida pelo nome
 
-**Status:** Planejada — aguardando decisão.\
+**Status:** Em andamento.\
 **Branch:** `fix/TASK-750-position-badge`\
 **Depende de:** nada.\
 **Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 3.3, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
@@ -38,7 +38,7 @@ Na lista e no detalhe de funcionários, o cargo aparece num selo colorido. A cor
 
 ## Decisão
 
-**Pendente.** Recomendação: **B**. Se adotada, usar `nurse` verde (`badge-success`), `caregiver` amarelo (`badge-warning`) e os demais códigos, inclusive `doctor`, cinza (`badge-muted`). Não há `badge-info` no design system atual.
+**Opção B escolhida.** Cores: `nurse` verde (`badge-success`), `caregiver` amarelo (`badge-warning`) e os demais códigos, inclusive `doctor`, cinza (`badge-muted`). Não há `badge-info` no design system atual.
 
 ## Escopo (se a decisão for B)
 
@@ -73,9 +73,9 @@ Na lista e no detalhe de funcionários, o cargo aparece num selo colorido. A cor
 
 ## Critérios de aceite
 
-- [ ] A cor do selo vem do código do cargo, não do nome.
-- [ ] Os seis cargos do seed têm código depois da migração.
-- [ ] A exceção de `funcionarios/domain.ts` saiu da varredura.
+- [x] A cor do selo vem do código do cargo, não do nome.
+- [x] Os seis cargos do seed têm código depois da migração.
+- [x] A exceção de `funcionarios/domain.ts` saiu da varredura.
 
 ## Fora do escopo
 

@@ -299,7 +299,7 @@ const rangeEnd = computed(() => Math.min(page.value * store.pagination.per_page,
 
           <!-- Footer details -->
           <div class="pt-2 border-t border-outline-variant/30 flex items-center justify-between text-xs gap-2">
-            <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
+            <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.code)" data-test="position-badge">
               {{ emp.position.name }}
             </span>
             <span v-else class="text-on-surface-variant">—</span>
@@ -366,7 +366,7 @@ const rangeEnd = computed(() => Math.min(page.value * store.pagination.per_page,
                 {{ emp.email }}
               </td>
               <td class="px-4 py-4 body-md">
-                <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
+                <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.code)" data-test="position-badge">
                   {{ emp.position.name }}
                 </span>
                 <span v-else class="text-on-surface-variant">—</span>

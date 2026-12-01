@@ -292,7 +292,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-746](completed/TASK-746-script-text-scan-rules.md) | **Web (teste):** varredura de textos fixos em `<script>` e `.ts` (acento, listas exibidas, comparações em português, textos provisórios), com exceções nomeadas para os casos em decisão | Concluída (mergeada na `develop`, `de6ebfc`) | `test/TASK-746-script-text-scan-rules` |
 | [TASK-748](completed/TASK-748-allergy-suggestions-from-catalog.md) | **API + Web:** sugestões de alergia vindas do catálogo global da API, com os mesmos nomes exibidos no prontuário | Concluída (mergeada na `develop`, `db94c19`) | `fix/TASK-748-allergy-suggestions` |
 | [TASK-749](completed/TASK-749-health-condition-icons.md) | **Web:** ícone do registro de saúde escolhido por trecho do texto ("depressão" ganha ícone de coração, "primário" ganha de rim) | Concluída (mergeada na `develop`, `673dcc1`) | `fix/TASK-749-health-condition-icons` |
-| [TASK-750](TASK-750-position-badge-code.md) | **Decisão + API + Web:** cor do selo do cargo pelo código do cargo, não pelo nome | Planejada — aguardando decisão | `fix/TASK-750-position-badge` |
+| [TASK-750](TASK-750-position-badge-code.md) | **API + Web:** cor do selo do cargo pelo código do cargo, não pelo nome | Em andamento | `fix/TASK-750-position-badge` |
 | [TASK-751](TASK-751-landing-repository-url.md) | **Decisão + Web:** URL do repositório na página inicial (cinco links quebrados em produção) | Planejada — aguardando decisão | `fix/TASK-751-landing-repository-url` |
 
 #### Dependências

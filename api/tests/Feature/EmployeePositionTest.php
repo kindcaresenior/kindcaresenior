@@ -5,6 +5,7 @@ use App\Models\EmployeePosition;
 use App\Models\User;
 use Database\Seeders\EmployeePositionSeeder;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
     $this->seed(PermissionSeeder::class);
@@ -119,4 +120,74 @@ it('associates a position with an employee', function () {
     $response->assertStatus(200);
     expect($response->json('data.position.id'))->toBe($position->id)
         ->and($response->json('data.position.name'))->toBe('Cuidador');
+});
+
+it('seeds a code for each initial position', function () {
+    expect(EmployeePosition::orderBy('name')->get()->mapWithKeys(fn ($p) => [$p->name => $p->code?->value])->all())
+        ->toBe([
+            'Cuidador' => 'caregiver',
+            'Enfermeiro' => 'nurse',
+            'Fisioterapeuta' => 'physiotherapist',
+            'Médico' => 'doctor',
+            'Nutricionista' => 'nutritionist',
+            'Psicólogo' => 'psychologist',
+        ]);
+});
+
+it('backfills the code of the seeded names, ignoring accents, case and spaces', function () {
+    EmployeePosition::query()->delete();
+    $names = [' MEDICO ' => 'doctor', 'enfermeiro' => 'nurse', 'Psicologo' => 'psychologist', 'Técnico de enfermagem' => null];
+    foreach (array_keys($names) as $name) {
+        DB::table('employee_positions')->insert(['name' => $name, 'status' => 'active']);
+    }
+    $kept = EmployeePosition::factory()->create(['name' => 'Cuidador', 'code' => 'nurse']);
+
+    $migration = require database_path('migrations/2026_12_01_000002_backfill_employee_position_codes.php');
+    $migration->up();
+    $migration->up();
+
+    foreach ($names as $name => $code) {
+        expect(DB::table('employee_positions')->where('name', $name)->value('code'))->toBe($code);
+    }
+    // A code already set is never overwritten.
+    expect($kept->refresh()->code->value)->toBe('nurse');
+});
+
+it('creates and updates a position with a code, shared by more than one position', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $created = $this->actingAs($admin)->postJson('/api/employee-positions', [
+        'name' => 'Técnico de enfermagem',
+        'code' => 'nurse',
+    ])->assertStatus(201);
+    expect($created->json('data.code'))->toBe('nurse');
+
+    $id = $created->json('data.id');
+    $this->actingAs($admin)->putJson("/api/employee-positions/{$id}", ['code' => 'caregiver'])
+        ->assertOk()->assertJsonPath('data.code', 'caregiver');
+    $this->actingAs($admin)->putJson("/api/employee-positions/{$id}", ['code' => null])
+        ->assertOk()->assertJsonPath('data.code', null);
+    $this->actingAs($admin)->putJson("/api/employee-positions/{$id}", ['code' => 'nurse'])->assertOk();
+
+    expect(EmployeePosition::where('code', 'nurse')->count())->toBe(2);
+});
+
+it('rejects an unknown position code', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $position = EmployeePosition::where('name', 'Cuidador')->first();
+
+    $this->actingAs($admin)->postJson('/api/employee-positions', ['name' => 'Cargo X', 'code' => 'other'])
+        ->assertStatus(422)->assertJsonValidationErrors('code');
+    $this->actingAs($admin)->putJson("/api/employee-positions/{$position->id}", ['code' => 'enfermeiro'])
+        ->assertStatus(422)->assertJsonValidationErrors('code');
+});
+
+it('returns the position code inside the employee', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $position = EmployeePosition::where('name', 'Enfermeiro')->first();
+    $employee = Employee::factory()->create(['facility_id' => $admin->facility_id, 'position_id' => $position->id]);
+
+    $this->actingAs($admin)->getJson("/api/employees/{$employee->id}")
+        ->assertOk()
+        ->assertJsonPath('data.position', ['id' => $position->id, 'name' => 'Enfermeiro', 'code' => 'nurse']);
 });

@@ -185,7 +185,7 @@ const goBack = () => {
             <div class="mt-2 flex flex-wrap items-center gap-2">
               <span
                 v-if="employee.position"
-                :class="employeePositionBadgeClass(employee.position.name)"
+                :class="employeePositionBadgeClass(employee.position.code)"
                 data-test="position-badge"
               >
                 {{ employee.position.name }}

@@ -12,6 +12,7 @@ class EmployeePositionResource extends JsonResource
         return [
             'id' => $this->id,
             'name' => $this->name,
+            'code' => $this->code?->value,
             'description' => $this->description,
             'status' => $this->status?->value,
         ];

@@ -3,9 +3,11 @@ import type {
   Employee,
   EmployeePayload,
   EmployeePosition,
+  EmployeePositionCode,
   EmployeePositionPayload,
   EmployeeStatus,
 } from "./types";
+import { EMPLOYEE_POSITION_CODES } from "./types";
 
 interface EmployeeListResponse {
   data: EmployeeApiDto[];
@@ -30,7 +32,7 @@ interface EmployeeApiDto {
   phone: string | null;
   birth_date: string | null;
   admission_date: string | null;
-  position: { id: number; name: string } | null;
+  position: { id: number; name: string; code?: string | null } | null;
   status: string;
   registry: string | null;
   wing: { id: number; name: string; type: string; floor: string | null } | null;
@@ -44,6 +46,7 @@ interface EmployeeApiDto {
 interface PositionDto {
   id: number;
   name: string;
+  code?: string | null;
   description: string | null;
   status: string;
 }
@@ -55,6 +58,13 @@ function toStatus(value: string | undefined): EmployeeStatus {
   return EMPLOYEE_STATUSES.includes(value as EmployeeStatus)
     ? (value as EmployeeStatus)
     : "active";
+}
+
+// An unknown code from the API is treated as unclassified.
+function toPositionCode(value: string | null | undefined): EmployeePositionCode | null {
+  return EMPLOYEE_POSITION_CODES.includes(value as EmployeePositionCode)
+    ? (value as EmployeePositionCode)
+    : null;
 }
 
 function toEmployee(raw: EmployeeApiDto): Employee {
@@ -69,7 +79,7 @@ function toEmployee(raw: EmployeeApiDto): Employee {
     birth_date: raw.birth_date ?? "",
     admission_date: raw.admission_date ?? null,
     position: raw.position
-      ? { id: raw.position.id, name: raw.position.name }
+      ? { id: raw.position.id, name: raw.position.name, code: toPositionCode(raw.position.code) }
       : null,
     registry: raw.registry ?? null,
     wing: raw.wing
@@ -184,6 +194,7 @@ export async function listEmployeePositions(
   return (data.data ?? []).map((p) => ({
     id: p.id,
     name: p.name,
+    code: toPositionCode(p.code),
     description: p.description ?? null,
     status: toStatus(p.status),
   }));
@@ -196,5 +207,5 @@ export async function createEmployeePosition(
     "/employee-positions",
     payload,
   );
-  return { id: data.data.id, name: data.data.name };
+  return { id: data.data.id, name: data.data.name, code: toPositionCode(data.data.code) };
 }

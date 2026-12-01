@@ -22,6 +22,7 @@
 
 - **Vínculo:** `employees.user_id`, opcional. Um funcionário tem no máximo um usuário, e um usuário tem no máximo um funcionário (`User::employee()`).
 - **Cargo e papel são independentes.** O cargo (`EmployeePosition`: Cuidador, Enfermeiro, Médico, Nutricionista...) é informação de RH. O papel (`UserRole`) é o que a pessoa pode fazer no app. Nada liga um ao outro automaticamente.
+- **Código do cargo** (`employee_positions.code`, enum `EmployeePositionCode`: `nurse`, `caregiver`, `doctor`, `physiotherapist`, `nutritionist`, `psychologist`) classifica a área do cargo, independente do nome. É opcional e não é único; sem código, o cargo fica sem classificação. A cor do selo do cargo vem dele (`nurse` verde, `caregiver` amarelo, os demais cinza), nunca do nome (TASK-750).
 - **O papel não diz se a pessoa é funcionária.** Médico e nutricionista podem ser da equipe (com funcionário) ou **externos** (só usuário). Familiar nunca é funcionário.
 
 ## 2. Regras de vínculo

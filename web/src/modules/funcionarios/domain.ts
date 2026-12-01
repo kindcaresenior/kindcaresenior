@@ -1,14 +1,14 @@
-export function employeePositionBadgeClass(positionName?: string): string {
-  switch (positionName?.toLowerCase()) {
-    case "enfermeiro":
-    case "enfermeiro chefe":
-      return "badge badge-success";
-    case "cuidador":
-    case "cuidador sênior":
-      return "badge badge-warning";
-    default:
-      return "badge badge-muted";
-  }
+import type { EmployeePositionCode } from "./types";
+
+// Badge color by position code, never by the free-text name (TASK-750).
+// Codes without a color of their own, and unclassified positions, are muted.
+const POSITION_BADGE_CLASS: Partial<Record<EmployeePositionCode, string>> = {
+  nurse: "badge badge-success",
+  caregiver: "badge badge-warning",
+};
+
+export function employeePositionBadgeClass(code?: EmployeePositionCode | null): string {
+  return (code && POSITION_BADGE_CLASS[code]) || "badge badge-muted";
 }
 
 /**
