@@ -1,9 +1,9 @@
 # TASK-750 — Cor do selo do cargo escolhida pelo nome
 
-**Status:** Em andamento.\
+**Status:** Concluída (mergeada na `develop`).\
 **Branch:** `fix/TASK-750-position-badge`\
 **Depende de:** nada.\
-**Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 3.3, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
+**Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 3.3, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
 **Referências:** `web/src/modules/funcionarios/domain.ts` (`employeePositionBadgeClass`), `web/src/modules/funcionarios/views/EmployeeListView.vue`, `web/src/modules/funcionarios/views/EmployeeDetailView.vue`, `web/src/style.css`, `api/database/seeders/EmployeePositionSeeder.php`, `api/app/Http/Requests/StoreEmployeePositionRequest.php`, `api/app/Http/Requests/UpdateEmployeePositionRequest.php`, `api/app/Http/Resources/EmployeePositionResource.php`, `api/app/Http/Resources/EmployeeResource.php`, `api/app/Http/Resources/StaffMemberResource.php`.
 
 ## Contexto
