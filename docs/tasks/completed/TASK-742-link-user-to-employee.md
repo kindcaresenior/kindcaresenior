@@ -1,10 +1,10 @@
 # TASK-742 — Vínculo entre usuário e funcionário pelo e-mail
 
-**Status:** Implementada — aguardando review.\
+**Status:** Concluída (mergeada na `develop`, `8941ef8`).\
 **Branch:** `feature/TASK-742-link-user-to-employee`\
 **Depende de:** [TASK-739](TASK-739-revoke-access-on-deactivation.md) mergeada na `develop`.\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`.\
-**Regras do módulo:** [`docs/modules/usuarios-e-funcionarios.md`](../modules/usuarios-e-funcionarios.md). Ao concluir, atualize a coluna "Situação" de lá.\
+**Regras do módulo:** [`docs/modules/usuarios-e-funcionarios.md`](../../modules/usuarios-e-funcionarios.md). Ao concluir, atualize a coluna "Situação" de lá.\
 **Referências:** `api/app/Services/EmployeeService.php` (`create`, `update`, `linkUser`), `api/app/Http/Requests/StoreEmployeeRequest.php`, `api/app/Http/Requests/UpdateEmployeeRequest.php`, `api/app/Http/Requests/StoreUserRequest.php`, `api/app/Http/Requests/UpdateUserRequest.php`, `api/app/Http/Resources/EmployeeResource.php`, `web/src/modules/funcionarios/views/EmployeeFormView.vue`, `web/src/modules/funcionarios/api.ts`, `web/src/modules/funcionarios/messages.ts`, `web/src/shared/errors.ts`, `web/src/shared/components/AppModal.vue`.
 
 ## Contexto

@@ -2,9 +2,9 @@
 
 **Status:** Planejada.\
 **Branch:** `fix/TASK-740-employee-list-server-side`\
-**Depende de:** [TASK-738](TASK-738-assign-nutritionist-role.md) mergeada na `develop`.\
+**Depende de:** [TASK-738](completed/TASK-738-assign-nutritionist-role.md) mergeada na `develop`.\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`. A TASK-741 é independente.\
-**Relacionadas:** [TASK-738](TASK-738-assign-nutritionist-role.md), [TASK-739](TASK-739-revoke-access-on-deactivation.md). Saíram do mesmo levantamento das telas de usuário e funcionário (2026-11-29).\
+**Relacionadas:** [TASK-738](completed/TASK-738-assign-nutritionist-role.md), [TASK-739](completed/TASK-739-revoke-access-on-deactivation.md). Saíram do mesmo levantamento das telas de usuário e funcionário (2026-11-29).\
 **Regras do módulo:** [`docs/modules/usuarios-e-funcionarios.md`](../modules/usuarios-e-funcionarios.md). Ao concluir, atualize a coluna "Situação" de lá.\
 **Referências:** `api/app/Http/Requests/IndexEmployeeRequest.php`, `api/app/Services/EmployeeService.php` (`list`), `api/app/Services/UserService.php` (`update`), `web/src/modules/funcionarios/api.ts`, `web/src/modules/funcionarios/store.ts`, `web/src/modules/funcionarios/views/EmployeeListView.vue`, `web/src/modules/users/views/UserFormView.vue`, `web/src/modules/users/messages.ts`, `web/src/test/literal-scan.test.ts`.
 

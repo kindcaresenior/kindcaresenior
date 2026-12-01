@@ -1,11 +1,11 @@
 # TASK-738 — Papéis de nutricionista e cozinha nos cadastros de usuário e de funcionário
 
-**Status:** Implementada, com os ajustes do review — aguardando review.\
+**Status:** Concluída (mergeada na `develop`).\
 **Branch:** `feature/TASK-738-assign-nutritionist-role`\
 **Depende de:** [TASK-742](TASK-742-link-user-to-employee.md) mergeada na `develop`.\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`. A TASK-741 é independente.\
-**Relacionadas:** [TASK-739](TASK-739-revoke-access-on-deactivation.md) (acesso de quem sai), [TASK-740](TASK-740-employee-list-server-side.md) (lista de funcionários). Saíram do mesmo levantamento das telas de usuário e funcionário (2026-11-29).\
-**Regras do módulo:** [`docs/modules/usuarios-e-funcionarios.md`](../modules/usuarios-e-funcionarios.md). Ao concluir, atualize a coluna "Situação" de lá.\
+**Relacionadas:** [TASK-739](TASK-739-revoke-access-on-deactivation.md) (acesso de quem sai), [TASK-740](../TASK-740-employee-list-server-side.md) (lista de funcionários). Saíram do mesmo levantamento das telas de usuário e funcionário (2026-11-29).\
+**Regras do módulo:** [`docs/modules/usuarios-e-funcionarios.md`](../../modules/usuarios-e-funcionarios.md). Ao concluir, atualize a coluna "Situação" de lá.\
 **Referências:** `web/src/shared/composables/usePermission.ts` (`AVAILABLE_ROLES`), `web/src/modules/users/views/UserFormView.vue`, `web/src/modules/users/views/UserListView.vue`, `web/src/modules/users/messages.ts`, `web/src/modules/funcionarios/views/EmployeeFormView.vue`, `web/src/modules/funcionarios/types.ts`, `api/app/Http/Requests/StoreEmployeeRequest.php`, `api/app/Http/Requests/UpdateEmployeeRequest.php`, `api/app/Services/EmployeeService.php`, `api/app/Enums/UserRole.php`.
 
 ## Contexto
