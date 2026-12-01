@@ -20,6 +20,14 @@ beforeEach(function () {
     $this->employee = Employee::factory()->create(['facility_id' => $this->facility->id]);
 });
 
+it('forbids nurses from changing employee photos', function () {
+    $nurse = User::factory()->withRole('nurse')->create(['facility_id' => $this->facility->id]);
+    $this->actingAs($nurse)->postJson('/api/employees/'.$this->employee->id.'/photo', [
+        'photo' => UploadedFile::fake()->create('photo.jpg', 10, 'image/jpeg'),
+    ])->assertForbidden();
+    $this->deleteJson('/api/employees/'.$this->employee->id.'/photo')->assertForbidden();
+});
+
 it('uploads an employee photo and stores only uuid.ext in the database', function () {
     Event::fake([RecordModified::class]);
 

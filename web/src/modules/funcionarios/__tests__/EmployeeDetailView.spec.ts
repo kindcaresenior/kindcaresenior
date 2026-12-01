@@ -119,6 +119,15 @@ describe("EmployeeDetailView", () => {
     expect(wrapper.find("[data-test='status-badge']").text()).toContain("Ativo");
   });
 
+  it("renders a linked user without a role and keeps the edit action available", async () => {
+    const wrapper = mountPage({ ...baseEmployee, access: { ...baseEmployee.access, role: null } });
+    await flushPromises();
+
+    expect(wrapper.get("[data-test='employee-access-role']").text()).toBe("Sem papel");
+    await wrapper.get("[data-test='edit-employee']").trigger("click");
+    expect(push).toHaveBeenCalledWith({ name: "funcionarios-edit", params: { id: 7 } });
+  });
+
   describe("botão Escala", () => {
     it("abre a escala pelo id do USUÁRIO vinculado (admin)", async () => {
       const wrapper = mountPage();

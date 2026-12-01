@@ -46,12 +46,12 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 
 | Tela | Quem usa | Papéis oferecidos | Situação |
 |---|---|---|---|
-| Usuários | Só admin | Todos: `admin`, `head_nurse`, `nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`, `familiar` | Hoje faltam `nutritionist` e `kitchen` — TASK-738 |
-| Funcionários (acesso) | Só admin | `nurse`, `head_nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`. **Nunca** `admin` nem `familiar`. | A TASK-742 usa `nurse` e `caregiver`, os papéis disponíveis hoje. A TASK-738 amplia a lista no formulário e no modal. |
+| Usuários | Só admin | Todos: `admin`, `head_nurse`, `nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`, `familiar` | Implementada — TASK-738 |
+| Funcionários (acesso) | Só admin | `nurse`, `head_nurse`, `caregiver`, `nutritionist`, `kitchen`, `doctor`. **Nunca** `admin` nem `familiar`. | Implementada — TASK-738 |
 
-- **Só o admin cria e edita funcionários**, pela tela e pela API. Hoje a `EmployeePolicy` ainda deixa a enfermeira criar e editar pela API; isso muda na TASK-738. A enfermeira pode **ver** os funcionários da própria unidade.
+- **Só o admin cria e edita funcionários**, pela tela e pela API. A enfermeira pode **ver** os funcionários da própria unidade.
 - A lista de papéis do funcionário **não** é `UserRole::staffValues()`, que exclui `doctor` (escala de funcionários). Usar uma lista própria (TASK-738).
-- `head_nurse` sempre recebe também `nurse` (`UserRole::rolesToAssign()`). O papel principal se lê com `User::orderedRoleNames()->first()`, nunca com `getRoleNames()->first()`. Hoje o `EmployeeResource` (`access.role`) e o `EmployeeService::linkUser` ainda leem e trocam o papel sem essas regras; a TASK-738 corrige.
+- `head_nurse` sempre recebe também `nurse` (`UserRole::rolesToAssign()`). O papel principal se lê com `User::orderedRoleNames()->first()`.
 - As duas telas escolhem o papel com o **mesmo componente** (cards com nome e descrição) e o mesmo título — TASK-738.
 
 ## 4. O que um cadastro atualiza no outro

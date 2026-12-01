@@ -1,6 +1,6 @@
 # TASK-738 — Papéis de nutricionista e cozinha nos cadastros de usuário e de funcionário
 
-**Status:** Planejada — decisões confirmadas em 2026-11-29.\
+**Status:** Implementada, com os ajustes do review — aguardando review.\
 **Branch:** `feature/TASK-738-assign-nutritionist-role`\
 **Depende de:** [TASK-742](TASK-742-link-user-to-employee.md) mergeada na `develop`.\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`. A TASK-741 é independente.\
@@ -117,6 +117,55 @@ Os rótulos também misturam gêneros: "Enfermeira chefe", mas "Enfermeiro" (`co
 
 - API: `docker compose exec api php artisan test` e `docker compose exec api ./vendor/bin/pint --test`.
 - Web: `npm run test`, `npm run lint` e `npm run build` em `web/`.
+
+## Ajustes do review (2026-11-30)
+
+O review encontrou dois casos no formulário de funcionário em que o papel exibido diverge do que é salvo. Os dois estão em `EmployeeFormView.vue` e foram confirmados no código.
+
+### 1. Usuário vinculado sem papel ganha `caregiver` ao salvar
+
+- Ao carregar a ficha, o formulário faz `access_role = employee.access?.role ?? DEFAULT_ROLE`.
+- A API devolve `access.role: null` quando o usuário não tem papéis. Esse caso é possível: o `User` só registra um aviso (`created without any role`).
+- Com o acesso ativo, o envio manda `role: "caregiver"`, e o `linkUser` atribui o papel.
+- **Resultado:** salvar a ficha sem mexer no perfil concede um papel ao usuário. Isso fere o critério "Editar e salvar um funcionário sem mexer no papel nunca muda os papéis do usuário".
+
+### 2. Trocar o papel com o acesso desligado parece funcionar, mas não é salvo
+
+- No bloco da ficha com usuário vinculado, o `RoleSelector` aparece mesmo com o acesso desligado (usuário inativo).
+- Nesse estado, o envio só manda `access_enabled: false`, sem o papel escolhido. A API trata esse caso desativando o usuário, sem tocar nos papéis.
+- **Resultado:** a tela mostra "salvo com sucesso" e o usuário continua com o papel antigo. O seletor anterior tinha a mesma falha.
+
+### Decisões (aprovadas em 2026-11-30)
+
+1. **Enviar `role` só quando ele muda.**
+   - O formulário guarda o papel carregado da API (`access.role`, ou vazio quando for `null`).
+   - Na edição de ficha com usuário, `role` vai no envio só se o admin escolheu um papel diferente do carregado. Criar acesso e confirmar vínculo continuam enviando o papel, como hoje.
+   - Isso resolve o caso 1 e protege qualquer outro caso de papel exibido que não reflete o salvo.
+2. **Usuário vinculado sem papel:** o seletor aparece sem nenhum card marcado.
+   - Salvar sem escolher não envia `role`, e o usuário continua sem papel.
+   - Escolher um card envia o papel escolhido.
+   - O `DEFAULT_ROLE` vale só para criar acesso numa ficha sem usuário.
+3. **Acesso desligado:** o papel aparece só como informação, no mesmo formato usado para papel fora da lista (por exemplo `admin`). Não dá para trocar o papel nesse estado.
+   - Para trocar, o admin liga o acesso no próprio formulário. O seletor volta a ficar ativo e o papel escolhido vai junto com `access_enabled: true`, no mesmo envio.
+   - **Alternativa descartada:** a API aceitar `role` com `access_enabled: false`. Exigiria uma regra nova no `EmployeeService` para mudar o papel de um usuário que fica inativo, e não há caso de uso para isso.
+4. **API sem mudança.** Editar ficha com usuário, `access_enabled: true` e sem `role` já preserva todos os papéis (teste `preserves unsupported roles when an employee is edited without a role`).
+
+### Testes dos ajustes
+
+**Vitest** (`EmployeeFormView.spec.ts`):
+- Ficha com usuário ativo e `access.role: null`:
+  - nenhum card marcado;
+  - salvar sem escolher não envia `role`;
+  - escolher Nutricionista envia `role: "nutritionist"`.
+- Ficha com usuário ativo, salva sem trocar o papel: o envio não tem `role`.
+- Ficha com usuário ativo, trocando o papel: o envio tem o papel novo.
+- Ficha com acesso desligado:
+  - o papel aparece em leitura e não há `role-option` na tela;
+  - salvar envia só `access_enabled: false`.
+- Ficha com acesso desligado, religando o acesso e escolhendo outro papel: o envio tem `access_enabled: true` e o papel novo.
+
+**Pest** (`EmployeeApiTest.php`):
+- Ficha ligada a usuário sem papéis, editada com `access_enabled: true` e sem `role`: 200, e o usuário continua sem papéis.
 
 ## Critérios de aceite
 

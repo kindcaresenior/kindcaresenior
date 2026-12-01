@@ -81,6 +81,20 @@ describe("UserFormView facility", () => {
     expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ facility_id: 2 }));
   });
 
+  it.each(["nutritionist", "kitchen"])("creates a user with the %s role", async (role) => {
+    createUser.mockResolvedValue({ id: 9, name: "Maria", email: "maria@test.com", facility_id: 1, status: "active", roles: [role] });
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("#name").setValue("Maria Souza");
+    await wrapper.get("#email").setValue("maria@test.com");
+    await wrapper.get("#password").setValue("senha-segura-123");
+    await wrapper.get("#password-confirmation").setValue("senha-segura-123");
+    await wrapper.get(`input[type='radio'][value='${role}']`).setValue(true);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ role }));
+  });
+
   it("loads the user facility when editing", async () => {
     routeParams.id = "5";
     fetchUser.mockResolvedValue({ id: 5, name: "Rita", email: "rita@test.com", facility_id: 2, status: "active", roles: ["nurse"] });

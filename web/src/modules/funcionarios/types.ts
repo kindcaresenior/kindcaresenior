@@ -10,7 +10,7 @@ export interface EmployeePosition {
 export interface EmployeeAccess {
   id: number;
   email: string;
-  role: string;
+  role: string | null;
   status: EmployeeStatus;
 }
 
@@ -34,7 +34,9 @@ export interface Employee {
   updated_at?: string;
 }
 
-export type EmployeeRole = "nurse" | "caregiver";
+export type EmployeeRole = "nurse" | "head_nurse" | "caregiver" | "nutritionist" | "kitchen" | "doctor";
+
+export const EMPLOYEE_ROLES: EmployeeRole[] = ["nurse", "head_nurse", "caregiver", "nutritionist", "kitchen", "doctor"];
 
 export type EmployeeStatus = "active" | "inactive";
 

@@ -107,6 +107,14 @@ describe("employee API", () => {
     });
   });
 
+  it("preserves a null role from the linked user", async () => {
+    httpGet.mockResolvedValue({ data: { data: { ...rawEmployee, access: { ...rawEmployee.access, role: null } } } });
+
+    const employee = await EmployeeApi.fetchEmployee(1);
+
+    expect(employee.access?.role).toBeNull();
+  });
+
   it("maps list values to the Employee shape with fallbacks", async () => {
     httpGet.mockResolvedValue({
       data: {

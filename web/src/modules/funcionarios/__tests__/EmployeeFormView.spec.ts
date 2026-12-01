@@ -177,7 +177,7 @@ describe("EmployeeFormView", () => {
     await wrapper.find("[data-test='input-wing']").setValue("1");
 
     await wrapper.find("[data-test='input-access-enabled']").setValue(true);
-    await wrapper.find("[data-test='input-access-role']").setValue("nurse");
+    await wrapper.get("input[type='radio'][value='nurse']").setValue(true);
     await wrapper.find("[data-test='input-password']").setValue("secret123");
 
     await wrapper.find("form").trigger("submit");
@@ -393,8 +393,112 @@ describe("EmployeeFormView", () => {
     expect((wrapper.find("[data-test='input-position']").element as HTMLSelectElement).value).toBe("1");
     expect((wrapper.find("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("1");
     expect((wrapper.find("[data-test='input-access-enabled']").element as HTMLInputElement).checked).toBe(true);
-    expect((wrapper.find("[data-test='input-access-role']").element as HTMLSelectElement).value).toBe("caregiver");
+    expect((wrapper.get("input[type='radio'][value='caregiver']").element as HTMLInputElement).checked).toBe(true);
     expect(wrapper.find("img").attributes("src")).toBe("https://example.com/carlos.jpg");
+  });
+
+  it("preserves the nutritionist role when saving an employee", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue({ ...employeeWithData, access: { ...employeeWithData.access, role: "nutritionist" } });
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+    const wrapper = mountForm();
+    await flushPromises();
+    expect((wrapper.get("input[type='radio'][value='nutritionist']").element as HTMLInputElement).checked).toBe(true);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(updateEmployeeFn.mock.calls[0][1]).toHaveProperty("access_enabled", true);
+    expect(updateEmployeeFn.mock.calls[0][1]).not.toHaveProperty("role");
+  });
+
+  it("keeps a linked user without a role when the profile is not touched", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue({ ...employeeWithData, access: { ...employeeWithData.access, role: null } });
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    const checked = wrapper
+      .findAll<HTMLInputElement>("[data-test='role-option']")
+      .filter((input) => input.element.checked);
+    expect(wrapper.findAll("[data-test='role-option']")).toHaveLength(6);
+    expect(checked).toHaveLength(0);
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(updateEmployeeFn.mock.calls[0][1]).toHaveProperty("access_enabled", true);
+    expect(updateEmployeeFn.mock.calls[0][1]).not.toHaveProperty("role");
+  });
+
+  it("sends the role picked for a linked user without a role", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue({ ...employeeWithData, access: { ...employeeWithData.access, role: null } });
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.get("[data-test='role-option'][value='nutritionist']").trigger("change");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(updateEmployeeFn.mock.calls[0][1]).toHaveProperty("role", "nutritionist");
+  });
+
+  it("sends the new role when the admin changes the role of a linked user", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithData);
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.get("[data-test='role-option'][value='kitchen']").trigger("change");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(updateEmployeeFn.mock.calls[0][1]).toHaveProperty("role", "kitchen");
+  });
+
+  it("shows the role read-only while access is disabled and saves only the deactivation", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithDisabledAccess);
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='role-option']").exists()).toBe(false);
+    expect(wrapper.get("[data-test='access-role-readonly']").text()).toContain("Cuidador");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).toHaveProperty("access_enabled", false);
+    expect(payload).not.toHaveProperty("role");
+  });
+
+  it("sends the new role together with access when access is turned back on", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue(employeeWithDisabledAccess);
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+    await wrapper.get("[data-test='role-option'][value='nurse']").trigger("change");
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    const payload = updateEmployeeFn.mock.calls[0][1];
+    expect(payload).toHaveProperty("access_enabled", true);
+    expect(payload).toHaveProperty("role", "nurse");
+  });
+
+  it("shows an unsupported role without submitting a replacement", async () => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue({ ...employeeWithData, access: { ...employeeWithData.access, role: "admin" } });
+    updateEmployeeFn.mockResolvedValue({ id: 5 });
+    const wrapper = mountForm();
+    await flushPromises();
+    expect(wrapper.text()).toContain("Administrador");
+    expect(wrapper.find("input[type='radio'][value='caregiver']").exists()).toBe(false);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    expect(updateEmployeeFn.mock.calls[0][1]).not.toHaveProperty("role");
   });
 
   it("updates without sending a password when the field is left empty", async () => {
@@ -415,7 +519,7 @@ describe("EmployeeFormView", () => {
     const payload = updateEmployeeFn.mock.calls[0][1];
     expect(payload).not.toHaveProperty("password");
     expect(payload).toHaveProperty("access_enabled", true);
-    expect(payload).toHaveProperty("role", "caregiver");
+    expect(payload).not.toHaveProperty("role");
   });
 
   it("does not show a password field when editing a linked user", async () => {
@@ -444,7 +548,7 @@ describe("EmployeeFormView", () => {
     expect(wrapper.find("[data-test='input-access-enabled']").exists()).toBe(true);
 
     await wrapper.find("[data-test='input-access-enabled']").setValue(true);
-    await wrapper.find("[data-test='input-access-role']").setValue("nurse");
+    await wrapper.get("input[type='radio'][value='nurse']").setValue(true);
     await wrapper.find("[data-test='input-password']").setValue("primeiro-acesso-123");
 
     await wrapper.find("form").trigger("submit");
@@ -530,7 +634,7 @@ describe("EmployeeFormView", () => {
 
     const payload = updateEmployeeFn.mock.calls[0][1];
     expect(payload).toHaveProperty("access_enabled", true);
-    expect(payload).toHaveProperty("role", "caregiver");
+    expect(payload).not.toHaveProperty("role");
     expect(payload).not.toHaveProperty("password");
   });
 
@@ -725,6 +829,8 @@ describe("EmployeeFormView", () => {
     await flushPromises();
     await submitNewEmployee(wrapper, false);
 
+    const linkRoles = wrapper.findAll("#link-role option").map((option) => option.attributes("value"));
+    expect(linkRoles).toEqual(["", "nurse", "head_nurse", "caregiver", "nutritionist", "kitchen", "doctor"]);
     await wrapper.find("#link-role").setValue("nurse");
     expect(wrapper.text()).toContain("Deseja vincular ao usuário Maria (Enfermeiro)?");
     expect(wrapper.text()).not.toContain("O papel muda de");
@@ -761,6 +867,41 @@ describe("EmployeeFormView", () => {
     expect(createEmployeeFn).toHaveBeenCalledTimes(2);
     expect(wrapper.find("[role=dialog]").exists()).toBe(false);
     expect(wrapper.text()).toContain("Uma ficha inativa não pode ser vinculada a um usuário ativo.");
+  });
+
+  it("offers the employee access roles when creating access", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+
+    expect(wrapper.findAll("[data-test='role-option']").map((input) => input.attributes("value"))).toEqual([
+      "nurse",
+      "head_nurse",
+      "caregiver",
+      "nutritionist",
+      "kitchen",
+      "doctor",
+    ]);
+  });
+
+  it("guides the user to fill the email when the login is still empty", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+
+    const login = wrapper.find<HTMLInputElement>("[data-test='suggested-login']");
+    expect(login.element.value).toBe("");
+    expect(login.attributes("placeholder")).toBe("Preencha o e-mail acima");
+  });
+
+  it("offers the employee access roles in the link modal", async () => {
+    createEmployeeFn.mockRejectedValueOnce({ response: { status: 409, data: { user: { id: 21, name: "Maria", roles: ["nurse"] } } } });
+    const wrapper = mountForm();
+    await flushPromises();
+    await submitNewEmployee(wrapper, false);
+
+    const values = wrapper.findAll("#link-role option").map((option) => option.attributes("value"));
+    expect(values).toEqual(["", "nurse", "head_nurse", "caregiver", "nutritionist", "kitchen", "doctor"]);
   });
 
   /* ---------- API validation errors ---------- */

@@ -38,6 +38,7 @@ export default {
       head_nurse: "Head nurse",
       nurse: "Nurse",
       nutritionist: "Nutritionist",
+      kitchen: "Kitchen",
     },
     // API field labels — the key is the snake_case field name sent by the
     // API (mirror of `../pt-BR/common.ts`).

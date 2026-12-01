@@ -474,10 +474,10 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("funcionarios-detail");
   });
 
-  it("permite navegação de caregiver para /funcionarios/:id (rota de detalhe)", async () => {
+  it("redireciona caregiver de /funcionarios/:id", async () => {
     loginAs(["caregiver"]);
     await router.push("/funcionarios/1");
-    expect(router.currentRoute.value.name).toBe("funcionarios-detail");
+    expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
   it("redireciona usuário não autenticado de /nutrition/dashboard para /login", async () => {
