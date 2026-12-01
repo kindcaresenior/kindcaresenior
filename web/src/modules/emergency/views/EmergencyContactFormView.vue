@@ -213,7 +213,7 @@ async function submit() {
           id="contact-crm"
           v-model="form.crm"
           :label="t('emergency.form.crm')"
-          placeholder="142.890/SP"
+          :placeholder="t('emergency.form.crmPlaceholder')"
           required
           maxlength="20"
           :error="fieldErrors.crm"
@@ -250,7 +250,7 @@ async function submit() {
             type="tel"
             inputmode="tel"
             icon="call"
-            placeholder="(11) 90000-0000"
+            :placeholder="t('emergency.form.phonePlaceholder')"
             :mask="emergencyPhoneMask"
             required
             :error="fieldErrors.phone"
@@ -266,7 +266,7 @@ async function submit() {
             type="tel"
             inputmode="tel"
             icon="chat"
-            placeholder="(11) 90000-0000"
+            :placeholder="t('emergency.form.phonePlaceholder')"
             :mask="emergencyPhoneMask"
             :disabled="form.same_as_phone"
             :error="fieldErrors.whatsapp"

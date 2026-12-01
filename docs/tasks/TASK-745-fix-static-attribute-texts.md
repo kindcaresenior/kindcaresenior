@@ -1,6 +1,6 @@
 # TASK-745 — Textos fixos em atributos e varredura de atributos estáticos
 
-**Status:** Planejada.\
+**Status:** Implementada — aguardando review.\
 **Branch:** `fix/TASK-745-static-attribute-texts`\
 **Depende de:** [TASK-743](completed/TASK-743-medications-template-literals.md), já mergeada na `develop`.\
 **Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), [`docs/reviews/TASK-744-hardcoded-text-audit.md`](../reviews/TASK-744-hardcoded-text-audit.md): tabela de achados (#1, #4 a #7 e #9) e regra 1 da seção 4.\

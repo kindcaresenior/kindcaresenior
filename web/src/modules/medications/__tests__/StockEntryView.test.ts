@@ -165,6 +165,7 @@ describe("StockEntryView", () => {
     );
     expect(wrapper.find("[data-test='btn-back']").exists()).toBe(true);
     expect(wrapper.text()).toContain("Entrada de Estoque");
+    expect(wrapper.get("nav").attributes("aria-label")).toBe("Trilha de navegação");
 
     expect(wrapper.findAll("form [data-test^='field-']").map((field) => field.attributes("data-test"))).toEqual([
       "field-medication",

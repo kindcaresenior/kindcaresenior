@@ -187,7 +187,7 @@ onMounted(() => {
     data-test="stock-entry-page"
   >
     <!-- Breadcrumb -->
-    <nav class="flex items-center gap-2 text-xs text-on-surface-variant mb-6" aria-label="breadcrumb">
+    <nav class="flex items-center gap-2 text-xs text-on-surface-variant mb-6" :aria-label="t('medications.stockEntry.breadcrumbAriaLabel')">
       <RouterLink
         :to="{ name: 'medications-hub' }"
         class="inline-flex items-center text-sm font-semibold text-primary hover:underline gap-1"
