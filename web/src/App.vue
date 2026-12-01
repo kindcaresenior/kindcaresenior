@@ -38,7 +38,10 @@ const ready = computed(() => !authStore.hydrating);
       <AppSidebar />
       <div class="app-main flex-1 flex flex-col min-h-0 min-w-0">
         <AppTopbar />
-        <main class="flex-1 min-w-0 min-h-0 md:overflow-y-auto md:scrollbar-thin pb-20 md:pb-0">
+        <!-- md:relative: só o <main> rola no desktop; sem ancestral posicionado,
+             elementos absolute do conteúdo (ex.: campos sr-only) escapam da rolagem
+             dele e esticam a página, criando uma segunda barra (TASK-747). -->
+        <main class="flex-1 min-w-0 min-h-0 md:relative md:overflow-y-auto md:scrollbar-thin pb-20 md:pb-0">
           <router-view />
         </main>
       </div>
