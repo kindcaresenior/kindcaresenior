@@ -1,6 +1,6 @@
 # TASK-749 — Ícone dos registros de saúde escolhido por trecho do texto
 
-**Status:** Concluída (mergeada na `develop`).\
+**Status:** Concluída (mergeada na `develop`, `673dcc1`).\
 **Branch:** `fix/TASK-749-health-condition-icons`\
 **Depende de:** nada.\
 **Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 3.2, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
