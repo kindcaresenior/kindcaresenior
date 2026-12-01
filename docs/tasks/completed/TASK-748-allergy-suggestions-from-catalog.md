@@ -81,9 +81,9 @@ O relatório da TASK-744 tratava a lista como "dado gravado, sem catálogo". A c
 
 ## Critérios de aceite
 
-- [ ] As sugestões de alergia vêm do catálogo da API, e não há lista fixa no front.
-- [ ] Escolher uma sugestão não cria item duplicado no catálogo.
-- [ ] A exceção de `AllergiesSection.vue` saiu da varredura.
+- [x] As sugestões de alergia vêm do catálogo da API, e não há lista fixa no front.
+- [x] Escolher uma sugestão não cria item duplicado no catálogo.
+- [x] A exceção de `AllergiesSection.vue` saiu da varredura.
 
 ## Fora do escopo
 
