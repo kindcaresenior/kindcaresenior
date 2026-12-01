@@ -290,6 +290,7 @@ describe("EmployeeFormView", () => {
       description: null,
       floor: "1º Andar",
       type: "wing",
+      facility_id: 1,
     });
     expect(toastPush).toHaveBeenCalledWith("Ala cadastrada com sucesso.", "success");
     expect(wrapper.find("[data-test='modal-wing']").exists()).toBe(false);
@@ -345,7 +346,71 @@ describe("EmployeeFormView", () => {
     expect(listWingsFn).toHaveBeenLastCalledWith(2);
     expect((wrapper.find("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("");
     expect(wrapper.findAll("[data-test='input-wing'] option").map((o) => o.text())).toContain("Ala Norte");
-    expect(wrapper.find("[data-test='btn-new-wing']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='btn-new-wing']").exists()).toBe(true);
+  });
+
+  it("puts the new wing button below the field on mobile and beside it from sm", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+
+    const row = wrapper.get("[data-test='wing-field-row']");
+    expect(row.classes()).toEqual(expect.arrayContaining(["flex-col", "items-start", "sm:flex-row", "sm:items-center"]));
+    expect(row.find("[data-test='btn-new-wing']").exists()).toBe(true);
+
+    await row.get("[data-test='btn-new-wing']").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-test='modal-wing']").exists()).toBe(true);
+  });
+
+  it("shows the short catalog title and the form facility in the wing modal", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("[data-test='facility-select']").setValue("2");
+    await flushPromises();
+
+    await wrapper.get("[data-test='btn-new-wing']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("Nova ala ou posto");
+    const modalFacility = wrapper.get("[data-test='modal-wing'] [data-test='facility-select']");
+    expect((modalFacility.element as HTMLSelectElement).value).toBe("2");
+    expect(modalFacility.attributes("disabled")).toBeDefined();
+    expect(wrapper.get("[data-test='modal-wing'] label[for='wing_name']").text()).toContain("Nome");
+  });
+
+  it("creates the wing in the facility of the form and selects it", async () => {
+    listWingsFn.mockImplementation((facilityId?: number | null) => Promise.resolve(facilityId === 2 ? [] : wings));
+    createWingFn.mockResolvedValue({ id: 12, name: "Ala Norte", description: null, floor: null, type: "wing", status: "active" });
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("[data-test='facility-select']").setValue("2");
+    await flushPromises();
+
+    await wrapper.get("[data-test='btn-new-wing']").trigger("click");
+    await wrapper.get("[data-test='input-wing-name']").setValue("Ala Norte");
+    await wrapper.get("[data-test='btn-save-wing']").trigger("click");
+    await flushPromises();
+
+    expect(createWingFn).toHaveBeenCalledWith(expect.objectContaining({ name: "Ala Norte", facility_id: 2 }));
+    expect((wrapper.get("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("12");
+  });
+
+  it("asks an admin without a facility to choose one before creating a wing", async () => {
+    setUser({ ...adminUser, facility_id: null });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.get("[data-test='btn-new-wing']").trigger("click");
+    await wrapper.get("[data-test='input-wing-name']").setValue("Ala Sem Unidade");
+    await flushPromises();
+
+    expect(wrapper.get("[data-test='wing-facility-hint']").text()).toBe(
+      "Selecione a unidade no formulário antes de criar a ala.",
+    );
+    expect(wrapper.get("[data-test='btn-save-wing']").attributes("disabled")).toBeDefined();
+    await wrapper.get("[data-test='btn-save-wing']").trigger("click");
+    await flushPromises();
+    expect(createWingFn).not.toHaveBeenCalled();
   });
 
   it("loads the wings of the employee facility when editing", async () => {
@@ -359,6 +424,20 @@ describe("EmployeeFormView", () => {
 
     expect(listWingsFn).toHaveBeenLastCalledWith(2);
     expect((wrapper.find("[data-test='input-wing']").element as HTMLSelectElement).value).toBe("9");
+  });
+
+  it("creates a wing without facility_id for a nurse", async () => {
+    setUser({ ...adminUser, roles: ["nurse"] });
+    createWingFn.mockResolvedValue({ id: 13, name: "Ala E", description: null, floor: null, type: "wing", status: "active" });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.get("[data-test='btn-new-wing']").trigger("click");
+    await wrapper.get("[data-test='input-wing-name']").setValue("Ala E");
+    await wrapper.get("[data-test='btn-save-wing']").trigger("click");
+    await flushPromises();
+
+    expect(createWingFn.mock.calls[0][0]).not.toHaveProperty("facility_id");
   });
 
   it("hides the facility field from a nurse and does not send it", async () => {

@@ -34,6 +34,7 @@ export interface Translator {
 
 const API_MESSAGE_KEYS: Record<string, string> = {
   "An employee with this email already exists.": "errors.api.employeeEmailExists",
+  "Choose the facility of the wing.": "errors.api.wingFacilityRequired",
   "You cannot link your own user. Ask another administrator.": "errors.api.linkOwnUser",
   "This email belongs to a deleted user.": "errors.api.linkDeletedUser",
   "This email belongs to a user from another facility.": "errors.api.linkOtherFacility",

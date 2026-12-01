@@ -83,7 +83,7 @@ const ALLOWLIST_PATTERNS = [
 
 function shouldIgnoreFile(filepath: string): boolean {
   const rel = relative(SRC_ROOT, filepath);
-  return ALLOWLIST_FILES.includes(rel) || isTestFile(filepath) || rel.includes("/i18n/catalogs/") || rel.endsWith("messages.ts") || rel.includes("test/setup.ts");
+  return ALLOWLIST_FILES.includes(rel) || isTestFile(filepath) || rel.startsWith("i18n/catalogs/") || rel.endsWith("messages.ts") || rel.includes("test/setup.ts");
 }
 
 function shouldIgnoreLine(line: string): boolean {

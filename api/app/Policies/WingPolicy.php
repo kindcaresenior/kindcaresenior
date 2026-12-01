@@ -23,7 +23,12 @@ class WingPolicy extends BasePolicy
 
     public function create(User $user): bool
     {
-        return $this->hasRole($user, ['admin', 'nurse']) && $user->facility_id !== null;
+        // An admin always may: StoreWingRequest makes sure the wing gets a facility.
+        if ($user->hasRole('admin')) {
+            return true;
+        }
+
+        return $user->hasRole('nurse') && $user->facility_id !== null;
     }
 
     public function update(User $user, Wing $wing): bool

@@ -16,4 +16,5 @@ export interface WingPayload {
   floor?: string | null;
   type?: WingType;
   status?: WingStatus;
+  facility_id?: number;
 }

@@ -1,6 +1,6 @@
 # TASK-740 — Lista de funcionários completa e ajustes nos cadastros
 
-**Status:** Concluída (mergeada na `develop`).\
+**Status:** Concluída (mergeada na `develop`, `1eec907`).\
 **Branch:** `fix/TASK-740-employee-list-server-side`\
 **Depende de:** [TASK-738](TASK-738-assign-nutritionist-role.md) mergeada na `develop`.\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`. A TASK-741 é independente.\

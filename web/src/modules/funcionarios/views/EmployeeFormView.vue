@@ -288,9 +288,6 @@ const onFacilityChange = (value: number | null) => {
   loadWings();
 };
 
-// New wings are created in the user's own facility, so the shortcut only
-// makes sense while the form uses it.
-const canCreateWing = computed(() => !isAdmin.value || facilityId.value === (authStore.user?.facility_id ?? null));
 
 onMounted(async () => {
   await loadCatalogs();
@@ -328,7 +325,7 @@ const wingForm = reactive<WingPayload>({
   floor: null,
   type: "wing",
 });
-const wingErrors = reactive<{ name: string }>({ name: "" });
+const wingErrors = reactive<{ name: string; facility: string }>({ name: "", facility: "" });
 
 const openWingModal = () => {
   wingForm.name = "";
@@ -336,11 +333,19 @@ const openWingModal = () => {
   wingForm.floor = null;
   wingForm.type = "wing";
   wingErrors.name = "";
+  wingErrors.facility = "";
   wingModalOpen.value = true;
 };
 
+// The wing is created in the facility chosen in the form, which an admin may
+// change; other roles always create it in their own facility.
 const saveWing = async () => {
   wingErrors.name = "";
+  wingErrors.facility = "";
+  if (isAdmin.value && facilityId.value === null) {
+    wingErrors.facility = t("employees.wingModal.facilityRequired");
+    return;
+  }
   if (!wingForm.name.trim()) {
     wingErrors.name = t("employees.messages.wingErrors.name");
     return;
@@ -352,6 +357,7 @@ const saveWing = async () => {
       description: wingForm.description?.trim() || null,
       floor: wingForm.floor?.trim() || null,
       type: wingForm.type as WingType,
+      ...(isAdmin.value && facilityId.value !== null ? { facility_id: facilityId.value } : {}),
     });
     wings.value.push(created);
     formData.wing_id = String(created.id);
@@ -1026,8 +1032,9 @@ const goBack = () => {
               <label id="label_wing_id" class="block text-xs font-bold text-on-surface">
                 {{ t("employees.form.fields.wing") }}
               </label>
-              <div class="flex items-center gap-2">
-                <div class="relative flex-1">
+              <!-- No celular o botão vai para a linha de baixo, dentro do card. -->
+              <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center" data-test="wing-field-row">
+                <div class="relative w-full sm:flex-1">
                   <Listbox v-model="formData.wing_id" :disabled="loadingCatalogs" as="div" class="relative">
                     <span class="form-icon material-symbols-outlined z-10">meeting_room</span>
                     <ListboxButton
@@ -1099,7 +1106,6 @@ const goBack = () => {
                   </select>
                 </div>
                 <button
-                  v-if="canCreateWing"
                   type="button"
                   class="px-3 py-2.5 rounded-field border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-primary hover:bg-primary/5 transition-colors inline-flex items-center gap-1.5 shrink-0"
                   data-test="btn-new-wing"
@@ -1473,6 +1479,15 @@ const goBack = () => {
       @close="wingModalOpen = false"
     >
       <div data-test="modal-wing" class="space-y-5">
+        <div>
+          <FacilitySelect id="wing_facility" :model-value="facilityId" disabled />
+          <p v-if="isAdmin && facilityId === null" class="mt-1 body-sm text-on-surface-variant" data-test="wing-facility-hint">
+            {{ t("employees.wingModal.facilityRequired") }}
+          </p>
+          <p v-if="wingErrors.facility" class="mt-1 body-sm text-error" role="alert" data-test="wing-facility-error">
+            {{ wingErrors.facility }}
+          </p>
+        </div>
         <div class="space-y-1.5">
           <label for="wing_name" class="block text-xs font-bold text-on-surface">
             {{ t("employees.wingModal.name") }} <span class="text-error">*</span>
@@ -1593,7 +1608,7 @@ const goBack = () => {
         <button
           type="button"
           class="px-5 py-2 rounded-field bg-primary hover:bg-primary-container hover:text-on-primary-container text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
-          :disabled="wingSaving"
+          :disabled="wingSaving || (isAdmin && facilityId === null)"
           data-test="btn-save-wing"
           @click="saveWing"
         >

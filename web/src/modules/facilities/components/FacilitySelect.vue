@@ -4,7 +4,8 @@ import { useLocale } from "@/i18n";
 import { fetchFacilities, type Facility } from "../api";
 
 // Facility picker shown only to admins (TASK-709).
-const props = defineProps<{ id: string; modelValue: number | null }>();
+// `disabled`: mostra a unidade sem permitir a troca (ex.: ala já criada, TASK-741).
+const props = defineProps<{ id: string; modelValue: number | null; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: number | null] }>();
 
 const { t } = useLocale();
@@ -31,7 +32,14 @@ onMounted(load);
 <template>
   <div>
     <label class="field-label" :for="props.id">{{ t("facilities.select.label") }}</label>
-    <select :id="props.id" class="field" :value="props.modelValue ?? ''" data-test="facility-select" @change="onChange">
+    <select
+      :id="props.id"
+      class="field"
+      :value="props.modelValue ?? ''"
+      :disabled="props.disabled"
+      data-test="facility-select"
+      @change="onChange"
+    >
       <option v-if="props.modelValue === null" value="" disabled />
       <option v-for="facility in facilities" :key="facility.id" :value="facility.id">{{ facility.name }}</option>
     </select>
