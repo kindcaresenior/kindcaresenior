@@ -1,6 +1,6 @@
 # TASK-747 — Barra de rolagem dupla e espaço vazio abaixo da sidebar
 
-**Status:** Concluída (mergeada na `develop`).\
+**Status:** Concluída (mergeada na `develop`, `444a082`).\
 **Branch:** `fix/TASK-747-double-scrollbar`\
 **Depende de:** nada.\
 **Referências:** `web/src/App.vue` (`.app-shell` e `<main>`), `web/src/components/AppSidebar.vue`, `web/src/modules/funcionarios/views/EmployeeFormView.vue` (interruptor `#access_enabled`), `web/src/modules/users/components/RoleSelector.vue` (radios `role-option`), `web/e2e/`.
