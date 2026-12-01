@@ -1,6 +1,6 @@
 # TASK-750 — Cor do selo do cargo escolhida pelo nome
 
-**Status:** Concluída (mergeada na `develop`).\
+**Status:** Concluída (mergeada na `develop`, `954015d`).\
 **Branch:** `fix/TASK-750-position-badge`\
 **Depende de:** nada.\
 **Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 3.3, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
