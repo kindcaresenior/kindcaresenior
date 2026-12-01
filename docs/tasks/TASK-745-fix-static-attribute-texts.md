@@ -2,7 +2,7 @@
 
 **Status:** Planejada.\
 **Branch:** `fix/TASK-745-static-attribute-texts`\
-**Depende de:** [TASK-743](TASK-743-medications-template-literals.md) mergeada na `develop`.\
+**Depende de:** [TASK-743](completed/TASK-743-medications-template-literals.md), já mergeada na `develop`.\
 **Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), [`docs/reviews/TASK-744-hardcoded-text-audit.md`](../reviews/TASK-744-hardcoded-text-audit.md): tabela de achados (#1, #4 a #7 e #9) e regra 1 da seção 4.\
 **Referências:** `web/src/test/literal-scan.test.ts` (`findTemplateTextLiterals`, `TEMPLATE_TEXT_ALLOWLIST`), `web/src/modules/emergency/views/EmergencyContactFormView.vue`, `web/src/modules/funcionarios/views/EmployeeFormView.vue`, `web/src/modules/medications/views/StockEntryView.vue`, `web/src/modules/residentes/messages.ts`, `web/src/components/AppSidebar.vue`.
 

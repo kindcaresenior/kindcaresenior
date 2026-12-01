@@ -2,7 +2,7 @@
 
 **Status:** Concluída — [relatório](../reviews/TASK-744-hardcoded-text-audit.md) revisado em 2026-11-30. Correções: [TASK-745](TASK-745-fix-static-attribute-texts.md) e [TASK-746](TASK-746-script-text-scan-rules.md).\
 **Branch:** `docs/TASK-744-hardcoded-text-audit`\
-**Depende de:** [TASK-743](TASK-743-medications-template-literals.md) mergeada na `develop`. Ela zera os textos fixos que a varredura atual já encontra.\
+**Depende de:** [TASK-743](completed/TASK-743-medications-template-literals.md) mergeada na `develop`. Ela zera os textos fixos que a varredura atual já encontra.\
 **Tipo:** só análise. **Não altere código.** O entregável é um relatório.\
 **Referências:** `web/src/test/literal-scan.test.ts` (as duas varreduras e as listas de exceção), `web/src/i18n/` (instância, `useLocale`, catálogos), `web/src/shared/errors.ts` (`API_MESSAGE_KEYS`), `AGENTS.md` (seção "Internationalization").
 
