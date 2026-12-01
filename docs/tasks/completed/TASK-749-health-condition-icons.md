@@ -1,9 +1,9 @@
 # TASK-749 — Ícone dos registros de saúde escolhido por trecho do texto
 
-**Status:** Planejada — aguardando decisão.\
+**Status:** Concluída (mergeada na `develop`).\
 **Branch:** `fix/TASK-749-health-condition-icons`\
 **Depende de:** nada.\
-**Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 3.2, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
+**Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 3.2, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
 **Referências:** `web/src/modules/residentes/views/sections/HealthRecordsSection.vue` (`getConditionIcon`), `api/app/Enums/HealthRecordCategory.php`, `api/database/migrations/2026_08_25_000003_create_health_records_table.php`, `web/src/test/literal-scan.test.ts` (`SCRIPT_TEXT_EXCEPTIONS`).
 
 ## Contexto
@@ -39,7 +39,7 @@ O registro já tem um campo `category` (`diagnosis`, `surgery_hospitalization`, 
 
 ## Decisão
 
-**Pendente.** Recomendação: **B** agora. **C** só se o sistema do corpo for útil para relatórios; nesse caso, vira uma task própria.
+**Opção B escolhida.** A classificação é feita no frontend.
 
 ## Escopo (se a decisão for B)
 
@@ -70,9 +70,9 @@ O registro já tem um campo `category` (`diagnosis`, `surgery_hospitalization`, 
 
 ## Critérios de aceite
 
-- [ ] "Depressão" e "hipotireoidismo primário" não ganham ícone de coração ou de rim.
-- [ ] Siglas comuns ganham o ícone certo.
-- [ ] A regra está em `domain/` e coberta por testes; a exceção antiga foi removida e uma nova só existe se a varredura a exigir, com o motivo documentado.
+- [x] "Depressão" e "hipotireoidismo primário" não ganham ícone de coração ou de rim.
+- [x] Siglas comuns ganham o ícone certo.
+- [x] A regra está em `domain/` e coberta por testes; a exceção antiga foi removida e uma nova só existe se a varredura a exigir, com o motivo documentado.
 
 ## Fora do escopo
 

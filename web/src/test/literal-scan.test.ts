@@ -509,12 +509,6 @@ const SCRIPT_TEXT_EXCEPTIONS: ScriptTextException[] = [
     resolves: "Permanente.",
   },
   {
-    file: "modules/residentes/views/sections/HealthRecordsSection.vue",
-    texts: ["coraç", "demên"],
-    reason: "Heurística de ícone por trecho do texto livre da condição.",
-    resolves: "TASK-749 (decisão pendente).",
-  },
-  {
     file: "modules/funcionarios/domain.ts",
     texts: ["enfermeiro chefe", "cuidador sênior"],
     reason: "Cor do selo escolhida pelo nome do cargo, texto livre da API.",

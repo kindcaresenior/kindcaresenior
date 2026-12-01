@@ -395,6 +395,12 @@ describe("NursingNotesSection", () => {
 });
 
 describe("HealthRecordsSection", () => {
+  it("renders the condition icon on the card", async () => {
+    mockHealthRecords.value = [{ id: 1, resident_id: 1, author_id: 1, category: "diagnosis", condition: "AVC", description: null, diagnosed_at: null, status: "active", created_at: "", updated_at: "" }];
+    const { wrapper } = await mountSection(HealthRecordsSection);
+    expect(wrapper.get("[data-test='condition-icon']").text()).toBe("neurology");
+  });
+
   it("shows the add button label without a second plus sign", async () => {
     const { wrapper } = await mountSection(HealthRecordsSection);
     const button = wrapper.get("[data-test='btn-add-health-record']");
