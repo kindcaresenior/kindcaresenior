@@ -1,6 +1,6 @@
 # TASK-741 — Formulário de funcionário: campo Ala e modal "Nova Ala"
 
-**Status:** Implementada — aguardando review.\
+**Status:** Concluída (mergeada na `develop`).\
 **Branch:** `fix/TASK-741-employee-wing-field`\
 **Depende de:** nada.\
 **Referências:** `web/src/modules/funcionarios/views/EmployeeFormView.vue` (campo "Ala / Posto de Atendimento Principal", botão `btn-new-wing`, modal `modal-wing`, `canCreateWing`, `saveWing`), `web/src/modules/funcionarios/messages.ts` (`wingModal`), `web/src/shared/components/AppModal.vue`, `web/src/modules/wings/api.ts`, `api/app/Policies/WingPolicy.php`, `api/app/Http/Requests/StoreWingRequest.php`, `api/app/Http/Controllers/Api/WingController.php`.
