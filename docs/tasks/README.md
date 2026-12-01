@@ -285,7 +285,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-605](completed/TASK-605-i18n-usuarios-funcionarios-instituicoes.md) | i18n de Usuários/Funcionários/Instituições + máscaras via `v-mask` | Concluída | `feat/i18n` |
 | [TASK-606](completed/TASK-606-i18n-home-historico-stores.md) | i18n do Home/Histórico, stores Pinia e telas públicas | Concluída | `feat/i18n` |
 | [TASK-607](completed/TASK-607-i18n-fechamento-guardrails.md) | Fechamento: conformidade do backend, guardrails e documentação | Concluída | `feat/i18n` |
-| [TASK-743](TASK-743-medications-template-literals.md) | Quatro textos fixos nas telas de medicamentos, achados pela varredura de templates da TASK-740 | Planejada | `fix/TASK-743-medications-template-literals` |
+| [TASK-743](TASK-743-medications-template-literals.md) | Quatro textos fixos nas telas de medicamentos, achados pela varredura de templates da TASK-740 | Implementada — aguardando review | `fix/TASK-743-medications-template-literals` |
 
 #### Dependências
 

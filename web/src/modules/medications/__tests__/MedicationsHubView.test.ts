@@ -210,7 +210,7 @@ describe("MedicationsHubView", () => {
     const { wrapper } = await mountWithUser(["nurse"]);
 
     expect(wrapper.find("[data-test='agenda-pending-badge']").text()).toContain(
-      "1 Pendentes Hoje",
+      "1 Pendente Hoje",
     );
     expect(wrapper.find("[data-test='metric-realizados']").text()).toContain(
       "1 doses",
@@ -219,8 +219,9 @@ describe("MedicationsHubView", () => {
       "1 doses",
     );
     expect(wrapper.find("[data-test='metric-atrasados']").text()).toContain(
-      "1 alertas",
+      "1 alerta",
     );
+    expect(wrapper.find("[data-test='metric-atrasados']").text()).not.toContain("alertas");
   });
 
   it("exibe próximo aprazamento com horário e contagem de residentes", async () => {
@@ -373,7 +374,7 @@ describe("MedicationsHubView", () => {
     const { wrapper } = await mountWithUser(["nurse"]);
 
     expect(wrapper.find("[data-test='pharmacy-active-badge']").text()).toContain(
-      "1 Fármacos Ativos",
+      "1 Fármaco Ativo",
     );
   });
 

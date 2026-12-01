@@ -207,6 +207,9 @@ export const ptBR = {
       pharmacyDescription:
         "Inventário mestre de medicamentos, catálogo de dosagens e apresentações, controle de lotes, armários físicos, câmaras frias e conformidade Anvisa.",
       pharmacyActive: "ativos",
+      pendingToday: "{count} Pendente Hoje | {count} Pendentes Hoje",
+      lateAlerts: "{count} alerta | {count} alertas",
+      activeDrugs: "{count} Fármaco Ativo | {count} Fármacos Ativos",
       openPharmacy: "Abrir Farmácia",
       timelineTitle: "Registro em Tempo Real",
       timelineSubtitle: "Últimas checagens e movimentações na casa",
@@ -819,6 +822,9 @@ export const en: typeof ptBR = {
       pharmacyDescription:
         "Master medication inventory, dosage and presentation catalog, batch control, physical cabinets, cold rooms and Anvisa compliance.",
       pharmacyActive: "active",
+      pendingToday: "{count} Pending Today | {count} Pending Today",
+      lateAlerts: "{count} alert | {count} alerts",
+      activeDrugs: "{count} Active Drug | {count} Active Drugs",
       openPharmacy: "Open pharmacy",
       timelineTitle: "Real-time log",
       timelineSubtitle: "Latest checks and movements in the house",
