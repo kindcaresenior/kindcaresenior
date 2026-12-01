@@ -11,11 +11,19 @@ export interface Allergy {
 
 export type AllergyPayload = {
   name?: string;
+  allergy_id?: number;
   category?: string | null;
   severity: string;
   notes?: string | null;
   identified_at?: string | null;
 };
+
+export type AllergyCatalogItem = Pick<Allergy, "id" | "name" | "category">;
+
+export async function listAllergyCatalog(): Promise<AllergyCatalogItem[]> {
+  const { data } = await api.get<{ data: AllergyCatalogItem[] }>("/allergy-catalog");
+  return data.data;
+}
 
 // Only the name, for the caregiver card (TASK-727b): severity, notes and
 // dates stay on the resident's allergy record.

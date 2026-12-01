@@ -16,6 +16,8 @@ const mockCreate = vi.fn();
 const mockUpdate = vi.fn();
 const mockRemove = vi.fn();
 const mockAddAllergy = vi.fn();
+const mockCatalog = vi.fn();
+vi.mock("@/modules/allergies/api", () => ({ listAllergyCatalog: (...args: unknown[]) => mockCatalog(...args) }));
 const mockConfirmSchedule = vi.fn();
 const mockRegisterSosDose = vi.fn();
 
@@ -159,6 +161,8 @@ beforeEach(() => {
   mockLoadMore.mockResolvedValue(undefined);
   mockCreate.mockClear();
   mockAddAllergy.mockClear();
+  mockAddAllergy.mockResolvedValue(undefined);
+  mockCatalog.mockReset().mockResolvedValue([]);
   mockConfirmSchedule.mockClear();
   mockRegisterSosDose.mockClear();
   mockAllergies.value = [];
@@ -181,6 +185,30 @@ beforeEach(() => {
 });
 
 describe("AllergiesSection", () => {
+  it.each([
+    [" pólen ", [{ id: 1, name: "Polen", category: null }], { allergy_id: 1 }],
+    ["Leite", [{ id: 1, name: "Polen", category: null }], { name: "Leite" }],
+    ["polen", [{ id: 1, name: "Polen", category: null }, { id: 2, name: "Pólen", category: null }], { name: "polen" }],
+  ])("picks the catalog entry for %s only when there is a single match", async (name, items, expected) => {
+    mockCatalog.mockResolvedValue(items);
+    const { wrapper } = await mountSection(AllergiesSection);
+    await wrapper.get("[data-test='btn-add-allergy']").trigger("click");
+    await flushPromises();
+    expect(wrapper.findAll("#allergy-catalog option")).toHaveLength(items.length);
+    await wrapper.get("#allergy-name").setValue(name);
+    await wrapper.get("[data-test='allergy-form']").trigger("submit");
+    expect(mockAddAllergy).toHaveBeenCalledWith(1, expect.objectContaining(expected));
+  });
+
+  it("keeps free text usable when the catalog fails", async () => {
+    mockCatalog.mockRejectedValue(new Error("unavailable"));
+    const { wrapper } = await mountSection(AllergiesSection);
+    await wrapper.get("[data-test='btn-add-allergy']").trigger("click");
+    await flushPromises();
+    await wrapper.get("#allergy-name").setValue("Leite");
+    await wrapper.get("[data-test='allergy-form']").trigger("submit");
+    expect(mockAddAllergy).toHaveBeenCalledWith(1, expect.objectContaining({ name: "Leite" }));
+  });
   it("loads allergies on mount", async () => {
     await mountSection(AllergiesSection);
     expect(mockLoadAll).toHaveBeenCalledWith(1);

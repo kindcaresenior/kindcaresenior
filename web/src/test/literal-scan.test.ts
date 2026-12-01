@@ -509,12 +509,6 @@ const SCRIPT_TEXT_EXCEPTIONS: ScriptTextException[] = [
     resolves: "Permanente.",
   },
   {
-    file: "modules/residentes/views/sections/AllergiesSection.vue",
-    texts: ["Dipirona", "Penicilina", "Amendoim", "Leite", "Glúten", "Pólen", "Látex", "Frutos do mar"],
-    reason: "Sugestões do campo de alergia: são o dado gravado no prontuário, não rótulo.",
-    resolves: "TASK-748 (decisão pendente).",
-  },
-  {
     file: "modules/residentes/views/sections/HealthRecordsSection.vue",
     texts: ["coraç", "demên"],
     reason: "Heurística de ícone por trecho do texto livre da condição.",

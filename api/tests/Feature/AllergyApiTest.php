@@ -28,7 +28,30 @@ beforeEach(function () {
     $this->allergy = Allergy::factory()->create();
 });
 
+it('lists the global catalog for writers without accessing resident records', function () {
+    Allergy::query()->delete();
+    $z = Allergy::factory()->create(['name' => 'Zinc', 'category' => null]);
+    $a = Allergy::factory()->create(['name' => 'Aspirin', 'category' => null]);
+    Event::fake([RecordAccessed::class]);
+
+    $nurseB = User::factory()->withRole('nurse')->create(['facility_id' => $this->facilityB->id]);
+    // The catalog is global, so writers in both facilities see the same names.
+    foreach ([$this->adminA, $this->nurseA, $nurseB] as $user) {
+        $this->actingAs($user)->getJson('/api/allergy-catalog')->assertOk()
+            ->assertExactJson(['data' => [
+                ['id' => $a->id, 'name' => 'Aspirin', 'category' => null],
+                ['id' => $z->id, 'name' => 'Zinc', 'category' => null],
+            ]]);
+    }
+
+    foreach ([$this->caregiverA, $this->familiar] as $user) {
+        $this->actingAs($user)->getJson('/api/allergy-catalog')->assertForbidden();
+    }
+    Event::assertNotDispatched(RecordAccessed::class);
+});
+
 it('associates an allergy with a resident including severity', function () {
+    $count = Allergy::count();
     $payload = [
         'allergy_id' => $this->allergy->id,
         'severity' => 'severe',
@@ -51,6 +74,7 @@ it('associates an allergy with a resident including severity', function () {
         'notes' => 'anafilaxia',
         'identified_at' => '2024-01-15',
     ]);
+    expect(Allergy::count())->toBe($count);
 });
 
 it('rejects a duplicate allergy for the same resident', function () {

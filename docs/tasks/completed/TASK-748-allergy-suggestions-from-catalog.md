@@ -1,9 +1,9 @@
 # TASK-748 — Sugestões de alergia: lista fixa no front × catálogo da API
 
-**Status:** Planejada — aguardando decisão.\
+**Status:** Concluída (mergeada na `develop`).\
 **Branch:** `fix/TASK-748-allergy-suggestions`\
 **Depende de:** nada.\
-**Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 3.1, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
+**Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 3.1, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
 **Referências:** `web/src/modules/residentes/views/sections/AllergiesSection.vue` (`catalog`), `web/src/modules/allergies/store.ts`, `web/src/modules/allergies/api.ts`, `api/app/Policies/AllergyPolicy.php`, `api/app/Http/Controllers/Api/AllergyController.php` (`store`), `api/app/Http/Requests/StoreAllergyRequest.php`, `api/database/seeders/AllergySeeder.php`, `api/database/migrations/2026_08_25_000001_create_allergies_table.php`, `web/src/test/literal-scan.test.ts` (`SCRIPT_TEXT_EXCEPTIONS`).
 
 ## Contexto
@@ -42,7 +42,7 @@ O relatório da TASK-744 tratava a lista como "dado gravado, sem catálogo". A c
 
 ## Decisão
 
-**Pendente.** Recomendação: **B**.
+**Opção B escolhida.** As sugestões vêm do catálogo global da API.
 
 ## Escopo (se a decisão for B)
 
