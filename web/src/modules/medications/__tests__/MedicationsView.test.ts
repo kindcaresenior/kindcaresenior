@@ -243,6 +243,7 @@ describe("MedicationsView", () => {
     const { wrapper } = await mountWithUser(["nurse"]);
 
     expect(wrapper.find("[data-test='tudo-em-dia']").exists()).toBe(true);
+    expect(wrapper.find("h4").text()).toContain("Próximas Horas");
     expect(wrapper.text()).toContain("Tudo em dia");
     expect(wrapper.text()).toContain(
       "Não há alertas ou picos de administração previstos para as próximas horas.",

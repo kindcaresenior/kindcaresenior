@@ -248,7 +248,7 @@ onMounted(() => {
               data-test="agenda-pending-badge"
             >
               <span class="material-symbols-outlined text-xs">alarm</span>
-              {{ pendingSchedules }} Pendentes Hoje
+              {{ t("medications.hub.pendingToday", pendingSchedules) }}
             </span>
           </div>
           <h3
@@ -292,7 +292,7 @@ onMounted(() => {
               <span
                 class="text-base font-black text-secondary mt-0.5 block"
                 data-test="metric-atrasados"
-                >{{ lateSchedules.length }} alertas</span
+                >{{ t("medications.hub.lateAlerts", lateSchedules.length) }}</span
               >
             </div>
           </div>
@@ -360,7 +360,7 @@ onMounted(() => {
               data-test="pharmacy-active-badge"
             >
               <span class="material-symbols-outlined text-xs">check_circle</span>
-              {{ pharmacyKpi.total }} Fármacos Ativos
+              {{ t("medications.hub.activeDrugs", pharmacyKpi.total) }}
             </span>
           </div>
           <h3

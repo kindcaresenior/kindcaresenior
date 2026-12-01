@@ -179,12 +179,6 @@ const TEMPLATE_TEXT_ALLOWLIST = new Set([
   "+ ml", // `+{{ ml }}ml`: unidade de medida
 ]);
 
-// Débito conhecido: textos fixos que já existiam quando a varredura passou a
-// ler os templates. Saem daqui na TASK-743. Um texto novo nunca entra nesta lista.
-const KNOWN_TEMPLATE_LITERALS: Record<string, string[]> = {
-  "modules/medications/views/MedicationsView.vue": ["Próximas Horas"],
-  "modules/medications/views/MedicationsHubView.vue": ["Pendentes Hoje", "alertas", "Fármacos Ativos"],
-};
 
 function findTemplateTextLiterals(source: string): { line: number; text: string }[] {
   const root = /<template>([\s\S]*)<\/template>/.exec(source);
@@ -266,18 +260,8 @@ const label = "fora do template";
     expect(findTemplateTextLiterals(source)).toEqual([]);
   });
 
-  it("não tem texto fixo novo nos templates", () => {
+  it("não tem texto fixo nos templates", () => {
     const literals = findVueTemplateLiterals();
-    const isKnown = (literal: { file: string; text: string }) =>
-      KNOWN_TEMPLATE_LITERALS[literal.file]?.includes(literal.text) ?? false;
-
-    const unexpected = literals.filter((literal) => !isKnown(literal));
-    expect(unexpected.map((l) => `${l.file}:${l.line} → ${l.text}`)).toEqual([]);
-
-    // Quando um texto conhecido sai do template, ele precisa sair da lista também.
-    const stale = Object.entries(KNOWN_TEMPLATE_LITERALS).flatMap(([file, texts]) =>
-      texts.filter((text) => !literals.some((l) => l.file === file && l.text === text)).map((text) => `${file} → ${text}`),
-    );
-    expect(stale).toEqual([]);
+    expect(literals.map((l) => `${l.file}:${l.line} → ${l.text}`)).toEqual([]);
   });
 });
