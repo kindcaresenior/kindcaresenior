@@ -225,7 +225,7 @@ Revisado em 2026-11-30: as correções de uma linha foram agrupadas para que cad
 | 2 | [TASK-746](../tasks/completed/TASK-746-script-text-scan-rules.md) — varredura de `<script>` e `.ts` | Regras 2, 3, 4 e 6, com exceções nomeadas para os casos de decisão (alérgenos, condições, cargos) e para a URL provisória, cada uma citando o que a resolve | ~40 linhas de teste, sem mudança de UI |
 | 3 | [TASK-751](../tasks/TASK-751-landing-repository-url.md) — URL do repositório na landing | `LandingView.vue:11`. Depende da URL definitiva (decisão de produto); remove a exceção da TASK-746 | 1 linha |
 | 4 | [TASK-748](../tasks/completed/TASK-748-allergy-suggestions-from-catalog.md) — alérgenos (3.1) | A API já tem um catálogo global (`allergies`); a task propõe usar ele como fonte das sugestões | 8 textos |
-| 5 | [TASK-749](../tasks/TASK-749-health-condition-icons.md) — ícone das condições (3.2) | Decisão pendente. B recomenda corrigir a busca no front; C propõe `body_system` na API e preenchimento dos registros antigos | 16 radicais |
+| 5 | [TASK-749](../tasks/completed/TASK-749-health-condition-icons.md) — ícone das condições (3.2) | Opção B: busca por palavra inteira ou início de palavra no front, em `residentes/domain/conditionIcon.ts`. C (`body_system` na API) ficou fora | 16 radicais |
 | 6 | [TASK-750](../tasks/TASK-750-position-badge-code.md) — código de cargo (3.3) | Decisão pendente. B recomenda `code` no cargo, com migração e mapa código → cor no front | 4 strings |
 
 As regras 5 (locale fixo) e 7 (`{{ }}` e bindings sem `t()`) não encontraram nada hoje. Ficam fora por enquanto: podem entrar depois, se aparecer um caso.

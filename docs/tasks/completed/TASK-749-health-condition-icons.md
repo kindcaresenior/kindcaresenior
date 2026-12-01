@@ -1,9 +1,9 @@
 # TASK-749 — Ícone dos registros de saúde escolhido por trecho do texto
 
-**Status:** Em andamento.\
+**Status:** Concluída (mergeada na `develop`).\
 **Branch:** `fix/TASK-749-health-condition-icons`\
 **Depende de:** nada.\
-**Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 3.2, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
+**Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 3.2, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
 **Referências:** `web/src/modules/residentes/views/sections/HealthRecordsSection.vue` (`getConditionIcon`), `api/app/Enums/HealthRecordCategory.php`, `api/database/migrations/2026_08_25_000003_create_health_records_table.php`, `web/src/test/literal-scan.test.ts` (`SCRIPT_TEXT_EXCEPTIONS`).
 
 ## Contexto
