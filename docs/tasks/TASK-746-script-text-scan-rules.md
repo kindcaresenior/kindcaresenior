@@ -1,6 +1,6 @@
 # TASK-746 — Varredura de textos fixos em `<script>` e `.ts`
 
-**Status:** Planejada.\
+**Status:** Implementada — aguardando review.\
 **Branch:** `test/TASK-746-script-text-scan-rules`\
 **Depende de:** [TASK-745](completed/TASK-745-fix-static-attribute-texts.md), já mergeada na `develop`.\
 **Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), [`docs/reviews/TASK-744-hardcoded-text-audit.md`](../reviews/TASK-744-hardcoded-text-audit.md): regras 2, 3, 4 e 6 da seção 4 e casos que pedem decisão da seção 3.\

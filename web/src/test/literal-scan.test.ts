@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync } from "fs";
 import { join, relative, extname, dirname } from "path";
 import { fileURLToPath } from "url";
+import * as ts from "typescript";
+import { parse as parseSfc } from "@vue/compiler-sfc";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -340,5 +342,290 @@ const label = "fora do template";
   it("não tem texto fixo nos templates", () => {
     const literals = findVueTemplateLiterals();
     expect(literals.map((l) => `${l.file}:${l.line} → ${l.text}`)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Texto fixo no <script> dos .vue e nos .ts (TASK-746). A varredura linha a
+// linha só acusa strings com 8+ caracteres e pula `return`, `throw`, `case`
+// e chamadas de método. Aqui os literais vêm do parser do TypeScript (o
+// <script> dos .vue sai do @vue/compiler-sfc), então comentários e regex
+// nunca viram string por engano.
+// ---------------------------------------------------------------------------
+
+type ScriptRule = "accent-or-words" | "displayed-list" | "portuguese-comparison" | "placeholder";
+interface ScriptLiteral {
+  file: string;
+  line: number;
+  rule: ScriptRule;
+  text: string;
+}
+
+const ACCENT = /[À-ÿ]/;
+// Duas ou mais palavras de 3+ letras, separadas por espaço: `snake_case`
+// (`"restaurant_menu"`) é uma palavra só.
+const hasSeveralWords = (text: string) =>
+  text.trim().split(/\s+/).filter((word) => /[A-Za-zÀ-ÿ]{3,}/.test(word)).length >= 2;
+const PLACEHOLDER = /\b(?:AJUSTAR|TODO|FIXME)\b|lorem|xxx/i;
+
+// Valores técnicos: chave ou prefixo de chave de catálogo, URL, caminho ou
+// query string, seletor, MIME, fuso, nome de classe PHP e listas de classes
+// CSS (todas as palavras em minúsculas, alguma com `-` ou `:`).
+function isTechnicalValue(text: string): boolean {
+  const value = text.trim();
+  const tokens = value.split(/\s+/);
+  return (
+    /^[\w-]+(?:\.[\w-]*)+$/.test(value) ||
+    /^(?:https?:|mailto:|tel:|\/|\.\/|@\/|\?)/.test(value) ||
+    /[[\]#>]|^[.:]/.test(value) ||
+    /^[a-z]+\/[\w.+-]+$/.test(value) ||
+    /^[A-Z][A-Za-z]+\/[A-Za-z_]+$/.test(value) ||
+    value.includes("\\") ||
+    (tokens.every((token) => /^[a-z0-9:!\[\]/.%_-]+$/.test(token)) && tokens.some((token) => /[-:]/.test(token)))
+  );
+}
+
+// Chamadas cujo argumento é texto técnico ou não chega à tela.
+function isInIgnoredCall(node: ts.Node): boolean {
+  for (let current: ts.Node | undefined = node.parent; current; current = current.parent) {
+    if (ts.isNewExpression(current) && current.expression.getText() === "Error") return true;
+    if (ts.isCallExpression(current)) {
+      const callee = current.expression.getText();
+      if (/^console\.|querySelector|^Intl\.|^RegExp$|^CSS\./.test(callee)) return true;
+    }
+    if (ts.isNewExpression(current) && /^(?:Intl\.|RegExp$)/.test(current.expression.getText())) return true;
+    if (ts.isStatement(current)) break;
+  }
+  return false;
+}
+
+function isComparisonOperand(node: ts.Node): boolean {
+  const parent = node.parent;
+  if (ts.isBinaryExpression(parent)) {
+    const kind = parent.operatorToken.kind;
+    return kind === ts.SyntaxKind.EqualsEqualsEqualsToken || kind === ts.SyntaxKind.ExclamationEqualsEqualsToken;
+  }
+  if (ts.isCaseClause(parent)) return parent.expression === node;
+  if (ts.isCallExpression(parent) && ts.isPropertyAccessExpression(parent.expression)) {
+    return parent.expression.name.text === "includes" && parent.arguments.includes(node as ts.Expression);
+  }
+  return false;
+}
+
+// Nome do `const NOME = [ ... ]` que contém o literal diretamente.
+function displayedListName(node: ts.Node, template: string, exported: (decl: ts.VariableDeclaration) => boolean): string | null {
+  let array = node.parent;
+  if (!ts.isArrayLiteralExpression(array)) return null;
+  let holder: ts.Node = array.parent;
+  while (ts.isAsExpression(holder) || ts.isSatisfiesExpression(holder) || ts.isParenthesizedExpression(holder)) holder = holder.parent;
+  if (!ts.isVariableDeclaration(holder) || !ts.isIdentifier(holder.name)) return null;
+  const name = holder.name.text;
+  const usedInTemplate = new RegExp(`\\b${name}\\b`).test(template);
+  return usedInTemplate || exported(holder) ? name : null;
+}
+
+function findScriptTextLiterals(source: string, file: string, template = ""): Omit<ScriptLiteral, "file">[] {
+  const found: Omit<ScriptLiteral, "file">[] = [];
+  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const exported = (decl: ts.VariableDeclaration) => {
+    const statement = decl.parent?.parent;
+    return !!statement && ts.isVariableStatement(statement) &&
+      !!statement.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+  };
+
+  const visit = (node: ts.Node) => {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isLiteralTypeNode(node)) return;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node) || ts.isTemplateHead(node) ||
+      ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
+      const text = node.text;
+      const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+      const parent = node.parent;
+      const isPropertyName = (ts.isPropertyAssignment(parent) && parent.name === node) || ts.isElementAccessExpression(parent);
+      if (text.trim() && !isPropertyName) {
+        if (PLACEHOLDER.test(text)) {
+          found.push({ line, rule: "placeholder", text });
+        } else if (isComparisonOperand(node)) {
+          if (ACCENT.test(text) || /\S\s+\S/.test(text.trim())) found.push({ line, rule: "portuguese-comparison", text });
+        } else if (displayedListName(node, template, exported) && /^[A-ZÀ-Ý]/.test(text) && text.length >= 3 && !isTechnicalValue(text)) {
+          found.push({ line, rule: "displayed-list", text });
+        } else if ((ACCENT.test(text) || hasSeveralWords(text)) && !isTechnicalValue(text) && !isInIgnoredCall(node)) {
+          const labelKey = ts.isPropertyAssignment(parent) && parent.name.getText(sourceFile) === "labelKey";
+          if (!labelKey) found.push({ line, rule: "accent-or-words", text });
+        }
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+  return found;
+}
+
+function findProjectScriptLiterals(): ScriptLiteral[] {
+  const results: ScriptLiteral[] = [];
+  function scanDir(dir: string) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const fullPath = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== "node_modules" && entry.name !== ".git") scanDir(fullPath);
+        continue;
+      }
+      const ext = extname(entry.name);
+      if (!entry.isFile() || (ext !== ".vue" && ext !== ".ts") || shouldIgnoreFile(fullPath)) continue;
+      const file = relative(SRC_ROOT, fullPath);
+      const content = readFileSync(fullPath, "utf-8");
+      if (ext === ".ts") {
+        for (const literal of findScriptTextLiterals(content, file)) results.push({ file, ...literal });
+        continue;
+      }
+      const { descriptor } = parseSfc(content, { filename: file });
+      const template = descriptor.template?.content ?? "";
+      for (const block of [descriptor.script, descriptor.scriptSetup]) {
+        if (!block) continue;
+        const offset = block.loc.start.line - 1;
+        for (const literal of findScriptTextLiterals(block.content, file, template)) {
+          results.push({ file, ...literal, line: literal.line + offset });
+        }
+      }
+    }
+  }
+  scanDir(SRC_ROOT);
+  return results;
+}
+
+// Exceções da varredura de script. Cada uma diz por que o texto fica e o que a
+// resolve; quando o texto some do arquivo, a exceção precisa sair também.
+interface ScriptTextException {
+  file: string;
+  texts: string[];
+  reason: string;
+  resolves: string;
+}
+
+const SCRIPT_TEXT_EXCEPTIONS: ScriptTextException[] = [
+  {
+    file: "i18n/index.ts",
+    texts: ["Português (BR)"],
+    reason: "Nome do idioma escrito no próprio idioma; não se traduz.",
+    resolves: "Permanente.",
+  },
+  {
+    file: "modules/residentes/views/sections/AllergiesSection.vue",
+    texts: ["Dipirona", "Penicilina", "Amendoim", "Leite", "Glúten", "Pólen", "Látex", "Frutos do mar"],
+    reason: "Sugestões do campo de alergia: são o dado gravado no prontuário, não rótulo.",
+    resolves: "Decisão pendente — relatório da TASK-744, seção 3.1.",
+  },
+  {
+    file: "modules/residentes/views/sections/HealthRecordsSection.vue",
+    texts: ["coraç", "demên"],
+    reason: "Heurística de ícone por trecho do texto livre da condição.",
+    resolves: "Decisão pendente — relatório da TASK-744, seção 3.2.",
+  },
+  {
+    file: "modules/funcionarios/domain.ts",
+    texts: ["enfermeiro chefe", "cuidador sênior"],
+    reason: "Cor do selo escolhida pelo nome do cargo, texto livre da API.",
+    resolves: "Decisão pendente — relatório da TASK-744, seção 3.3.",
+  },
+  {
+    file: "modules/landing/views/LandingView.vue",
+    texts: ["<AJUSTAR: URL do repositório no GitHub>"],
+    reason: "URL do repositório ainda não definida.",
+    resolves: "Decisão de produto — relatório da TASK-744, seção 5.",
+  },
+];
+
+function compareWithExceptions(literals: ScriptLiteral[], exceptions: ScriptTextException[]) {
+  const isException = (literal: ScriptLiteral) =>
+    exceptions.some((exception) => exception.file === literal.file && exception.texts.includes(literal.text));
+  const unexpected = literals
+    .filter((literal) => !isException(literal))
+    .map((l) => `${l.file}:${l.line} [${l.rule}] → ${l.text}`);
+  const stale = exceptions.flatMap((exception) =>
+    exception.texts
+      .filter((text) => !literals.some((l) => l.file === exception.file && l.text === text))
+      .map((text) => `${exception.file} → ${text}`),
+  );
+  return { unexpected, stale };
+}
+
+const rulesOf = (source: string, template = "") =>
+  findScriptTextLiterals(source, "exemplo.ts", template).map((l) => [l.rule, l.text]);
+
+describe("Guardrail: texto fixo no script e nos .ts (TASK-746)", () => {
+  it("regra 2: acusa texto com acento ou várias palavras e ignora valores técnicos", () => {
+    const source = `
+const message = "Salvar alterações";
+const answer = "Não";
+const key = "medications.hub.title";
+const classes = "text-primary bg-white";
+const zone = "America/Sao_Paulo";
+throw new Error("Resident changed");
+`;
+
+    expect(rulesOf(source)).toEqual([
+      ["accent-or-words", "Salvar alterações"],
+      ["accent-or-words", "Não"],
+    ]);
+  });
+
+  it("regra 3: acusa a lista exibida no template, não a que fica só no script", () => {
+    const source = "const options = [\"Ativo\", \"Inativo\"];";
+
+    expect(rulesOf(source, "<option v-for=\"o in options\">{{ o }}</option>")).toEqual([
+      ["displayed-list", "Ativo"],
+      ["displayed-list", "Inativo"],
+    ]);
+    expect(rulesOf(source, "<p>{{ t(\"a.b\") }}</p>")).toEqual([]);
+  });
+
+  it("regra 4: acusa comparação com texto em português e aceita enums da API", () => {
+    const source = `
+switch (name) {
+  case "cuidador sênior":
+  case "administered":
+    break;
+}
+const heart = lower.includes("demên");
+const active = status === "active";
+`;
+
+    expect(rulesOf(source)).toEqual([
+      ["portuguese-comparison", "cuidador sênior"],
+      ["portuguese-comparison", "demên"],
+    ]);
+  });
+
+  it("regra 6: acusa texto provisório em literal, não em comentário", () => {
+    const source = `
+// TODO revisar
+const url = "TODO: texto";
+`;
+
+    expect(rulesOf(source)).toEqual([["placeholder", "TODO: texto"]]);
+  });
+
+  it("não confunde uma regex com aspas com o início de uma string", () => {
+    const source = `
+const quote = /['"]/;
+const label = "Olá mundo";
+`;
+
+    expect(findScriptTextLiterals(source, "exemplo.ts")).toEqual([
+      { line: 3, rule: "accent-or-words", text: "Olá mundo" },
+    ]);
+  });
+
+  it("falha com exceção que sobrou depois que o texto saiu do arquivo", () => {
+    const literals: ScriptLiteral[] = [{ file: "a.ts", line: 1, rule: "accent-or-words", text: "Olá" }];
+    const exceptions = [{ file: "a.ts", texts: ["Olá", "Tchau"], reason: "teste", resolves: "teste" }];
+
+    expect(compareWithExceptions(literals, exceptions)).toEqual({ unexpected: [], stale: ["a.ts → Tchau"] });
+  });
+
+  it("não tem texto fixo novo no script e nos .ts", () => {
+    const { unexpected, stale } = compareWithExceptions(findProjectScriptLiterals(), SCRIPT_TEXT_EXCEPTIONS);
+
+    expect(unexpected).toEqual([]);
+    expect(stale).toEqual([]);
   });
 });
