@@ -5,7 +5,7 @@
 **Depende de:** nada.\
 **Prioridade:** alta (segurança).\
 **Ordem de execução:** TASK-739 → TASK-742 → TASK-738 → TASK-740, uma de cada vez, cada uma partindo da `develop` com a anterior já mergeada. Todas mexem no `EmployeeService` ou no `UserService`. A TASK-741 é independente.\
-**Relacionadas:** [TASK-742](TASK-742-link-user-to-employee.md) (e-mail e vínculo entre usuário e funcionário), [TASK-738](TASK-738-assign-nutritionist-role.md), [TASK-740](../TASK-740-employee-list-server-side.md). Saíram do mesmo levantamento das telas de usuário e funcionário (2026-11-29).\
+**Relacionadas:** [TASK-742](TASK-742-link-user-to-employee.md) (e-mail e vínculo entre usuário e funcionário), [TASK-738](TASK-738-assign-nutritionist-role.md), [TASK-740](TASK-740-employee-list-server-side.md). Saíram do mesmo levantamento das telas de usuário e funcionário (2026-11-29).\
 **Regras do módulo:** [`docs/modules/usuarios-e-funcionarios.md`](../../modules/usuarios-e-funcionarios.md). Ao concluir, atualize a coluna "Situação" de lá.\
 **Referências:** `api/app/Http/Controllers/Auth/LoginController.php`, `api/app/Services/UserService.php`, `api/app/Services/EmployeeService.php` (`deactivateUser`, `delete`, `linkUser`), `api/bootstrap/app.php`.
 

@@ -366,9 +366,9 @@ const goBack = () => {
         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-white to-slate-50/70">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-primary text-2xl">badge</span>
-            <h2 class="text-base font-bold text-slate-800">Identificação &amp; Avatar</h2>
+            <h2 class="text-base font-bold text-slate-800">{{ t("users.form.sections.identification") }}</h2>
           </div>
-          <span class="text-xs text-slate-400 font-medium">* Campos obrigatórios</span>
+          <span class="text-xs text-slate-400 font-medium">{{ t("users.form.requiredHint") }}</span>
         </div>
 
         <div class="p-6 sm:p-7 space-y-6">
@@ -505,7 +505,7 @@ const goBack = () => {
       <!-- Seção 3: Credenciais & Segurança -->
       <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
         <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
-          <span class="material-symbols-outlined">lock</span> Credenciais &amp; Segurança
+          <span class="material-symbols-outlined">lock</span> {{ t("users.form.sections.credentials") }}
         </h2>
 
         <div class="space-y-4">

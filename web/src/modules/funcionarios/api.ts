@@ -98,9 +98,16 @@ function toEmployee(raw: EmployeeApiDto): Employee {
   };
 }
 
+export interface EmployeeListFilters {
+  search?: string;
+  status?: EmployeeStatus | "";
+  positionId?: number | null;
+}
+
 export async function listEmployees(
   page: number = 1,
   facilityId: number | null = null,
+  filters: EmployeeListFilters = {},
 ): Promise<{
   data: Employee[];
   total: number;
@@ -110,6 +117,10 @@ export async function listEmployees(
 }> {
   const params = new URLSearchParams({ page: String(page) });
   if (facilityId) params.set("facility_id", String(facilityId));
+  const search = filters.search?.trim();
+  if (search) params.set("search", search);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.positionId) params.set("position_id", String(filters.positionId));
 
   const { data } = await api.get<EmployeeListResponse>(
     `/employees?${params.toString()}`,
