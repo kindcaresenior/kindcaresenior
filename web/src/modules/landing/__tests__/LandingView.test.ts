@@ -16,11 +16,11 @@ async function mountLanding() {
   return mount(LandingView, { global: { plugins: [router] } });
 }
 
-// The five GitHub links: top nav, mobile menu, hero, CTA block and footer.
+// The four GitHub links: top nav, mobile menu, hero and footer.
 async function repositoryLinks() {
   const wrapper = await mountLanding();
   await wrapper.get(".nav-toggle").trigger("click");
-  return wrapper.findAll(".nav-link, .mobile-link, .btn-outline, .cta-btn, .footer-link")
+  return wrapper.findAll(".nav-link, .mobile-link, .hero-actions .btn-outline, .cta-btn, .footer-link")
     .filter((link) => link.attributes("target") === "_blank");
 }
 
@@ -43,7 +43,6 @@ describe("LandingView", () => {
     await wrapper.get(".nav-toggle").trigger("click");
 
     expect(wrapper.findAll("a[target='_blank']")).toHaveLength(0);
-    expect(wrapper.find(".cta-actions").exists()).toBe(false);
     // The login buttons stay available.
     expect(wrapper.find(".hero-actions .btn-primary").exists()).toBe(true);
     expect(wrapper.find(".mobile-cta").exists()).toBe(true);
@@ -62,11 +61,37 @@ describe("LandingView", () => {
     expect(wrapper.get(".hero-actions button.btn-primary").text()).toBe("Acessar Portal");
   });
 
-  it("points the five GitHub links at the repository URL", async () => {
+  it("leads with care continuity and shows four practical benefits", async () => {
+    const wrapper = await mountLanding();
+    expect(wrapper.get("h1").text()).toContain("Cuidado em dia, em todos os turnos.");
+    expect(wrapper.get("#sobre").text()).toContain("Com o KindCareSenior");
+    expect(wrapper.findAll("#funcionalidades article")).toHaveLength(4);
+    expect(wrapper.findAll("#sobre article").map((side) => side.findAll("li").length)).toEqual([3, 3]);
+    expect(wrapper.get("#funcionalidades").text()).toContain("alas de cada unidade");
+    expect(wrapper.get("#funcionalidades").text()).not.toMatch(/tempo real|inteligência artificial/i);
+  });
+
+  it.each(["", "https://github.com/example/kindcaresenior/"])("uses the repository setting %j for community participation", async (url) => {
+    vi.stubEnv("VITE_REPOSITORY_URL", url);
+    const wrapper = await mountLanding();
+    expect(wrapper.find("#comunidade").exists()).toBe(Boolean(url));
+    expect(wrapper.find("a[href='#comunidade']").exists()).toBe(Boolean(url));
+    if (url) {
+      expect(wrapper.get("#comunidade a").attributes("href")).toBe(url + "issues");
+    }
+  });
+
+  it("changes the public landing language", async () => {
+    const wrapper = await mountLanding();
+    await wrapper.get(".landing-language").setValue("en");
+    expect(wrapper.get("h1").text()).toContain("Care stays on track");
+  });
+
+  it("points the four GitHub links at the repository URL", async () => {
     vi.stubEnv("VITE_REPOSITORY_URL", "https://github.com/example/kindcaresenior");
     const links = await repositoryLinks();
 
-    expect(links).toHaveLength(5);
+    expect(links).toHaveLength(4);
     for (const link of links) {
       expect(link.attributes("href")).toBe("https://github.com/example/kindcaresenior");
       expect(link.attributes("rel")).toBe("noopener");

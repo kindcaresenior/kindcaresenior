@@ -1,6 +1,6 @@
 # TASK-753 — Página inicial: o que o sistema faz e o que ele resolve
 
-**Status:** Planejada — aguardando o design (Stitch) e as decisões abaixo.\
+**Status:** Em andamento — página em construção no código; depois, captura para o Google Stitch propor o design.\
 **Branch:** `feature/TASK-753-landing-content`\
 **Depende de:** [TASK-752](TASK-752-landing-fixes.md) (botões, rodapé, textos e estrutura `<header>`/`<main>`).\
 **Referências:** `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/landing/messages.ts`, `web/src/i18n/index.ts` (`useLocale`, `locales`, `setLocale`), `web/src/modules/settings/SettingsView.vue` (seletor de idioma atual), `web/src/router/index.ts` (módulos existentes), `api/database/seeders/DashboardDataSeeder.php` (dados de demonstração), `web/public/images/`.
@@ -27,8 +27,8 @@ O que existe hoje no app, conferido pelas rotas e pelos módulos de `web/src/mod
 
 | Seção | Conteúdo |
 |---|---|
-| Topo | Título sobre o problema, subtítulo sobre como o produto reúne as informações, botão **Começar** para a documentação pública e link secundário para o GitHub com a contagem de estrelas quando disponível. **Acessar Portal** fica na navegação. |
-| Problema e solução | Comparativo visual **Antes / Com o KindCareSenior**, com exemplos da rotina. É o destino de **Sobre o projeto**. |
+| Topo | Título sobre o problema, subtítulo sobre como o produto reúne as informações, botão **Começar** para a documentação pública e link secundário para o GitHub quando configurado. **Acessar Portal** fica na navegação. |
+| Problema e solução | Comparativo visual **Antes / Com o KindCareSenior**, com exemplos da rotina. É o destino de **Como ajuda**. |
 | Principais recursos | Quatro cards curtos sobre continuidade do cuidado, medicação, alimentação e organização da equipe. |
 | Comunidade | Convite para casas de repouso, profissionais e familiares compartilharem necessidades e testarem melhorias. Para colaboradores, link para `CONTRIBUTING.md` quando acessível. Canais, avatares e instituições usuárias entram quando houver fontes públicas confirmadas. |
 | Rodapé | Documentação, changelog, licença e redes sociais conforme disponibilidade. Privacidade e termos entram pelas rotas da TASK-754. |
@@ -52,12 +52,24 @@ Cards propostos:
 - **Acompanhe alimentação e hidratação:** conecte prescrição de dieta, cozinha e registros do cuidador.
 - **Organize a equipe e as unidades:** consulte escalas, alas e relatórios da rotina.
 
-## Dependências e decisões abertas
+## Decisões
 
-- Anexar a referência visual aprovada do Stitch antes da implementação. Se o design usar captura do produto, usar dados de demonstração, com texto alternativo traduzido.
-- Usar a URL do repositório configurada pela TASK-751. Mostrar a contagem de estrelas somente quando houver uma fonte pública disponível. Uma falha na contagem preserva o link configurado.
-- **Começar** depende da rota pública da TASK-755. Até ela existir, o topo pode usar **Acessar Portal** como ação principal.
-- Confirmar canais oficiais de comunidade, redes sociais, changelog e licença efetivamente adotada antes de publicar os respectivos links. Exibir usuários ou instituições somente com autorização para divulgação.
+1. **Design:** A) construir a página no código primeiro, escolhida. B) aguardar a referência do Stitch. Depois do código pronto, uma captura da página (desktop e celular) vai para o Google Stitch, que propõe melhorias e ideias de design. A proposta aprovada é aplicada sobre o código existente, sem mudar os textos nem os destinos dos links desta task.
+2. **Estrelas do GitHub:** A) mostrar apenas o link configurado, escolhida. B) obter a contagem via integração futura. A landing não consulta a API do GitHub.
+3. **Ação principal e documentação:** A) manter **Acessar Portal** até a TASK-755, escolhida. B) aguardar a página pública. O link **Documentação** no menu e o botão **Começar** serão tratados com a rota pública.
+4. **Comunidade:** A) usar as issues quando houver URL configurada, escolhida. B) usar um canal oficial quando existir. Ocultar a seção e seu atalho sem URL. O checkout contém `CONTRIBUTING.md`, mas o acesso público ao guia e a disponibilidade de licença, changelog e redes sociais ficam para confirmação.
+5. **Recursos:** emergência fica fora dos quatro destaques para manter o foco nas rotinas diárias.
+
+## Escopo por arquivo
+
+- `LandingView.vue`: comparativo, cards, seletor de idioma no menu para desktop e celular e ação de comunidade condicionada à configuração.
+- `messages.ts`: textos em português e inglês, com foco no cuidado. Retirar as menções a código aberto e software livre do conteúdo da landing enquanto a licença não estiver definida.
+- `LandingView.test.ts`: validar título, três itens por lado do comparativo, quatro benefícios, troca de idioma e estados da comunidade.
+
+## Testes
+
+- Rodar os testes da landing, a varredura de textos e a paridade de idiomas.
+- Conferir o layout em 360 px e no desktop. Verificar os destinos dos links com e sem URL do repositório.
 
 ## Critérios de aceite
 

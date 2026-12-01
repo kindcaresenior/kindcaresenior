@@ -1,15 +1,33 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useRouter } from "vue-router";
-import { useTranslator } from "@/i18n";
+import { useLocale, type Locale } from "@/i18n";
 import BrandMark from "@/components/BrandMark.vue";
 
 const router = useRouter();
-const { t } = useTranslator();
+const { t, locale, locales, setLocale } = useLocale();
 
 // URL do repositório vinda do ambiente (TASK-751). Sem ela, os links do
 // GitHub não aparecem, em vez de apontar para um endereço inválido.
 const repositoryUrl = import.meta.env.VITE_REPOSITORY_URL?.trim() ?? "";
+
+const issuesUrl = repositoryUrl ? repositoryUrl.replace(/\/+$/, "") + "/issues" : "";
+
+function changeLanguage(event: Event) {
+  setLocale((event.target as HTMLSelectElement).value as Locale);
+}
+
+const comparisonPhases = [
+  { key: "before", items: ["recordsBefore", "dosesBefore", "mealsBefore"] },
+  { key: "after", items: ["recordsAfter", "dosesAfter", "mealsAfter"] },
+] as const;
+
+const features = [
+  { key: "clinical", icon: "clinical_notes", tone: "feature-card--primary" },
+  { key: "medication", icon: "medication", tone: "feature-card--secondary" },
+  { key: "nutrition", icon: "restaurant", tone: "feature-card--tertiary" },
+  { key: "organization", icon: "calendar_month", tone: "feature-card--primary" },
+] as const;
 
 const mobileMenuOpen = ref(false);
 
@@ -37,6 +55,9 @@ const toggleMobileMenu = () => {
             <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
             <a class="nav-link" href="#sobre">{{ t("landing.nav.about") }}</a>
             <a v-if="repositoryUrl" class="nav-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+            <select class="landing-language" :aria-label="t('landing.nav.language')" :value="locale" @change="changeLanguage">
+              <option v-for="language in locales" :key="language.code" :value="language.code">{{ language.label }}</option>
+            </select>
             <button class="nav-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
           </div>
 
@@ -51,6 +72,9 @@ const toggleMobileMenu = () => {
           <a class="mobile-link" href="#funcionalidades" @click="mobileMenuOpen = false">{{ t("landing.nav.features") }}</a>
           <a class="mobile-link" href="#sobre" @click="mobileMenuOpen = false">{{ t("landing.nav.about") }}</a>
           <a v-if="repositoryUrl" class="mobile-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+          <select class="landing-language" :aria-label="t('landing.nav.language')" :value="locale" @change="changeLanguage">
+            <option v-for="language in locales" :key="language.code" :value="language.code">{{ language.label }}</option>
+          </select>
           <button class="mobile-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
         </div>
       </nav>
@@ -75,18 +99,25 @@ const toggleMobileMenu = () => {
             </div>
           </div>
 
-          <div class="hero-art" aria-hidden="true">
-            <svg class="hero-art-icon" viewBox="0 0 24 24">
-              <path
-                d="M4 13h3v7H4v-7zm6-4h3v11h-3V9zm6-6h3v17h-3V3z"
-              />
-            </svg>
+        </div>
+      </section>
+
+      <section id="sobre" class="features comparison">
+        <div class="features-inner">
+          <h2 class="features-title">{{ t("landing.comparison.title") }}</h2>
+          <div class="comparison-grid">
+            <article v-for="phase in comparisonPhases" :key="phase.key" class="feature-card">
+              <h3 class="feature-card-title">{{ t(`landing.comparison.${phase.key}`) }}</h3>
+              <ul class="comparison-list">
+                <li v-for="item in phase.items" :key="item">{{ t(`landing.comparison.${item}`) }}</li>
+              </ul>
+            </article>
           </div>
         </div>
       </section>
 
       <!-- Benefícios -->
-      <section class="features" id="funcionalidades">
+      <section class="features benefits" id="funcionalidades">
         <div class="features-inner">
           <div class="features-header">
             <h2 class="features-title">{{ t("landing.features.title") }}</h2>
@@ -96,73 +127,24 @@ const toggleMobileMenu = () => {
           </div>
 
           <div class="features-grid">
-            <article class="feature-card feature-card--primary">
+            <article v-for="feature in features" :key="feature.key" class="feature-card" :class="feature.tone">
               <div class="feature-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-                  />
-                </svg>
+                <span class="material-symbols-outlined" aria-hidden="true">{{ feature.icon }}</span>
               </div>
-              <h3 class="feature-card-title">{{ t("landing.features.clinical.title") }}</h3>
-              <p class="feature-card-text">
-                {{ t("landing.features.clinical.text") }}
-              </p>
-            </article>
-
-            <article class="feature-card feature-card--secondary">
-              <div class="feature-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 2a7 7 0 0 0-7 7v4l-2 3v1h18v-1l-2-3V9a7 7 0 0 0-7-7zM10 19a2 2 0 0 0 4 0" />
-                </svg>
-              </div>
-              <h3 class="feature-card-title">{{ t("landing.features.safety.title") }}</h3>
-              <p class="feature-card-text">
-                {{ t("landing.features.safety.text") }}
-              </p>
-            </article>
-
-            <article class="feature-card feature-card--tertiary">
-              <div class="feature-icon">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z" />
-                </svg>
-              </div>
-              <h3 class="feature-card-title">{{ t("landing.features.organization.title") }}</h3>
-              <p class="feature-card-text">
-                {{ t("landing.features.organization.text") }}
-              </p>
+              <h3 class="feature-card-title">{{ t(`landing.features.${feature.key}.title`) }}</h3>
+              <p class="feature-card-text">{{ t(`landing.features.${feature.key}.text`) }}</p>
             </article>
           </div>
         </div>
       </section>
 
-      <!-- CTA -->
-      <section class="cta" id="sobre">
-        <div class="cta-inner">
-          <div class="cta-card">
-            <div class="cta-art" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-                />
-              </svg>
-            </div>
-            <div class="cta-text">
-              <h2 class="cta-title">{{ t("landing.cta.title") }}</h2>
-              <p class="cta-subtitle">
-                {{ t("landing.cta.subtitle") }}
-              </p>
-            </div>
-            <div v-if="repositoryUrl" class="cta-actions">
-              <a class="cta-btn" :href="repositoryUrl" target="_blank" rel="noopener">
-                <span>{{ t("landing.cta.githubBtn") }}</span>
-                <svg class="cta-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M5 12h12M13 6l6 6-6 6" />
-                </svg>
-              </a>
-            </div>
-          </div>
+      <section v-if="issuesUrl" id="comunidade" class="features community">
+        <div class="features-inner">
+          <h2 class="features-title">{{ t("landing.community.title") }}</h2>
+          <p class="features-subtitle">{{ t("landing.community.subtitle") }}</p>
+          <a class="btn-outline community-link" :href="issuesUrl" target="_blank" rel="noopener">
+            {{ t("landing.community.issues") }}
+          </a>
         </div>
       </section>
 
@@ -175,6 +157,7 @@ const toggleMobileMenu = () => {
           <span class="footer-title">{{ t("landing.footer.brand") }}</span>
         </div>
         <div class="footer-links">
+          <a v-if="issuesUrl" class="footer-link" href="#comunidade">{{ t("landing.community.title") }}</a>
           <a v-if="repositoryUrl" class="footer-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
         </div>
         <div class="footer-copy">{{ t("landing.footer.copyright", { year: new Date().getFullYear() }) }}</div>
@@ -382,24 +365,6 @@ const toggleMobileMenu = () => {
   background: var(--color-surface-container-low);
 }
 
-.hero-art {
-  border-top: 8px solid var(--color-primary);
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  height: 400px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-soft-lg);
-}
-
-.hero-art-icon {
-  width: 120px;
-  height: 120px;
-  fill: var(--color-primary);
-  opacity: 0.3;
-}
-
 /* Features */
 .features {
   background: var(--color-surface);
@@ -428,6 +393,40 @@ const toggleMobileMenu = () => {
   color: var(--color-on-surface-variant);
   max-width: 42rem;
   margin: 0 auto;
+}
+
+.landing-language {
+  color: var(--color-on-surface);
+  background: var(--color-surface);
+  border: 1px solid var(--color-outline);
+  border-radius: 0.5rem;
+  padding: 0.5rem;
+}
+
+.benefits {
+  background: var(--color-surface);
+}
+
+.community {
+  border-top: 1px solid var(--color-outline-variant);
+}
+
+.community-link {
+  margin-top: 1rem;
+}
+
+.comparison-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.comparison-list {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
 }
 
 .features-grid {
@@ -502,96 +501,10 @@ const toggleMobileMenu = () => {
   margin: 0;
 }
 
-/* CTA */
-.cta {
-  padding: 5rem 0;
-  background: var(--color-surface);
-}
 
-.cta-inner {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 0 2.5rem;
-}
 
-.cta-card {
-  position: relative;
-  overflow: hidden;
-  background: var(--color-primary-container);
-  border-radius: var(--radius-lg);
-  padding: 2.5rem 3rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  box-shadow: var(--shadow-soft);
-}
 
-.cta-art {
-  position: absolute;
-  right: -5rem;
-  bottom: -5rem;
-  opacity: 0.2;
-  pointer-events: none;
-}
 
-.cta-art svg {
-  width: 200px;
-  height: 200px;
-  fill: var(--color-on-primary-container);
-}
-
-.cta-text {
-  position: relative;
-  z-index: 10;
-  text-align: center;
-  max-width: 36rem;
-}
-
-.cta-title {
-  font-size: 1.75rem;
-  color: var(--color-on-primary-container);
-  margin: 0 0 1rem;
-}
-
-.cta-subtitle {
-  font-size: 1.125rem;
-  color: var(--color-on-primary-container);
-  margin: 0;
-}
-
-.cta-actions {
-  position: relative;
-  z-index: 10;
-  flex-shrink: 0;
-}
-
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--color-surface-container-lowest);
-  color: var(--color-primary);
-  padding: 1rem 2rem;
-  border-radius: var(--radius);
-  font-weight: 600;
-  transition: background-color 0.2s;
-}
-
-.cta-btn:hover {
-  background: var(--color-surface-container-low);
-}
-
-.cta-btn-icon {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
 /* Footer */
 .footer {
@@ -646,20 +559,8 @@ const toggleMobileMenu = () => {
     display: none;
   }
 
-  .hero-inner {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .features-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .cta-card {
-    flex-direction: row;
-  }
-
-  .cta-text {
-    text-align: left;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .footer-inner {

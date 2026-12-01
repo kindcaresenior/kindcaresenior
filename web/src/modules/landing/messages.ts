@@ -4,44 +4,60 @@
 
 const ptBR = {
   landing: {
+    comparison: {
+      title: "A rotina da casa de repouso",
+      before: "Antes",
+      after: "Com o KindCareSenior",
+      recordsBefore: "Anotações espalhadas entre papel e planilhas.",
+      recordsAfter: "Evoluções e histórico reunidos no prontuário do residente.",
+      dosesBefore: "Dúvidas na troca de turno sobre quais doses já foram dadas.",
+      dosesAfter: "Agenda com doses pendentes e registros de administração.",
+      mealsBefore: "Dieta e hidratação acompanhadas em controles separados.",
+      mealsAfter: "Prescrições de dieta, rotina da cozinha e registros de refeições e hidratação reunidos.",
+    },
     nav: {
       brand: "KindCareSenior",
       features: "Funcionalidades",
-      about: "Sobre o Projeto",
+      about: "Como ajuda",
       github: "GitHub",
       cta: "Acessar Sistema",
       mobileMenu: "Abrir menu",
+      language: "Idioma",
     },
     hero: {
-      title: "Cuidado humano potencializado por",
-      highlight: "tecnologia inteligente",
+      title: "Cuidado em dia,",
+      highlight: "em todos os turnos.",
       subtitle:
-        "Um sistema completo, gratuito e de código aberto para a gestão de casas de repouso. Simplifique tarefas administrativas, garanta a segurança dos residentes e foque no que realmente importa: o cuidado.",
+        "Reúna prontuário, medicação, alimentação e escala em um só lugar para que cada turno da casa de repouso saiba o que já foi feito e o que precisa de atenção.",
       githubBtn: "Ver no GitHub",
       portalBtn: "Acessar Portal",
     },
     features: {
-      title: "Tudo para um cuidado excepcional",
+      title: "Principais recursos",
       subtitle:
-        "Ferramentas desenhadas com empatia para apoiar sua equipe em cada momento do dia.",
-      clinical: {
-        title: "Gestão Clínica",
-        text: "Controle preciso de medicamentos, evoluções diárias e histórico de saúde integrado e fácil de acessar.",
+        "Acompanhe o cuidado dos residentes e organize a rotina da equipe.",
+      nutrition: {
+        title: "Acompanhe alimentação e hidratação",
+        text: "Conecte prescrições de dieta, rotina da cozinha e registros de refeições e hidratação.",
       },
-      safety: {
-        title: "Segurança",
-        text: "Acione ajuda com os contatos do residente à mão, acompanhe alertas de estoque e controle o acesso por papel.",
+      clinical: {
+        title: "Continue o cuidado a cada turno",
+        text: "Consulte evoluções de enfermagem, sinais vitais e histórico no prontuário do residente.",
+      },
+      medication: {
+        title: "Acompanhe doses e estoque",
+        text: "Veja as doses programadas e registradas, e acompanhe os alertas de estoque da farmácia.",
       },
       organization: {
-        title: "Organização",
-        text: "Escalas e plantões da equipe, relatórios gerenciais e alimentação acompanhada por residente.",
+        title: "Organize a equipe e as unidades",
+        text: "Escalas e plantões da equipe, alas de cada unidade e relatórios da rotina.",
       },
     },
-    cta: {
-      title: "Software livre, feito pela comunidade",
+    community: {
+      title: "Comunidade",
       subtitle:
-        "O KindCareSenior é open-source. Use, contribua com código, ou ajude a definir os próximos módulos junto com o time.",
-      githubBtn: "Ver no GitHub",
+        "Casas de repouso, profissionais e familiares podem compartilhar necessidades e ajudar a definir prioridades para o projeto.",
+      issues: "Compartilhar uma sugestão",
     },
     footer: {
       brand: "KindCareSenior",
@@ -49,7 +65,7 @@ const ptBR = {
       docs: "Documentação",
       privacy: "Privacidade",
       terms: "Termos de Uso",
-      copyright: "© {year} KindCareSenior. Software livre.",
+      copyright: "© {year} KindCareSenior.",
     },
   },
 };
@@ -58,44 +74,60 @@ export type LandingMessages = typeof ptBR;
 
 const en: LandingMessages = {
   landing: {
+    comparison: {
+      title: "Day-to-day care in a nursing home",
+      before: "Before",
+      after: "With KindCareSenior",
+      recordsBefore: "Notes scattered across paper and spreadsheets.",
+      recordsAfter: "Nursing notes and health history together in the resident record.",
+      dosesBefore: "Uncertainty at shift handover about which doses were given.",
+      dosesAfter: "A schedule with pending doses and administration records.",
+      mealsBefore: "Diet and hydration tracked in separate places.",
+      mealsAfter: "Diet prescriptions, kitchen planning, and meal and hydration records together.",
+    },
     nav: {
       brand: "KindCareSenior",
       features: "Features",
-      about: "About",
+      about: "How it helps",
       github: "GitHub",
       cta: "Access System",
       mobileMenu: "Open menu",
+      language: "Language",
     },
     hero: {
-      title: "Human care powered by",
-      highlight: "intelligent technology",
+      title: "Care stays on track,",
+      highlight: "on every shift.",
       subtitle:
-        "A complete, free, and open-source system for nursing home management. Simplify administrative tasks, ensure resident safety, and focus on what really matters: care.",
+        "Bring records, medication, meals, and schedules together so each nursing home shift knows what has been done and what needs attention.",
       githubBtn: "View on GitHub",
       portalBtn: "Access Portal",
     },
     features: {
-      title: "Everything for exceptional care",
+      title: "Key features",
       subtitle:
-        "Tools designed with empathy to support your team at every moment of the day.",
-      clinical: {
-        title: "Clinical Management",
-        text: "Precise control of medications, daily notes, and integrated health records — easy to access.",
+        "Track resident care and organize the team’s daily work.",
+      nutrition: {
+        title: "Track meals and hydration",
+        text: "Connect diet prescriptions and kitchen planning with meal and hydration records.",
       },
-      safety: {
-        title: "Safety",
-        text: "Call for help with resident contacts at hand, track medication stock alerts, and manage access by role.",
+      clinical: {
+        title: "Keep care continuous across shifts",
+        text: "Find nursing notes, vital signs, and health history in the resident record.",
+      },
+      medication: {
+        title: "Track doses and stock",
+        text: "See scheduled and recorded doses, and follow pharmacy stock alerts.",
       },
       organization: {
-        title: "Organization",
-        text: "Team schedules and on-call shifts, management reports, and per-resident nutrition tracking.",
+        title: "Organize teams and facilities",
+        text: "Team schedules and on-call shifts, wings in each facility, and routine reports.",
       },
     },
-    cta: {
-      title: "Open source, built by the community",
+    community: {
+      title: "Community",
       subtitle:
-        "KindCareSenior is open-source. Use it, contribute code, or help define the next modules with the team.",
-      githubBtn: "View on GitHub",
+        "Nursing homes, care professionals, and families can share their needs and help set project priorities.",
+      issues: "Share a suggestion",
     },
     footer: {
       brand: "KindCareSenior",
@@ -103,7 +135,7 @@ const en: LandingMessages = {
       docs: "Documentation",
       privacy: "Privacy",
       terms: "Terms of Use",
-      copyright: "© {year} KindCareSenior. Free software.",
+      copyright: "© {year} KindCareSenior.",
     },
   },
 };
