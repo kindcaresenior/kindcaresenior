@@ -1,8 +1,8 @@
 # TASK-753 — Página inicial: o que o sistema faz e o que ele resolve
 
-**Status:** Em andamento — página em construção no código; depois, captura para o Google Stitch propor o design.\
-**Branch:** `feature/TASK-753-landing-content`\
-**Depende de:** [TASK-752](completed/TASK-752-landing-fixes.md) (botões, rodapé, textos e estrutura `<header>`/`<main>`).\
+**Status:** Concluída (na `develop`: `dbf5919`, `52e6064` e `ac79089`; publicada em produção em `ac79089`).\
+**Branch:** `feature/TASK-753-landing-content`, que ficou em `dbf5919`: o restante do trabalho entrou direto na `develop`.\
+**Depende de:** [TASK-752](TASK-752-landing-fixes.md) (botões, rodapé, textos e estrutura `<header>`/`<main>`).\
 **Referências:** `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/landing/messages.ts`, `web/src/i18n/index.ts` (`useLocale`, `locales`, `setLocale`), `web/src/modules/settings/SettingsView.vue` (seletor de idioma atual), `web/src/router/index.ts` (módulos existentes), `api/database/seeders/DashboardDataSeeder.php` (dados de demonstração), `web/public/images/`.
 
 ## Direção da página
@@ -56,7 +56,7 @@ Cards propostos:
 
 1. **Design:** A) construir a página no código primeiro, escolhida. B) aguardar a referência do Stitch. Depois do código pronto, uma captura da página (desktop e celular) vai para o Google Stitch, que propõe melhorias e ideias de design. A proposta aprovada é aplicada sobre o código existente, sem mudar os textos nem os destinos dos links desta task.
 2. **Estrelas do GitHub:** A) mostrar apenas o link configurado, escolhida. B) obter a contagem via integração futura. A landing não consulta a API do GitHub.
-3. **Ação principal e documentação:** A) manter **Acessar Portal** até a TASK-755, escolhida. B) aguardar a página pública. O link **Documentação** no menu e o botão **Começar** serão tratados com a rota pública.
+3. **Ação principal e documentação:** A) manter a entrada no sistema como ação principal até a TASK-755, escolhida. Com o template da decisão 6, os botões se chamam **Entrar** (cabeçalho) e **Entrar no sistema** (topo). B) aguardar a página pública. O link **Documentação** no menu e o botão **Começar** serão tratados com a rota pública.
 4. **Comunidade:** A) usar as issues quando houver URL configurada, escolhida. B) usar um canal oficial quando existir. Ocultar a seção e seu atalho sem URL. O checkout contém `CONTRIBUTING.md`, mas o acesso público ao guia e a disponibilidade de licença, changelog e redes sociais ficam para confirmação.
 5. **Recursos:** emergência fica fora dos quatro destaques para manter o foco nas rotinas diárias.
 6. **Referência visual:** `tmp/pages/home-nova.template.html` (Google Stitch, a partir da captura da página). A home segue o template: cabeçalho fixo com **Funcionalidades**, **Na prática**, seletor de idioma com bandeira e **Entrar**; topo com **Entrar no sistema** e **Ver como funciona**; comparativo em dois cards; quatro recursos em grade 2×2; rodapé com marca, Privacidade, Termos e copyright. Adaptações:
@@ -81,12 +81,12 @@ Cards propostos:
 
 ## Critérios de aceite
 
-- [ ] O topo apresenta o problema da casa de repouso e explica como o produto ajuda.
-- [ ] O comparativo usa situações reais da rotina e recursos existentes.
-- [ ] A página mostra quatro cards de benefícios, com textos em português e inglês.
-- [ ] Os links e destinos existentes funcionam no desktop e no celular. Destinos indisponíveis ficam ocultos.
-- [ ] Comunidade e rodapé exibem apenas informações confirmadas.
-- [ ] Os testes da landing e a paridade dos catálogos passam.
+- [x] O topo apresenta o problema da casa de repouso e explica como o produto ajuda.
+- [x] O comparativo usa situações reais da rotina e recursos existentes.
+- [x] A página mostra quatro cards de benefícios, com textos em português e inglês.
+- [x] Os links e destinos existentes funcionam no desktop e no celular. Destinos indisponíveis ficam ocultos.
+- [x] Comunidade e rodapé exibem apenas informações confirmadas.
+- [x] Os testes da landing e a paridade dos catálogos passam.
 
 ## Fora do escopo
 
