@@ -299,8 +299,8 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — aguardando conteúdo | `feature/TASK-754a-terms-of-use` |
 | [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
 | [TASK-755](TASK-755-documentation-page.md) | **Web:** página pública de Documentação (guia de uso por área), também usada em `/ajuda` | Planejada — aguardando decisões | `feature/TASK-755-documentation-page` |
-| [TASK-756](TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Implementada — aguardando revisão | `feature/TASK-756-change-own-password` |
-| [TASK-757](TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Planejada — após o merge da 756 | `feature/TASK-757-forgot-password` |
+| [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |
+| [TASK-757](TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Planejada | `feature/TASK-757-forgot-password` |
 
 #### Dependências
 

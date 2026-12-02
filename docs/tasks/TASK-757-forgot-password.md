@@ -2,7 +2,7 @@
 
 **Status:** Planejada.\
 **Branch:** `feature/TASK-757-forgot-password`, criada a partir da `develop` já com a TASK-756.\
-**Depende de:** merge da [TASK-756](TASK-756-change-own-password.md), cujas regras de senha são reaproveitadas. Para publicar, cada instalação depende também dos requisitos descritos em [Requisitos por instalação](#requisitos-por-instalação).\
+**Depende de:** [TASK-756](completed/TASK-756-change-own-password.md), já na `develop`, cujas regras de senha são reaproveitadas. Para publicar, cada instalação depende também dos requisitos descritos em [Requisitos por instalação](#requisitos-por-instalação).\
 **Referências:** `web/src/modules/auth/views/LoginView.vue`, `web/src/router/index.ts`, `web/src/App.vue`, `api/app/Services/UserService.php`, `api/config/auth.php`, `api/config/mail.php`, `api/.env.example`, `api/routes/api.php`, `deploy/README.md`, `AGENTS.md`.
 
 ## Contexto

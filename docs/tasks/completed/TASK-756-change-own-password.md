@@ -1,6 +1,6 @@
 # TASK-756 — Alterar a própria senha em Configurações
 
-**Status:** Implementada — aguardando revisão.\
+**Status:** Concluída (na `develop`, `d101b01`).\
 **Branch:** `feature/TASK-756-change-own-password`\
 **Depende de:** nada.\
 **Referências:** `web/src/modules/settings/SettingsView.vue`, `web/src/shared/errors.ts`, `api/routes/api.php`, `api/app/Http/Controllers/Auth/LoginController.php`, `docs/modules/usuarios-e-funcionarios.md`, `AGENTS.md`.
