@@ -69,7 +69,7 @@ describe("App + router-view", () => {
     await r.isReady();
     await wrapper.vm.$nextTick();
 
-    expect(wrapper.text()).toContain("Cuidado humano");
+    expect(wrapper.text()).toContain("Cuidado em dia");
     expect(wrapper.find(".app-sidebar").exists()).toBe(false);
   });
 

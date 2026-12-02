@@ -2,8 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createRouter, createMemoryHistory } from "vue-router";
 import LandingView from "../views/LandingView.vue";
+import flagBR from "../assets/flag-br.svg";
+import flagUS from "../assets/flag-us.svg";
 
-async function mountLanding() {
+async function mountLanding(options: { attachTo?: HTMLElement } = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -13,14 +15,13 @@ async function mountLanding() {
   });
   await router.push("/");
   await router.isReady();
-  return mount(LandingView, { global: { plugins: [router] } });
+  return mount(LandingView, { ...options, global: { plugins: [router] } });
 }
 
-// The four GitHub links: top nav, mobile menu, hero and footer.
+// The three GitHub links: top nav, hero and footer.
 async function repositoryLinks() {
   const wrapper = await mountLanding();
-  await wrapper.get(".nav-toggle").trigger("click");
-  return wrapper.findAll(".nav-link, .mobile-link, .hero-actions .btn-outline, .cta-btn, .footer-link")
+  return wrapper.findAll(".nav-link, .hero-actions .btn-link, .footer-link")
     .filter((link) => link.attributes("target") === "_blank");
 }
 
@@ -40,34 +41,42 @@ describe("LandingView", () => {
   it.each([undefined, "", "   "])("hides the GitHub links when the repository URL is %j", async (url) => {
     vi.stubEnv("VITE_REPOSITORY_URL", url);
     const wrapper = await mountLanding();
-    await wrapper.get(".nav-toggle").trigger("click");
 
     expect(wrapper.findAll("a[target='_blank']")).toHaveLength(0);
-    // The login buttons stay available.
+    // The sign-in buttons stay available.
     expect(wrapper.find(".hero-actions .btn-primary").exists()).toBe(true);
-    expect(wrapper.find(".mobile-cta").exists()).toBe(true);
+    expect(wrapper.find(".nav-cta").exists()).toBe(true);
   });
 
-  it("exposes the mobile menu state and real navigation destinations", async () => {
+  it("has a header, a main area and real navigation destinations", async () => {
     const wrapper = await mountLanding();
-    const toggle = wrapper.get(".nav-toggle");
-    expect(toggle.attributes("aria-expanded")).toBe("false");
-    await toggle.trigger("click");
-    expect(toggle.attributes("aria-expanded")).toBe("true");
-    expect(wrapper.find(`#${toggle.attributes("aria-controls")}`).exists()).toBe(true);
     expect(wrapper.find("header nav").exists()).toBe(true);
     expect(wrapper.find("main .hero").exists()).toBe(true);
     expect(wrapper.find("a[href='#']").exists()).toBe(false);
-    expect(wrapper.get(".hero-actions button.btn-primary").text()).toBe("Acessar Portal");
+    for (const anchor of wrapper.findAll("a[href^='#']")) {
+      expect(wrapper.find(anchor.attributes("href")!).exists()).toBe(true);
+    }
+  });
+
+  it("sends both sign-in buttons to the login page", async () => {
+    const wrapper = await mountLanding();
+    const push = vi.spyOn(wrapper.vm.$router, "push");
+
+    expect(wrapper.get(".nav-cta").text()).toContain("Entrar");
+    expect(wrapper.get(".hero-actions .btn-primary").text()).toContain("Entrar no sistema");
+    await wrapper.get(".nav-cta").trigger("click");
+    await wrapper.get(".hero-actions .btn-primary").trigger("click");
+    expect(push).toHaveBeenCalledTimes(2);
+    expect(push).toHaveBeenCalledWith({ name: "login" });
   });
 
   it("leads with care continuity and shows four practical benefits", async () => {
     const wrapper = await mountLanding();
     expect(wrapper.get("h1").text()).toContain("Cuidado em dia, em todos os turnos.");
-    expect(wrapper.get("#sobre").text()).toContain("Com o KindCareSenior");
+    expect(wrapper.get("#como-ajuda").text()).toContain("Com o KindCareSenior");
     expect(wrapper.findAll("#funcionalidades article")).toHaveLength(4);
-    expect(wrapper.findAll("#sobre article").map((side) => side.findAll("li").length)).toEqual([3, 3]);
-    expect(wrapper.get("#funcionalidades").text()).toContain("alas de cada unidade");
+    expect(wrapper.findAll("#como-ajuda article").map((side) => side.findAll("li").length)).toEqual([3, 3]);
+    expect(wrapper.get("#funcionalidades").text()).toContain("alas da instituição");
     expect(wrapper.get("#funcionalidades").text()).not.toMatch(/tempo real|inteligência artificial/i);
   });
 
@@ -81,17 +90,54 @@ describe("LandingView", () => {
     }
   });
 
-  it("changes the public landing language", async () => {
-    const wrapper = await mountLanding();
-    await wrapper.get(".landing-language").setValue("en");
+  it("changes the language from the header menu", async () => {
+    const wrapper = await mountLanding({ attachTo: document.body });
+    const button = wrapper.get(".language-button");
+    const menu = wrapper.get("#landing-language-menu");
+
+    expect(button.text()).not.toMatch(/PT|Português/);
+    expect(button.attributes("aria-label")).toBe("Idioma: Português (BR)");
+    expect(button.get("img.language-flag").attributes("src")).toBe(flagBR);
+    expect(button.attributes("aria-expanded")).toBe("false");
+    expect(button.attributes("aria-controls")).toBe("landing-language-menu");
+    expect(menu.isVisible()).toBe(false);
+
+    await button.trigger("click");
+    expect(button.attributes("aria-expanded")).toBe("true");
+    expect(menu.isVisible()).toBe(true);
+    const options = menu.findAll(".language-option");
+    expect(options.map((option) => option.text())).toEqual(["", ""]);
+    expect(options.map((option) => option.attributes("aria-label"))).toEqual(["Português (BR)", "English"]);
+    expect(options.map((option) => option.find("img.language-flag").exists())).toEqual([true, true]);
+
+    await wrapper.get("[data-test='landing-locale-en']").trigger("click");
     expect(wrapper.get("h1").text()).toContain("Care stays on track");
+    expect(button.attributes("aria-label")).toBe("Language: English");
+    expect(button.get("img.language-flag").attributes("src")).toBe(flagUS);
+    expect(button.attributes("aria-expanded")).toBe("false");
+    wrapper.unmount();
   });
 
-  it("points the four GitHub links at the repository URL", async () => {
+  it("closes the language menu on Escape and on a click outside", async () => {
+    const wrapper = await mountLanding({ attachTo: document.body });
+    const button = wrapper.get(".language-button");
+
+    await button.trigger("click");
+    await wrapper.get(".language").trigger("keydown", { key: "Escape" });
+    expect(button.attributes("aria-expanded")).toBe("false");
+
+    await button.trigger("click");
+    document.body.click();
+    await wrapper.vm.$nextTick();
+    expect(button.attributes("aria-expanded")).toBe("false");
+    wrapper.unmount();
+  });
+
+  it("points the three GitHub links at the repository URL", async () => {
     vi.stubEnv("VITE_REPOSITORY_URL", "https://github.com/example/kindcaresenior");
     const links = await repositoryLinks();
 
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(3);
     for (const link of links) {
       expect(link.attributes("href")).toBe("https://github.com/example/kindcaresenior");
       expect(link.attributes("rel")).toBe("noopener");

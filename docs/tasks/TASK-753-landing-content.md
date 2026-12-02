@@ -59,6 +59,14 @@ Cards propostos:
 3. **Ação principal e documentação:** A) manter **Acessar Portal** até a TASK-755, escolhida. B) aguardar a página pública. O link **Documentação** no menu e o botão **Começar** serão tratados com a rota pública.
 4. **Comunidade:** A) usar as issues quando houver URL configurada, escolhida. B) usar um canal oficial quando existir. Ocultar a seção e seu atalho sem URL. O checkout contém `CONTRIBUTING.md`, mas o acesso público ao guia e a disponibilidade de licença, changelog e redes sociais ficam para confirmação.
 5. **Recursos:** emergência fica fora dos quatro destaques para manter o foco nas rotinas diárias.
+6. **Referência visual:** `tmp/pages/home-nova.template.html` (Google Stitch, a partir da captura da página). A home segue o template: cabeçalho fixo com **Funcionalidades**, **Na prática**, seletor de idioma com bandeira e **Entrar**; topo com **Entrar no sistema** e **Ver como funciona**; comparativo em dois cards; quatro recursos em grade 2×2; rodapé com marca, Privacidade, Termos e copyright. Adaptações:
+   - idiomas vêm de `SUPPORTED_LOCALES` (português e inglês); o espanhol do template não existe no sistema;
+   - o seletor de idioma mostra só a bandeira, em SVG (`modules/landing/assets/`), porque emojis de bandeira não aparecem no Windows; o nome do idioma fica no `aria-label` e no `title`;
+   - a marca usa o `BrandMark` do app, não o coração do template;
+   - cores, raios e fonte vêm dos tokens do `@theme`;
+   - "ocorrências" (card de prontuário) virou "histórico de saúde", porque o sistema não registra ocorrências;
+   - GitHub e Comunidade continuam condicionados a `VITE_REPOSITORY_URL`; Privacidade e Termos seguem como texto até a TASK-754a/754b;
+   - o celular não tem menu: abaixo de 400 px o cabeçalho esconde o ícone de "Entrar" e a seta do idioma, e abaixo de 360 px o nome da marca encolhe, para não ficar encoberto.
 
 ## Escopo por arquivo
 
