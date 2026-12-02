@@ -159,6 +159,8 @@ const toggleMobileMenu = () => {
         <div class="footer-links">
           <a v-if="issuesUrl" class="footer-link" href="#comunidade">{{ t("landing.community.title") }}</a>
           <a v-if="repositoryUrl" class="footer-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
+          <span>{{ t("landing.footer.privacy") }}</span>
+          <span>{{ t("landing.footer.terms") }}</span>
         </div>
         <div class="footer-copy">{{ t("landing.footer.copyright", { year: new Date().getFullYear() }) }}</div>
       </div>

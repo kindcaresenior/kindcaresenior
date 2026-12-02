@@ -2,7 +2,7 @@
 
 **Status:** Planejada — aguardando decisões.\
 **Branch:** `feature/TASK-755-documentation-page`\
-**Depende de:** [TASK-754](TASK-754-privacy-and-terms-pages.md) (rotas abertas a todos, layout das páginas públicas e rodapé compartilhado).\
+**Depende de:** [TASK-752](TASK-752-landing-fixes.md) (landing). Reaproveitar a configuração de rotas abertas a todos se ela já existir.\
 **Referências:** `web/src/modules/landing/views/LandingView.vue` (rodapé), `web/src/modules/help/` (`/ajuda`, "Em desenvolvimento"), `docs/modules/` (`senior-nutri.md`, `reports.md`, `usuarios-e-funcionarios.md`), `README.md`, `ARCHITECTURE.md`.
 
 ## Contexto
@@ -35,7 +35,7 @@ O rodapé da página inicial tem o link "Documentação", mas a página não exi
 
 ### Rota e layout
 
-- `/documentacao` (`name: "documentation"`), aberta a todos (`openToAll`, da TASK-754), no layout das páginas públicas.
+- `/documentacao` (`name: "documentation"`), aberta a todos com o layout público.
 - `/ajuda` passa a mostrar o mesmo conteúdo dentro do app. O texto "Em desenvolvimento" sai.
 
 ### Conteúdo (guia de uso)
@@ -78,4 +78,4 @@ O rodapé da página inicial tem o link "Documentação", mas a página não exi
 - Documentação de API (OpenAPI/Swagger).
 - Busca dentro da documentação.
 - Vídeos e tutoriais interativos.
-- Política de privacidade e termos de uso ([TASK-754](TASK-754-privacy-and-terms-pages.md)).
+- Política de privacidade e termos de uso ([TASK-754a](TASK-754a-terms-of-use-page.md) e [TASK-754b](TASK-754b-privacy-page.md)).

@@ -31,7 +31,7 @@ O que existe hoje no app, conferido pelas rotas e pelos módulos de `web/src/mod
 | Problema e solução | Comparativo visual **Antes / Com o KindCareSenior**, com exemplos da rotina. É o destino de **Como ajuda**. |
 | Principais recursos | Quatro cards curtos sobre continuidade do cuidado, medicação, alimentação e organização da equipe. |
 | Comunidade | Convite para casas de repouso, profissionais e familiares compartilharem necessidades e testarem melhorias. Para colaboradores, link para `CONTRIBUTING.md` quando acessível. Canais, avatares e instituições usuárias entram quando houver fontes públicas confirmadas. |
-| Rodapé | Documentação, changelog, licença e redes sociais conforme disponibilidade. Privacidade e termos entram pelas rotas da TASK-754. |
+| Rodapé | Documentação, changelog, licença e redes sociais conforme disponibilidade. Privacidade e termos entram pelas rotas das TASK-754a e TASK-754b. |
 
 ### Conteúdo para o design
 
@@ -82,6 +82,6 @@ Cards propostos:
 
 ## Fora do escopo
 
-- Implementar as páginas da TASK-754 ou da TASK-755.
+- Implementar as páginas das TASK-754a, TASK-754b ou TASK-755.
 - Criar canais de comunidade, publicar o repositório ou escolher a licença.
 - Alterar as telas autenticadas ou o login.

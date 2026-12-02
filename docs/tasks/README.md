@@ -296,7 +296,8 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-751](TASK-751-landing-repository-url.md) | **Web:** URL do repositório na página inicial por `VITE_REPOSITORY_URL`, com os links ocultos sem ela | Em andamento | `fix/TASK-751-landing-repository-url` |
 | [TASK-752](TASK-752-landing-fixes.md) | **Web:** página inicial sem links mortos no rodapé (ocultos até a 754/755), "Acessar Portal" como botão principal, textos dos cards fiéis ao sistema, `<header>`/`<main>`/`aria-expanded` e descrição + Open Graph no `index.html` (`og:url`/`og:image` absolutos por `VITE_PUBLIC_URL`) | Em andamento (no PR da TASK-751) | `fix/TASK-751-landing-repository-url` |
 | [TASK-753](TASK-753-landing-content.md) | **Web:** landing focada na rotina das casas de repouso, com comparativo antes/depois, quatro benefícios, documentação, GitHub e comunidade conforme disponibilidade | Em andamento — código primeiro, depois design pelo Stitch a partir da captura | `feature/TASK-753-landing-content` |
-| [TASK-754](TASK-754-privacy-and-terms-pages.md) | **Web:** páginas públicas de Privacidade e Termos de Uso, com uma classe de rota aberta a todos (logado ou não) e conteúdo jurídico revisado | Planejada — aguardando decisões e conteúdo jurídico | `feature/TASK-754-privacy-and-terms` |
+| [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — aguardando conteúdo | `feature/TASK-754a-terms-of-use` |
+| [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
 | [TASK-755](TASK-755-documentation-page.md) | **Web:** página pública de Documentação (guia de uso por área), também usada em `/ajuda` | Planejada — aguardando decisões | `feature/TASK-755-documentation-page` |
 
 #### Dependências
