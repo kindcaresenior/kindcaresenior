@@ -2,7 +2,7 @@
 
 **Status:** Planejada — aguardando decisões.\
 **Branch:** `feature/TASK-755-documentation-page`\
-**Depende de:** [TASK-752](TASK-752-landing-fixes.md) (landing). Reaproveitar a configuração de rotas abertas a todos se ela já existir.\
+**Depende de:** [TASK-752](completed/TASK-752-landing-fixes.md) (landing). Reaproveitar a configuração de rotas abertas a todos se ela já existir.\
 **Referências:** `web/src/modules/landing/views/LandingView.vue` (rodapé), `web/src/modules/help/` (`/ajuda`, "Em desenvolvimento"), `docs/modules/` (`senior-nutri.md`, `reports.md`, `usuarios-e-funcionarios.md`), `README.md`, `ARCHITECTURE.md`.
 
 ## Contexto

@@ -2,7 +2,7 @@
 
 **Status:** Em andamento — página em construção no código; depois, captura para o Google Stitch propor o design.\
 **Branch:** `feature/TASK-753-landing-content`\
-**Depende de:** [TASK-752](TASK-752-landing-fixes.md) (botões, rodapé, textos e estrutura `<header>`/`<main>`).\
+**Depende de:** [TASK-752](completed/TASK-752-landing-fixes.md) (botões, rodapé, textos e estrutura `<header>`/`<main>`).\
 **Referências:** `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/landing/messages.ts`, `web/src/i18n/index.ts` (`useLocale`, `locales`, `setLocale`), `web/src/modules/settings/SettingsView.vue` (seletor de idioma atual), `web/src/router/index.ts` (módulos existentes), `api/database/seeders/DashboardDataSeeder.php` (dados de demonstração), `web/public/images/`.
 
 ## Direção da página

@@ -1,9 +1,9 @@
 # TASK-751 — URL do repositório na página inicial
 
-**Status:** Em andamento.\
+**Status:** Concluída (mergeada na `develop`, `01c9642`; publicada em produção junto com a TASK-753).\
 **Branch:** `fix/TASK-751-landing-repository-url` (o mesmo PR inclui a [TASK-752](TASK-752-landing-fixes.md)).\
 **Depende de:** nada.\
-**Origem:** relatório da [TASK-744](completed/TASK-744-hardcoded-text-audit.md), seção 5, e exceção da varredura de script ([TASK-746](completed/TASK-746-script-text-scan-rules.md)).\
+**Origem:** relatório da [TASK-744](TASK-744-hardcoded-text-audit.md), seção 5, e exceção da varredura de script ([TASK-746](TASK-746-script-text-scan-rules.md)).\
 **Referências:** `web/src/modules/landing/views/LandingView.vue` (`GITHUB_URL`), `web/src/modules/landing/__tests__/LandingView.test.ts`, `web/src/vite-env.d.ts`, `web/.env.example`, `deploy/web/deploy.sh`, `deploy/lib.sh`, `web/src/test/literal-scan.test.ts` (`SCRIPT_TEXT_EXCEPTIONS`).
 
 ## Contexto
