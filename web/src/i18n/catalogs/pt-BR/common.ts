@@ -87,6 +87,7 @@ export default {
       contract_notes: "Contrato, convênio ou apólice",
       cpf: "CPF",
       crm: "CRM",
+      current_password: "Senha atual",
       description: "Descrição",
       diagnosed_at: "Diagnosticado em",
       discharge_date: "Data de alta",

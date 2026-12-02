@@ -70,6 +70,10 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "A PRN dose for this prescription was already registered at this time.": "errors.api.duplicatePrn",
   // Relatórios (DateRangeRequest e TASK-733b)
   "The date range cannot exceed 366 days.": "errors.api.reportRangeTooLong",
+  // Troca da própria senha (TASK-756)
+  "The password is incorrect.": "errors.api.currentPasswordIncorrect",
+  "The password field and current password must be different.": "errors.api.passwordUnchanged",
+  "The password must not be a password hash.": "errors.api.passwordIsHash",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",
   "These credentials do not match our records.": "errors.api.invalidCredentials",

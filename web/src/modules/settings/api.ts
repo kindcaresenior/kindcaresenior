@@ -11,3 +11,13 @@ export const getSettings = async (): Promise<SystemSettings> =>
 
 export const updateSettings = async (values: SystemSettings): Promise<SystemSettings> =>
   (await api.put<{ data: SystemSettings }>("/settings", values)).data.data;
+
+export interface ChangePasswordPayload {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}
+
+export const changeOwnPassword = async (payload: ChangePasswordPayload): Promise<void> => {
+  await api.put("/me/password", payload);
+};

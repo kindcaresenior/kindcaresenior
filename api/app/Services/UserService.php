@@ -8,6 +8,9 @@ use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService
 {
@@ -85,6 +88,29 @@ class UserService
 
             return $target->refresh();
         }, attempts: 3);
+    }
+
+    /**
+     * Keeps the session that made the change and signs out all the others.
+     * The current password is checked again on the locked row: another request
+     * may have changed it after this one was validated.
+     */
+    public function changeOwnPassword(User $user, string $currentPassword, string $password): void
+    {
+        DB::transaction(function () use ($user, $currentPassword, $password) {
+            $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+
+            if (! Hash::check($currentPassword, $locked->password)) {
+                throw ValidationException::withMessages(['current_password' => 'The password is incorrect.']);
+            }
+
+            $locked->update(['password' => $password]);
+
+            $current = $user->currentAccessToken();
+            $user->tokens()
+                ->when($current instanceof PersonalAccessToken, fn ($query) => $query->whereKeyNot($current->getKey()))
+                ->delete();
+        });
     }
 
     public function delete(User $user): void

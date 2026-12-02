@@ -42,6 +42,7 @@ use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\VitalSignController;
 use App\Http\Controllers\Api\WingController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\OwnPasswordController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -59,6 +60,7 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('/me', 'me')->name('me');
         Route::post('/logout', 'destroy')->name('logout');
     });
+    Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1');
 
     Route::get('/system/today', SystemTodayController::class);
     Route::get('/allergies', AllergyNamesController::class);

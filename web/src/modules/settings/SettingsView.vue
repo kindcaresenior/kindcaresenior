@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from "vue";
 import { useLocale, useTranslator, type Locale } from "@/i18n";
 import { usePermission } from "@/shared/composables/usePermission";
 import { translateValidationMessage } from "@/shared/errors";
+import ChangePasswordCard from "./components/ChangePasswordCard.vue";
 import { getSettings, updateSettings, type SystemSettings as Settings } from "./api";
 
 const { t, locale, locales, setLocale } = useLocale();
@@ -137,11 +138,13 @@ async function save() {
       </fieldset>
     </section>
 
+    <ChangePasswordCard />
+
     <template v-if="isAdmin">
     <p v-if="error" role="alert" class="rounded-xl bg-error-container text-on-error-container p-4 mb-6 body-sm">{{ t("settings.error") }}</p>
     <p v-if="saved" role="status" class="rounded-xl bg-primary-container/10 text-primary p-4 mb-6 body-sm">{{ t("settings.saved") }}</p>
 
-    <form v-if="settings" class="space-y-6" @submit.prevent="save">
+    <form v-if="settings" data-test="settings-form" class="space-y-6" @submit.prevent="save">
       <section aria-labelledby="medication-settings-title" class="rounded-2xl border border-outline-variant/50 bg-surface-container-lowest p-5 sm:p-6 shadow-[var(--shadow-soft)]">
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-outline-variant/30 pb-4">
           <div class="flex items-start gap-3">
@@ -197,7 +200,7 @@ async function save() {
       </section>
 
       <div class="flex flex-col-reverse gap-3 border-t border-outline-variant/50 pt-5 sm:flex-row sm:justify-end">
-        <button type="button" class="btn-secondary" :disabled="busy || !dirty" @click="discard">{{ t("settings.discard") }}</button>
+        <button type="button" data-test="settings-discard" class="btn-secondary" :disabled="busy || !dirty" @click="discard">{{ t("settings.discard") }}</button>
         <button class="btn-primary flex items-center justify-center gap-2" :disabled="busy" type="submit">
           <span aria-hidden="true" class="material-symbols-outlined text-lg">check</span>
           {{ t("settings.save") }}

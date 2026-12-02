@@ -90,12 +90,13 @@ const handleSubmit = async (e: Event) => {
           <div class="flex flex-col gap-1">
             <label class="label-md text-on-surface" for="password">{{ t("auth.login.passwordLabel") }}</label>
             <div class="relative">
+              <!-- ms-reveal: Edge adds its own eye button to password inputs. -->
               <input
                 id="password"
                 v-model="credentials.password"
                 name="password"
                 :type="showPassword ? 'text' : 'password'"
-                class="w-full h-[48px] px-4 pr-12 bg-surface-container-low border-2 border-outline-variant rounded focus:border-primary focus:ring-0 focus:outline-none transition-colors body-md text-on-surface placeholder:text-outline"
+                class="w-full h-[48px] px-4 pr-12 [&::-ms-reveal]:hidden bg-surface-container-low border-2 border-outline-variant rounded focus:border-primary focus:ring-0 focus:outline-none transition-colors body-md text-on-surface placeholder:text-outline"
                 :placeholder="t('auth.login.passwordPlaceholder')"
                 required
                 autocomplete="current-password"

@@ -25,7 +25,7 @@ describe("settings", () => {
     const wrapper = mount(SettingsView);
     await flushPromises();
     await wrapper.find("input[type=\"number\"]").setValue(15);
-    await wrapper.find("form").trigger("submit");
+    await wrapper.find("[data-test='settings-form']").trigger("submit");
     await flushPromises();
     expect(put).toHaveBeenCalledWith("/settings", expect.objectContaining({ medication_early_minutes: 15 }));
     expect(wrapper.find("[role=\"status\"]").text()).toContain("salvas");
@@ -36,7 +36,7 @@ describe("settings", () => {
     await flushPromises();
     const input = wrapper.get<HTMLInputElement>("#medication-early");
     await input.setValue(20);
-    await wrapper.get("button[type=button]").trigger("click");
+    await wrapper.get("[data-test='settings-discard']").trigger("click");
     expect(input.element.value).toBe("0");
     expect(put).not.toHaveBeenCalled();
   });
@@ -64,7 +64,7 @@ describe("settings", () => {
     });
     const wrapper = mount(SettingsView);
     await flushPromises();
-    await wrapper.find("form").trigger("submit");
+    await wrapper.find("[data-test='settings-form']").trigger("submit");
     await flushPromises();
 
     expect(wrapper.get("[data-test='error-medication_early_minutes']").text()).not.toMatch(/The |field/);
@@ -79,7 +79,7 @@ describe("settings", () => {
     put.mockRejectedValueOnce({ response: { status: 500 } });
     const wrapper = mount(SettingsView);
     await flushPromises();
-    await wrapper.find("form").trigger("submit");
+    await wrapper.find("[data-test='settings-form']").trigger("submit");
     await flushPromises();
     expect(wrapper.find("p.bg-error-container").exists()).toBe(true);
     expect(wrapper.find("[data-test^='error-']").exists()).toBe(false);
@@ -92,15 +92,15 @@ describe("settings", () => {
     const wrapper = mount(SettingsView);
     await flushPromises();
     await wrapper.get("#medication-early").setValue(5);
-    await wrapper.find("form").trigger("submit");
+    await wrapper.find("[data-test='settings-form']").trigger("submit");
     await flushPromises();
     expect(wrapper.find("[data-test='error-medication_early_minutes']").exists()).toBe(true);
-    await wrapper.get("button[type=button]").trigger("click");
+    await wrapper.get("[data-test='settings-discard']").trigger("click");
     expect(wrapper.find("[data-test='error-medication_early_minutes']").exists()).toBe(false);
   });
 });
 
-describe("settings: language card", () => {
+describe("settings: personal cards", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setActivePinia(createPinia());
@@ -118,6 +118,16 @@ describe("settings: language card", () => {
         "pt-BR",
         "en",
       ]);
+    },
+  );
+
+  it.each(["admin", "nurse", "caregiver", "kitchen", "familiar"])(
+    "shows the password card to %s",
+    async (role) => {
+      asRole(role);
+      const wrapper = mount(SettingsView);
+      await flushPromises();
+      expect(wrapper.find("[data-test='password-card']").exists()).toBe(true);
     },
   );
 
@@ -139,7 +149,7 @@ describe("settings: language card", () => {
     const wrapper = mount(SettingsView);
     await flushPromises();
     expect(get).not.toHaveBeenCalled();
-    expect(wrapper.find("form").exists()).toBe(false);
+    expect(wrapper.find("[data-test='settings-form']").exists()).toBe(false);
     expect(wrapper.text()).not.toContain("Parâmetros globais");
   });
 });

@@ -79,6 +79,7 @@ export default {
       contract_notes: "Contract, agreement or policy",
       cpf: "CPF",
       crm: "CRM",
+      current_password: "Current password",
       description: "Description",
       diagnosed_at: "Diagnosed on",
       discharge_date: "Discharge date",

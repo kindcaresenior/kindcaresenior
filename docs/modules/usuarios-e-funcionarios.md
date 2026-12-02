@@ -68,6 +68,10 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 | Desativar o usuário | A sessão ativa é encerrada (tokens apagados; middleware responde 401) | Implementada — TASK-739 |
 | Desativar usuário vinculado pela tela de usuários | O usuário perde as sessões; a ficha de funcionário mantém seu status e seus dados | Implementada — TASK-739 |
 
+### Senha da própria conta
+
+Toda pessoa autenticada troca a própria senha em **Configurações** (`PUT /api/me/password`), informando a senha atual. A nova tem ao menos 8 caracteres e é diferente da atual. A sessão que fez a troca continua ativa e as demais são encerradas. São aceitas até 6 tentativas por minuto. A ficha de funcionário não muda. Implementada — TASK-756.
+
 ## 5. Ideias para o futuro (sem task)
 
 - Familiar acompanhar relatórios do residente dele.
