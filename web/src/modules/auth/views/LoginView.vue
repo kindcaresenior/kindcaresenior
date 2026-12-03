@@ -4,7 +4,6 @@ import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useTranslator } from "@/i18n";
 import BrandMark from "@/components/BrandMark.vue";
-import { NUTRITION_ENTRY_PATH, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
 const router = useRouter();
@@ -25,21 +24,24 @@ const credentials = ref({
   password: "",
 });
 
+// Só rotas protegidas da própria aplicação; o guard confere a permissão.
+function destination(): string {
+  const { redirect } = route.query;
+  if (typeof redirect !== "string" || !/^\/(?!\/)/.test(redirect)) return "/dashboard";
+  return router.resolve(redirect).meta.requiresAuth ? redirect : "/dashboard";
+}
+
 const handleSubmit = async (e: Event) => {
   e.preventDefault();
   isLoading.value = true;
   error.value = null;
 
-  const { success, message } = await authStore.login(credentials.value);
+  const result = await authStore.login(credentials.value);
 
-  if (success) {
-    router.push(
-      route.query.redirect === NUTRITION_ENTRY_PATH
-        ? { name: NUTRITION_ROUTES.entry }
-        : "/dashboard",
-    );
+  if (result.success) {
+    router.push(result.existingSession ? "/dashboard" : destination());
   } else {
-    error.value = message || t("auth.messages.loginFailed");
+    error.value = result.message || t("auth.messages.loginFailed");
   }
 
   isLoading.value = false;
@@ -75,6 +77,7 @@ const handleSubmit = async (e: Event) => {
           @submit.prevent="handleSubmit"
         >
           <p v-if="passwordReset" class="body-sm text-primary" role="status">{{ t("auth.recovery.saved") }}</p>
+          <p v-else-if="authStore.sessionExpired" class="body-sm text-on-surface-variant" role="status" data-test="session-expired">{{ t("errors.api.sessionExpired") }}</p>
           <div v-if="error" class="bg-error-container text-on-error-container body-sm rounded-md p-3" role="alert">
             {{ error }}
           </div>

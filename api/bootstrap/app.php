@@ -12,6 +12,7 @@ use App\Exceptions\StockUnitChangeBlocked;
 use App\Exceptions\StockUnitChanged;
 use App\Jobs\MarkOverdueMedicationSchedulesJob;
 use App\Services\SystemSettingsService;
+use App\Support\SessionLifetime;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,7 +20,6 @@ use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Artisan;
-use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -29,8 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Bearer tokens only: no cookie session, which would outlive the token.
         $middleware->group('api', [
-            EnsureFrontendRequestsAreStateful::class,
             SubstituteBindings::class,
         ]);
     })
@@ -73,4 +73,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ->timezone($zone)
             ->withoutOverlapping();
         $schedule->job(new MarkOverdueMedicationSchedulesJob)->everyFiveMinutes();
+        $schedule->call(fn () => SessionLifetime::expiredTokens()->delete())
+            ->name('sessions:prune')
+            ->daily()
+            ->withoutOverlapping();
     })->create();

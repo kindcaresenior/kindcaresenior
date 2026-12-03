@@ -168,6 +168,49 @@ describe("router navigation guards", () => {
     }
   });
 
+  async function loginFrom(redirect: string, roles: string[]) {
+    await router.push({ name: "login", query: { redirect } });
+    const login = vi.spyOn(authApi, "login").mockResolvedValue({
+      message: "OK",
+      token: "new-session",
+      user: userWithRoles(roles),
+    });
+    const wrapper = mount(LoginView, { global: { plugins: [router] } });
+    try {
+      await wrapper.get("[data-test='login-form']").trigger("submit");
+      await vi.waitFor(() => expect(router.currentRoute.value.name).not.toBe("login"));
+      // Unmounting the last app resets the current route: read it first.
+      return router.currentRoute.value.fullPath;
+    } finally {
+      wrapper.unmount();
+      login.mockRestore();
+    }
+  }
+
+  it("volta à tela anterior após o login, com os filtros", async () => {
+    await router.push("/reports/resident-evolution?resident_id=3");
+    const { redirect } = router.currentRoute.value.query;
+    expect(redirect).toBe("/reports/resident-evolution?resident_id=3");
+
+    expect(await loginFrom(redirect as string, ["nurse"])).toBe("/reports/resident-evolution?resident_id=3");
+  });
+
+  it.each([
+    "https://evil.example.com",
+    "//evil.example.com/dashboard",
+    "/\\evil.example.com",
+    "javascript:alert(1)",
+    "/nao-existe",
+    "/login",
+    "/",
+  ])("ignora o redirect %s e abre o dashboard", async (redirect) => {
+    expect(await loginFrom(redirect, ["nurse"])).toBe("/dashboard");
+  });
+
+  it("mantém a permissão da rota ao voltar do login", async () => {
+    expect(await loginFrom("/usuarios", ["caregiver"])).toBe("/dashboard");
+  });
+
   it.each(["familiar", "doctor"])("mantém /nutrition restrita para %s", async (role) => {
     loginAs([role]);
     await router.push("/nutrition");

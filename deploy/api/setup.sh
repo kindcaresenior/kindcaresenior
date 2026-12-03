@@ -100,7 +100,7 @@ cannot start a worker process.
   today runs on a multiple of 5 minutes):
   $PHP_PATH $API_APP_DIR/artisan schedule:run >> /dev/null 2>&1
 
-  Every 2 minutes (*/2 * * * *):
+  Every minute (* * * * *):
   $PHP_PATH $API_APP_DIR/artisan queue:work --stop-when-empty --tries=3 --max-time=55 >> /dev/null 2>&1
 
 EOF

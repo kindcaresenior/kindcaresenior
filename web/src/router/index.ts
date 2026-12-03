@@ -412,7 +412,7 @@ router.beforeEach(
         return {
           name: "login",
           query: {
-            redirect: to.path,
+            redirect: to.fullPath,
           },
         };
       }

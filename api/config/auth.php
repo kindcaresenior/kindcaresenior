@@ -105,6 +105,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Session Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | A login (access token) ends after this many minutes without use, or this
+    | many minutes after it was created, whichever comes first. Empty or zero
+    | values fall back to the defaults: 12 hours and 7 days.
+    |
+    */
+
+    'session_idle_minutes' => (int) env('AUTH_SESSION_IDLE_MINUTES') ?: 12 * 60,
+
+    'session_max_minutes' => (int) env('AUTH_SESSION_MAX_MINUTES') ?: 7 * 24 * 60,
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

@@ -48,7 +48,8 @@
 
 ## Autenticação e autorização
 
-- **Sanctum** para sessão da SPA (cookie) e tokens para eventual app mobile futuro.
+- **Sanctum**, somente por token (`Authorization: Bearer`). A API não aceita sessão por cookie.
+- Cada login é um token próprio, que vence com 12 horas sem uso ou 7 dias após o login. Prazos em `AUTH_SESSION_IDLE_MINUTES` e `AUTH_SESSION_MAX_MINUTES`; regra em `App\Support\SessionLifetime`.
 - **Papéis (roles)** via Spatie Laravel-Permission:
   - `admin`: gestão institucional, usuários, configurações.
   - `enfermeiro`: prontuário completo, prescrições, evolução.

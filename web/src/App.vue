@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from "vue";
-import { useRoute } from "vue-router";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import AppSidebar from "@/components/AppSidebar.vue";
 import AppTopbar from "@/components/AppTopbar.vue";
@@ -9,6 +9,7 @@ import MobileSecondaryMenu from "@/components/MobileSecondaryMenu.vue";
 import AppToastContainer from "@/shared/components/AppToastContainer.vue";
 
 const route = useRoute();
+const router = useRouter();
 const authStore = useAuthStore();
 
 // A homepage pública (landing) e rotas de usuários não autenticados
@@ -17,8 +18,49 @@ const showShell = computed(
   () => route.name !== "landing" && !route.meta.allowAuthenticated && authStore.isAuthenticated,
 );
 
+// A sessão venceu com uma tela protegida aberta: sai dela e vai ao login.
+const leavingExpired = computed(() => authStore.sessionExpired && route.meta.requiresAuth === true);
+
 // Aguarda hidratação do token antes de renderizar as rotas protegidas.
-const ready = computed(() => !authStore.hydrating);
+const switchingSession = ref(false);
+const ready = computed(() => !authStore.hydrating && !switchingSession.value && !leavingExpired.value);
+
+let sessionChange = 0;
+async function onStorage(event: StorageEvent) {
+  if (event.key !== "token" && event.key !== null) return;
+  if (event.storageArea && event.storageArea !== localStorage) return;
+  const token = localStorage.getItem("token");
+  if (token === authStore.getSessionToken()) return;
+  const change = ++sessionChange;
+  switchingSession.value = true;
+  if (token && (authStore.getSessionToken() || authStore.sessionExpired || route.meta.requiresAuth)) {
+    // Feature stores can outlive their views. Start with a clean app when
+    // replacing a previous session so its data and pending work stay isolated.
+    router.go(0);
+    return;
+  }
+  try {
+    const authenticated = await authStore.syncSession();
+    if (change !== sessionChange) return;
+    if (authenticated && (route.name === "login" || route.meta.requiresAuth)) {
+      await router.replace({ name: "dashboard" });
+    } else if (!authenticated && route.meta.requiresAuth && !authStore.sessionExpired) {
+      await router.replace({ name: "login", query: { redirect: route.fullPath } });
+    }
+  } finally {
+    if (change === sessionChange) switchingSession.value = false;
+  }
+}
+onMounted(() => window.addEventListener("storage", onStorage));
+onUnmounted(() => window.removeEventListener("storage", onStorage));
+
+// Espera a tela ser desmontada: a confirmação de "sair sem salvar" não pode
+// prender a pessoa em uma tela sem sessão.
+watch(leavingExpired, async (leaving) => {
+  if (!leaving) return;
+  await nextTick();
+  router.replace({ name: "login", query: { redirect: route.fullPath } });
+});
 </script>
 
 <template>

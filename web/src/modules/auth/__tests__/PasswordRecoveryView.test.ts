@@ -45,8 +45,8 @@ describe("password recovery", () => {
   it("validates confirmation, submits the URL data and clears an active local session", async () => {
     const { wrapper, router } = await open(resetPath);
     const auth = useAuthStore();
-    auth.setUser({ id: 1, name: "Test", email: "other@example.com", facility_id: 1, status: "active", roles: [] });
     localStorage.setItem("token", "session-token");
+    auth.setUser({ id: 1, name: "Test", email: "other@example.com", facility_id: 1, status: "active", roles: [] });
 
     await wrapper.get("input[name=password]").setValue(" new-password ");
     await wrapper.get("input[name=password_confirmation]").setValue("different");

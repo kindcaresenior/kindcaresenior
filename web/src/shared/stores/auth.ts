@@ -8,7 +8,7 @@
 // router guard e renderização de componentes.
 
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { nextTick, ref } from "vue";
 import type { AuthUser, LoginCredentials } from "@/modules/auth/api";
 import { translateApiMessage, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
@@ -28,23 +28,54 @@ export const useAuthStore = defineStore("auth", () => {
   const user = ref<AuthUser | null>(null);
   const isAuthenticated = ref(false);
   const hydrating = ref(true);
+  // A API recusou o token: a tela de login avisa e o App leva até ela.
+  const sessionExpired = ref(false);
 
   // Promise cache da hidratação — escopo do setup (uma por instância do
   // store, que o Pinia mantém como singleton por aplicação). Não é reativa,
   // apenas referência interna compartilhada entre hydrate() e resetAuthState().
   let hydrationPromise: Promise<boolean> | null = null;
+  let sessionToken = localStorage.getItem("token");
+
+  function getSessionToken() {
+    return sessionToken;
+  }
+
+  async function syncSession() {
+    const stored = localStorage.getItem("token");
+    if (stored === sessionToken) return hydrate();
+    if (!stored) {
+      expireSession();
+      return false;
+    }
+
+    clearAuthState();
+    hydrating.value = true;
+    // Unmount views from the previous session before adopting the new token.
+    await nextTick();
+    if (localStorage.getItem("token") !== stored) return syncSession();
+    sessionToken = stored;
+    return hydrate();
+  }
 
   async function login(credentials: LoginCredentials) {
     try {
+      if (await syncSession()) return { success: true as const, existingSession: true };
       const { token, user: loggedUser, message } = await apiLogin(credentials);
+      if (await syncSession()) {
+        // Another tab finished signing in while this request was in flight.
+        return { success: true as const, existingSession: true };
+      }
+      sessionToken = token;
       localStorage.setItem("token", token);
       user.value = loggedUser;
       isAuthenticated.value = true;
+      sessionExpired.value = false;
       hydrating.value = false;
       // Login confirma autenticação — hidratação futura deve resolver
       // imediatamente sem chamar /me novamente.
       hydrationPromise = Promise.resolve(true);
-      return { success: true as const, message, user: loggedUser };
+      return { success: true as const, existingSession: false, message, user: loggedUser };
     } catch (err) {
       const message =
         translateApiMessage(translator, (err as AuthError)?.response?.data?.message) ||
@@ -54,28 +85,36 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   async function logout() {
+    const sentToken = sessionToken;
     try {
       await apiLogout();
     } catch {
       // ignora falhas de rede no logout
     }
-    resetAuthState();
+    if (sessionToken === sentToken) resetAuthState();
   }
 
   async function fetchMe() {
+    const sentToken = sessionToken;
     try {
       const fetched = await apiFetchMe();
+      if (sentToken !== sessionToken || sentToken !== localStorage.getItem("token")) return null;
       user.value = fetched;
       isAuthenticated.value = true;
       return fetched;
     } catch {
-      // Token inválido ou expirado — limpa estado
-      localStorage.removeItem("token");
+      // Token inválido ou expirado — limpa estado, sem apagar o token de um
+      // login feito em outra aba enquanto a resposta não chegava.
+      if (sentToken !== sessionToken) return null;
+      if (localStorage.getItem("token") === sentToken) {
+        localStorage.removeItem("token");
+        sessionToken = null;
+      }
       user.value = null;
       isAuthenticated.value = false;
       return null;
     } finally {
-      hydrating.value = false;
+      if (sentToken === sessionToken || !sessionToken) hydrating.value = false;
     }
   }
 
@@ -95,8 +134,7 @@ export const useAuthStore = defineStore("auth", () => {
       return hydrationPromise;
     }
 
-    const token = localStorage.getItem("token");
-    if (!token) {
+    if (!sessionToken) {
       // Sem token: hidratação instantânea.
       // Não altera isAuthenticated nem user — podem ter sido
       // definidos por setUser() nos testes.
@@ -112,6 +150,7 @@ export const useAuthStore = defineStore("auth", () => {
   }
 
   function setUser(newUser: AuthUser | null) {
+    sessionToken = localStorage.getItem("token");
     user.value = newUser;
     isAuthenticated.value = !!newUser;
     hydrating.value = false;
@@ -120,29 +159,42 @@ export const useAuthStore = defineStore("auth", () => {
   // Limpa todo o estado de autenticação (inclusive o cache da
   // hidratação) para que a próxima chamada de hydrate() recomece
   // do zero. Compartilhado entre o logout() e o helper logout
-  // exportado (usado pelo interceptor 401).
+  // exportado e o expireSession() (usado pelo interceptor 401).
   function resetAuthState() {
-    localStorage.removeItem("token");
+    if (localStorage.getItem("token") === sessionToken) localStorage.removeItem("token");
+    sessionToken = null;
+    clearAuthState();
+  }
+
+  function clearAuthState() {
     user.value = null;
     isAuthenticated.value = false;
     hydrating.value = false;
     hydrationPromise = null;
+    sessionExpired.value = false;
   }
 
-  // Hidratação imediata na criação do store.
-  // O router guard vai aguardar a mesma Promise (idempotente).
+  function expireSession() {
+    resetAuthState();
+    sessionExpired.value = true;
+  }
+
   hydrate();
 
   return {
     user,
     isAuthenticated,
     hydrating,
+    sessionExpired,
+    getSessionToken,
+    syncSession,
     login,
     logout,
     fetchMe,
     hydrate,
     setUser,
     resetAuthState,
+    expireSession,
   };
 });
 
@@ -152,9 +204,8 @@ export const setUser = (user: AuthUser | null) => {
   useAuthStore().setUser(user);
 };
 
-// Helper utilizado pelo interceptor 401 — não faz chamada de rede (a sessão
-// já está inválida). Reseta o estado incluindo o cache de hidratação para
-// que a próxima hydrate() recomece do zero.
+// Helper dos testes — não faz chamada de rede. Reseta o estado incluindo o
+// cache de hidratação para que a próxima hydrate() recomece do zero.
 export const logout = () => {
   useAuthStore().resetAuthState();
 };

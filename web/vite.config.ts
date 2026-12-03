@@ -42,6 +42,9 @@ export default defineConfig(({ mode }) => {
       environment: "jsdom",
       include: ["src/**/*.{test,spec}.{ts,tsx}"],
       setupFiles: ["./src/test/setup.ts"],
+      // Unmocked calls must never reach a real API running on this machine: its
+      // 401 would sign out the test user.
+      env: { VITE_API_URL: "http://localhost:1/api" },
     },
   };
 });

@@ -18,24 +18,18 @@ class LoginController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::once($credentials)) {
             return response()->json([
                 'message' => 'The provided credentials are incorrect.',
             ], 422);
         }
 
-        $user = $request->user();
+        $user = Auth::user();
 
         if ($user->status !== Status::Active) {
-            Auth::guard('web')->logout();
-
             return response()->json([
                 'message' => 'The provided credentials are incorrect.',
             ], 422);
-        }
-
-        if ($request->hasSession()) {
-            $request->session()->regenerate();
         }
 
         $token = $user->createToken('web')->plainTextToken;
@@ -49,16 +43,7 @@ class LoginController extends Controller
 
     public function destroy(Request $request): JsonResponse
     {
-        if ($user = $request->user()) {
-            $user->currentAccessToken()?->delete();
-        }
-
-        Auth::guard('web')->logout();
-
-        if ($request->hasSession()) {
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-        }
+        $request->user()->currentAccessToken()->delete();
 
         return response()->json([
             'message' => 'Logout successful.',
