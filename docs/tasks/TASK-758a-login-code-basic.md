@@ -2,7 +2,7 @@
 
 **Status:** Planejada — aguardando as decisões da [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758a-login-code-basic`\
-**Depende de:** [TASK-757](TASK-757-forgot-password.md) na `develop`.\
+**Depende de:** [TASK-757](completed/TASK-757-forgot-password.md) na `develop`.\
 **Referências:** `api/app/Http/Controllers/Auth/LoginController.php`, `api/routes/api.php`, `web/src/modules/auth/views/LoginView.vue`, `web/src/modules/auth/api.ts`, `web/src/shared/stores/auth.ts`.
 
 O menor fluxo completo. O que protege o código em si entra já aqui, pois não dá para acrescentar depois sem refazer: uso único, prazo, tentativas e um login aberto por conta.

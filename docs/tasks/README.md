@@ -300,7 +300,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
 | [TASK-755](TASK-755-documentation-page.md) | **Web:** página pública de Documentação (guia de uso por área), também usada em `/ajuda` | Planejada — aguardando decisões | `feature/TASK-755-documentation-page` |
 | [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |
-| [TASK-757](TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Implementada — aguardando merge | `feature/TASK-757-forgot-password` |
+| [TASK-757](completed/TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Concluída (na `develop`, `2705382`) | `feature/TASK-757-forgot-password` |
 | [TASK-758a](TASK-758a-login-code-basic.md) | **API + Web:** código por e-mail no login depois de senha errada, um login aberto por conta ([visão geral](TASK-758-login-code-after-failure.md)) | Planejada — aguardando decisões | `feature/TASK-758a-login-code-basic` |
 | [TASK-758b](TASK-758b-login-code-hardening.md) | **API + Web:** reenvio, limite diário e invalidação do código no login | Planejada — após a 758a | `feature/TASK-758b-login-code-hardening` |
 | [TASK-758c](TASK-758c-session-security.md) | **API + Web:** validade das sessões e saída dos outros dispositivos | Planejada — aguardando decisões | `feature/TASK-758c-session-security` |

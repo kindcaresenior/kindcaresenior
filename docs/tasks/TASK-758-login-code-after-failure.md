@@ -1,7 +1,7 @@
 # TASK-758 — Código por e-mail no login depois de uma senha errada
 
 **Status:** Dividida em três recortes — aguardando decisões.\
-**Depende de:** [TASK-757](TASK-757-forgot-password.md) (fila `transactional`, SMTP com TLS e requisitos por instalação).
+**Depende de:** [TASK-757](completed/TASK-757-forgot-password.md) (fila `transactional`, SMTP com TLS e requisitos por instalação).
 
 | Recorte | Entrega | Pode ativar em produção? |
 |---|---|---|
