@@ -43,6 +43,7 @@ use App\Http\Controllers\Api\VitalSignController;
 use App\Http\Controllers\Api\WingController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OwnPasswordController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -52,6 +53,11 @@ Route::middleware('guest')->group(function () {
         ->name('login')
         ->middleware('throttle:6,1');
 });
+
+Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])
+    ->middleware('throttle:6,1,forgot-password:');
+Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])
+    ->middleware('throttle:6,1,reset-password:');
 
 // Authenticated routes
 Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {

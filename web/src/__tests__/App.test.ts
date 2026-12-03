@@ -94,6 +94,18 @@ describe("App + router-view", () => {
     expect(wrapper.find(".app-sidebar").exists()).toBe(true);
   });
 
+  it("abre a redefinição sem o menu com sessão ativa", async () => {
+    setUser({ id: 1, name: "Ana Souza", email: "ana@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+    const r = buildRouter();
+    await r.push("/redefinir-senha?token=example&email=ana%40test.com");
+    const wrapper = mount(App, { global: { plugins: [r, pinia] } });
+
+    expect(wrapper.get("h1").text()).toBe("Redefinir senha");
+    expect(wrapper.find(".app-shell").exists()).toBe(false);
+    expect(wrapper.find(".app-sidebar").exists()).toBe(false);
+    wrapper.unmount();
+  });
+
   it("oculta o shell quando o usuário não está autenticado (ex.: /login)", async () => {
     const r = buildRouter();
     const wrapper = mount(App, {

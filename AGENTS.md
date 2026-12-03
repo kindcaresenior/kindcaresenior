@@ -92,7 +92,7 @@ The router has two route classes — **do not blur this boundary**:
 
 - **Public routes** (no auth required): `/` (`name: "landing"` — the
   institutional homepage, no sidebar, own top nav) and `/login`
-  (`name: "login"`)
+  (`name: "login"`), `/esqueci-senha` and `/redefinir-senha`
 - **Authenticated routes** (rendered inside the app shell — `AppSidebar`,
   `AppTopbar`, `AppBottomNav`, composed in `App.vue`): `/dashboard`
   (`name: "dashboard"` — this used to be `/`, it was renamed; if you see any
@@ -124,6 +124,7 @@ so they see the real route roles.
 `router.beforeEach` logic:
 - Authenticated user hitting a public-only route (`login`, or any route
   without `meta.requiresAuth`) → redirected to `/dashboard`, not `/`
+- Exception: `/redefinir-senha` uses `meta.allowAuthenticated` to open with an active session and render without the app shell.
 - Unauthenticated user hitting an authenticated route → redirected to
   `/login?redirect=<path>`
 - Admin-only routes (`/instituicoes*`, `/usuarios*`) use
@@ -179,7 +180,7 @@ so they see the real route roles.
   in English. This includes DB enum columns (use English values in
   migrations), FormRequest validation messages, controller error responses,
   and model/service logic. The API is the single source of truth for data
-  values — frontend localizes as needed.
+  values — frontend localizes as needed. The password recovery email is user-facing content written in Portuguese. API responses stay in English.
 
 ## Shared vs Feature-Specific Code (web/)
 

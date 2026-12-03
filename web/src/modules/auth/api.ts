@@ -33,3 +33,16 @@ export async function fetchMe(): Promise<AuthUser> {
   const { data } = await api.get<{ data: AuthUser }>("/me");
   return data.data;
 }
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await api.post("/forgot-password", { email });
+}
+
+export async function resetPassword(payload: {
+  email: string;
+  token: string;
+  password: string;
+  password_confirmation: string;
+}): Promise<void> {
+  await api.post("/reset-password", payload);
+}

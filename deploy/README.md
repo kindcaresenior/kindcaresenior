@@ -33,3 +33,7 @@ Os scripts rodam a partir de qualquer pasta. Use uma chave SSH (hPanel → Avan�
 - A página inicial só mostra os links do GitHub quando `VITE_REPOSITORY_URL` está definida, em `deploy/deploy.env` ou em `web/.env` (TASK-751). Sem ela, os links somem.
 - As prévias de link (Open Graph) usam endereços absolutos a partir de `VITE_PUBLIC_URL`, que por padrão é `https://$WEB_DOMAIN` (TASK-752). Defina-a em `deploy/deploy.env` só se o site for servido em outro endereço.
 - Os scripts publicam o que está no disco, inclusive mudanças sem commit (eles avisam). Publique a partir de um commit da `develop` ou da `main`.
+
+## E-mail de recuperação na Hostinger
+
+Siga os [requisitos de e-mail](../docs/email.md) e configure os dados da caixa conforme a configuração manual no hPanel. Um exemplo de SMTP é `smtp.hostinger.com` na porta `587`, com STARTTLS obrigatório e uma caixa autorizada do domínio como remetente. O cron de fila do setup roda a cada dois minutos. Se a fila padrão usar outro backend, agende também o worker da conexão `transactional`. Use SMTP porque o `sendmail` do Laravel exige `proc_open`, desativado nessa hospedagem.

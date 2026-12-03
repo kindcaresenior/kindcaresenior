@@ -35,6 +35,18 @@ export const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/esqueci-senha",
+    name: "forgot-password",
+    component: () => import("@/modules/auth/views/PasswordRecoveryView.vue"),
+    meta: { requiresAuth: false },
+  },
+  {
+    path: "/redefinir-senha",
+    name: "reset-password",
+    component: () => import("@/modules/auth/views/PasswordRecoveryView.vue"),
+    meta: { requiresAuth: false, allowAuthenticated: true },
+  },
+  {
     path: "/login",
     name: "login",
     component: LoginView,
@@ -419,7 +431,7 @@ router.beforeEach(
     }
 
     // Se a rota não requer autenticação
-    if (!to.meta.requiresAuth && authStore.isAuthenticated) {
+    if (!to.meta.requiresAuth && !to.meta.allowAuthenticated && authStore.isAuthenticated) {
       return "/dashboard";
     }
 

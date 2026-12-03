@@ -14,7 +14,7 @@ const authStore = useAuthStore();
 // A homepage pública (landing) e rotas de usuários não autenticados
 // (ex.: login) não usam o shell do app — apenas o conteúdo da rota.
 const showShell = computed(
-  () => route.name !== "landing" && authStore.isAuthenticated,
+  () => route.name !== "landing" && !route.meta.allowAuthenticated && authStore.isAuthenticated,
 );
 
 // Aguarda hidratação do token antes de renderizar as rotas protegidas.

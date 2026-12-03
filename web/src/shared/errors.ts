@@ -73,6 +73,7 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   // Troca da própria senha (TASK-756)
   "The password is incorrect.": "errors.api.currentPasswordIncorrect",
   "The password field and current password must be different.": "errors.api.passwordUnchanged",
+  "This password reset link is invalid or has expired.": "auth.recovery.invalid",
   "The password must not be a password hash.": "errors.api.passwordIsHash",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",

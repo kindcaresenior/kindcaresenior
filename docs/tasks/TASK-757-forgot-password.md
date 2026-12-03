@@ -1,6 +1,6 @@
 # TASK-757 — Recuperar a senha pela tela de login
 
-**Status:** Planejada.\
+**Status:** Implementada — aguardando merge.\
 **Branch:** `feature/TASK-757-forgot-password`, criada a partir da `develop` já com a TASK-756.\
 **Depende de:** [TASK-756](completed/TASK-756-change-own-password.md), já na `develop`, cujas regras de senha são reaproveitadas. Para publicar, cada instalação depende também dos requisitos descritos em [Requisitos por instalação](#requisitos-por-instalação).\
 **Referências:** `web/src/modules/auth/views/LoginView.vue`, `web/src/router/index.ts`, `web/src/App.vue`, `api/app/Services/UserService.php`, `api/config/auth.php`, `api/config/mail.php`, `api/.env.example`, `api/routes/api.php`, `deploy/README.md`, `AGENTS.md`.
@@ -31,6 +31,7 @@ O link **Esqueci minha senha** aparece no login, mas o clique não inicia a recu
 
 - **Limite:** 6 requisições por minuto em cada rota, com contador próprio (`throttle:6,1,<prefixo>`). Sem o prefixo, o contador é o mesmo do login para visitantes do mesmo IP: quem errasse a senha seis vezes não conseguiria pedir a recuperação.
 - **Não revelar contas:** a solicitação responde o mesmo status e a mesma mensagem para conta ativa, inativa, excluída, e-mail desconhecido e pedido repetido dentro de 60 segundos. Só a conta ativa recebe e-mail. Na redefinição, e-mail desconhecido, conta inativa e token inválido, expirado ou já usado respondem o mesmo 422 no campo `token`.
+- **Tempo de resposta:** aplicar o mesmo piso de 1 segundo à emissão e à redefinição, incluindo a transação. Permitir aumentar esse piso por instalação.
 - **E-mail:** notificação enviada pela fila e com o conteúdo criptografado (`ShouldQueue` e `ShouldBeEncrypted`). No envio direto, a demora ou a falha do SMTP só ocorreria com e-mails cadastrados e os revelaria. Sem a criptografia, o token ficaria legível na tabela de jobs.
 - **Link:** `<WEB_URL>/redefinir-senha?token=…&email=…`, com os valores codificados. Criar a variável `WEB_URL` (lida por `config()`), com `http://localhost:5173` no `.env.example` e sem valor padrão no código. Aceitar o valor com ou sem barra final. Nunca montar o endereço a partir da requisição. Sem `WEB_URL`, vale a regra de falha operacional abaixo.
 - **Conexão de fila `transactional`:** criar em `api/config/queue.php`, com driver `database`, `connection` nula (a conexão principal, a mesma de `users` e `password_reset_tokens`), tabela `jobs`, fila `default` e `after_commit` falso. A notificação usa sempre essa conexão. Com Redis, ou com `DB_QUEUE_CONNECTION` em outro banco, o worker poderia enviar o e-mail antes de o token existir, e um commit com falha deixaria sair um link inválido. Aqui, token e job são gravados juntos ou nenhum é.
@@ -107,26 +108,34 @@ Documentar em `docs/email.md`. O `.env.example` continua com `MAIL_MAILER=log`: 
 
 ## Critérios de aceite e testes
 
-- [ ] O fluxo parte do login e chega à tela de nova senha pelo link recebido. O link aponta para `WEB_URL`.
-- [ ] Conta ativa, inativa, excluída, e-mail desconhecido e pedido repetido recebem a mesma resposta. Só a conta ativa recebe e-mail, e o pedido repetido em 60 segundos não envia outro.
-- [ ] A sétima requisição em um minuto recebe 429 em cada rota. Esgotar o limite do login não bloqueia a recuperação, e vice-versa.
-- [ ] Com falha no enfileiramento, com falha no commit depois do enfileiramento ou sem `WEB_URL`, a conta ativa recebe a mesma resposta de um e-mail desconhecido. A falha é registrada sem token nem link, nem token novo nem job ficam gravados, nenhum e-mail sai e, corrigida a causa, um novo pedido imediato envia o e-mail.
-- [ ] Com `QUEUE_CONNECTION` em `redis` ou `sync`, e com `DB_QUEUE_CONNECTION` em outro banco, a notificação continua indo para a tabela `jobs` do banco principal.
-- [ ] O token não aparece legível no conteúdo do job.
-- [ ] Token inválido, expirado, reutilizado ou de outra conta, e conta desativada após o pedido, respondem 422 igual e não alteram a senha nem os tokens de acesso.
-- [ ] Senha curta, divergente ou em formato de hash responde 422, não altera a conta e não consome o link.
-- [ ] Com token válido, a nova senha permite login, inclusive com espaços nas pontas. A antiga falha, e todos os tokens de acesso da conta são revogados.
-- [ ] Trocar a senha em Configurações invalida um link pendente.
-- [ ] Com sessão ativa, `/redefinir-senha` abre sem o menu do app, e o sucesso leva ao login. As demais rotas públicas continuam redirecionando para `/dashboard`.
-- [ ] Pest cobre os casos da API com envio simulado. Vitest cobre navegação, guard, envio, link inválido, feedback, tradução das mensagens e paridade de idiomas.
-- [ ] Verificação local: fluxo completo com a API e o worker reais e um SMTP de teste, usando uma conta de teste.
-- [ ] O transporte SMTP exige TLS por padrão. Contra um servidor sem TLS, o envio falha antes da autenticação; com `MAIL_REQUIRE_TLS=false`, funciona.
-- [ ] Verificação no MariaDB, pois o SQLite dos testes ignora o bloqueio:
+- [x] O fluxo parte do login e chega à tela de nova senha pelo link recebido. O link aponta para `WEB_URL`.
+- [x] Conta ativa, inativa, excluída, e-mail desconhecido e pedido repetido recebem a mesma resposta. Só a conta ativa recebe e-mail, e o pedido repetido em 60 segundos não envia outro.
+- [x] A sétima requisição em um minuto recebe 429 em cada rota. Esgotar o limite do login não bloqueia a recuperação, e vice-versa.
+- [x] Com falha no enfileiramento, com falha no commit depois do enfileiramento ou sem `WEB_URL`, a conta ativa recebe a mesma resposta de um e-mail desconhecido. A falha é registrada sem token nem link, nem token novo nem job ficam gravados, nenhum e-mail sai e, corrigida a causa, um novo pedido imediato envia o e-mail.
+- [x] Com `QUEUE_CONNECTION` em `redis` ou `sync`, e com `DB_QUEUE_CONNECTION` em outro banco, a notificação continua indo para a tabela `jobs` do banco principal.
+- [x] O token não aparece legível no conteúdo do job.
+- [x] Token inválido, expirado, reutilizado ou de outra conta, e conta desativada após o pedido, respondem 422 igual e não alteram a senha nem os tokens de acesso.
+- [x] Senha curta, divergente ou em formato de hash responde 422, não altera a conta e não consome o link.
+- [x] Com token válido, a nova senha permite login, inclusive com espaços nas pontas. A antiga falha, e todos os tokens de acesso da conta são revogados.
+- [x] Trocar a senha em Configurações invalida um link pendente.
+- [x] Com sessão ativa, `/redefinir-senha` abre sem o menu do app, e o sucesso leva ao login. As demais rotas públicas continuam redirecionando para `/dashboard`.
+- [x] Pest cobre os casos da API com envio simulado. Vitest cobre navegação, guard, envio, link inválido, feedback, tradução das mensagens e paridade de idiomas.
+- [x] Verificação local: fluxo completo com a API e o worker reais e um SMTP de teste, usando uma conta de teste.
+- [x] O transporte SMTP exige TLS por padrão. Contra um servidor sem TLS, o envio falha antes da autenticação; com `MAIL_REQUIRE_TLS=false`, funciona.
+- [x] Verificação no MariaDB, pois o SQLite dos testes ignora o bloqueio:
   - dois pedidos simultâneos para a mesma conta geram um só e-mail, e o link dele funciona;
   - de dois usos simultâneos do mesmo link, só um troca a senha;
   - com um pedido e uma troca em Configurações simultâneos, vale a ordem do bloqueio: o link emitido antes da troca deixa de funcionar;
   - com a conexão encerrada depois do enfileiramento e antes do commit, não restam token nem job, e o worker não envia nada.
-- [ ] Nenhum código, teste ou valor padrão depende de um provedor de hospedagem ou de e-mail.
+- [x] Nenhum código, teste ou valor padrão depende de um provedor de hospedagem ou de e-mail.
+
+## Verificações locais realizadas
+
+- Pest focado em troca e recuperação de senha, Vitest de autenticação, Configurações, roteamento e locais, build da Web e Pint.
+- API HTTP, worker e MailHog com conta fictícia e banco SQLite temporário. O link do e-mail permitiu redefinir a senha e entrar novamente. O transporte recusou o SMTP de teste sem TLS quando TLS era obrigatório.
+- MariaDB 10.11 em base isolada. Duas emissões concorrentes criaram um job e um link válido. Dois usos concorrentes produziram uma troca. A troca em Configurações invalidou a emissão concorrente anterior. O encerramento da conexão antes do commit não deixou token nem job adicional.
+- A revisão automatizada cobre o piso de resposta das duas rotas, a perda da transação após gravar o job, a configuração TLS do transporte, a confirmação no login e a ausência do menu com sessão ativa. O MailHog recebeu a mensagem em HTML e texto simples.
+- O review confirmou no navegador o pedido, a entrega no MailHog, a abertura com sessão ativa e sem menu, a redefinição, o aviso no login, o acesso com a nova senha e a recusa do link reutilizado. A homologação com o SMTP de cada instalação continua pendente.
 
 ## Homologação de cada instalação
 

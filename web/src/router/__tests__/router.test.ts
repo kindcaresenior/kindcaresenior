@@ -109,6 +109,19 @@ describe("router navigation guards", () => {
     await router.push("/login");
   });
 
+  it("opens the reset link with an active session and keeps the request page public", async () => {
+    await router.push("/esqueci-senha");
+    expect(router.currentRoute.value.name).toBe("forgot-password");
+
+    loginAs(["caregiver"]);
+    await router.push("/redefinir-senha?token=example&email=test%40example.com");
+    expect(router.currentRoute.value.name).toBe("reset-password");
+    expect(router.currentRoute.value.meta.allowAuthenticated).toBe(true);
+
+    await router.push("/esqueci-senha");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it.each(["admin", "nutritionist", "nurse", "caregiver"])("leva %s de /nutrition ao dashboard de Nutrição", async (role) => {
     loginAs([role]);
     await router.push("/nutrition");

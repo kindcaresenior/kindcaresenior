@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue";
+import PasswordField from "@/shared/components/PasswordField.vue";
 import { useLocale, useTranslator } from "@/i18n";
 import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
 import { changeOwnPassword, type ChangePasswordPayload } from "../api";
@@ -26,7 +27,7 @@ const fieldErrors = ref<Partial<Record<Field, string>>>({});
 const error = ref("");
 const saved = ref(false);
 const busy = ref(false);
-const visible = reactive<Partial<Record<Field, boolean>>>({});
+const fieldVersion = ref(0);
 
 // Checked here while typing: the API reports it under `password`, not the confirmation.
 const mismatch = computed(() => form.password_confirmation !== "" && form.password !== form.password_confirmation);
@@ -60,7 +61,7 @@ async function submit() {
   try {
     await changeOwnPassword({ ...form });
     Object.assign(form, emptyForm());
-    for (const { name } of fields) visible[name] = false;
+    fieldVersion.value++;
     saved.value = true;
   } catch (err) {
     readError(err);
@@ -94,29 +95,18 @@ async function submit() {
       <div class="max-w-md space-y-5">
         <div v-for="field in fields" :key="field.name">
           <label :for="`own-${field.name}`" class="label-md text-on-surface block mb-2">{{ t(field.label) }}</label>
-          <div class="relative">
-            <!-- ms-reveal: Edge adds its own eye button to password inputs. -->
-            <input
-              :id="`own-${field.name}`"
-              v-model="form[field.name]"
-              :name="field.name"
-              :type="visible[field.name] ? 'text' : 'password'"
-              class="field w-full pr-12 [&::-ms-reveal]:hidden"
-              required
-              :autocomplete="field.autocomplete"
-              :aria-invalid="!!errorOf(field.name)"
-              :aria-describedby="`own-${field.name}-error own-${field.name}-help`"
-            />
-            <button
-              type="button"
-              class="absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-sm text-on-surface-variant transition-colors hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
-              :aria-label="t(visible[field.name] ? 'settings.password.hide' : 'settings.password.show', { field: t(field.label) })"
-              :data-test="`toggle-${field.name}`"
-              @click="visible[field.name] = !visible[field.name]"
-            >
-              <span aria-hidden="true" class="material-symbols-outlined text-[20px]">{{ visible[field.name] ? "visibility_off" : "visibility" }}</span>
-            </button>
-          </div>
+          <PasswordField
+            :id="`own-${field.name}`"
+            :key="fieldVersion"
+            v-model="form[field.name]"
+            :name="field.name"
+            required
+            :autocomplete="field.autocomplete"
+            :aria-invalid="!!errorOf(field.name)"
+            :aria-describedby="`own-${field.name}-error own-${field.name}-help`"
+            :show-label="t('settings.password.show', { field: t(field.label) })"
+            :hide-label="t('settings.password.hide', { field: t(field.label) })"
+          />
           <p v-if="errorOf(field.name)" :id="`own-${field.name}-error`" role="alert" :data-test="`error-${field.name}`" class="body-sm text-error mt-2">{{ errorOf(field.name) }}</p>
           <p v-if="field.help" :id="`own-${field.name}-help`" class="body-sm text-on-surface-variant mt-2">{{ t(field.help) }}</p>
         </div>

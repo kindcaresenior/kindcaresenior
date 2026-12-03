@@ -11,6 +11,11 @@ const router = useRouter();
 const authStore = useAuthStore();
 const { t } = useTranslator();
 
+const passwordReset = router.options.history.state.passwordReset === true;
+if (passwordReset) {
+  router.options.history.replace(route.fullPath, { passwordReset: false });
+}
+
 const isLoading = ref(false);
 const error = ref<string | null>(null);
 const showPassword = ref(false);
@@ -69,6 +74,7 @@ const handleSubmit = async (e: Event) => {
           data-test="login-form"
           @submit.prevent="handleSubmit"
         >
+          <p v-if="passwordReset" class="body-sm text-primary" role="status">{{ t("auth.recovery.saved") }}</p>
           <div v-if="error" class="bg-error-container text-on-error-container body-sm rounded-md p-3" role="alert">
             {{ error }}
           </div>
@@ -126,13 +132,12 @@ const handleSubmit = async (e: Event) => {
           </button>
 
           <div class="flex justify-center mt-1">
-            <a
-              href="#"
+            <RouterLink
+              :to="{ name: 'forgot-password' }"
               class="label-md text-primary hover:text-primary-container hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-primary rounded-sm p-1"
-              @click.prevent
             >
               {{ t("auth.login.forgotPassword") }}
-            </a>
+            </RouterLink>
           </div>
         </form>
       </div>

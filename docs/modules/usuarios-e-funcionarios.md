@@ -72,6 +72,8 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 
 Toda pessoa autenticada troca a própria senha em **Configurações** (`PUT /api/me/password`), informando a senha atual. A nova tem ao menos 8 caracteres e é diferente da atual. A sessão que fez a troca continua ativa e as demais são encerradas. São aceitas até 6 tentativas por minuto. A ficha de funcionário não muda. Implementada — TASK-756.
 
+Quem esqueceu a senha pode solicitar um link na tela de login. A resposta é genérica e o link é enviado apenas para contas ativas. Ele vale por 60 minutos e só funciona uma vez. Redefinir a senha encerra todas as sessões da conta. Trocar a senha em Configurações invalida qualquer link pendente.
+
 ## 5. Ideias para o futuro (sem task)
 
 - Familiar acompanhar relatórios do residente dele.
