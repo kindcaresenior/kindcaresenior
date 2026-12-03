@@ -7,6 +7,8 @@ import { changeOwnPassword, type ChangePasswordPayload } from "../api";
 
 type Field = keyof ChangePasswordPayload;
 
+const emit = defineEmits<{ (e: "changed"): void }>();
+
 const { t } = useLocale();
 const translator = useTranslator();
 
@@ -63,6 +65,7 @@ async function submit() {
     Object.assign(form, emptyForm());
     fieldVersion.value++;
     saved.value = true;
+    emit("changed");
   } catch (err) {
     readError(err);
   } finally {

@@ -78,6 +78,8 @@ Quem esqueceu a senha pode solicitar um link na tela de login. A resposta é gen
 
 Cada login é uma sessão independente: entrar em um dispositivo não desconecta outro. A sessão vence com 12 horas sem uso ou 7 dias após o login, o que vier primeiro. Os prazos mudam por instalação (`AUTH_SESSION_IDLE_MINUTES` e `AUTH_SESSION_MAX_MINUTES`). Ao vencer, a tela de login avisa e, depois de entrar, a pessoa volta para onde estava, se o papel dela permitir. As abas do mesmo navegador compartilham a sessão: sair, vencer ou entrar com outra pessoa em uma aba vale para todas. Implementada — TASK-758c.
 
+Em **Configurações**, o cartão **Sessões ativas** mostra a toda pessoa os dispositivos conectados à própria conta (navegador e sistema, data do login e último uso) e permite encerrar uma sessão ou todas as outras, com confirmação. A atual só termina em **Sair**. O dispositivo vem do `User-Agent` enviado no login, gravado em `personal_access_tokens.user_agent`; IP e localização não são guardados. Ninguém vê nem encerra sessões de outra pessoa. Implementada — TASK-758d.
+
 ## 5. Ideias para o futuro (sem task)
 
 - Familiar acompanhar relatórios do residente dele.

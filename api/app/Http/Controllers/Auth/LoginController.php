@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\Status;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
+use App\Services\SessionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class LoginController extends Controller
 {
+    public function __construct(private readonly SessionService $sessions) {}
+
     public function store(Request $request): JsonResponse
     {
         $credentials = $request->validate([
@@ -32,7 +35,7 @@ class LoginController extends Controller
             ], 422);
         }
 
-        $token = $user->createToken('web')->plainTextToken;
+        $token = $this->sessions->start($user, $request->userAgent());
 
         return response()->json([
             'message' => 'Login successful.',

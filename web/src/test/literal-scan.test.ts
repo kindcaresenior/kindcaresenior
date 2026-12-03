@@ -508,6 +508,12 @@ const SCRIPT_TEXT_EXCEPTIONS: ScriptTextException[] = [
     reason: "Nome do idioma escrito no próprio idioma; não se traduz.",
     resolves: "Permanente.",
   },
+  {
+    file: "modules/settings/device.ts",
+    texts: ["Samsung Internet"],
+    reason: "Nome próprio do navegador; não se traduz.",
+    resolves: "Permanente.",
+  },
 ];
 
 function compareWithExceptions(literals: ScriptLiteral[], exceptions: ScriptTextException[]) {

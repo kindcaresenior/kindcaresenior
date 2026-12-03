@@ -44,6 +44,7 @@ use App\Http\Controllers\Api\WingController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\OwnPasswordController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
+use App\Http\Controllers\Auth\SessionController;
 use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
@@ -67,6 +68,11 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::post('/logout', 'destroy')->name('logout');
     });
     Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1');
+    Route::controller(SessionController::class)->group(function () {
+        Route::get('/me/sessions', 'index');
+        Route::delete('/me/sessions', 'destroyOthers');
+        Route::delete('/me/sessions/{session}', 'destroy');
+    });
 
     Route::get('/system/today', SystemTodayController::class);
     Route::get('/allergies', AllergyNamesController::class);

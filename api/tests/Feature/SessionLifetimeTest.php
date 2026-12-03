@@ -93,6 +93,7 @@ it('prunes only expired tokens, once a day and inside the scheduler process', fu
     tokenUsed($this->user, now()->subHours(13), now()->subDay());
     tokenUsed($this->user, null, now()->subHours(13));
     tokenUsed($this->user, now(), now()->subDays(8));
+    $this->user->createToken('web', ['*'], now()->subMinute());
 
     $event = collect(app(Schedule::class)->events())->firstWhere('description', 'sessions:prune');
     expect($event->expression)->toBe('0 0 * * *')->and($event->command)->toBeNull();

@@ -4,6 +4,7 @@ import { useLocale, useTranslator, type Locale } from "@/i18n";
 import { usePermission } from "@/shared/composables/usePermission";
 import { translateValidationMessage } from "@/shared/errors";
 import ChangePasswordCard from "./components/ChangePasswordCard.vue";
+import SessionsCard from "./components/SessionsCard.vue";
 import { getSettings, updateSettings, type SystemSettings as Settings } from "./api";
 
 const { t, locale, locales, setLocale } = useLocale();
@@ -17,6 +18,7 @@ const savedSettings = ref<Settings | null>(null);
 const busy = ref(false);
 const error = ref(false);
 const saved = ref(false);
+const sessionsCard = ref<InstanceType<typeof SessionsCard> | null>(null);
 const timezones = [
   "America/Sao_Paulo", "America/Manaus", "America/Cuiaba", "America/Belem",
   "America/Recife", "America/Noronha", "America/Rio_Branco",
@@ -138,7 +140,10 @@ async function save() {
       </fieldset>
     </section>
 
-    <ChangePasswordCard />
+    <!-- Changing the password ends the other sessions: refresh the list. -->
+    <ChangePasswordCard @changed="sessionsCard?.reload()" />
+
+    <SessionsCard ref="sessionsCard" />
 
     <template v-if="isAdmin">
     <p v-if="error" role="alert" class="rounded-xl bg-error-container text-on-error-container p-4 mb-6 body-sm">{{ t("settings.error") }}</p>

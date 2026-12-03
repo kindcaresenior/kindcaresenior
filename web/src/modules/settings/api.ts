@@ -21,3 +21,22 @@ export interface ChangePasswordPayload {
 export const changeOwnPassword = async (payload: ChangePasswordPayload): Promise<void> => {
   await api.put("/me/password", payload);
 };
+
+export interface Session {
+  id: number;
+  user_agent: string | null;
+  is_current: boolean;
+  created_at: string;
+  last_used_at: string;
+}
+
+export const listSessions = async (): Promise<Session[]> =>
+  (await api.get<{ data: Session[] }>("/me/sessions")).data.data;
+
+export const endSession = async (id: number): Promise<void> => {
+  await api.delete(`/me/sessions/${id}`);
+};
+
+export const endOtherSessions = async (): Promise<void> => {
+  await api.delete("/me/sessions");
+};

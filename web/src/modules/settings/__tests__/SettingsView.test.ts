@@ -2,14 +2,24 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import SettingsView from "../SettingsView.vue";
+import ChangePasswordCard from "../components/ChangePasswordCard.vue";
 import { setUser } from "@/shared/stores/auth";
 
 function asRole(role: string) {
   setUser({ id: 1, name: "Ana", email: "a@test.com", facility_id: 1, status: "active", roles: [role] });
 }
 
-const { get, put } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+const { get, put, reload } = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), reload: vi.fn() }));
 vi.mock("@/shared/http", () => ({ default: { get, put } }));
+
+/** Each test's `get` answers the admin parameters; the sessions card has its own tests. */
+vi.mock("../components/SessionsCard.vue", () => ({
+  default: {
+    name: "SessionsCard",
+    setup: (_: unknown, { expose }: { expose: (value: object) => void }) => expose({ reload }),
+    template: "<div data-test='sessions-card' />",
+  },
+}));
 
 describe("settings", () => {
   beforeEach(() => {
@@ -130,6 +140,24 @@ describe("settings: personal cards", () => {
       expect(wrapper.find("[data-test='password-card']").exists()).toBe(true);
     },
   );
+
+  it.each(["admin", "nurse", "caregiver", "kitchen", "familiar"])(
+    "shows the sessions card to %s",
+    async (role) => {
+      asRole(role);
+      const wrapper = mount(SettingsView);
+      await flushPromises();
+      expect(wrapper.find("[data-test='sessions-card']").exists()).toBe(true);
+    },
+  );
+
+  it("refreshes the sessions after a password change, which ends the others", async () => {
+    asRole("nurse");
+    const wrapper = mount(SettingsView);
+    expect(reload).not.toHaveBeenCalled();
+    wrapper.getComponent(ChangePasswordCard).vm.$emit("changed");
+    expect(reload).toHaveBeenCalledOnce();
+  });
 
   it("switches the interface language from the card", async () => {
     asRole("nurse");
