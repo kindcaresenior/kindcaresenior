@@ -305,7 +305,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-758b](TASK-758b-login-code-hardening.md) | **API + Web:** reenvio, limite diário e invalidação do código no login | Planejada — após a 758a | `feature/TASK-758b-login-code-hardening` |
 | [TASK-758c](completed/TASK-758c-session-security.md) | **API + Web:** API somente por token; sessão vence com 12 horas sem uso ou 7 dias | Concluída (na `develop`, `d8f71fe`) | `feature/TASK-758c-session-expiration` |
 | [TASK-758d](completed/TASK-758d-session-management.md) | **API + Web:** ver e encerrar as próprias sessões em Configurações | Concluída (na `develop`, `f74d7e6`) | `feature/TASK-758d-session-management` |
-| [TASK-759](TASK-759-faster-api-tests.md) | **API:** testes mais leves, com o banco migrado uma vez por processo e execução em paralelo | Implementada, para review | `feature/TASK-759-faster-api-tests` |
+| [TASK-759](completed/TASK-759-faster-api-tests.md) | **API:** testes mais leves, com o banco migrado uma vez por processo e execução em paralelo | Concluída (na `develop`, `f987bd4`) | `feature/TASK-759-faster-api-tests` |
 
 #### Dependências
 

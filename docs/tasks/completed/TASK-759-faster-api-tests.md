@@ -1,13 +1,13 @@
 # TASK-759 — Testes da API mais leves
 
-**Status:** Implementada, para review.\
+**Status:** Concluída (na `develop`, `f987bd4`).\
 **Branch:** `feature/TASK-759-faster-api-tests`\
-**Depende de:** [TASK-758d](completed/TASK-758d-session-management.md) na `develop`, que leva o limite de 512 MB para os testes.\
+**Depende de:** [TASK-758d](TASK-758d-session-management.md) na `develop`, que leva o limite de 512 MB para os testes.\
 **Referências:** `api/tests/Pest.php`, `api/phpunit.xml`, `api/tests/Feature/AuthTest.php`, `api/tests/Feature/PasswordRecoveryTest.php`, `api/tests/Feature/SessionLifetimeTest.php`, `api/tests/Feature/MedicationDoseStockTest.php`, `api/tests/Feature/MedicationStockEntryTest.php`, `api/tests/Concurrency/`, `.github/workflows/backend.yml`, `AGENTS.md`.
 
 ## Contexto
 
-A suíte da API leva mais de 6 minutos porque `DatabaseMigrations` roda todas as migrations em **cada** teste. Com `RefreshDatabase` e SQLite em memória, o Laravel migra uma vez por processo e desfaz as alterações de cada teste com rollback.
+A suíte da API levava mais de 6 minutos porque `DatabaseMigrations` rodava todas as migrations em **cada** teste. Com `RefreshDatabase` e SQLite em memória, o Laravel migra uma vez por processo e desfaz as alterações de cada teste com rollback.
 
 Medição na máquina de desenvolvimento, com os 1704 testes passando em todas as execuções:
 
