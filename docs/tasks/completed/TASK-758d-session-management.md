@@ -1,8 +1,8 @@
 # TASK-758d — Gerenciar as próprias sessões
 
-**Status:** Planejada, para novo review. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
+**Status:** Concluída (na `develop`, `f74d7e6`). Decisões na [TASK-758](../TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758d-session-management`\
-**Depende de:** [TASK-758c](completed/TASK-758c-session-security.md), que deixa a API somente por token e define quais sessões são válidas.\
+**Depende de:** [TASK-758c](TASK-758c-session-security.md), que deixa a API somente por token e define quais sessões são válidas.\
 **Referências:** `api/app/Http/Controllers/Auth/LoginController.php`, `api/app/Services/UserService.php`, `web/src/modules/settings/SettingsView.vue`, `web/src/modules/settings/components/ChangePasswordCard.vue`.
 
 ## Contexto
@@ -34,16 +34,16 @@ Entrar em outro dispositivo nunca desconecta os demais. As exceções são de se
 - troca da senha em Configurações, que encerra as outras e avisa isso no cartão (TASK-756);
 - conta desativada pelo administrador (TASK-739).
 
-A troca de senha pelo administrador não encerra sessões hoje. É a decisão em aberto da [TASK-758](TASK-758-login-code-after-failure.md).
+A troca de senha pelo administrador não encerra sessões hoje. É a decisão em aberto da [TASK-758](../TASK-758-login-code-after-failure.md).
 
 ## Critérios de aceite e testes
 
-- [ ] A lista mostra só as sessões válidas da própria conta e marca a atual. Token e hash não aparecem.
-- [ ] Entrar em um segundo dispositivo mantém o primeiro conectado, e os dois aparecem na lista.
-- [ ] Encerrar uma sessão desconecta só aquela, que recebe 401 na ação seguinte. Encerrar todas as outras preserva a atual.
-- [ ] Sessão de outra conta responde 404 e continua ativa. A atual responde 422. Visitante recebe 401.
-- [ ] Nada é encerrado sem confirmação na tela.
-- [ ] Pest e Vitest cobrem os casos, o nome dos dispositivos mais comuns e a paridade de idiomas.
-- [ ] Conferência no navegador, com duas sessões da mesma conta, em desktop e celular.
+- [x] A lista mostra só as sessões válidas da própria conta e marca a atual. Token e hash não aparecem.
+- [x] Entrar em um segundo dispositivo mantém o primeiro conectado, e os dois aparecem na lista.
+- [x] Encerrar uma sessão desconecta só aquela, que recebe 401 na ação seguinte. Encerrar todas as outras preserva a atual.
+- [x] Sessão de outra conta responde 404 e continua ativa. A atual responde 422. Visitante recebe 401.
+- [x] Nada é encerrado sem confirmação na tela.
+- [x] Pest e Vitest cobrem os casos, o nome dos dispositivos mais comuns e a paridade de idiomas.
+- [x] Conferência no navegador, com duas sessões da mesma conta, em desktop e celular.
 
 **Fora do escopo:** localização, IP, aviso por e-mail de novo acesso, dispositivos confiáveis e administrador ver ou encerrar sessões de outras pessoas.

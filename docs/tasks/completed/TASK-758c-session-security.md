@@ -36,4 +36,4 @@ O vencimento não contraria a decisão 6: entrar em um dispositivo nunca descone
 - [x] A Web avisa que a sessão expirou e volta à tela anterior após o login. `redirect` externo ou inexistente leva a `/dashboard`.
 - [x] Pest e Vitest cobrem os casos, com paridade de idiomas.
 
-**Fora do escopo:** ver e encerrar sessões ([TASK-758d](../TASK-758d-session-management.md)), renovação de token, aviso antes de expirar e migração para cookie HttpOnly.
+**Fora do escopo:** ver e encerrar sessões ([TASK-758d](TASK-758d-session-management.md)), renovação de token, aviso antes de expirar e migração para cookie HttpOnly.
