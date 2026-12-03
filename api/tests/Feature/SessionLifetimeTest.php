@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Facade;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -95,6 +96,7 @@ it('prunes only expired tokens, once a day and inside the scheduler process', fu
     tokenUsed($this->user, now(), now()->subDays(8));
     $this->user->createToken('web', ['*'], now()->subMinute());
 
+    Artisan::all(); // The schedule is only filled when the console application starts.
     $event = collect(app(Schedule::class)->events())->firstWhere('description', 'sessions:prune');
     expect($event->expression)->toBe('0 0 * * *')->and($event->command)->toBeNull();
     $event->run(app());

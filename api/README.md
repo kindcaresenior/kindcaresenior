@@ -55,6 +55,8 @@ Para rodar comandos como migrations, seeders ou testes, use o `docker compose ex
 *   **Rodar Testes (Pest/PHPUnit):**
     ```bash
     docker compose exec api php artisan test
+    # Mais rápido, em 4 processos:
+    docker compose exec api php artisan test --parallel --processes=4
     ```
 *   **Acessar o Terminal do Container:**
     ```bash

@@ -3,8 +3,9 @@
 /**
  * Shared bootstrap of the MySQL concurrency harness.
  *
- * This is NOT part of the Pest suite: tests/Pest.php applies DatabaseMigrations
- * to every test, which would wipe whatever MySQL database it points at. The
+ * This is NOT part of the Pest suite: tests/Pest.php applies RefreshDatabase or
+ * DatabaseMigrations to every test, and both run migrate:fresh, which would wipe
+ * whatever MySQL database they point at. The
  * harness therefore refuses to run unless CONCURRENCY_DB_DATABASE names a
  * dedicated scratch database (the name must contain "concurrency"), and it
  * double-checks the database the application actually connected to.

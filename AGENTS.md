@@ -41,6 +41,7 @@ in-memory SQLite.
 | Action | Command |
 |---|---|
 | Run PHP tests (Pest) | `docker compose exec api php artisan test` |
+| Run PHP tests in parallel (faster) | `docker compose exec api php artisan test --parallel --processes=4` |
 | Run a single Pest test | `docker compose exec api php artisan test --filter=Name` |
 | Generate Laravel key | `docker compose exec api php artisan key:generate --show` |
 | Create migration | `docker compose exec api php artisan make:migration` |
@@ -137,6 +138,11 @@ so they see the real route roles.
 
 - All PHP tests use **Pest** (not PHPUnit directly)
 - Tests must run inside the API container via `docker compose exec api php artisan test`
+- `Feature` and `Unit` tests use `RefreshDatabase`: the database is migrated once
+  per process and each test is rolled back. A test that needs a real outermost
+  transaction (e.g. one lost at commit) goes in `tests/RealTransactions`, which
+  migrates on every test. A test that opens a transaction by hand must close it
+  in a `finally`, or its failure breaks the next tests.
 - Tasks touching `HealthRecord`, `Allergy`, `NursingNote`, or `Medication*`
   **must** include Policy tests and audit event verification (`RecordAccessed`/
   `RecordModified`, dispatched via `Event::fake()` + `assertDispatched`) —

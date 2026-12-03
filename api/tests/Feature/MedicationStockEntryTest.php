@@ -242,18 +242,21 @@ it('audits an entry and an applied adjustment after commit', function () {
 it('does not dispatch audit events when an outer transaction rolls back', function (string $operation) {
     Event::fake([RecordModified::class]);
     DB::beginTransaction();
-    if ($operation === 'entry') {
-        $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
-            ...$this->entryMetadata,
-            'quantity' => 1, 'expected_stock_unit' => 'tablet',
-        ])->assertCreated();
-    } else {
-        $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
-            'stock_quantity' => 10, 'expected_stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
-        ])->assertOk();
+    try {
+        if ($operation === 'entry') {
+            $this->actingAs($this->user)->postJson("/api/medications/{$this->medication->id}/stock-entries", [
+                ...$this->entryMetadata,
+                'quantity' => 1, 'expected_stock_unit' => 'tablet',
+            ])->assertCreated();
+        } else {
+            $this->actingAs($this->user)->putJson("/api/medications/{$this->medication->id}", [
+                'stock_quantity' => 10, 'expected_stock_quantity' => 500, 'expected_stock_unit' => 'tablet',
+            ])->assertOk();
+        }
+        Event::assertNotDispatched(RecordModified::class);
+    } finally {
+        DB::rollBack(); // Even on failure: an open transaction would break the next tests.
     }
-    Event::assertNotDispatched(RecordModified::class);
-    DB::rollBack();
     Event::assertNotDispatched(RecordModified::class);
     expect($this->medication->fresh()->stock_quantity)->toBe('500.00');
 })->with(['entry', 'adjustment']);

@@ -1,6 +1,6 @@
 # TASK-759 — Testes da API mais leves
 
-**Status:** Planejada, para review.\
+**Status:** Implementada, para review.\
 **Branch:** `feature/TASK-759-faster-api-tests`\
 **Depende de:** [TASK-758d](completed/TASK-758d-session-management.md) na `develop`, que leva o limite de 512 MB para os testes.\
 **Referências:** `api/tests/Pest.php`, `api/phpunit.xml`, `api/tests/Feature/AuthTest.php`, `api/tests/Feature/PasswordRecoveryTest.php`, `api/tests/Feature/SessionLifetimeTest.php`, `api/tests/Feature/MedicationDoseStockTest.php`, `api/tests/Feature/MedicationStockEntryTest.php`, `api/tests/Concurrency/`, `.github/workflows/backend.yml`, `AGENTS.md`.
@@ -9,15 +9,13 @@
 
 A suíte da API leva mais de 6 minutos porque `DatabaseMigrations` roda todas as migrations em **cada** teste. Com `RefreshDatabase` e SQLite em memória, o Laravel migra uma vez por processo e desfaz as alterações de cada teste com rollback.
 
-Medição em uma cópia do projeto, só com a troca do trait:
+Medição na máquina de desenvolvimento, com os 1704 testes passando em todas as execuções:
 
-| Execução | Tempo | Resultado |
-|---|---|---|
-| Hoje, em um processo | 6min23 | 1704 passam |
-| `RefreshDatabase`, em um processo | 48 s | 1702 passam, 2 falham |
-| `RefreshDatabase`, com 4 processos | 13 s | 1702 passam, 2 falham |
-
-Os dois últimos tempos são estimativas: vieram de execuções com falhas. A referência será a medição com a suíte inteira verde.
+| Execução | Tempo |
+|---|---|
+| Antes, em um processo | 6min23 |
+| `RefreshDatabase`, em um processo | 45 s |
+| `RefreshDatabase`, com 4 processos | 12,5 s |
 
 ## Escopo
 
@@ -37,12 +35,18 @@ Os 512 MB de `phpunit.xml` ficam: em um processo, a suíte chegou a 120 MB, pert
 
 ## Critérios de aceite
 
-- [ ] Antes da troca, anotar o total de testes. `php artisan test` e `php artisan test --parallel --processes=4` passam com esse mesmo total, sem teste pulado ou removido.
-- [ ] A execução em paralelo passa três vezes seguidas, e a em série passa também em ordem aleatória (`--order-by=random`), sem depender do que outro teste deixou.
-- [ ] O teste da transação perdida falha se o tratamento da perda for retirado do serviço, e o da limpeza falha se o agendamento for removido.
-- [ ] Os testes de commit do item 4 continuam provando o mesmo. Retirar temporariamente o `afterCommit` do alerta de estoque (`MedicationObserver`) e da auditoria de estoque (`MedicationStockService`) faz os testes de transação desfeita falharem, antes e depois da troca.
-- [ ] O harness `tests/Concurrency` passa separadamente, em um banco MariaDB descartável cujo nome contenha `concurrency`.
-- [ ] Os novos tempos, com tudo verde, substituem as estimativas desta task.
-- [ ] Nenhum arquivo de `api/app` muda no resultado final.
+- [x] Antes da troca, anotar o total de testes. `php artisan test` e `php artisan test --parallel --processes=4` passam com esse mesmo total, sem teste pulado ou removido.
+- [x] A execução em paralelo passa três vezes seguidas, e a em série passa também em ordem aleatória (`--order-by=random`), sem depender do que outro teste deixou.
+- [x] O teste da transação perdida falha se o tratamento da perda for retirado do serviço, e o da limpeza falha se o agendamento for removido.
+- [x] Os testes de commit do item 4 continuam provando o mesmo. Retirar temporariamente o `afterCommit` do alerta de estoque (`MedicationObserver`) e da auditoria de estoque (`MedicationStockService`) faz os testes de transação desfeita falharem, antes e depois da troca.
+- [x] O harness `tests/Concurrency` passa separadamente, em um banco MariaDB descartável cujo nome contenha `concurrency`.
+- [x] Os novos tempos, com tudo verde, substituem as estimativas desta task.
+- [x] Nenhum arquivo de `api/app` muda no resultado final.
+
+## Resultado
+
+- Os testes de estoque ficaram em `Feature`: as mutações do `afterCommit` são detectadas pelos mesmos testes antes e depois da troca. Só o da transação perdida foi para `tests/RealTransactions`.
+- `MedicationStockEntryTest` desfaz a transação em um `finally`. Sem isso, uma falha nele derrubava os testes seguintes.
+- As asserções foram de 7856 para 7853. O teste das tarefas agendadas conferia as três duas vezes, porque o `migrate:fresh` as registrava de novo; agora confere cada uma uma vez.
 
 **Fora do escopo:** reescrever testes lentos, investigar o crescimento de memória, rodar a suíte em MariaDB e incluir o harness de concorrência no CI.
