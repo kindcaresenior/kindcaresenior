@@ -2,7 +2,7 @@
 
 **Status:** Planejada, para novo review. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758d-session-management`\
-**Depende de:** [TASK-758c](TASK-758c-session-security.md), que deixa a API somente por token e define quais sessões são válidas.\
+**Depende de:** [TASK-758c](completed/TASK-758c-session-security.md), que deixa a API somente por token e define quais sessões são válidas.\
 **Referências:** `api/app/Http/Controllers/Auth/LoginController.php`, `api/app/Services/UserService.php`, `web/src/modules/settings/SettingsView.vue`, `web/src/modules/settings/components/ChangePasswordCard.vue`.
 
 ## Contexto

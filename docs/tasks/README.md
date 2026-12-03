@@ -303,8 +303,8 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-757](completed/TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Concluída (na `develop`, `2705382`) | `feature/TASK-757-forgot-password` |
 | [TASK-758a](TASK-758a-login-code-basic.md) | **API + Web:** código por e-mail no login depois do primeiro erro de senha, um login aberto por conta ([visão geral](TASK-758-login-code-after-failure.md)) | Planejada — após a 758d | `feature/TASK-758a-login-code-basic` |
 | [TASK-758b](TASK-758b-login-code-hardening.md) | **API + Web:** reenvio, limite diário e invalidação do código no login | Planejada — após a 758a | `feature/TASK-758b-login-code-hardening` |
-| [TASK-758c](TASK-758c-session-security.md) | **API + Web:** API somente por token; sessão vence com 12 horas sem uso ou 7 dias | Planejada — primeira da 758 | `feature/TASK-758c-session-expiration` |
-| [TASK-758d](TASK-758d-session-management.md) | **API + Web:** ver e encerrar as próprias sessões em Configurações | Planejada — após a 758c | `feature/TASK-758d-session-management` |
+| [TASK-758c](completed/TASK-758c-session-security.md) | **API + Web:** API somente por token; sessão vence com 12 horas sem uso ou 7 dias | Concluída (na `develop`, `d8f71fe`) | `feature/TASK-758c-session-expiration` |
+| [TASK-758d](TASK-758d-session-management.md) | **API + Web:** ver e encerrar as próprias sessões em Configurações | Planejada — próxima da 758 | `feature/TASK-758d-session-management` |
 
 #### Dependências
 

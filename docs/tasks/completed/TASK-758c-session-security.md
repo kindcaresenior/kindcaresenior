@@ -1,6 +1,6 @@
 # TASK-758c — Validade da sessão
 
-**Status:** Planejada, para novo review. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
+**Status:** Concluída (na `develop`, `d8f71fe`). Decisões na [TASK-758](../TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758c-session-expiration`\
 **Depende de:** nada. Vale para todo login, com ou sem código.\
 **Referências:** `api/app/Providers/AppServiceProvider.php`, `api/app/Http/Controllers/Auth/LoginController.php`, `api/bootstrap/app.php`, `api/app/Http/Controllers/Auth/AuthenticatedSessionController.php`, `web/src/shared/http.ts`, `web/src/shared/stores/auth.ts`, `web/src/router/index.ts`, `web/src/modules/auth/views/LoginView.vue`.
@@ -26,14 +26,14 @@ O vencimento não contraria a decisão 6: entrar em um dispositivo nunca descone
 
 ## Critérios de aceite e testes
 
-- [ ] Login com origem confiável (`Referer` ou `Origin`) não devolve cookie de sessão. Um cookie de sessão autenticada, sem token, recebe 401 nas rotas protegidas.
-- [ ] Login, logout, redefinição e troca de senha continuam funcionando pela Web.
-- [ ] Sessão em uso continua depois de 12 horas. Parada por mais de 12 horas, ou com mais de 7 dias, recebe 401.
-- [ ] A requisição recusada não renova a sessão vencida.
-- [ ] Tokens antigos seguem a mesma regra. Um novo login não altera as outras sessões.
-- [ ] Os prazos mudam pelo ambiente.
-- [ ] A limpeza remove só tokens vencidos.
-- [ ] A Web avisa que a sessão expirou e volta à tela anterior após o login. `redirect` externo ou inexistente leva a `/dashboard`.
-- [ ] Pest e Vitest cobrem os casos, com paridade de idiomas.
+- [x] Login com origem confiável (`Referer` ou `Origin`) não devolve cookie de sessão. Um cookie de sessão autenticada, sem token, recebe 401 nas rotas protegidas.
+- [x] Login, logout, redefinição e troca de senha continuam funcionando pela Web.
+- [x] Sessão em uso continua depois de 12 horas. Parada por mais de 12 horas, ou com mais de 7 dias, recebe 401.
+- [x] A requisição recusada não renova a sessão vencida.
+- [x] Tokens antigos seguem a mesma regra. Um novo login não altera as outras sessões.
+- [x] Os prazos mudam pelo ambiente.
+- [x] A limpeza remove só tokens vencidos.
+- [x] A Web avisa que a sessão expirou e volta à tela anterior após o login. `redirect` externo ou inexistente leva a `/dashboard`.
+- [x] Pest e Vitest cobrem os casos, com paridade de idiomas.
 
-**Fora do escopo:** ver e encerrar sessões ([TASK-758d](TASK-758d-session-management.md)), renovação de token, aviso antes de expirar e migração para cookie HttpOnly.
+**Fora do escopo:** ver e encerrar sessões ([TASK-758d](../TASK-758d-session-management.md)), renovação de token, aviso antes de expirar e migração para cookie HttpOnly.

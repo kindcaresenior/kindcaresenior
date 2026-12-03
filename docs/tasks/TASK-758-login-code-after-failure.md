@@ -7,10 +7,10 @@
 |---|---|---|
 | [758a — Fluxo básico](TASK-758a-login-code-basic.md) | Senha certa depois de erro pede o código. Um só login por código aberto por conta, sem operação concorrente. | Não, só em teste |
 | [758b — Limites e abuso](TASK-758b-login-code-hardening.md) | Reenvio, limite diário e suspensão | Sim, após validar o e-mail da instalação |
-| [758c — Validade da sessão](TASK-758c-session-security.md) | API só por token. Sessão vence com 12 horas sem uso ou 7 dias | Sim, independe do código |
+| [758c — Validade da sessão](completed/TASK-758c-session-security.md) | API só por token. Sessão vence com 12 horas sem uso ou 7 dias | Sim, independe do código |
 | [758d — Gerenciar sessões](TASK-758d-session-management.md) | Ver as sessões em Configurações e encerrar as escolhidas | Sim, após a 758c |
 
-Cada recorte é um PR. Ordem recomendada: c, d, a, b. A c e a d não dependem do código. A a depende da c, que fecha o acesso por cookie.
+Cada recorte é um PR. Ordem recomendada: c (concluída), d, a, b. A c e a d não dependem do código. A a depende da c, que fecha o acesso por cookie.
 
 ## Contexto
 
@@ -27,7 +27,7 @@ Nada muda para quem acerta a senha de primeira. Depois de erro, a conta passa a 
 5. **Sessão:** vence com 12 horas sem uso e, no máximo, 7 dias após o login.
 6. **Dispositivos:** vários podem ficar conectados. Entrar em um nunca desconecta outro. A pessoa vê as próprias sessões em Configurações e escolhe quais encerrar.
 7. **Uma só mensagem de erro na etapa da senha:** "Usuário e/ou senha inválidos.", com 422. Ela não revela se a conta existe, se a senha está certa ou se há um login em andamento. As exceções não são erro de credencial: 429 por excesso de tentativas e 503 se o código não puder ser enviado.
-8. **A API autentica somente por token, o do Sanctum.** A Web já funciona assim. JWT foi avaliado e descartado: o Sanctum também permite prazo, e o JWT exigiria consultar o banco do mesmo jeito para vencer por falta de uso, sair na hora e listar dispositivos. A 758c fecha o acesso por cookie de sessão, que hoje continua valendo depois que o token é apagado.
+8. **A API autentica somente por token, o do Sanctum.** A Web já funciona assim. JWT foi avaliado e descartado: o Sanctum também permite prazo, e o JWT exigiria consultar o banco do mesmo jeito para vencer por falta de uso, sair na hora e listar dispositivos. A 758c fechou o acesso por cookie de sessão, que continuava valendo depois que o token era apagado.
 
 Pedir, conferir, cancelar e reenviar o código da mesma conta nunca acontecem ao mesmo tempo: as operações usam o mesmo bloqueio por conta.
 
