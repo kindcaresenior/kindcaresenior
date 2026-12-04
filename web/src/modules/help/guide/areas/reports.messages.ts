@@ -7,11 +7,10 @@ export const ptBR = {
       imageAlt: "Central de Relatórios no computador, com os cartões de cada relatório e o menu lateral.",
       steps: [
         "No computador, clique em “Relatórios” no menu lateral. No celular, toque em “Mais” e depois em “Relatórios”.",
-        "A Central de Relatórios mostra só os relatórios que o seu papel pode abrir.",
-        "Os relatórios só mostram dados. Eles não alteram os registros.",
         "Clique no cartão do relatório que você quer ver.",
         "Para ver quem acessou ou alterou um registro, clique em “Histórico de atividades” no fim da página, quando disponível.",
       ],
+      tip: "A Central de Relatórios mostra só os relatórios que o seu papel pode abrir. Consultar um relatório não altera nenhum registro.",
     },
     residentEvolution: {
       title: "Ver a evolução de um residente",
@@ -33,7 +32,7 @@ export const ptBR = {
         "Filtre a lista pelo nome em “Buscar residente”, pelo “Residente” ou pelo “Turno”.",
         "Clique na seta de um registro para ver os sinais vitais e a descrição da evolução.",
         "Para baixar os registros do período, clique em “Exportar CSV”.",
-        "Para registrar uma nova evolução, clique em “Nova evolução”. Essa ação abre a tela de registro e não altera este relatório.",
+        "Para registrar uma nova evolução, clique em “Nova evolução”.",
       ],
       tip: "“Ver ficha do residente” aparece dentro de cada registro aberto e leva à ficha do residente.",
     },
@@ -48,7 +47,7 @@ export const ptBR = {
         "Em “Detalhamento”, veja cada residente com quarto, status, nível de cuidado, datas e idade.",
         "Para baixar a lista, clique em “Exportar CSV”.",
       ],
-      tip: "Este relatório não mostra taxa de ocupação, porque o sistema não guarda a quantidade de leitos.",
+      tip: "“Residentes ativos” mostra a situação de agora. O período vale para as admissões e as altas.",
     },
     medicationAdherence: {
       title: "Acompanhar a adesão à medicação",
@@ -66,7 +65,7 @@ export const ptBR = {
       title: "Consultar o estoque e as movimentações",
       steps: [
         "Abra “Relatórios” e clique em “Estoque”.",
-        "Digite em “Buscar por nome, princípio ativo ou lote” ou preencha “Vence em até (dias)”. Depois clique em “Aplicar”.",
+        "Digite em “Buscar por nome, princípio ativo ou lote” ou preencha “Vence em até (dias)”. Depois clique em “Aplicar”, ao lado de “Limpar filtros”.",
         "Marque “Abaixo do mínimo” ou “Controlados” para filtrar na hora.",
         "Veja os indicadores e a coluna “Nível” de cada medicamento: “Zerado”, “Abaixo do mínimo” ou “Normal”.",
         "Para baixar a posição do estoque, clique em “Exportar CSV”.",
@@ -109,11 +108,10 @@ export const en: typeof ptBR = {
       imageAlt: "Reports Hub on a computer, with the cards of each report and the side menu.",
       steps: [
         "On a computer, click “Reports” in the side menu. On a phone, tap “More” and then “Reports”.",
-        "The Reports Hub shows only the reports your role can open.",
-        "The reports only show data. They do not change any record.",
         "Click the card of the report you want to see.",
         "To see who viewed or changed a record, click “Activity history” at the bottom of the page, when available.",
       ],
+      tip: "The Reports Hub shows only the reports your role can open. Viewing a report does not change any record.",
     },
     residentEvolution: {
       title: "View a resident's evolution",
@@ -135,7 +133,7 @@ export const en: typeof ptBR = {
         "Filter the list by name in “Search residents”, by “Resident” or by “Shift”.",
         "Click the arrow of a record to see its vital signs and the description of the evolution.",
         "To download the records of the period, click “Export CSV”.",
-        "To record a new evolution, click “New evolution”. This opens the page to write a record and does not change this report.",
+        "To record a new evolution, click “New evolution”.",
       ],
       tip: "“View resident record” appears inside each opened record and opens the resident's record.",
     },
@@ -150,7 +148,7 @@ export const en: typeof ptBR = {
         "Under “Details”, see each resident with room, status, care level, dates and age.",
         "To download the list, click “Export CSV”.",
       ],
-      tip: "This report does not show an occupancy rate, because the system does not store the number of beds.",
+      tip: "“Active residents” shows the situation right now. The period applies to the admissions and the discharges.",
     },
     medicationAdherence: {
       title: "Follow medication adherence",
@@ -168,7 +166,7 @@ export const en: typeof ptBR = {
       title: "Check stock and stock movements",
       steps: [
         "Open “Reports” and click “Stock”.",
-        "Type in “Search by name, active ingredient or lot” or fill in “Expires within (days)”. Then click “Apply”.",
+        "Type in “Search by name, active ingredient or lot” or fill in “Expires within (days)”. Then click “Apply”, next to “Clear filters”.",
         "Check “Below minimum” or “Controlled” to filter at once.",
         "See the indicators and the “Level” column of each medication: “Out of stock”, “Below minimum” or “Regular”.",
         "To download the stock position, click “Export CSV”.",
