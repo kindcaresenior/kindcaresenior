@@ -2,23 +2,22 @@ FROM php:8.3-cli-alpine
 
 # Install system dependencies and php build tools
 RUN apk add --no-cache \
-    bash \
-    curl \
-    libpng-dev \
-    libxml2-dev \
-    zip \
-    unzip \
-    git \
-    $PHPIZE_DEPS
-
-# Install PHP extensions
-RUN docker-php-ext-install pdo_mysql bcmath gd
-
-# Install phpredis extension
-RUN pecl install redis && docker-php-ext-enable redis
-
-# Clean up build dependencies
-RUN apk del $PHPIZE_DEPS
+        bash curl git unzip zip \
+        icu-libs icu-data-full \
+        libpng libjpeg-turbo freetype \
+        libxml2 libzip oniguruma sqlite-libs \
+    # Dependências de build (removidas no final)
+    && apk add --no-cache --virtual .build-deps \
+        $PHPIZE_DEPS \
+        icu-dev libpng-dev libjpeg-turbo-dev freetype-dev \
+        libxml2-dev libzip-dev oniguruma-dev sqlite-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
+        bcmath gd intl opcache pdo_mysql pdo_sqlite zip \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apk del .build-deps \
+    && php -m | grep -q intl   # falha o build se o intl não carregar
 
 # Install Composer
 COPY --from=composer:2.9 /usr/bin/composer /usr/bin/composer

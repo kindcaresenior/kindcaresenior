@@ -201,6 +201,8 @@ test.describe("SeniorNutri — jornada E2E completa (TASK-311)", () => {
 
     await card.locator("[data-test='caregiver-card-register-meal']").click();
     await expect(caregiver.locator("[data-test='meal-ingestion-modal']")).toBeVisible();
+    // O registro é ligado à refeição prescrita; o cenário só tem o almoço.
+    await caregiver.locator("[data-test^='meal-choice-']").click();
     await caregiver.locator("[data-test='meal-status-partial_75']").click();
     await caregiver.locator("[data-test='meal-save']").click();
     await expect(caregiver.locator("[data-test='meal-ingestion-modal']")).not.toBeVisible();
