@@ -11,6 +11,20 @@ jobs:
     runs-on: ubuntu-latest
     name: Backend CI (Laravel)
 
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: password
+          MARIADB_DATABASE: laravel
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
     defaults:
       run:
         working-directory: ./api
@@ -23,7 +37,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: [mbstring, pdo_mysql, bcmath, json, xml, ctype, tokenizer, opcache, zip]
+          extensions: bcmath, ctype, curl, dom, fileinfo, filter, gd, hash, json, mbstring, opcache, openssl, pcre, pdo_mysql, pdo_sqlite, session, tokenizer, xml, zip
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist
@@ -31,7 +45,7 @@ jobs:
       - name: Copy .env and configure database
         run: |
           cp .env.example .env
-          # Configurar variáveis de banco para o MySQL do GitHub Actions
+          # Configurar variáveis de banco para o serviço MariaDB do job
           echo "DB_CONNECTION=mysql" >> .env
           echo "DB_HOST=127.0.0.1" >> .env
           echo "DB_PORT=3306" >> .env
