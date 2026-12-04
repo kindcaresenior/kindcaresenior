@@ -299,7 +299,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — aguardando conteúdo | `feature/TASK-754a-terms-of-use` |
 | [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
 | [TASK-755](TASK-755-documentation-page.md) | **Web:** guia de uso público em `/documentacao`, também em `/ajuda` | Dividida em 755a, 755b e 755c, para review | — |
-| [TASK-755a](TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Planejada, para review | `feature/TASK-755a-guide-foundation` |
+| [TASK-755a](TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Implementada, para review | `feature/TASK-755a-guide-foundation` |
 | [TASK-755b](TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Planejada, para review — após a 755a | `feature/TASK-755b-guide-screenshots` |
 | [TASK-755c](TASK-755c-guide-content.md) | **Web:** conteúdo das outras seis áreas, por agentes Haiku com revisão | Planejada, para review — após a 755b | `feature/TASK-755c-guide-content` |
 | [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |

@@ -20,14 +20,14 @@ Um agente Haiku por área. A ordem da tabela é a do guia. Emergência já vem p
 ## Regras para o agente
 
 1. **Trabalhe só na sua cópia do repositório.** Não leia arquivos fora dela, não faça push e não instale pacotes novos.
-2. **Altere só o arquivo da sua área.** Não mude componentes, rotas, outras áreas nem testes. Se algo impedir o trabalho, relate e pare.
-3. **Antes de escrever, leia** `guide/areas/emergency.ts` (o modelo), a rota em `web/src/router/index.ts` e as telas da área, do `.vue` até os textos em `messages.ts`.
+2. **Altere só os dois arquivos da sua área** (`<área>.ts` e `<área>.messages.ts`) e registre a área em `guide/index.ts` e `help/messages.ts`, sem isso os testes não a conferem. Não mude componentes, rotas, outras áreas nem testes. Se algo impedir o trabalho, relate e pare.
+3. **Antes de escrever, leia** `guide/areas/emergency.ts` e `guide/areas/emergency.messages.ts` (o modelo: estrutura e textos em arquivos separados), a rota em `web/src/router/index.ts` e as telas da área, do `.vue` até os textos em `messages.ts`.
 4. **Descreva só o que a tela faz hoje.** Cada passo precisa ter um botão, campo ou link correspondente no código. Na dúvida, deixe de fora e relate. Tasks planejadas e comentários no código não são funcionalidade.
 5. **Use o nome exato** de menus, botões e campos, como está no `messages.ts` de cada idioma. No inglês, use os rótulos do catálogo em inglês.
 6. **Escreva para quem cuida, não para quem programa:** frases curtas, um passo por ação, sem termos técnicos, endereços de API ou nomes internos.
 7. **De 3 a 8 tópicos por área e de 2 a 6 passos por tópico.** O guia orienta, não repete cada campo da tela.
 8. **Não dê orientação clínica.** Diga onde registrar, nunca qual dose, dieta ou conduta adotar.
-9. **No fim, rode** `npm run lint`, `npm run test` e `npm run build` em `web/`, faça um commit só com o seu arquivo e entregue uma lista com cada passo e o arquivo e a linha que o comprovam.
+9. **No fim, rode** `npm run lint`, `npm run test` e `npm run build` em `web/`, faça um commit só com esses arquivos e entregue uma lista com cada passo e o arquivo e a linha que o comprovam.
 
 ## Revisão do agente principal
 

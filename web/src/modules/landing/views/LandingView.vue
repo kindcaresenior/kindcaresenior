@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useLocale, type Locale } from "@/i18n";
 import BrandMark from "@/components/BrandMark.vue";
+import { GUIDE_PUBLISHED } from "@/modules/help/guide/published";
 import flagBR from "../assets/flag-br.svg";
 import flagUS from "../assets/flag-us.svg";
 
@@ -79,6 +80,7 @@ const goToLogin = () => {
           <nav class="nav-links" :aria-label="t('landing.nav.label')">
             <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
             <a class="nav-link" href="#como-ajuda">{{ t("landing.nav.about") }}</a>
+            <RouterLink v-if="GUIDE_PUBLISHED" class="nav-link" :to="{ name: 'documentation' }">{{ t("landing.nav.docs") }}</RouterLink>
             <a v-if="repositoryUrl" class="nav-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
           </nav>
 
@@ -192,6 +194,7 @@ const goToLogin = () => {
       <div class="footer-inner">
         <span class="footer-title">{{ t("landing.footer.brand") }}</span>
         <div class="footer-links">
+          <RouterLink v-if="GUIDE_PUBLISHED" class="footer-link" :to="{ name: 'documentation' }">{{ t("landing.footer.docs") }}</RouterLink>
           <a v-if="issuesUrl" class="footer-link" href="#comunidade">{{ t("landing.community.title") }}</a>
           <a v-if="repositoryUrl" class="footer-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
           <!-- Viram links com as rotas da TASK-754a (Termos) e da TASK-754b (Privacidade). -->

@@ -16,6 +16,7 @@ const ptBR = {
       mealsAfter: "Prescrições de dieta, produção da cozinha, hidratação e escalas integrados.",
     },
     nav: {
+      docs: "Documentação",
       brand: "KindCareSenior",
       features: "Funcionalidades",
       about: "Na prática",
@@ -88,6 +89,7 @@ const en: LandingMessages = {
       mealsAfter: "Diet prescriptions, kitchen production, hydration, and schedules connected.",
     },
     nav: {
+      docs: "Documentation",
       brand: "KindCareSenior",
       features: "Features",
       about: "In practice",

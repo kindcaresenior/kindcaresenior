@@ -10,8 +10,9 @@ import LandingView from "@/modules/landing/views/LandingView.vue";
 
 // Exported so tests can build a router with the real names and `meta.roles`.
 export const routes = [
-  // Help center (placeholder while the module is in development). Any
-  // signed-in user reaches it from the topbar.
+  // User guide (TASK-755): public page, open with or without a session.
+  { path: "/documentacao", name: "documentation", component: () => import("@/modules/help/views/DocumentationView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
+  // The same guide inside the app. Any signed-in user reaches it from the topbar.
   { path: "/ajuda", name: "help", component: () => import("@/modules/help/views/HelpView.vue"), meta: { requiresAuth: true } },
   // Settings: every signed-in user sets the language there; the global
   // parameters inside the page stay admin-only (view and API).
