@@ -60,6 +60,9 @@ const resetPasswordOpen = ref(false);
 const newPassword = ref("");
 const newPasswordConfirmation = ref("");
 const resetPasswordError = ref("");
+const isOwnAccount = computed(
+  () => authStore.user != null && store.currentEmployee?.user_id === authStore.user.id,
+);
 
 const positions = ref<EmployeePosition[]>([]);
 const wings = ref<Wing[]>([]);
@@ -1396,6 +1399,15 @@ const goBack = () => {
                   </button>
                 </div>
               </div>
+
+              <p
+                v-if="newPassword || formData.password"
+                class="mt-3 body-sm text-on-surface-variant"
+                role="status"
+                data-test="password-sessions-notice"
+              >
+                {{ t(isOwnAccount ? "employees.form.password.ownSessionsEnd" : "employees.form.password.sessionsEnd") }}
+              </p>
             </div>
           </template>
         </div>

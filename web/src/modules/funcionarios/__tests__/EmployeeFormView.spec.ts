@@ -749,6 +749,42 @@ describe("EmployeeFormView", () => {
     expect(payload).toHaveProperty("access_enabled", true);
   });
 
+  it.each([
+    ["another person", 20, "Ao salvar, esta pessoa será desconectada de todos os dispositivos."],
+    ["the own account", adminUser.id, "Ao salvar, suas outras sessões serão encerradas."],
+  ])("warns that the sessions end until the new password of %s is saved or dropped", async (_case, userId, text) => {
+    routeParams.id = "5";
+    fetchEmployeeFn.mockResolvedValue({ ...employeeWithData, user_id: userId });
+    const wrapper = mountForm();
+    await flushPromises();
+    const notice = "[data-test='password-sessions-notice']";
+
+    await wrapper.find("[data-test='btn-reset-password']").trigger("click");
+    expect(wrapper.find(notice).exists()).toBe(false);
+    await wrapper.find("[data-test='input-new-password']").setValue("nova-senha-123");
+    expect(wrapper.get(notice).text()).toBe(text);
+
+    await wrapper.find("[data-test='input-new-password-confirmation']").setValue("nova-senha-123");
+    await wrapper.find("[data-test='btn-apply-reset-password']").trigger("click");
+    expect(wrapper.find("[data-test='input-new-password']").exists()).toBe(false);
+    expect(wrapper.get(notice).text()).toBe(text);
+
+    await wrapper.find("[data-test='btn-reset-password']").trigger("click");
+    await wrapper.find("[data-test='btn-reset-password']").trigger("click");
+    expect(wrapper.find(notice).exists()).toBe(false);
+  });
+
+  it("does not warn about sessions when creating the access", async () => {
+    routeParams.id = "6";
+    fetchEmployeeFn.mockResolvedValue(employeeWithoutAccess);
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+    await wrapper.find("[data-test='input-password']").setValue("nova-senha-123");
+
+    expect(wrapper.find("[data-test='password-sessions-notice']").exists()).toBe(false);
+  });
+
   it("rejects password reset when passwords do not match", async () => {
     routeParams.id = "5";
     fetchEmployeeFn.mockResolvedValue(employeeWithData);

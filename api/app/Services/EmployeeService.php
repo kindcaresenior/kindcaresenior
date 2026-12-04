@@ -29,6 +29,8 @@ class EmployeeService
         'photo_url',
     ];
 
+    public function __construct(private readonly SessionService $sessions) {}
+
     /**
      * @param  array{facility_id?: mixed, search?: ?string, status?: ?string, position_id?: ?int}  $filters
      */
@@ -88,7 +90,7 @@ class EmployeeService
                 $this->attachCandidate($employee, $candidate, $data);
             } elseif ($employee->status === Status::Active && ($data['access_enabled'] ?? false) === true) {
                 $this->requirePassword($data);
-                $this->linkUser($employee, $data);
+                $this->linkUser($actor, $employee, $data);
             }
 
             return $employee->load(['position', 'wing', 'user']);
@@ -116,6 +118,10 @@ class EmployeeService
 
             if (isset($data['link_user_id'])) {
                 abort_unless($actor->hasRole('admin'), 403);
+            }
+
+            if ($employee->user_id !== null) {
+                $employee->setRelation('user', User::query()->lockForUpdate()->find($employee->user_id));
             }
 
             $email = $data['email'] ?? $employee->email;
@@ -154,7 +160,7 @@ class EmployeeService
                     if ($employee->user === null) {
                         $this->requirePassword($data);
                     }
-                    $this->linkUser($employee, $data, $employee->user);
+                    $this->linkUser($actor, $employee, $data, $employee->user);
                 } else {
                     $this->deactivateUser($employee);
                 }
@@ -193,7 +199,7 @@ class EmployeeService
         });
     }
 
-    private function linkUser(Employee $employee, array $data, ?User $existing = null): void
+    private function linkUser(User $actor, Employee $employee, array $data, ?User $existing = null): void
     {
         if ($existing !== null) {
             $updates = ['status' => Status::Active->value];
@@ -207,6 +213,10 @@ class EmployeeService
             }
 
             $existing->update($updates);
+
+            if (isset($updates['password'])) {
+                $this->sessions->endAfterPasswordChange($actor, $existing);
+            }
 
             return;
         }

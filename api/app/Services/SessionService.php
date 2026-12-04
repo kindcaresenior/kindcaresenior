@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Support\SessionLifetime;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Password;
 use Laravel\Sanctum\PersonalAccessToken;
 
 /**
@@ -52,5 +53,23 @@ class SessionService
     public function endOthers(User $user): void
     {
         $user->tokens()->whereKeyNot($user->currentAccessToken()->getKey())->delete();
+    }
+
+    /**
+     * Ends what the old password gave access to: the sessions and any pending
+     * reset link. The session that made the change stays when it belongs to the
+     * same account. Call it in the transaction of the change, after saving the
+     * password on a row read under lock: links are stored by address, and a
+     * stale one would leave the link of the current address working. The link
+     * of an address the account leaves is deleted by the User model.
+     */
+    public function endAfterPasswordChange(User $actor, User $user): void
+    {
+        Password::broker()->deleteToken($user);
+
+        $current = $actor->is($user) ? $actor->currentAccessToken() : null;
+        $user->tokens()
+            ->when($current instanceof PersonalAccessToken, fn ($query) => $query->whereKeyNot($current->getKey()))
+            ->delete();
     }
 }

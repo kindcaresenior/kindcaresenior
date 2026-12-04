@@ -24,6 +24,7 @@ const authStore = useAuthStore();
 const facilityId = ref<number | null>(null);
 
 const isEditing = computed(() => route.params.id !== undefined);
+const isOwnAccount = computed(() => isEditing.value && Number(route.params.id) === authStore.user?.id);
 const loading = ref(false);
 const saving = ref(false);
 const loadError = ref<string | null>(null);
@@ -530,6 +531,14 @@ const goBack = () => {
               />
             </div>
             <p v-if="fieldErrors.password" class="mt-1 body-sm text-error">{{ fieldErrors.password }}</p>
+            <p
+              v-if="isEditing && form.password"
+              class="mt-1 body-sm text-on-surface-variant"
+              role="status"
+              data-test="password-sessions-notice"
+            >
+              {{ t(isOwnAccount ? "users.form.password.ownSessionsEnd" : "users.form.password.sessionsEnd") }}
+            </p>
           </div>
 
           <div class="form-group">

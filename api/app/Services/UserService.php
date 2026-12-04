@@ -9,12 +9,12 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
-use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService
 {
+    public function __construct(private readonly SessionService $sessions) {}
+
     /**
      * @return Collection<int, User>
      */
@@ -47,6 +47,9 @@ class UserService
     public function update(User $actor, User $target, array $data): User
     {
         return DB::transaction(function () use ($actor, $target, $data) {
+            // Another request may have changed the account after it was loaded.
+            $target = User::query()->lockForUpdate()->findOrFail($target->id);
+
             if (array_key_exists('password', $data) && $data['password'] === null) {
                 unset($data['password']);
             }
@@ -58,6 +61,10 @@ class UserService
             $target->update($data);
             // The linked employee follows the user's name and email.
             $employeeChanges = array_intersect_key($target->getChanges(), array_flip(['name', 'email']));
+
+            if (isset($data['password'])) {
+                $this->sessions->endAfterPasswordChange($actor, $target);
+            }
 
             if (($data['status'] ?? null) === Status::Inactive->value) {
                 $target->tokens()->delete();
@@ -106,12 +113,7 @@ class UserService
             }
 
             $locked->update(['password' => $password]);
-            Password::broker()->deleteToken($locked);
-
-            $current = $user->currentAccessToken();
-            $user->tokens()
-                ->when($current instanceof PersonalAccessToken, fn ($query) => $query->whereKeyNot($current->getKey()))
-                ->delete();
+            $this->sessions->endAfterPasswordChange($user, $locked);
         });
     }
 

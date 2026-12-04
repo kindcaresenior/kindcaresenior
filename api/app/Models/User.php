@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
@@ -102,6 +103,14 @@ class User extends Authenticatable
         static::updating(function (User $user) {
             if ($user->isDirty('email')) {
                 $user->email_version = Str::random(16);
+            }
+        });
+
+        // Reset links are stored by address: one sent to an address the account
+        // leaves must not work again if the account goes back to it.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('email')) {
+                Password::broker()->deleteToken((new User)->forceFill(['email' => $user->getOriginal('email')]));
             }
         });
 

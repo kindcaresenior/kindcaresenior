@@ -33,7 +33,7 @@ Pedir, conferir, cancelar e reenviar o código da mesma conta nunca acontecem ao
 
 ## Troca de senha pelo administrador
 
-Hoje ela não encerra as sessões da pessoa, ao contrário da redefinição pelo link. Decidido encerrar, na [TASK-760](TASK-760-admin-password-change-ends-sessions.md). Nenhum recorte da 758 muda isso.
+Ela encerra todas as sessões da pessoa e o link de redefinição pendente, como a redefinição pelo link. Mudou na [TASK-760](TASK-760-admin-password-change-ends-sessions.md), fora dos recortes da 758.
 
 ## Riscos a aceitar
 

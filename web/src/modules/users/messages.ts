@@ -110,6 +110,8 @@ const ptBR = {
         hide: "Ocultar senha",
         confirmPassword: "Confirmar senha",
         mismatch: "As senhas não coincidem",
+        sessionsEnd: "Ao salvar, esta pessoa será desconectada de todos os dispositivos.",
+        ownSessionsEnd: "Ao salvar, suas outras sessões serão encerradas.",
       },
       actions: {
         save: "Salvar",
@@ -266,6 +268,8 @@ const en: UsersMessages = {
         hide: "Hide password",
         confirmPassword: "Confirm password",
         mismatch: "Passwords do not match",
+        sessionsEnd: "When you save, this person will be signed out of all devices.",
+        ownSessionsEnd: "When you save, your other sessions will be ended.",
       },
       actions: {
         save: "Save",

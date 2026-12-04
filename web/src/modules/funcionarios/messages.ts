@@ -134,6 +134,8 @@ const ptBR = {
         save: "Salvar nova senha",
         mismatch: "As senhas não coincidem.",
         tooShort: "A nova senha deve ter no mínimo 8 caracteres.",
+        sessionsEnd: "Ao salvar, esta pessoa será desconectada de todos os dispositivos.",
+        ownSessionsEnd: "Ao salvar, suas outras sessões serão encerradas.",
       },
       actions: {
         save: "Salvar Alterações",
@@ -388,6 +390,8 @@ const en: EmployeesMessages = {
         save: "Save new password",
         mismatch: "Passwords do not match.",
         tooShort: "The new password must have at least 8 characters.",
+        sessionsEnd: "When you save, this person will be signed out of all devices.",
+        ownSessionsEnd: "When you save, your other sessions will be ended.",
       },
       actions: {
         save: "Save changes",

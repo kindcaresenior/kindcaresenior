@@ -108,4 +108,29 @@ describe("UserFormView facility", () => {
 
     expect(updateUser).toHaveBeenCalledWith(5, expect.objectContaining({ facility_id: 2 }));
   });
+
+  it.each([
+    [5, "Ao salvar, esta pessoa será desconectada de todos os dispositivos."],
+    [admin.id, "Ao salvar, suas outras sessões serão encerradas."],
+  ])("warns that the sessions end only while a new password is typed (user %i)", async (id, text) => {
+    routeParams.id = String(id);
+    fetchUser.mockResolvedValue({ id, name: "Rita", email: "rita@test.com", facility_id: 1, status: "active", roles: ["admin"] });
+    const wrapper = mountForm();
+    await flushPromises();
+    const notice = "[data-test='password-sessions-notice']";
+
+    expect(wrapper.find(notice).exists()).toBe(false);
+    await wrapper.get("#password").setValue("nova-senha-123");
+    expect(wrapper.get(notice).text()).toBe(text);
+    await wrapper.get("#password").setValue("");
+    expect(wrapper.find(notice).exists()).toBe(false);
+  });
+
+  it("does not warn about sessions when creating a user", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("#password").setValue("nova-senha-123");
+
+    expect(wrapper.find("[data-test='password-sessions-notice']").exists()).toBe(false);
+  });
 });
