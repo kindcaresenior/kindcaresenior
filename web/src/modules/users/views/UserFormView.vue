@@ -533,11 +533,12 @@ const goBack = () => {
             <p v-if="fieldErrors.password" class="mt-1 body-sm text-error">{{ fieldErrors.password }}</p>
             <p
               v-if="isEditing && form.password"
-              class="mt-1 body-sm text-on-surface-variant"
+              class="mt-1 flex items-start gap-1.5 body-sm text-on-surface-variant"
               role="status"
               data-test="password-sessions-notice"
             >
-              {{ t(isOwnAccount ? "users.form.password.ownSessionsEnd" : "users.form.password.sessionsEnd") }}
+              <span aria-hidden="true" class="material-symbols-outlined shrink-0 text-lg leading-5 text-primary">info</span>
+              <span>{{ t(isOwnAccount ? "users.form.password.ownSessionsEnd" : "users.form.password.sessionsEnd") }}</span>
             </p>
           </div>
 

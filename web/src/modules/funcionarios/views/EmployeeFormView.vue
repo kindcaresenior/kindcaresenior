@@ -1402,11 +1402,12 @@ const goBack = () => {
 
               <p
                 v-if="newPassword || formData.password"
-                class="mt-3 body-sm text-on-surface-variant"
+                class="mt-3 flex items-start gap-1.5 body-sm text-on-surface-variant"
                 role="status"
                 data-test="password-sessions-notice"
               >
-                {{ t(isOwnAccount ? "employees.form.password.ownSessionsEnd" : "employees.form.password.sessionsEnd") }}
+                <span aria-hidden="true" class="material-symbols-outlined shrink-0 text-lg leading-5 text-primary">info</span>
+                <span>{{ t(isOwnAccount ? "employees.form.password.ownSessionsEnd" : "employees.form.password.sessionsEnd") }}</span>
               </p>
             </div>
           </template>

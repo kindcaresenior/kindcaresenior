@@ -762,12 +762,12 @@ describe("EmployeeFormView", () => {
     await wrapper.find("[data-test='btn-reset-password']").trigger("click");
     expect(wrapper.find(notice).exists()).toBe(false);
     await wrapper.find("[data-test='input-new-password']").setValue("nova-senha-123");
-    expect(wrapper.get(notice).text()).toBe(text);
+    expect(wrapper.get(`${notice} span:last-child`).text()).toBe(text);
 
     await wrapper.find("[data-test='input-new-password-confirmation']").setValue("nova-senha-123");
     await wrapper.find("[data-test='btn-apply-reset-password']").trigger("click");
     expect(wrapper.find("[data-test='input-new-password']").exists()).toBe(false);
-    expect(wrapper.get(notice).text()).toBe(text);
+    expect(wrapper.get(`${notice} span:last-child`).text()).toBe(text);
 
     await wrapper.find("[data-test='btn-reset-password']").trigger("click");
     await wrapper.find("[data-test='btn-reset-password']").trigger("click");

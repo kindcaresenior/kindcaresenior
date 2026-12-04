@@ -121,7 +121,7 @@ describe("UserFormView facility", () => {
 
     expect(wrapper.find(notice).exists()).toBe(false);
     await wrapper.get("#password").setValue("nova-senha-123");
-    expect(wrapper.get(notice).text()).toBe(text);
+    expect(wrapper.get(`${notice} span:last-child`).text()).toBe(text);
     await wrapper.get("#password").setValue("");
     expect(wrapper.find(notice).exists()).toBe(false);
   });
