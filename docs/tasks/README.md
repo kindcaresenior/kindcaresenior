@@ -311,6 +311,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-759](completed/TASK-759-faster-api-tests.md) | **API:** testes mais leves, com o banco migrado uma vez por processo e execução em paralelo | Concluída (na `develop`, `f987bd4`) | `feature/TASK-759-faster-api-tests` |
 | [TASK-760](completed/TASK-760-admin-password-change-ends-sessions.md) | **API + Web:** encerrar as sessões da pessoa quando o administrador troca a senha dela | Concluída (na `develop`, `6eaa6cf`) | `feature/TASK-760-admin-password-change-ends-sessions` |
 | [TASK-761](TASK-761-caregiver-storage-locations-error.md) | **Web:** cuidador vê erro de permissão nas telas de medicamentos | Commitada | `fix/TASK-761-caregiver-storage-locations-error` |
+| [TASK-762](TASK-762-pharmacy-edit-and-wing-label.md) | **Web:** esconder o editar da Farmácia de quem não pode editar e corrigir "Ala Ala A" na ficha do residente | Planejada, para review | `fix/TASK-762-pharmacy-edit-and-wing-label` |
 
 #### Dependências
 
