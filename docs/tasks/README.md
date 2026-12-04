@@ -298,7 +298,10 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-753](completed/TASK-753-landing-content.md) | **Web:** landing focada na rotina das casas de repouso, com comparativo antes/depois, quatro benefícios, documentação, GitHub e comunidade conforme disponibilidade | Concluída (na `develop`, `ac79089`; em produção) | `feature/TASK-753-landing-content` |
 | [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — aguardando conteúdo | `feature/TASK-754a-terms-of-use` |
 | [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
-| [TASK-755](TASK-755-documentation-page.md) | **Web:** página pública de Documentação (guia de uso por área), também usada em `/ajuda` | Planejada — aguardando decisões | `feature/TASK-755-documentation-page` |
+| [TASK-755](TASK-755-documentation-page.md) | **Web:** guia de uso público em `/documentacao`, também em `/ajuda` | Dividida em 755a, 755b e 755c, para review | — |
+| [TASK-755a](TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Planejada, para review | `feature/TASK-755a-guide-foundation` |
+| [TASK-755b](TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Planejada, para review — após a 755a | `feature/TASK-755b-guide-screenshots` |
+| [TASK-755c](TASK-755c-guide-content.md) | **Web:** conteúdo das outras seis áreas, por agentes Haiku com revisão | Planejada, para review — após a 755b | `feature/TASK-755c-guide-content` |
 | [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |
 | [TASK-757](completed/TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Concluída (na `develop`, `2705382`) | `feature/TASK-757-forgot-password` |
 | [TASK-758a](completed/TASK-758a-login-code-basic.md) | **API + Web:** código por e-mail no login depois do primeiro erro de senha, um login aberto por conta ([visão geral](completed/TASK-758-login-code-after-failure.md)) | Concluída (na `develop`, `420fb5e`) | `feature/TASK-758a-login-code-basic` |
