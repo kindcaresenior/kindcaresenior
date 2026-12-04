@@ -1,8 +1,8 @@
 # TASK-758b — Código no login: limites e abuso
 
-**Status:** Implementada, para review. Homologação por instalação pendente. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
+**Status:** Concluída (na `develop`, `ae250c8`) e homologada na primeira instalação em 04/12/2026. Decisões na [TASK-758](../TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758b-login-code-hardening`\
-**Depende de:** [TASK-758a](completed/TASK-758a-login-code-basic.md).
+**Depende de:** [TASK-758a](TASK-758a-login-code-basic.md).
 
 Fecha o que falta para ativar o código em produção.
 
@@ -23,7 +23,7 @@ Fecha o que falta para ativar o código em produção.
 - [x] A redefinição da senha libera na hora. Um código errado em andamento que seja contado depois dela não suspende a senha nova, e o primeiro login com ela recebe 200 e token.
 - [x] Os logs não contêm código nem `challenge`.
 - [x] Pest e Vitest cobrem os casos, com paridade de idiomas.
-- [ ] Homologação: login por código concluído na instalação, com o SMTP e o worker reais, e código recebido em até 1 minuto.
+- [x] Homologação: login por código concluído na instalação, com o SMTP e o worker reais, e código recebido em até 1 minuto.
 
 ## Resultado da validação local
 
@@ -31,4 +31,15 @@ Fecha o que falta para ativar o código em produção.
 - O código substituto e seu job de e-mail são gravados na mesma transação no banco principal. O teste de rollback provoca uma falha na gravação do código após o job ser enfileirado e confirma que o job é revertido e o código anterior continua válido.
 - O reenvio também mantém o intervalo de 60 segundos para abrir outro desafio, inclusive após cancelar, esgotar tentativas ou vencer o desafio atual. O envio e o prazo de espera são gravados na mesma transação.
 - Envios, encerramentos por tentativas e suspensões são gravados no canal `login_code`, mesmo quando a instalação usa `LOG_LEVEL=error`. A gravação ocorre depois da transação: uma falha no log não desfaz a contagem de erros nem muda a resposta.
-- A validação local usa MailHog. A entrega fora do spam e o worker ou cron da instalação precisam ser conferidos com o provedor real antes de ativar a funcionalidade.
+- A validação local usa MailHog. A entrega fora do spam e o worker ou cron de cada instalação precisam ser conferidos com o provedor real antes de ativar a funcionalidade.
+
+## Resultado da homologação (04/12/2026)
+
+Na primeira instalação (hospedagem compartilhada, SMTP do provedor na porta 465, fila e cache no banco), na versão `cdb3a8f`:
+
+- O login por código foi concluído com uma conta real, 54 segundos depois de o código entrar na fila. O tempo inclui a entrega, a leitura do e-mail e a digitação.
+- O envio ficou registrado no canal `login_code`, sem jobs com falha.
+- `LOGIN_CODE_ENABLED=true` ficou ativo na instalação.
+- O reenvio não foi usado nessa homologação. Ele está coberto pelos testes e pela validação local.
+
+Outras instalações seguem o roteiro de `docs/email.md` antes de ativar o código.

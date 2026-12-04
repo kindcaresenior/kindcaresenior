@@ -2,7 +2,7 @@
 
 **Status:** Planejada, pronta para iniciar.\
 **Branch:** `feature/TASK-760-admin-password-change-ends-sessions`\
-**Depende de:** nada pendente. Independe da [TASK-758b](TASK-758b-login-code-hardening.md).\
+**Depende de:** nada pendente. Independe da [TASK-758b](completed/TASK-758b-login-code-hardening.md).\
 **Referências:** `api/app/Services/UserService.php`, `api/app/Services/EmployeeService.php`, `api/app/Services/PasswordRecoveryService.php`, `web/src/modules/users/views/UserFormView.vue`, `web/src/modules/funcionarios/views/EmployeeFormView.vue`, `docs/modules/usuarios-e-funcionarios.md`.
 
 ## Contexto
