@@ -10,7 +10,7 @@ export const ptBR = {
         "Clique no cartão do relatório que você quer ver.",
         "Para ver quem acessou ou alterou um registro, clique em “Histórico de atividades” no fim da página, quando disponível.",
       ],
-      tip: "A Central de Relatórios mostra só os relatórios que o seu papel pode abrir. Consultar um relatório não altera nenhum registro.",
+      tip: "A Central de Relatórios mostra só os relatórios que o seu perfil pode abrir. Consultar um relatório não altera nenhum registro.",
     },
     residentEvolution: {
       title: "Ver a evolução de um residente",

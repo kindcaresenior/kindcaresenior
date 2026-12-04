@@ -301,7 +301,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-755](TASK-755-documentation-page.md) | **Web:** guia de uso público em `/documentacao`, também em `/ajuda` | Dividida em 755a, 755b e 755c, para review | — |
 | [TASK-755a](TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Implementada, para review | `feature/TASK-755a-guide-foundation` |
 | [TASK-755b](TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Commitada | `feature/TASK-755b-guide-screenshots` |
-| [TASK-755c](TASK-755c-guide-content.md) | **Web:** conteúdo das outras seis áreas, por agentes Haiku com revisão | Em andamento — Relatórios pronta | `feature/TASK-755c-guide-content` |
+| [TASK-755c](TASK-755c-guide-content.md) | **Web:** conteúdo das outras seis áreas, por agentes Haiku com revisão | Em andamento — sete áreas prontas, em revisão | `feature/TASK-755c-guide-content` |
 | [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |
 | [TASK-757](completed/TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Concluída (na `develop`, `2705382`) | `feature/TASK-757-forgot-password` |
 | [TASK-758a](completed/TASK-758a-login-code-basic.md) | **API + Web:** código por e-mail no login depois do primeiro erro de senha, um login aberto por conta ([visão geral](completed/TASK-758-login-code-after-failure.md)) | Concluída (na `develop`, `420fb5e`) | `feature/TASK-758a-login-code-basic` |

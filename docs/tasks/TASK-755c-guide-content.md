@@ -1,6 +1,6 @@
 # TASK-755c — Conteúdo do guia por área
 
-**Status:** Em andamento. Relatórios (piloto) pronta. Decisões na [TASK-755](TASK-755-documentation-page.md).\
+**Status:** Em andamento. As sete áreas estão prontas e os links da página inicial estão ligados. Aguarda a revisão do responsável. Decisões na [TASK-755](TASK-755-documentation-page.md).\
 **Branch:** `feature/TASK-755c-guide-content`\
 **Depende de:** [TASK-755a](TASK-755a-guide-foundation.md) e [TASK-755b](TASK-755b-guide-screenshots.md).
 
@@ -26,7 +26,7 @@ Um agente Haiku por área. A ordem da tabela é a do guia. Emergência já vem p
 5. **Use as imagens que já existem** em `help/assets/<área>/`, como em `emergency.ts` (`DESKTOP_IMAGE` ou `MOBILE_IMAGE`), com `imageAlt` nos dois idiomas. Não gere imagens novas.
 6. **Use o nome exato** de menus, botões e campos, como está no `messages.ts` de cada idioma. No inglês, use os rótulos do catálogo em inglês.
 7. **Escreva para quem cuida, não para quem programa:** frases curtas, um passo por ação, sem termos técnicos, endereços de API ou nomes internos.
-8. **De 3 a 8 tópicos por área e de 2 a 6 passos por tópico.** Um passo é sempre algo que a pessoa faz. Explicação vai em `tip`. O guia orienta, não repete cada campo da tela.
+8. **De 3 a 9 tópicos por área e de 2 a 6 passos por tópico.** Um passo é sempre algo que a pessoa faz. Explicação vai em `tip`. O guia orienta, não repete cada campo da tela.
 9. **Não dê orientação clínica.** Diga onde registrar, nunca qual dose, dieta ou conduta adotar.
 10. **No fim, rode** `npm run lint`, `npm run test` e `npm run build` em `web/`, faça um commit só com esses arquivos e entregue uma lista com cada passo e o arquivo e a linha que o comprovam.
 
@@ -34,13 +34,13 @@ Um agente Haiku por área. A ordem da tabela é a do guia. Emergência já vem p
 
 - **Começar por uma área só** (Relatórios), como piloto. Se o resultado pedir muita correção, ajustar estas regras antes das outras cinco.
 - Conferir cada passo contra a lista de comprovação e, no navegador, com um papel que tenha acesso.
-- Conferir as diferenças entre papéis: quem só consulta não pode receber passos de edição.
+- Conferir as diferenças entre papéis: quem só consulta não pode receber passos de edição. Conferir também na policy da API, porque a tela pode mostrar um botão que a API recusa.
 - Juntar uma área por vez e, no fim, ligar os links **Documentação** da página inicial.
 
 ## Critérios de aceite
 
-- [ ] As sete áreas aparecem no guia, em pt-BR e en, com as imagens da 755b.
+- [x] As sete áreas aparecem no guia, em pt-BR e en, com as imagens da 755b.
 - [ ] Todo passo foi conferido contra o sistema e nenhum descreve função que não existe.
-- [ ] Os nomes de botões e menus são os da tela, nos dois idiomas.
-- [ ] O menu e o rodapé da página inicial apontam para `/documentacao`.
-- [ ] Vitest, lint e build passam.
+- [x] Os nomes de botões e menus são os da tela, nos dois idiomas.
+- [x] O menu e o rodapé da página inicial apontam para `/documentacao`.
+- [x] Vitest, lint e build passam.
