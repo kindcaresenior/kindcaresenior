@@ -175,10 +175,10 @@ const initials = computed(() => {
             <span
               v-if="resident.wing"
               class="block truncate text-on-surface-variant"
-              :title="t('residents.detail.header.wing', { name: resident.wing })"
+              :title="resident.wing"
               data-test="resident-wing"
             >
-              {{ t("residents.detail.header.wing", { name: resident.wing }) }}
+              {{ resident.wing }}
             </span>
           </div>
         </div>

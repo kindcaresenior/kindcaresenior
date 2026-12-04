@@ -44,7 +44,7 @@ describe("ResidentDetailHeader", () => {
     const withWing = mount(ResidentDetailHeader, { props: { resident: { ...defaultResident, wing: "Ala A" } } });
     const withoutWing = mount(ResidentDetailHeader, { props: { resident: defaultResident } });
 
-    expect(withWing.get("[data-test='resident-wing']").text()).toBe("Ala Ala A");
+    expect(withWing.get("[data-test='resident-wing']").text()).toBe("Ala A");
     expect(withoutWing.find("[data-test='resident-wing']").exists()).toBe(false);
   });
 

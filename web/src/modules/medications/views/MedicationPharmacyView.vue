@@ -667,7 +667,7 @@ const navigateToNew = () => {
                 <th class="w-28 py-3 px-4 font-bold text-center">
                   {{ t('medications.table.status') }}
                 </th>
-                <th class="w-20 py-3 px-4 font-bold text-right">
+                <th v-if="canManage" class="w-20 py-3 px-4 font-bold text-right" data-test="column-actions">
                   {{ t('medications.table.actions') }}
                 </th>
               </tr>
@@ -758,7 +758,7 @@ const navigateToNew = () => {
                     {{ medicationStatusLabel(m) }}
                   </span>
                 </td>
-                <td class="py-3 px-4 text-right">
+                <td v-if="canManage" class="py-3 px-4 text-right">
                   <RouterLink
                     :to="{ name: 'medication-edit', params: { id: m.id } }"
                     class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container hover:text-primary transition-colors"
@@ -804,9 +804,10 @@ const navigateToNew = () => {
                 </div>
               </div>
               <RouterLink
+                v-if="canManage"
                 :to="{ name: 'medication-edit', params: { id: m.id } }"
                 class="w-8 h-8 rounded-full inline-flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high shrink-0"
-:aria-label="t('medications.pharmacy.editMedication', { name: m.name })"
+                :aria-label="t('medications.pharmacy.editMedication', { name: m.name })"
                 :data-test="`med-card-edit-${m.id}`"
               >
                 <span class="material-symbols-outlined">more_vert</span>
@@ -833,10 +834,9 @@ const navigateToNew = () => {
           >
             <div class="flex items-center justify-between text-sm">
               <span class="text-on-surface-variant">
-                {{ t('medications.pharmacy.availableLabel') }}:
-                <strong :class="stockMeta(m).text">{{ stockLabel(m) }}</strong>
-                <span class="text-xs text-outline"
-                  >{{ t('medications.pharmacy.minimumShort', { value: minLabel(m) }) }})</span
+                {{ t('medications.pharmacy.availableLabel') }}
+                <strong :class="stockMeta(m).text">{{ stockLabel(m) }}</strong>{{ " " }}<span class="text-xs text-outline"
+                  >({{ t('medications.pharmacy.minimumShort', { value: minLabel(m) }) }})</span
                 >
               </span>
               <span
