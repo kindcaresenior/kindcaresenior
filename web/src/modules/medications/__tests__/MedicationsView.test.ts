@@ -463,4 +463,30 @@ describe("MedicationsView", () => {
       expect(cancelSchedule).not.toHaveBeenCalled();
     });
   });
+
+  it("caregiver opens the page without an error or a storage locations request (TASK-761)", async () => {
+    listSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([]);
+    listStockAlerts.mockResolvedValue([]);
+    listStorageLocations.mockRejectedValue({
+      response: { status: 403, data: { message: "This action is unauthorized." } },
+    });
+
+    const { wrapper } = await mountWithUser(["caregiver"]);
+
+    expect(listStorageLocations).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain("Você não tem permissão");
+  });
+
+  it("still shows a real failure of the medication list (TASK-761)", async () => {
+    listSchedules.mockResolvedValue([]);
+    listStockAlerts.mockResolvedValue([]);
+    listMedications.mockRejectedValue({
+      response: { status: 403, data: { message: "This action is unauthorized." } },
+    });
+
+    const { wrapper } = await mountWithUser(["caregiver"]);
+
+    expect(wrapper.text()).toContain("Você não tem permissão");
+  });
 });

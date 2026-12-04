@@ -1,6 +1,6 @@
 # TASK-755b — Capturas do guia de uso
 
-**Status:** Implementada, para review. Decisões na [TASK-755](TASK-755-documentation-page.md).\
+**Status:** Commitada. Decisões na [TASK-755](TASK-755-documentation-page.md).\
 **Branch:** `feature/TASK-755b-guide-screenshots`\
 **Depende de:** [TASK-755a](TASK-755a-guide-foundation.md).
 
@@ -35,8 +35,6 @@ npm run guide:screenshots -- emergency   # só as áreas informadas
 - `GuideScreenshotsSeeder` cria as pessoas fictícias e recusa qualquer banco que não seja o `guide_screenshots`.
 - `web/scripts/guide-screenshots.mjs` tem a lista de capturas. Se uma tela mostrar erro, carregamento, "Indisponível" ou passar de 150 KB, a imagem anterior é mantida e o comando termina com falha.
 - Rode à tarde: os números do dia (doses, refeições) dependem do horário.
-
-A agenda de doses foi capturada com a conta de enfermagem, porque para o cuidador ela mostra o erro da [TASK-761](TASK-761-caregiver-storage-locations-error.md).
 
 ## Critérios de aceite
 

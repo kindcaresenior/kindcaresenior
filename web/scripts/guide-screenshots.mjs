@@ -43,7 +43,7 @@ const SHOTS = [
   shot("residents/list", "desktop", "nurse", "/residentes"),
   shot("residents/detail", "desktop", "nurse", "/residentes/1"),
   shot("residents/daily-evolution", "mobile", "caregiver", "/evolucoes"),
-  shot("medications/schedule", "mobile", "nurse", "/medicamentos/agenda", async (page) => {
+  shot("medications/schedule", "mobile", "caregiver", "/medicamentos/agenda", async (page) => {
     // Doses still to be checked, which start below the first screen of a phone.
     await page.getByRole("button", { name: "Atrasadas", exact: true }).click();
     await page.waitForLoadState("networkidle");
