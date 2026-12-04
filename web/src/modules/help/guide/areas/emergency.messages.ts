@@ -4,6 +4,7 @@ export const ptBR = {
   topics: {
     sos: {
       title: "Acionar ajuda em uma emergência",
+      imageAlt: "Tela Emergência no celular, com o médico de plantão, os botões Ligar e WhatsApp e os próximos plantões.",
       steps: [
         "No computador, clique em “EMERGÊNCIA” no menu lateral. No celular, toque em “Mais” e depois em “Emergência”.",
         "Em uma urgência médica, toque em “Ligar” no cartão do SAMU 192. Os botões do Corpo de Bombeiros (193) e da Defesa Civil (199) ficam logo abaixo.",
@@ -15,6 +16,7 @@ export const ptBR = {
     },
     contacts: {
       title: "Consultar os contatos de emergência",
+      imageAlt: "Tela Contatos de emergência, com o médico de plantão, os filtros e os cartões de contato.",
       steps: [
         "Abra “Contatos de emergência” no menu. No computador, a opção fica em “Cadastros”.",
         "Use os filtros para ver só médicos, ambulâncias, hospitais ou familiares.",
@@ -43,6 +45,7 @@ export const ptBR = {
     },
     buildOnCall: {
       title: "Montar a lista de plantão",
+      imageAlt: "Tela Lista de plantão, com o formulário Montar lista e os plantões cadastrados.",
       steps: [
         "Cadastre antes os médicos como contatos do tipo “Médico de plantão”.",
         "Na aba “Lista de plantão”, em “Montar lista”, escolha o médico, o início e o fim do período.",
@@ -61,6 +64,7 @@ export const en: typeof ptBR = {
   topics: {
     sos: {
       title: "Get help in an emergency",
+      imageAlt: "Emergency screen on a phone, with the on-call doctor, the Call and WhatsApp buttons and the upcoming shifts.",
       steps: [
         "On a computer, click “EMERGENCY” in the side menu. On a phone, tap “More” and then “Emergency”.",
         "In a medical emergency, tap “Call” on the SAMU 192 card. The buttons for the fire department (193) and civil defense (199) are right below it.",
@@ -72,6 +76,7 @@ export const en: typeof ptBR = {
     },
     contacts: {
       title: "Look up the emergency contacts",
+      imageAlt: "Emergency contacts screen, with the on-call doctor, the filters and the contact cards.",
       steps: [
         "Open “Emergency contacts” in the menu. On a computer, it is under “Records”.",
         "Use the filters to see only doctors, ambulances, hospitals or family members.",
@@ -100,6 +105,7 @@ export const en: typeof ptBR = {
     },
     buildOnCall: {
       title: "Build the on-call list",
+      imageAlt: "On-call list screen, with the Build list form and the registered shifts.",
       steps: [
         "First register the doctors as contacts of the “On-call doctor” type.",
         "In the “On-call list” tab, under “Build list”, choose the doctor, the start and the end of the period.",

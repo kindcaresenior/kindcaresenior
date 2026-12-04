@@ -300,7 +300,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
 | [TASK-755](TASK-755-documentation-page.md) | **Web:** guia de uso público em `/documentacao`, também em `/ajuda` | Dividida em 755a, 755b e 755c, para review | — |
 | [TASK-755a](TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Implementada, para review | `feature/TASK-755a-guide-foundation` |
-| [TASK-755b](TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Planejada, para review — após a 755a | `feature/TASK-755b-guide-screenshots` |
+| [TASK-755b](TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Implementada, para review | `feature/TASK-755b-guide-screenshots` |
 | [TASK-755c](TASK-755c-guide-content.md) | **Web:** conteúdo das outras seis áreas, por agentes Haiku com revisão | Planejada, para review — após a 755b | `feature/TASK-755c-guide-content` |
 | [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |
 | [TASK-757](completed/TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Concluída (na `develop`, `2705382`) | `feature/TASK-757-forgot-password` |
@@ -310,6 +310,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-758d](completed/TASK-758d-session-management.md) | **API + Web:** ver e encerrar as próprias sessões em Configurações | Concluída (na `develop`, `f74d7e6`) | `feature/TASK-758d-session-management` |
 | [TASK-759](completed/TASK-759-faster-api-tests.md) | **API:** testes mais leves, com o banco migrado uma vez por processo e execução em paralelo | Concluída (na `develop`, `f987bd4`) | `feature/TASK-759-faster-api-tests` |
 | [TASK-760](completed/TASK-760-admin-password-change-ends-sessions.md) | **API + Web:** encerrar as sessões da pessoa quando o administrador troca a senha dela | Concluída (na `develop`, `6eaa6cf`) | `feature/TASK-760-admin-password-change-ends-sessions` |
+| [TASK-761](TASK-761-caregiver-storage-locations-error.md) | **Web:** cuidador vê erro de permissão nas telas de medicamentos | Planejada, para review | `fix/TASK-761-caregiver-storage-locations-error` |
 
 #### Dependências
 

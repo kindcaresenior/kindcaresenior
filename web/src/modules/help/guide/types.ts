@@ -7,6 +7,10 @@ export interface GuideImage {
   height: number;
 }
 
+/** Sizes used by `scripts/guide-screenshots.mjs`. */
+export const DESKTOP_IMAGE = { width: 1280, height: 800 };
+export const MOBILE_IMAGE = { width: 390, height: 844 };
+
 export interface GuideTopic {
   /** Key of the topic in the area's messages. */
   key: string;
