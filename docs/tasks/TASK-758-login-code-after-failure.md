@@ -1,6 +1,6 @@
 # TASK-758 — Código por e-mail no login depois de uma senha errada
 
-**Status:** Dividida em quatro recortes, pronta para novo review. Há uma decisão em aberto, que não bloqueia nenhum deles.\
+**Status:** Dividida em quatro recortes. Falta a 758b.\
 **Depende de:** [TASK-757](completed/TASK-757-forgot-password.md) (fila `transactional`, SMTP com TLS e requisitos por instalação).
 
 | Recorte | Entrega | Pode ativar em produção? |
@@ -31,9 +31,9 @@ Nada muda para quem acerta a senha de primeira. Depois de erro, a conta passa a 
 
 Pedir, conferir, cancelar e reenviar o código da mesma conta nunca acontecem ao mesmo tempo: as operações usam o mesmo bloqueio por conta.
 
-## Decisão em aberto
+## Troca de senha pelo administrador
 
-**Troca de senha pelo administrador.** Hoje ela não encerra as sessões da pessoa, ao contrário da redefinição pelo link. Se a troca foi por suspeita de acesso indevido, quem já entrou continua conectado. Recomendação: encerrar todas as sessões da pessoa, em task própria. Nenhum recorte da 758 muda isso.
+Hoje ela não encerra as sessões da pessoa, ao contrário da redefinição pelo link. Decidido encerrar, na [TASK-760](TASK-760-admin-password-change-ends-sessions.md). Nenhum recorte da 758 muda isso.
 
 ## Riscos a aceitar
 
