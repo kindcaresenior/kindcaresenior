@@ -3,6 +3,7 @@
 use App\Exceptions\DoseQuantityReviewRequired;
 use App\Exceptions\DoseTooEarly;
 use App\Exceptions\DuplicatePrnDose;
+use App\Exceptions\LoginCodeRejected;
 use App\Exceptions\MedicationDataChanged;
 use App\Exceptions\MedicationNotEligible;
 use App\Exceptions\PrnNotAllowed;
@@ -39,12 +40,13 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // Expected client errors (422/409) raised by the medication services:
+        // Expected client errors (422/409) raised by the services:
         // they render themselves and must not flood the error log.
         $exceptions->dontReport([
             DoseQuantityReviewRequired::class,
             DoseTooEarly::class,
             DuplicatePrnDose::class,
+            LoginCodeRejected::class,
             MedicationDataChanged::class,
             MedicationNotEligible::class,
             PrnNotAllowed::class,

@@ -53,6 +53,10 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])
         ->name('login')
         ->middleware('throttle:6,1');
+    Route::post('/login/code', [LoginController::class, 'completeWithCode'])
+        ->middleware('throttle:10,1,login-code:');
+    Route::delete('/login/code', [LoginController::class, 'cancelCode'])
+        ->middleware('throttle:10,1,login-code-cancel:');
 });
 
 Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])

@@ -19,6 +19,24 @@ O e-mail de recuperação usa a conexão `transactional` da fila, na tabela `job
 
 Após alterar o ambiente, atualize o cache de configuração se usado e reinicie os processos da API e da fila. Antes de liberar o fluxo, valide a chegada fora do spam em dois provedores externos, confirme o remetente e abra o link no domínio HTTPS correto em uma janela sem sessão. Redefina a senha e entre com a nova. Confira o processamento do job e a ausência de falhas em `failed_jobs`. Com credenciais fictícias, verifique que um servidor de teste sem TLS é recusado quando TLS é exigido.
 
+## Código de acesso no login
+
+Com `LOGIN_CODE_ENABLED=true`, quem errou a senha há pouco também precisa de um código enviado por e-mail para entrar. O padrão é `false`. **Não ative em produção ainda:** faltam os limites da [TASK-758b](tasks/TASK-758b-login-code-hardening.md).
+
+O e-mail do código usa a mesma conexão `transactional` e os mesmos requisitos da recuperação de senha. O código vale 10 minutos desde o pedido, então o worker precisa entregá-lo em até 1 minuto. Com `MAIL_MAILER=log`, o e-mail inteiro, com o código, vai para o log: use só no ambiente local.
+
+Os erros de senha e os logins abertos ficam no Cache, que precisa ser compartilhado por todos os processos da API:
+
+- `CACHE_STORE=database` (padrão) atende, com as tabelas `cache` e `cache_locks` em InnoDB.
+- `CACHE_STORE=redis` também. Configure `REDIS_HOST`, `REDIS_PORT`, `REDIS_USERNAME` e `REDIS_PASSWORD`. Se o Redis for externo, use TLS, com `REDIS_URL=rediss://usuario:senha@host:porta` no lugar dessas variáveis. As credenciais ficam só no `.env`.
+- Não use `array` nem `file`.
+
+Uma instância de Redis de 25 MB basta. Antes de usá-la, confira:
+
+- se aceita mais de um banco. O Cache usa o banco 1; se só houver o 0, defina `REDIS_CACHE_DB=0`;
+- o limite de conexões simultâneas;
+- se a política de descarte não apaga chaves antes do prazo (`noeviction` ou `volatile-ttl`, com folga de memória). Uma chave apagada antes da hora dispensa o código.
+
 ## Teste local
 
 O ambiente de exemplo mantém `MAIL_MAILER=log`. Para receber a mensagem em um SMTP de teste, suba o MailHog em uma rede acessível por `api` e `queue`. Use `docker network ls` para conferir o nome da rede do Compose.

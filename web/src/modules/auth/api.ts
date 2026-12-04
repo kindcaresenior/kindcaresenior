@@ -20,9 +20,24 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
-export async function login(credentials: LoginCredentials): Promise<LoginResponse> {
-  const { data } = await api.post<LoginResponse>("/login", credentials);
+/** The password was right, but the account also needs the e-mailed code. */
+export interface LoginChallenge {
+  challenge: string;
+  expires_in: number;
+}
+
+export async function login(credentials: LoginCredentials): Promise<LoginResponse | LoginChallenge> {
+  const { data } = await api.post<LoginResponse | LoginChallenge>("/login", credentials);
   return data;
+}
+
+export async function loginWithCode(challenge: string, code: string): Promise<LoginResponse> {
+  const { data } = await api.post<LoginResponse>("/login/code", { challenge, code });
+  return data;
+}
+
+export async function cancelLoginCode(challenge: string): Promise<void> {
+  await api.delete("/login/code", { data: { challenge } });
 }
 
 export async function logout(): Promise<void> {

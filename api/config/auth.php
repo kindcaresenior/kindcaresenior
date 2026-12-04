@@ -120,6 +120,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Login Code
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, an account with a recent wrong password also needs a code
+    | sent by e-mail to sign in. Enable it only after validating the e-mail
+    | delivery of the installation (docs/email.md).
+    |
+    */
+
+    'login_code_enabled' => (bool) env('LOGIN_CODE_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

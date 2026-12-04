@@ -9,17 +9,19 @@
 
 import { defineStore } from "pinia";
 import { nextTick, ref } from "vue";
-import type { AuthUser, LoginCredentials } from "@/modules/auth/api";
+import type { AuthUser, LoginCredentials, LoginResponse } from "@/modules/auth/api";
 import { translateApiMessage, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
 import {
+  cancelLoginCode as apiCancelLoginCode,
   login as apiLogin,
+  loginWithCode as apiLoginWithCode,
   logout as apiLogout,
   fetchMe as apiFetchMe,
 } from "@/modules/auth/api";
 
 interface AuthError {
-  response?: { data?: { message?: string } };
+  response?: { status?: number; data?: { message?: string; challenge_ended?: boolean } };
 }
 
 const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
@@ -61,27 +63,69 @@ export const useAuthStore = defineStore("auth", () => {
   async function login(credentials: LoginCredentials) {
     try {
       if (await syncSession()) return { success: true as const, existingSession: true };
-      const { token, user: loggedUser, message } = await apiLogin(credentials);
+      const response = await apiLogin(credentials);
+      if (!("challenge" in response)) return await startSession(response);
       if (await syncSession()) {
-        // Another tab finished signing in while this request was in flight.
+        // Another tab signed in meanwhile: do not leave this login open.
+        await cancelLoginCode(response.challenge);
         return { success: true as const, existingSession: true };
       }
-      sessionToken = token;
-      localStorage.setItem("token", token);
-      user.value = loggedUser;
-      isAuthenticated.value = true;
-      sessionExpired.value = false;
-      hydrating.value = false;
-      // Login confirma autenticação — hidratação futura deve resolver
-      // imediatamente sem chamar /me novamente.
-      hydrationPromise = Promise.resolve(true);
-      return { success: true as const, existingSession: false, message, user: loggedUser };
+      return { success: false as const, message: "", user: null, challenge: response };
     } catch (err) {
-      const message =
-        translateApiMessage(translator, (err as AuthError)?.response?.data?.message) ||
-        translator.t("auth.messages.loginFailed");
+      // Um só texto para todo 422: não revela a causa.
+      const message = (err as AuthError)?.response?.status === 422
+        ? translator.t("errors.api.invalidCredentials")
+        : loginErrorMessage(err);
       return { success: false as const, message, user: null };
     }
+  }
+
+  async function loginWithCode(challenge: string, code: string) {
+    try {
+      if (await syncSession()) {
+        await cancelLoginCode(challenge);
+        return { success: true as const, existingSession: true };
+      }
+      return await startSession(await apiLoginWithCode(challenge, code));
+    } catch (err) {
+      return {
+        success: false as const,
+        challengeEnded: (err as AuthError)?.response?.data?.challenge_ended === true,
+        message: loginErrorMessage(err),
+      };
+    }
+  }
+
+  /** false: the login may still be open and refuse the password until it expires. */
+  async function cancelLoginCode(challenge: string) {
+    try {
+      await apiCancelLoginCode(challenge);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function loginErrorMessage(err: unknown) {
+    return translateApiMessage(translator, (err as AuthError)?.response?.data?.message) ||
+      translator.t("auth.messages.loginFailed");
+  }
+
+  async function startSession({ token, user: loggedUser, message }: LoginResponse) {
+    if (await syncSession()) {
+      // Another tab finished signing in while this request was in flight.
+      return { success: true as const, existingSession: true };
+    }
+    sessionToken = token;
+    localStorage.setItem("token", token);
+    user.value = loggedUser;
+    isAuthenticated.value = true;
+    sessionExpired.value = false;
+    hydrating.value = false;
+    // Login confirma autenticação — hidratação futura deve resolver
+    // imediatamente sem chamar /me novamente.
+    hydrationPromise = Promise.resolve(true);
+    return { success: true as const, existingSession: false, message, user: loggedUser };
   }
 
   async function logout() {
@@ -189,6 +233,8 @@ export const useAuthStore = defineStore("auth", () => {
     getSessionToken,
     syncSession,
     login,
+    loginWithCode,
+    cancelLoginCode,
     logout,
     fetchMe,
     hydrate,

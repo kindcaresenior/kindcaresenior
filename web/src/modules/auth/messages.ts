@@ -19,6 +19,15 @@ const ptBR = {
       hidePassword: "Ocultar senha",
       forgotPassword: "Esqueci minha senha",
     },
+    code: {
+      instructions: "Enviamos um código de 6 dígitos para o seu e-mail. Ele pode demorar alguns minutos; confira também a caixa de spam.",
+      label: "Código de acesso",
+      submit: "Confirmar código",
+      submitting: "Confirmando...",
+      back: "Voltar",
+      cancelFailed: "Não foi possível voltar agora. Tente de novo em instantes ou confirme o código.",
+      ended: "Este código não vale mais. Entre de novo com a senha.",
+    },
     recovery: {
       requestTitle: "Recuperar senha",
       instructions: "Informe o e-mail da sua conta para receber um link de redefinição.",
@@ -59,6 +68,15 @@ const en: AuthMessages = {
       showPassword: "Show password",
       hidePassword: "Hide password",
       forgotPassword: "Forgot password",
+    },
+    code: {
+      instructions: "We sent a 6-digit code to your email. It may take a few minutes; check your spam folder too.",
+      label: "Access code",
+      submit: "Confirm code",
+      submitting: "Confirming...",
+      back: "Back",
+      cancelFailed: "Could not go back now. Try again in a moment or confirm the code.",
+      ended: "This code is no longer valid. Sign in again with your password.",
     },
     recovery: {
       requestTitle: "Recover password",

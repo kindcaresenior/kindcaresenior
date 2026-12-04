@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -35,6 +36,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'email_version',
     ];
 
     public function facility(): BelongsTo
@@ -96,6 +98,13 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
+        // Going back to a previous address must not revive a login code sent to it.
+        static::updating(function (User $user) {
+            if ($user->isDirty('email')) {
+                $user->email_version = Str::random(16);
+            }
+        });
+
         // Roles are assigned right after the insert (UserService, seeders) and
         // the requests already require one, so the check waits for the
         // surrounding transaction and only warns: refusing here would break

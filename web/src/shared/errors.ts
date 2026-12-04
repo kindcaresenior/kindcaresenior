@@ -72,6 +72,9 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "The date range cannot exceed 366 days.": "errors.api.reportRangeTooLong",
   // Troca da própria senha (TASK-756)
   "The password is incorrect.": "errors.api.currentPasswordIncorrect",
+  "The provided credentials are incorrect.": "errors.api.invalidCredentials",
+  "The login code is invalid or has expired.": "errors.api.loginCodeInvalid",
+  "The login code could not be sent.": "errors.api.loginCodeNotSent",
   "The password field and current password must be different.": "errors.api.passwordUnchanged",
   "This password reset link is invalid or has expired.": "auth.recovery.invalid",
   "The password must not be a password hash.": "errors.api.passwordIsHash",
