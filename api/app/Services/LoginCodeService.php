@@ -10,12 +10,15 @@ use Closure;
 use Illuminate\Cache\Lock;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Support\Timebox;
 use RuntimeException;
@@ -29,12 +32,9 @@ use Throwable;
  * password: changing the password leaves the old state behind, with nothing to
  * clean up. An open login also belongs to the e-mail that received the code.
  *
- * Every operation on an account runs under the same cache lock, taken before any
- * database transaction. The lock expires, so that a crash does not block the
- * account, and a slow operation can outlive it. So no step relies on it to be
- * correct: each write is a single atomic cache operation that cannot undo a newer
- * one. The open login itself is a cache lock owned by its challenge, which only
- * that challenge can release.
+ * The cache lock is acquired before any database transaction. Code operations
+ * also lock the user row so resends and checks stay ordered if the cache lease
+ * expires. The open login itself is a cache lock only its challenge can release.
  */
 class LoginCodeService
 {
@@ -43,6 +43,12 @@ class LoginCodeService
     private const MAX_CODE_ATTEMPTS = 5;
 
     private const SECONDS_BETWEEN_CODES = 60;
+
+    private const MAX_RESENDS = 3;
+
+    private const MAX_DAILY_WRONG_CODES = 10;
+
+    private const DAILY_WINDOW_SECONDS = 86400;
 
     /** Minutes the code stays required after the 1st, the 2nd and any later wrong password. */
     private const REQUIRED_MINUTES = [15, 45, 180];
@@ -62,7 +68,7 @@ class LoginCodeService
     ) {}
 
     /**
-     * @return array{token: string, user: User}|array{challenge: string, expires_in: int}|null null when refused
+     * @return array{token: string, user: User}|array{challenge: string, expires_in: int, resend_in: int, resends_remaining: int}|null null when refused
      */
     public function login(#[SensitiveParameter] array $credentials, ?string $userAgent): ?array
     {
@@ -93,29 +99,43 @@ class LoginCodeService
             throw new LoginCodeRejected(challengeEnded: true);
         }
 
-        return $this->locked($id, function () use ($id, $challenge, $code, $userAgent) {
-            $user = User::query()->find($id);
+        $events = [];
+        $checkCode = function () use ($id, $challenge, $code, $userAgent, &$events) {
+            $user = User::query()->lockForUpdate()->find($id);
             $open = $user === null ? null : $this->openLogin($user, $challenge);
 
             if ($open === null || $user->status !== Status::Active) {
-                throw new LoginCodeRejected(challengeEnded: true);
+                return new LoginCodeRejected(challengeEnded: true);
+            }
+
+            $state = $this->stateKey($id, $user);
+            if ($this->isSuspended($state)) {
+                $this->close($user, $challenge);
+
+                return new LoginCodeRejected(challengeEnded: true);
             }
 
             // Spent before the code is checked, so simultaneous guesses cannot share one.
             $attempt = $this->increment('login-code-attempts:'.$this->hash($challenge), self::CODE_MINUTES * 60);
 
             if ($attempt > self::MAX_CODE_ATTEMPTS) {
-                throw new LoginCodeRejected(challengeEnded: true);
+                return new LoginCodeRejected(challengeEnded: true);
             }
 
             if (! Hash::check($code, $open['code'])) {
-                $ended = $attempt === self::MAX_CODE_ATTEMPTS;
+                $suspended = RateLimiter::hit($this->dailyKey($state), self::DAILY_WINDOW_SECONDS) >= self::MAX_DAILY_WRONG_CODES;
+                $ended = $suspended || $attempt === self::MAX_CODE_ATTEMPTS;
 
-                if ($ended) {
-                    $this->close($user, $challenge);
+                if ($suspended) {
+                    $events[] = 'Login suspended after wrong codes.';
                 }
 
-                throw new LoginCodeRejected($ended);
+                if ($ended && $this->close($user, $challenge)) {
+                    $events[] = 'Login code challenge ended after wrong codes.';
+                }
+
+                // Commit the counters even when the API refuses the code.
+                return new LoginCodeRejected($ended);
             }
 
             // Single use: closed before the token exists.
@@ -123,7 +143,82 @@ class LoginCodeService
                 ? $this->issueToken($user, $userAgent, $open['expires_at'])
                 : null;
 
-            return $login ?? throw new LoginCodeRejected(challengeEnded: true);
+            return $login ?? new LoginCodeRejected(challengeEnded: true);
+        };
+        $result = $this->locked($id, fn () => DB::transaction($checkCode));
+
+        // Only after the commit: a log failure must never undo the counters.
+        foreach ($events as $event) {
+            $this->log($event, ['user_id' => $id]);
+        }
+
+        if ($result instanceof LoginCodeRejected) {
+            throw $result;
+        }
+
+        return $result;
+    }
+
+    /** @return array{resend_in: int, resends_remaining: int} */
+    public function resend(string $challenge): array
+    {
+        $id = $this->accountOf($challenge);
+        if ($id === null || ! config('auth.login_code_enabled')) {
+            throw new LoginCodeRejected(challengeEnded: true);
+        }
+
+        return $this->locked($id, function () use ($id, $challenge) {
+            try {
+                $result = DB::transaction(function () use ($id, $challenge) {
+                    $user = User::query()->lockForUpdate()->find($id);
+                    $open = $user === null ? null : $this->openLogin($user, $challenge);
+                    if ($open === null || $user->status !== Status::Active || $this->isSuspended($this->stateKey($id, $user))) {
+                        throw new LoginCodeRejected(challengeEnded: true);
+                    }
+
+                    $wait = max(0, $open['resend_at'] - now()->getTimestamp());
+                    $remaining = self::MAX_RESENDS - count($open['previous_codes']);
+                    if ($wait > 0 || $remaining === 0) {
+                        throw new HttpResponseException(response()->json([
+                            'message' => 'Too Many Attempts.',
+                            'resend_in' => $wait,
+                            'resends_remaining' => $remaining,
+                        ], 429));
+                    }
+
+                    $open['previous_codes'][] = $open['code'];
+                    do {
+                        $code = $this->generateCode();
+                    } while (collect($open['previous_codes'])->contains(fn (string $hash) => Hash::check($code, $hash)));
+
+                    $open['code'] = Hash::make($code);
+                    Notification::route('mail', $user->email)->notify(new LoginCode($code, self::CODE_MINUTES, resent: true));
+
+                    if ($open['expires_at'] <= now()->getTimestamp()) {
+                        throw new LoginCodeRejected(challengeEnded: true);
+                    }
+
+                    $open['resend_at'] = now()->getTimestamp() + self::SECONDS_BETWEEN_CODES;
+                    // Keep the send time even after the challenge is closed or expires.
+                    $keepUntil = now()->setTimestamp(max($open['expires_at'], $open['resend_at']));
+                    // The replacement and mail job use the same DB transaction, including with Redis as the main cache.
+                    $cache = Cache::store('login_code_resends');
+                    $replacement = ['challenge' => $this->hash($challenge), 'account_version' => $this->codeKey($user)] + $open;
+                    if (! $cache->put($this->resendKey($user), $replacement, $keepUntil)) {
+                        throw new RuntimeException('The replacement login code could not be stored.');
+                    }
+
+                    return ['resend_in' => self::SECONDS_BETWEEN_CODES, 'resends_remaining' => $remaining - 1];
+                });
+            } catch (LoginCodeRejected|HttpResponseException $exception) {
+                throw $exception;
+            } catch (Throwable $exception) {
+                $this->emailFailed($exception);
+            }
+
+            $this->log('Login code queued.', ['user_id' => $id, 'resend' => true]);
+
+            return $result;
         });
     }
 
@@ -135,13 +230,13 @@ class LoginCodeService
             return;
         }
 
-        $this->locked($id, function () use ($id, $challenge) {
-            $user = User::query()->find($id);
+        $this->locked($id, fn () => DB::transaction(function () use ($id, $challenge) {
+            $user = User::query()->lockForUpdate()->find($id);
 
             if ($user !== null) {
                 $this->close($user, $challenge);
             }
-        });
+        }));
     }
 
     private function checkPassword(?int $id, int|string $account, #[SensitiveParameter] array $credentials, ?string $userAgent): ?array
@@ -165,12 +260,12 @@ class LoginCodeService
             return null;
         }
 
-        if ($user->status !== Status::Active || $this->slot($user, '')->isLocked()) {
+        if ($user->status !== Status::Active || $this->isSuspended($state) || $this->slot($user, '')->isLocked()) {
             return null;
         }
 
         return $this->codeRequired($state)
-            ? $this->openChallenge($user)
+            ? $this->openChallenge($user, $state)
             : $this->issueToken($user, $userAgent);
     }
 
@@ -199,31 +294,67 @@ class LoginCodeService
     }
 
     /**
-     * @return array{challenge: string, expires_in: int}|null null when a login is open or a code was just sent
+     * @return array{challenge: string, expires_in: int, resend_in: int, resends_remaining: int}|null
      */
-    private function openChallenge(User $user): ?array
+    private function openChallenge(User $user, string $state): ?array
     {
         $challenge = Crypt::encryptString($user->id.'|'.Str::random(40));
-        $code = str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
-        $open = ['code' => Hash::make($code), 'expires_at' => now()->addMinutes(self::CODE_MINUTES)->getTimestamp()];
         $recentlySent = Cache::lock($this->codeKey($user).':sent', self::SECONDS_BETWEEN_CODES, $this->hash($challenge));
+        $claimed = false;
 
-        if (! $recentlySent->get() || ! $this->slot($user, $challenge)->get()) {
+        try {
+            $open = DB::transaction(function () use ($user, $state, $challenge, $recentlySent, &$claimed) {
+                User::query()->lockForUpdate()->find($user->id);
+                $replacement = $this->resendState($user);
+                if ($this->isSuspended($state)
+                    || ($replacement['resend_at'] ?? 0) > now()->getTimestamp()
+                    || ! $recentlySent->get()) {
+                    return null;
+                }
+
+                if (! $this->slot($user, $challenge)->get()) {
+                    $recentlySent->release();
+
+                    return null;
+                }
+
+                $claimed = true;
+                $code = $this->generateCode();
+                $open = [
+                    'code' => Hash::make($code),
+                    'expires_at' => now()->addMinutes(self::CODE_MINUTES)->getTimestamp(),
+                    'resend_at' => now()->getTimestamp() + self::SECONDS_BETWEEN_CODES,
+                    'previous_codes' => [],
+                ];
+                if (! Cache::put($this->challengeKey($challenge), $open, self::CODE_MINUTES * 60)) {
+                    throw new RuntimeException('The login code could not be stored.');
+                }
+                Notification::route('mail', $user->email)->notify(new LoginCode($code, self::CODE_MINUTES));
+
+                return $open;
+            });
+        } catch (Throwable $exception) {
+            if (! $claimed) {
+                throw $exception;
+            }
+
+            $this->close($user, $challenge);
+            $recentlySent->release();
+            $this->emailFailed($exception);
+        }
+
+        if ($open === null) {
             return null;
         }
 
-        try {
-            Cache::put($this->challengeKey($challenge), $open, self::CODE_MINUTES * 60);
-            Notification::route('mail', $user->email)->notify(new LoginCode($code, self::CODE_MINUTES));
-        } catch (Throwable $exception) {
-            $this->close($user, $challenge);
-            $recentlySent->release();
-            // Exception messages can contain database bindings or the notification payload.
-            report(new RuntimeException('Login code could not be queued ('.$exception::class.').'));
-            abort(503, 'The login code could not be sent.');
-        }
+        $this->log('Login code queued.', ['user_id' => $user->id, 'resend' => false]);
 
-        return ['challenge' => $challenge, 'expires_in' => self::CODE_MINUTES * 60];
+        return [
+            'challenge' => $challenge,
+            'expires_in' => max(0, $open['expires_at'] - now()->getTimestamp()),
+            'resend_in' => max(0, $open['resend_at'] - now()->getTimestamp()),
+            'resends_remaining' => self::MAX_RESENDS,
+        ];
     }
 
     /**
@@ -241,6 +372,7 @@ class LoginCodeService
 
             if ($user?->status !== Status::Active
                 || $this->codeKey($user) !== $this->codeKey($checked)
+                || $this->isSuspended($this->stateKey($user->id, $user))
                 || ($codeExpiresAt !== null && $codeExpiresAt <= now()->getTimestamp())) {
                 return null;
             }
@@ -254,13 +386,72 @@ class LoginCodeService
     }
 
     /**
-     * @return array{code: string, expires_at: int}|null null when the challenge is not the open one
+     * @return array{code: string, expires_at: int, resend_at: int, previous_codes: list<string>}|null
      */
     private function openLogin(User $user, string $challenge): ?array
     {
-        return $this->slot($user, $challenge)->isOwnedByCurrentProcess()
-            ? Cache::get($this->challengeKey($challenge))
-            : null;
+        if (! $this->slot($user, $challenge)->isOwnedByCurrentProcess()) {
+            return null;
+        }
+
+        $replacement = $this->resendState($user);
+        $open = ($replacement['challenge'] ?? null) === $this->hash($challenge)
+            ? $replacement
+            : Cache::get($this->challengeKey($challenge));
+
+        if ($open === null || $open['expires_at'] <= now()->getTimestamp()) {
+            return null;
+        }
+
+        // Challenges already open when this version was deployed have no resend metadata.
+        return $open + [
+            'resend_at' => $open['expires_at'] - (self::CODE_MINUTES * 60 - self::SECONDS_BETWEEN_CODES),
+            'previous_codes' => [],
+        ];
+    }
+
+    private function dailyKey(string $state): string
+    {
+        return "$state:wrong-codes";
+    }
+
+    private function isSuspended(string $state): bool
+    {
+        return RateLimiter::tooManyAttempts($this->dailyKey($state), self::MAX_DAILY_WRONG_CODES);
+    }
+
+    private function resendKey(User $user): string
+    {
+        return "login-code-resends:{$user->id}";
+    }
+
+    private function resendState(User $user): ?array
+    {
+        $resend = Cache::store('login_code_resends')->get($this->resendKey($user));
+
+        return ($resend['account_version'] ?? null) === $this->codeKey($user) ? $resend : null;
+    }
+
+    private function generateCode(): string
+    {
+        return str_pad((string) random_int(0, 999_999), 6, '0', STR_PAD_LEFT);
+    }
+
+    /** Support records are optional: a full disk or a missing permission must not fail the login. */
+    private function log(string $message, array $context): void
+    {
+        rescue(
+            fn () => Log::channel('login_code')->info($message, $context),
+            fn () => error_log('The login code log could not be written.'),
+            report: false,
+        );
+    }
+
+    private function emailFailed(Throwable $exception): never
+    {
+        // Exception messages can contain database bindings or the notification payload.
+        report(new RuntimeException('Login code could not be queued ('.$exception::class.').'));
+        abort(503, 'The login code could not be sent.');
     }
 
     /**

@@ -63,6 +63,11 @@ class LoginController extends Controller
         return response()->noContent();
     }
 
+    public function resendCode(LoginCodeRequest $request): JsonResponse
+    {
+        return response()->json($this->loginCodes->resend($request->validated('challenge')));
+    }
+
     public function destroy(Request $request): JsonResponse
     {
         $request->user()->currentAccessToken()->delete();

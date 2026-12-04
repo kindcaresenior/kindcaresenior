@@ -55,6 +55,9 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:6,1');
     Route::post('/login/code', [LoginController::class, 'completeWithCode'])
         ->middleware('throttle:10,1,login-code:');
+    Route::post('/login/code/resend', [LoginController::class, 'resendCode'])
+        ->name('login.code.resend')
+        ->middleware('throttle:6,1,login-code-resend:');
     Route::delete('/login/code', [LoginController::class, 'cancelCode'])
         ->middleware('throttle:10,1,login-code-cancel:');
 });

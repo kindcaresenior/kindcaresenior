@@ -1,6 +1,6 @@
 # TASK-758b — Código no login: limites e abuso
 
-**Status:** Planejada, para novo review. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
+**Status:** Implementada, para review. Homologação por instalação pendente. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758b-login-code-hardening`\
 **Depende de:** [TASK-758a](completed/TASK-758a-login-code-basic.md).
 
@@ -17,10 +17,18 @@ Fecha o que falta para ativar o código em produção.
 
 ## Critérios de aceite e testes
 
-- [ ] O reenvio respeita intervalo e máximo, invalida o código anterior e não zera as tentativas. Falha no enfileiramento mantém o código anterior. Reenvio e conferência simultâneos não deixam dois códigos válidos.
-- [ ] O décimo código errado em 24 horas suspende a entrada, mesmo em logins diferentes. Com a conta suspensa, a senha certa recebe a mesma resposta da errada, sem token e sem e-mail.
-- [ ] Vencida a exigência do código e com a suspensão ativa, a senha certa ainda recebe 422 e nenhum token é criado. Terminada a suspensão, o login volta a seguir a 758a.
-- [ ] A redefinição da senha libera na hora. Um código errado em andamento que seja contado depois dela não suspende a senha nova, e o primeiro login com ela recebe 200 e token.
-- [ ] Os logs não contêm código nem `challenge`.
-- [ ] Pest e Vitest cobrem os casos, com paridade de idiomas.
+- [x] O reenvio respeita intervalo e máximo, invalida o código anterior e não zera as tentativas. Falha no enfileiramento mantém o código anterior. Reenvio e conferência simultâneos não deixam dois códigos válidos.
+- [x] O décimo código errado em 24 horas suspende a entrada, mesmo em logins diferentes. Com a conta suspensa, a senha certa recebe a mesma resposta da errada, sem token e sem e-mail.
+- [x] Vencida a exigência do código e com a suspensão ativa, a senha certa ainda recebe 422 e nenhum token é criado. Terminada a suspensão, o login volta a seguir a 758a.
+- [x] A redefinição da senha libera na hora. Um código errado em andamento que seja contado depois dela não suspende a senha nova, e o primeiro login com ela recebe 200 e token.
+- [x] Os logs não contêm código nem `challenge`.
+- [x] Pest e Vitest cobrem os casos, com paridade de idiomas.
 - [ ] Homologação: login por código concluído na instalação, com o SMTP e o worker reais, e código recebido em até 1 minuto.
+
+## Resultado da validação local
+
+- Com MariaDB descartável, worker Laravel e MailHog, o primeiro e-mail chegou em 0,42 s com cache Redis e 0,43 s com cache de banco. O reenvio chegou em 1,72 s e 1,81 s, respectivamente, incluindo uma espera simulada de 1 s dentro da transação. A confirmação concorrente com o código anterior recebeu 422 nos dois casos, inclusive após a liberação antecipada do bloqueio no Redis. Só o código mais recente concluiu o login.
+- O código substituto e seu job de e-mail são gravados na mesma transação no banco principal. O teste de rollback provoca uma falha na gravação do código após o job ser enfileirado e confirma que o job é revertido e o código anterior continua válido.
+- O reenvio também mantém o intervalo de 60 segundos para abrir outro desafio, inclusive após cancelar, esgotar tentativas ou vencer o desafio atual. O envio e o prazo de espera são gravados na mesma transação.
+- Envios, encerramentos por tentativas e suspensões são gravados no canal `login_code`, mesmo quando a instalação usa `LOG_LEVEL=error`. A gravação ocorre depois da transação: uma falha no log não desfaz a contagem de erros nem muda a resposta.
+- A validação local usa MailHog. A entrega fora do spam e o worker ou cron da instalação precisam ser conferidos com o provedor real antes de ativar a funcionalidade.

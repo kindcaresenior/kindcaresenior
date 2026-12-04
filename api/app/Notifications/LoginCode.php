@@ -13,8 +13,14 @@ class LoginCode extends Notification implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
 
-    public function __construct(#[SensitiveParameter] private readonly string $code, private readonly int $expiresIn)
-    {
+    private bool $resent = false;
+
+    public function __construct(
+        #[SensitiveParameter] private readonly string $code,
+        private readonly int $expiresIn,
+        bool $resent = false,
+    ) {
+        $this->resent = $resent;
         $this->onConnection('transactional')->beforeCommit();
     }
 
@@ -30,6 +36,6 @@ class LoginCode extends Notification implements ShouldBeEncrypted, ShouldQueue
             ->view([
                 'html' => 'mail.login-code',
                 'text' => 'mail.login-code-text',
-            ], ['code' => $this->code, 'expiresIn' => $this->expiresIn]);
+            ], ['code' => $this->code, 'expiresIn' => $this->expiresIn, 'resent' => $this->resent]);
     }
 }

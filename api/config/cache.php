@@ -47,6 +47,13 @@ return [
             'lock_table' => env('DB_CACHE_LOCK_TABLE'),
         ],
 
+        // Replacements and transactional mail jobs commit together on the default connection.
+        'login_code_resends' => [
+            'driver' => 'database',
+            'connection' => null,
+            'table' => 'cache',
+        ],
+
         'file' => [
             'driver' => 'file',
             'path' => storage_path('framework/cache/data'),

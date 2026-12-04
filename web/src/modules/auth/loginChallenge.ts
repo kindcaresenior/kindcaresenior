@@ -1,4 +1,4 @@
-import type { LoginChallenge } from "./api";
+import type { LoginChallenge, LoginCodeResend } from "./api";
 
 // O login por código que esta aba abriu, para sobreviver ao recarregar da
 // página. Guarda só o identificador e o prazo, nunca a senha nem o código.
@@ -8,10 +8,23 @@ export interface StoredLoginChallenge {
   challenge: string;
   /** Epoch em milissegundos. */
   expiresAt: number;
+  resendAt?: number;
+  resendsRemaining?: number;
 }
 
-export function saveLoginChallenge({ challenge, expires_in }: LoginChallenge): StoredLoginChallenge {
-  const stored = { challenge, expiresAt: Date.now() + expires_in * 1000 };
+export function saveLoginChallenge({ challenge, expires_in, resend_in, resends_remaining }: LoginChallenge): StoredLoginChallenge {
+  return updateLoginResend({ challenge, expiresAt: Date.now() + expires_in * 1000 }, {
+    resend_in: resend_in ?? 0,
+    resends_remaining: resends_remaining ?? 3,
+  });
+}
+
+export function updateLoginResend(challenge: StoredLoginChallenge, resend: LoginCodeResend): StoredLoginChallenge {
+  const stored = {
+    ...challenge,
+    resendAt: Date.now() + resend.resend_in * 1000,
+    resendsRemaining: resend.resends_remaining,
+  };
   sessionStorage.setItem(KEY, JSON.stringify(stored));
   return stored;
 }

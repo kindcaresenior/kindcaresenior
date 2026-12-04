@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onUnmounted, ref } from "vue";
+import { computed, nextTick, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useTranslator } from "@/i18n";
 import BrandMark from "@/components/BrandMark.vue";
-import { clearLoginChallenge, readLoginChallenge, saveLoginChallenge, type StoredLoginChallenge } from "../loginChallenge";
+import { clearLoginChallenge, readLoginChallenge, saveLoginChallenge, updateLoginResend, type StoredLoginChallenge } from "../loginChallenge";
 
 const route = useRoute();
 const router = useRouter();
@@ -55,10 +55,21 @@ const handleSubmit = async (e: Event) => {
 const pending = ref<StoredLoginChallenge | null>(null);
 const code = ref("");
 const codeInput = ref<HTMLInputElement | null>(null);
+const isConfirming = ref(false);
+const resent = ref(false);
+const clock = ref(Date.now());
+const resendSeconds = computed(() => Math.max(0, Math.ceil(((pending.value?.resendAt ?? 0) - clock.value) / 1000)));
+// No último minuto, o código novo venceria antes de chegar.
+const canStillResend = computed(() => !!pending.value &&
+  Math.max(clock.value, pending.value.resendAt ?? 0) <= pending.value.expiresAt - 60_000);
+let countdown: ReturnType<typeof setInterval> | undefined;
 let deadline: ReturnType<typeof setTimeout> | undefined;
 
 function openCodeStep(challenge: StoredLoginChallenge) {
   pending.value = challenge;
+  clock.value = Date.now();
+  clearInterval(countdown);
+  countdown = setInterval(() => { clock.value = Date.now(); }, 1000);
   clearTimeout(deadline);
   deadline = setTimeout(() => closeCodeStep(t("auth.code.ended")), challenge.expiresAt - Date.now());
   void nextTick(() => codeInput.value?.focus());
@@ -66,9 +77,11 @@ function openCodeStep(challenge: StoredLoginChallenge) {
 
 function closeCodeStep(message: string | null = null) {
   clearTimeout(deadline);
+  clearInterval(countdown);
   clearLoginChallenge();
   pending.value = null;
   code.value = "";
+  resent.value = false;
   error.value = message;
 }
 
@@ -76,7 +89,9 @@ async function submitCode() {
   const current = pending.value;
   if (!current || isLoading.value) return;
   isLoading.value = true;
+  isConfirming.value = true;
   error.value = null;
+  resent.value = false;
 
   const result = await authStore.loginWithCode(current.challenge, code.value.replace(/\s/g, ""));
 
@@ -91,6 +106,7 @@ async function submitCode() {
     error.value = result.message;
   }
 
+  isConfirming.value = false;
   isLoading.value = false;
 }
 
@@ -99,6 +115,7 @@ async function backToPassword() {
   if (!current || isLoading.value) return;
   isLoading.value = true;
   error.value = null;
+  resent.value = false;
 
   // Sem o cancelamento, a senha certa seria recusada até o prazo acabar.
   const cancelled = await authStore.cancelLoginCode(current.challenge);
@@ -108,9 +125,42 @@ async function backToPassword() {
   isLoading.value = false;
 }
 
+async function resendCode() {
+  const current = pending.value;
+  if (!current || isLoading.value || resendSeconds.value > 0 || !canStillResend.value || current.resendsRemaining === 0) return;
+  isLoading.value = true;
+  error.value = null;
+  resent.value = false;
+
+  const result = await authStore.resendLoginCode(current.challenge);
+  if (pending.value?.challenge === current.challenge) {
+    if (result.success) {
+      pending.value = updateLoginResend(current, result.resend);
+      code.value = "";
+      resent.value = true;
+      void nextTick(() => codeInput.value?.focus());
+    } else if (result.challengeEnded) {
+      closeCodeStep(t("auth.code.ended"));
+    } else {
+      error.value = result.message;
+      if (Number.isFinite(result.retryIn)) {
+        pending.value = updateLoginResend(current, {
+          resend_in: Math.max(0, result.retryIn),
+          resends_remaining: result.remaining ?? current.resendsRemaining ?? 3,
+        });
+      }
+    }
+    clock.value = Date.now();
+  }
+  isLoading.value = false;
+}
+
 const stored = readLoginChallenge();
 if (stored) openCodeStep(stored);
-onUnmounted(() => clearTimeout(deadline));
+onUnmounted(() => {
+  clearTimeout(deadline);
+  clearInterval(countdown);
+});
 </script>
 
 <template>
@@ -138,6 +188,7 @@ onUnmounted(() => clearTimeout(deadline));
 
         <form v-if="pending" class="w-full flex flex-col gap-6" data-test="login-code-form" @submit.prevent="submitCode">
           <p id="login-code-help" class="body-md text-on-surface-variant" role="status">{{ t("auth.code.instructions") }}</p>
+          <p v-if="resent" class="body-sm text-primary" role="status">{{ t("auth.code.resent") }}</p>
           <div v-if="error" id="login-code-error" class="bg-error-container text-on-error-container body-sm rounded-md p-3" role="alert">
             {{ error }}
           </div>
@@ -161,8 +212,19 @@ onUnmounted(() => clearTimeout(deadline));
           </div>
 
           <button type="submit" class="btn-primary w-full" :disabled="isLoading" data-test="login-code-submit">
-            {{ t(isLoading ? "auth.code.submitting" : "auth.code.submit") }}
+            {{ t(isConfirming ? "auth.code.submitting" : "auth.code.submit") }}
           </button>
+          <button
+            v-if="pending.resendsRemaining !== 0 && canStillResend"
+            type="button"
+            class="label-md text-primary hover:underline self-center p-1 disabled:opacity-60"
+            :disabled="isLoading || resendSeconds > 0"
+            data-test="login-code-resend"
+            @click="resendCode"
+          >
+            {{ resendSeconds > 0 ? t("auth.code.resendIn", { seconds: resendSeconds }) : t("auth.code.resend") }}
+          </button>
+          <p v-else-if="pending.resendsRemaining === 0" class="body-sm text-on-surface-variant">{{ t("auth.code.resendLimit") }}</p>
           <button
             type="button"
             class="label-md text-primary hover:underline self-center p-1 disabled:opacity-60"

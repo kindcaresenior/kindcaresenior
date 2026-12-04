@@ -16,12 +16,17 @@ import {
   cancelLoginCode as apiCancelLoginCode,
   login as apiLogin,
   loginWithCode as apiLoginWithCode,
+  resendLoginCode as apiResendLoginCode,
   logout as apiLogout,
   fetchMe as apiFetchMe,
 } from "@/modules/auth/api";
 
 interface AuthError {
-  response?: { status?: number; data?: { message?: string; challenge_ended?: boolean } };
+  response?: {
+    status?: number;
+    headers?: Record<string, unknown>;
+    data?: { message?: string; challenge_ended?: boolean; resend_in?: number; resends_remaining?: number };
+  };
 }
 
 const translator: Translator = { t: i18n.global.t, te: i18n.global.te };
@@ -103,6 +108,21 @@ export const useAuthStore = defineStore("auth", () => {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  async function resendLoginCode(challenge: string) {
+    try {
+      return { success: true as const, resend: await apiResendLoginCode(challenge) };
+    } catch (err) {
+      const response = (err as AuthError)?.response;
+      return {
+        success: false as const,
+        challengeEnded: response?.data?.challenge_ended === true,
+        message: loginErrorMessage(err),
+        retryIn: response?.data?.resend_in ?? Number(response?.headers?.["retry-after"]),
+        remaining: response?.data?.resends_remaining,
+      };
     }
   }
 
@@ -235,6 +255,7 @@ export const useAuthStore = defineStore("auth", () => {
     login,
     loginWithCode,
     cancelLoginCode,
+    resendLoginCode,
     logout,
     fetchMe,
     hydrate,

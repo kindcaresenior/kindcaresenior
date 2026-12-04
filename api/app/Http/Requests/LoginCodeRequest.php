@@ -11,7 +11,7 @@ class LoginCodeRequest extends FormRequest
         return [
             'challenge' => ['required', 'string', 'max:1000'],
             // No format rule: a malformed code is refused like any wrong one.
-            'code' => [$this->isMethod('delete') ? 'exclude' : 'required', 'string', 'max:20'],
+            'code' => [$this->isMethod('delete') || $this->routeIs('login.code.resend') ? 'exclude' : 'required', 'string', 'max:20'],
         ];
     }
 }

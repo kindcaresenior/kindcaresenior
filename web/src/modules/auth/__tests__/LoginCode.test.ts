@@ -10,6 +10,7 @@ vi.mock("@/modules/auth/api", () => ({
   login: vi.fn(),
   loginWithCode: vi.fn(),
   cancelLoginCode: vi.fn(),
+  resendLoginCode: vi.fn(),
   logout: vi.fn(),
   fetchMe: vi.fn(),
 }));
@@ -63,7 +64,7 @@ const ENDED = "Este código não vale mais. Entre de novo com a senha.";
 
 describe("login with an e-mailed code", () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
     vi.resetAllMocks();
     localStorage.clear();
     sessionStorage.clear();
@@ -92,6 +93,97 @@ describe("login with an e-mailed code", () => {
     expect(localStorage.getItem("token")).toBe("new-token");
     expect(router.currentRoute.value.path).toBe("/residentes");
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it("counts down, resends, and preserves both the expiry and cooldown on reload", async () => {
+    api.login.mockResolvedValue({ challenge: "opaque", expires_in: 600, resend_in: 60, resends_remaining: 3 });
+    api.resendLoginCode.mockResolvedValue({ resend_in: 60, resends_remaining: 2 });
+    await open();
+    await submitPassword();
+    const resend = () => wrapper.get<HTMLButtonElement>("[data-test='login-code-resend']");
+    expect(resend().element.disabled).toBe(true);
+    expect(resend().text()).toBe("Reenviar em 60 s");
+
+    vi.advanceTimersByTime(60_000);
+    await flushPromises();
+    expect(resend().element.disabled).toBe(false);
+    const { expiresAt } = JSON.parse(sessionStorage.getItem("login-challenge")!);
+    await resend().trigger("click");
+    await flushPromises();
+    expect(api.resendLoginCode).toHaveBeenCalledWith("opaque");
+    expect(wrapper.text()).toContain("Novo código enviado");
+
+    wrapper.unmount();
+    await open();
+    expect(resend().text()).toBe("Reenviar em 60 s");
+    expect(JSON.parse(sessionStorage.getItem("login-challenge")!)).toMatchObject({ expiresAt, resendsRemaining: 2 });
+  });
+
+  it("keeps the code on a resend error and returns to the password on an ended challenge", async () => {
+    api.resendLoginCode.mockRejectedValueOnce(refusal(503, { message: "The login code could not be sent." }));
+    api.resendLoginCode.mockRejectedValueOnce(codeRefusal(true));
+    await open();
+    await submitPassword();
+    await wrapper.get("#login-code").setValue("123456");
+    await wrapper.get("[data-test='login-code-resend']").trigger("click");
+    await flushPromises();
+    expect(onCodeStep()).toBe(true);
+    expect(wrapper.get<HTMLInputElement>("#login-code").element.value).toBe("123456");
+    expect(alertText()).toContain("Não foi possível enviar");
+
+    await wrapper.get("[data-test='login-code-resend']").trigger("click");
+    await flushPromises();
+    expect(onCodeStep()).toBe(false);
+    expect(alertText()).toBe(ENDED);
+  });
+
+  it("clears the resend confirmation when a new code is submitted", async () => {
+    api.resendLoginCode.mockResolvedValue({ resend_in: 60, resends_remaining: 2 });
+    api.loginWithCode.mockRejectedValue(codeRefusal(false));
+    await open();
+    await submitPassword();
+    await wrapper.get("[data-test='login-code-resend']").trigger("click");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Novo código enviado");
+
+    await submitCode();
+    expect(alertText()).toContain("Código incorreto");
+    expect(wrapper.text()).not.toContain("Novo código enviado");
+  });
+
+  it("does not show the confirming label while resending, nor the resend notice when going back fails", async () => {
+    let finish!: (value: { resend_in: number; resends_remaining: number }) => void;
+    api.resendLoginCode.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    api.cancelLoginCode.mockRejectedValue(refusal(503, {}));
+    await open();
+    await submitPassword();
+    await wrapper.get("[data-test='login-code-resend']").trigger("click");
+    const submit = wrapper.get<HTMLButtonElement>("[data-test='login-code-submit']");
+    expect(submit.text()).toBe("Confirmar código");
+    expect(submit.element.disabled).toBe(true);
+
+    finish({ resend_in: 60, resends_remaining: 2 });
+    await flushPromises();
+    expect(wrapper.text()).toContain("Novo código enviado");
+    await wrapper.get("[data-test='login-code-back']").trigger("click");
+    await flushPromises();
+    expect(alertText()).toContain("Não foi possível voltar");
+    expect(wrapper.text()).not.toContain("Novo código enviado");
+  });
+
+  it("stops offering the resend in the last minute of the code", async () => {
+    api.login.mockResolvedValue({ challenge: "opaque", expires_in: 600, resend_in: 60, resends_remaining: 3 });
+    await open();
+    await submitPassword();
+    const resend = () => wrapper.find("[data-test='login-code-resend']").exists();
+    vi.advanceTimersByTime(540_000);
+    await flushPromises();
+    expect(resend()).toBe(true);
+    vi.advanceTimersByTime(1_000);
+    await flushPromises();
+    expect(resend()).toBe(false);
+    expect(onCodeStep()).toBe(true);
+    expect(wrapper.text()).not.toContain("Limite de reenvios");
   });
 
   it("signs in directly when the API does not ask for the code", async () => {

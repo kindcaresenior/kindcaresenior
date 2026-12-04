@@ -24,6 +24,13 @@ export interface LoginResponse {
 export interface LoginChallenge {
   challenge: string;
   expires_in: number;
+  resend_in?: number;
+  resends_remaining?: number;
+}
+
+export interface LoginCodeResend {
+  resend_in: number;
+  resends_remaining: number;
 }
 
 export async function login(credentials: LoginCredentials): Promise<LoginResponse | LoginChallenge> {
@@ -38,6 +45,10 @@ export async function loginWithCode(challenge: string, code: string): Promise<Lo
 
 export async function cancelLoginCode(challenge: string): Promise<void> {
   await api.delete("/login/code", { data: { challenge } });
+}
+
+export async function resendLoginCode(challenge: string): Promise<LoginCodeResend> {
+  return (await api.post<LoginCodeResend>("/login/code/resend", { challenge })).data;
 }
 
 export async function logout(): Promise<void> {

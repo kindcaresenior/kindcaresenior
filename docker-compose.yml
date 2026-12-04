@@ -105,6 +105,15 @@ services:
     networks:
       - repouso_net
 
+  mailhog:
+    image: mailhog/mailhog
+    container_name: repouso_care_mailhog
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILHOG_WEB_PORT:-8026}:8025"
+    networks:
+      - repouso_net
+
 networks:
   repouso_net:
     driver: bridge

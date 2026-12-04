@@ -73,6 +73,13 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'login_code' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/login-code.log'),
+            'level' => 'info',
+            'days' => 14,
+        ],
+
         'monthly' => [
             'driver' => 'monthly',
             'path' => storage_path('logs/laravel.log'),

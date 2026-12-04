@@ -12,18 +12,22 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\PersonalAccessToken;
+use Monolog\Handler\NullHandler;
 
 const INVALID_LOGIN = ['message' => 'The provided credentials are incorrect.'];
 
 beforeEach(function () {
     // The default store in production, with the same atomic operations as Redis.
     config(['auth.login_code_enabled' => true, 'cache.default' => 'database']);
+    $this->loginCodeLogging = config('logging.channels.login_code');
+    config(['logging.channels.login_code' => ['driver' => 'monolog', 'handler' => NullHandler::class]]);
     $this->freezeSecond();
     Sleep::fake();
     $this->notifications = Notification::getFacadeRoot();
@@ -114,7 +118,7 @@ it('signs in directly without a previous mistake, and only with the code after o
         'email' => $this->user->email, 'password' => 'password',
     ])->assertStatus(202)->assertJson(['message' => 'Login code required.', 'expires_in' => 600]);
 
-    expect(array_keys($pending->json()))->toBe(['message', 'challenge', 'expires_in'])
+    expect(array_keys($pending->json()))->toBe(['message', 'challenge', 'expires_in', 'resend_in', 'resends_remaining'])
         ->and($pending->headers->getCookies())->toBe([])
         ->and(PersonalAccessToken::count())->toBe(0);
     $this->getJson('/api/me')->assertUnauthorized();
@@ -514,6 +518,8 @@ it('runs every step under the lock of the account', function () {
     tryLogin()->assertTooManyRequests();
     tryLogin('wrong')->assertTooManyRequests();
     sendCode($challenge, sentCode())->assertTooManyRequests();
+    // Without resend_in, the 429 comes from the lock and not from the resend interval.
+    resendCode($challenge)->assertTooManyRequests()->assertJsonMissingPath('resend_in');
     $this->deleteJson('/api/login/code', ['challenge' => $challenge])->assertTooManyRequests();
     tryLogin('wrong', 'unknown@example.com')->assertUnprocessable();
 
@@ -560,6 +566,13 @@ it('writes the code and the advice in the e-mail', function () {
     }
 });
 
+it('explains in a replacement e-mail that the original deadline still applies', function () {
+    $mail = (new LoginCode('012345', 10, resent: true))->toMail(new AnonymousNotifiable);
+    foreach ($mail->view as $view) {
+        expect(view($view, $mail->viewData)->render())->toContain('012345', 'desde o primeiro pedido');
+    }
+});
+
 it('limits the code route by IP apart from the password', function () {
     $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.1']);
     for ($attempt = 0; $attempt < 10; $attempt++) {
@@ -569,4 +582,230 @@ it('limits the code route by IP apart from the password', function () {
     sendCode('unknown', '000000')->assertTooManyRequests();
     $this->postJson('/api/login')->assertUnprocessable();
     $this->deleteJson('/api/login/code', ['challenge' => 'unknown'])->assertNoContent();
+});
+
+function resendCode(string $challenge): TestResponse
+{
+    auth()->forgetGuards();
+
+    return test()->postJson('/api/login/code/resend', ['challenge' => $challenge]);
+}
+
+it('resends three times with the same deadline and invalidates each previous code', function () {
+    $challenge = openLoginCode();
+    $previous = sentCode();
+    $resends = [];
+    resendCode($challenge)->assertTooManyRequests()->assertJson(['resend_in' => 60, 'resends_remaining' => 3]);
+
+    foreach ([2, 1, 0] as $remaining) {
+        $this->travel(60)->seconds();
+        resendCode($challenge)->assertOk()->assertExactJson(['resend_in' => 60, 'resends_remaining' => $remaining]);
+        assertCodeRefused(sendCode($challenge, $previous), ended: false);
+        $previous = sentCode();
+        $resends[] = $previous;
+    }
+
+    expect(array_unique($resends))->toHaveCount(3);
+    $this->travel(60)->seconds();
+    resendCode($challenge)->assertTooManyRequests()->assertJson(['resends_remaining' => 0]);
+    Notification::assertSentOnDemandTimes(LoginCode::class, 4);
+    $this->travel(360)->seconds();
+    assertCodeRefused(sendCode($challenge, $previous), ended: true);
+});
+
+it('uses the replacement code without resetting attempts', function () {
+    $challenge = openLoginCode();
+    $previous = sentCode();
+    foreach (range(1, 4) as $number) {
+        assertCodeRefused(sendCode($challenge, wrongCode()), ended: false);
+    }
+    $this->travel(60)->seconds();
+    resendCode($challenge)->assertOk();
+    assertCodeRefused(sendCode($challenge, $previous), ended: true);
+    assertCodeRefused(sendCode($challenge, sentCode()), ended: true);
+    assertCodeRefused(resendCode($challenge), ended: true);
+
+});
+
+it('waits 60 seconds after a resend before opening another challenge', function (string $ending) {
+    $challenge = openLoginCode();
+    $this->travel($ending === 'expired' ? 570 : 60)->seconds();
+    resendCode($challenge)->assertOk();
+
+    if ($ending === 'cancelled') {
+        $this->deleteJson('/api/login/code', ['challenge' => $challenge])->assertNoContent();
+    } elseif ($ending === 'attempts') {
+        foreach (range(1, 5) as $attempt) {
+            assertCodeRefused(sendCode($challenge, wrongCode()), ended: $attempt === 5);
+        }
+    }
+
+    $elapsed = $ending === 'expired' ? 31 : 1;
+    $this->travel($elapsed)->seconds();
+    tryLogin()->assertUnprocessable()->assertExactJson(INVALID_LOGIN);
+    Notification::assertSentOnDemandTimes(LoginCode::class, 2);
+
+    $this->travel(60 - $elapsed)->seconds();
+    tryLogin()->assertStatus(202);
+    Notification::assertSentOnDemandTimes(LoginCode::class, 3);
+})->with(['cancelled', 'attempts', 'expired']);
+
+it('writes support records to the real login channel when the application level is error', function () {
+    $path = tempnam(sys_get_temp_dir(), 'login-code-test-');
+    expect($path)->toBeString();
+    config([
+        'logging.default' => 'single',
+        'logging.channels.single.level' => 'error',
+        'logging.channels.single.path' => "$path-app.log",
+        'logging.channels.login_code' => array_replace($this->loginCodeLogging, ['path' => "$path.log"]),
+    ]);
+    Log::forgetChannel('login_code');
+    Log::forgetChannel('single');
+
+    try {
+        $challenge = openLoginCode();
+        $this->travel(60)->seconds();
+        resendCode($challenge)->assertOk();
+        $code = sentCode();
+        for ($i = 1; $i <= 10; $i++) {
+            assertCodeRefused(sendCode($challenge, wrongCode()), ended: $i % 5 === 0);
+            if ($i === 5) {
+                $this->travel(60)->seconds();
+                $challenge = tryLogin()->assertStatus(202)->json('challenge');
+            }
+        }
+        Log::info('Ordinary application message.');
+
+        $files = glob("$path-????-??-??.log");
+        expect($files)->toHaveCount(1);
+        $records = file_get_contents($files[0]);
+        expect($records)
+            ->toContain('Login code queued.', '"resend":true', 'Login code challenge ended after wrong codes.', 'Login suspended after wrong codes.', '"user_id":'.$this->user->id)
+            ->not->toContain($challenge, $code, '"code":', '"challenge":');
+        expect(is_file("$path-app.log") ? file_get_contents("$path-app.log") : '')
+            ->not->toContain('Ordinary application message.');
+    } finally {
+        Log::forgetChannel('login_code');
+        Log::forgetChannel('single');
+        foreach (glob("$path*") as $file) {
+            unlink($file);
+        }
+    }
+});
+
+it('keeps every limit and response when the login log cannot be written', function () {
+    // A regular file as the parent directory fails for any user, root included.
+    $file = tempnam(sys_get_temp_dir(), 'login-code-test-');
+    $errors = ini_set('error_log', "$file-php");
+    config(['logging.channels.login_code' => array_replace($this->loginCodeLogging, ['path' => "$file/login-code.log"])]);
+    Log::forgetChannel('login_code');
+
+    try {
+        $challenge = openLoginCode();
+        $this->travel(60)->seconds();
+        resendCode($challenge)->assertOk();
+        for ($i = 1; $i <= 10; $i++) {
+            assertCodeRefused(sendCode($challenge, wrongCode()), ended: $i % 5 === 0);
+            if ($i === 5) {
+                assertCodeRefused(sendCode($challenge, sentCode()), ended: true);
+                $this->travel(60)->seconds();
+                $challenge = tryLogin()->assertStatus(202)->json('challenge');
+            }
+        }
+
+        $this->travel(60)->seconds();
+        tryLogin()->assertUnprocessable()->assertExactJson(INVALID_LOGIN);
+        expect(PersonalAccessToken::count())->toBe(0)
+            ->and(file_get_contents("$file-php"))->toContain('The login code log could not be written.');
+    } finally {
+        ini_set('error_log', (string) $errors);
+        Log::forgetChannel('login_code');
+        foreach (glob("$file*") as $path) {
+            unlink($path);
+        }
+    }
+});
+
+it('accepts the replacement code and ends the challenge', function () {
+    $challenge = openLoginCode();
+    $oldCode = sentCode();
+    $this->travel(60)->seconds();
+
+    resendCode($challenge)->assertOk();
+    assertCodeRefused(sendCode($challenge, $oldCode), ended: false);
+    sendCode($challenge, sentCode())->assertOk()->assertJsonStructure(['token']);
+    assertCodeRefused(resendCode($challenge), ended: true);
+});
+
+it('uses a separate IP limit for resending', function () {
+    $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.2']);
+    foreach (range(1, 6) as $ignored) {
+        assertCodeRefused(resendCode('unknown'), ended: true);
+    }
+    $this->withHeader('Origin', config('cors.allowed_origins')[0]);
+    $limited = resendCode('unknown')->assertTooManyRequests()->assertHeader('Retry-After');
+    expect($limited->headers->get('Access-Control-Expose-Headers'))->toContain('Retry-After');
+    assertCodeRefused(sendCode('unknown', '000000'), ended: true);
+});
+
+it('keeps the previous code and rolls back the replacement job if resending fails', function (bool $duringQueue) {
+    $challenge = openLoginCode();
+    $previous = sentCode();
+    $this->travel(60)->seconds();
+    Notification::swap($this->notifications);
+    Exceptions::fake();
+    if ($duringQueue) {
+        Queue::shouldReceive('connection')->with('transactional')->andThrow(new RuntimeException('secret payload'));
+    } else {
+        onceAtCacheKey(WritingKey::class, 'login-code-resends:'.$this->user->id, function () {
+            throw new RuntimeException('secret payload');
+        });
+    }
+
+    resendCode($challenge)->assertServiceUnavailable();
+    $this->assertDatabaseCount('jobs', 0);
+    sendCode($challenge, $previous)->assertOk();
+})->with(['while enqueuing' => true, 'while saving the replacement' => false]);
+
+it('suspends after ten wrong codes across challenges until the first error reaches 24 hours or the password is reset', function (bool $reset) {
+    $challenge = openLoginCode();
+    for ($i = 1; $i <= 10; $i++) {
+        assertCodeRefused(sendCode($challenge, wrongCode()), ended: $i % 5 === 0);
+        if ($i === 5) {
+            $this->travel(60)->seconds();
+            $challenge = tryLogin()->assertStatus(202)->json('challenge');
+        }
+    }
+
+    $this->travel(4)->hours();
+    tryLogin()->assertUnprocessable()->assertExactJson(INVALID_LOGIN);
+    expect(PersonalAccessToken::count())->toBe(0);
+    Notification::assertSentOnDemandTimes(LoginCode::class, 2);
+    if ($reset) {
+        $this->postJson('/api/reset-password', [
+            'email' => $this->user->email,
+            'token' => Password::broker()->createToken($this->user),
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ])->assertOk();
+        tryLogin('new-password')->assertOk()->assertJsonStructure(['token']);
+
+        return;
+    }
+    $this->travel(20 * 3600 - 60)->seconds();
+    tryLogin()->assertOk();
+})->with(['expires' => false, 'password reset' => true]);
+
+it('does not carry a wrong code counted during a password change to the new password', function () {
+    $challenge = openLoginCode();
+    for ($i = 1; $i <= 9; $i++) {
+        assertCodeRefused(sendCode($challenge, wrongCode()), ended: $i === 5);
+        if ($i === 5) {
+            $this->travel(60)->seconds();
+            $challenge = tryLogin()->assertStatus(202)->json('challenge');
+        }
+    }
+    onceLockExpiresAfter('update', ':wrong-codes', fn () => changePassword());
+    assertCodeRefused(sendCode($challenge, wrongCode()), ended: true);
+    tryLogin('new-password')->assertOk()->assertJsonStructure(['token']);
 });
