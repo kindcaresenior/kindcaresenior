@@ -1,4 +1,5 @@
 import { en as emergencyEn, ptBR as emergencyPtBR } from "./guide/areas/emergency.messages";
+import { en as reportsEn, ptBR as reportsPtBR } from "./guide/areas/reports.messages";
 
 export const ptBR = {
   help: {
@@ -17,6 +18,7 @@ export const ptBR = {
     guide: {
       areas: {
         emergency: emergencyPtBR,
+        reports: reportsPtBR,
       },
     },
   },
@@ -39,6 +41,7 @@ export const en: typeof ptBR = {
     guide: {
       areas: {
         emergency: emergencyEn,
+        reports: reportsEn,
       },
     },
   },

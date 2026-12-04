@@ -1,0 +1,203 @@
+export const ptBR = {
+  title: "Relatórios",
+  summary: "Indicadores da instituição em modo somente leitura. Cada relatório pode ser baixado em CSV.",
+  topics: {
+    hub: {
+      title: "Encontrar um relatório",
+      imageAlt: "Central de Relatórios no computador, com os cartões de cada relatório e o menu lateral.",
+      steps: [
+        "No computador, clique em “Relatórios” no menu lateral. No celular, toque em “Mais” e depois em “Relatórios”.",
+        "A Central de Relatórios mostra só os relatórios que o seu papel pode abrir.",
+        "Os relatórios só mostram dados. Eles não alteram os registros.",
+        "Clique no cartão do relatório que você quer ver.",
+        "Para ver quem acessou ou alterou um registro, clique em “Histórico de atividades” no fim da página, quando disponível.",
+      ],
+    },
+    residentEvolution: {
+      title: "Ver a evolução de um residente",
+      steps: [
+        "Abra “Relatórios” e clique em “Evolução do residente”.",
+        "Em “Buscar residente”, digite pelo menos duas letras do nome e escolha o residente na lista.",
+        "Veja os dados do residente, os indicadores, os gráficos do período, como “Pressão arterial e frequência cardíaca”, e a “Medicação no período”.",
+        "Depois de escolher o residente, mude o período em “De” e “Até” e clique em “Aplicar”. Ou clique em “7 dias”, “30 dias” ou “90 dias”.",
+        "Em “Histórico de evoluções”, escolha um turno para filtrar. Clique na seta de um registro para ver os detalhes.",
+        "Depois que o relatório carregar, clique em “Exportar CSV” no topo da página para baixar o relatório do residente.",
+      ],
+      tip: "No celular, toque no botão com as datas para mostrar os campos “De” e “Até”.",
+    },
+    nursingEvolutions: {
+      title: "Consultar as evoluções de enfermagem",
+      steps: [
+        "Abra “Relatórios” e clique em “Evoluções de Enfermagem”.",
+        "Escolha o período em “De” e “Até” e clique em “Aplicar”. Ou clique em “7 dias”, “30 dias” ou “90 dias”.",
+        "Filtre a lista pelo nome em “Buscar residente”, pelo “Residente” ou pelo “Turno”.",
+        "Clique na seta de um registro para ver os sinais vitais e a descrição da evolução.",
+        "Para baixar os registros do período, clique em “Exportar CSV”.",
+        "Para registrar uma nova evolução, clique em “Nova evolução”. Essa ação abre a tela de registro e não altera este relatório.",
+      ],
+      tip: "“Ver ficha do residente” aparece dentro de cada registro aberto e leva à ficha do residente.",
+    },
+    occupancy: {
+      title: "Ver a ocupação da instituição",
+      imageAlt: "Relatório de Ocupação no computador, com o período, o botão Exportar CSV, os indicadores e as barras por status, nível de cuidado e faixa etária.",
+      steps: [
+        "Abra “Relatórios” e clique em “Ocupação”.",
+        "Para mudar o período, escolha as datas em “De” e “Até” e clique em “Aplicar”. Ou clique em “7 dias”, “30 dias” ou “90 dias”.",
+        "Veja “Residentes ativos”, “Admissões no período” e “Altas no período”.",
+        "Veja as barras de “Por status”, “Por nível de cuidado” e “Por faixa etária”.",
+        "Em “Detalhamento”, veja cada residente com quarto, status, nível de cuidado, datas e idade.",
+        "Para baixar a lista, clique em “Exportar CSV”.",
+      ],
+      tip: "Este relatório não mostra taxa de ocupação, porque o sistema não guarda a quantidade de leitos.",
+    },
+    medicationAdherence: {
+      title: "Acompanhar a adesão à medicação",
+      steps: [
+        "Abra “Relatórios” e clique em “Adesão à medicação”.",
+        "Escolha o período em “De” e “Até” e clique em “Aplicar”. Ou clique em “7 dias”, “30 dias” ou “90 dias”.",
+        "Em “Residente”, escolha um residente ou “Todos”. A lista muda na hora.",
+        "Toque em um ou mais status (“Pendente”, “Administrada”, “Atrasada” ou “Cancelada”) para filtrar. Toque de novo para desmarcar.",
+        "Veja a “Taxa de adesão” e a tabela “Por residente”. A tabela “Por cuidador(a)” aparece quando houver dados.",
+        "Para baixar os dados, clique em “Exportar CSV”.",
+      ],
+      tip: "Doses canceladas não entram no cálculo da taxa de adesão.",
+    },
+    stock: {
+      title: "Consultar o estoque e as movimentações",
+      steps: [
+        "Abra “Relatórios” e clique em “Estoque”.",
+        "Digite em “Buscar por nome, princípio ativo ou lote” ou preencha “Vence em até (dias)”. Depois clique em “Aplicar”.",
+        "Marque “Abaixo do mínimo” ou “Controlados” para filtrar na hora.",
+        "Veja os indicadores e a coluna “Nível” de cada medicamento: “Zerado”, “Abaixo do mínimo” ou “Normal”.",
+        "Para baixar a posição do estoque, clique em “Exportar CSV”.",
+        "Para entradas, baixas por dose e ajustes, clique em “Ver movimentações de estoque”.",
+      ],
+      tip: "Use “Limpar filtros” para apagar a busca e os filtros. Na tela de movimentações, filtre por “Medicamento” ou por “Tipo de movimentação”.",
+    },
+    nutrition: {
+      title: "Acompanhar a alimentação e a hidratação",
+      steps: [
+        "Abra “Relatórios” e clique em “Nutrição”.",
+        "Escolha o período em “De” e “Até” e clique em “Aplicar”. Ou clique em “7 dias”, “30 dias” ou “90 dias”.",
+        "Em “Tipo de dieta” ou “Tipo de refeição”, escolha um tipo para filtrar. Para ver tudo, escolha “Todos”.",
+        "Veja os indicadores, como “Aceitação média”, “Recusas” e “Líquidos ingeridos”.",
+        "Veja a tabela “Por residente”, com as refeições e os líquidos de cada um.",
+        "Para baixar os dados, clique em “Exportar CSV”.",
+      ],
+      tip: "A meta de líquidos vem da prescrição nutricional do residente.",
+    },
+    history: {
+      title: "Ver o histórico de atividades",
+      steps: [
+        "Na Central de Relatórios, clique em “Histórico de atividades” no fim da página.",
+        "Ou, na página inicial, clique em “Ver todo o histórico” no cartão “Atividade Recente”, quando ele aparecer.",
+        "Use os filtros “Todos”, “Evoluções”, “Atualizações”, “Acessos” e “Medicamentos” para ver um tipo de atividade.",
+        "Cada atividade mostra o título, a hora e quem fez. Quando foi o sistema, aparece “Sistema”.",
+        "Use as setas ao lado do número da página para ir a outras páginas.",
+      ],
+      tip: "Para voltar à página inicial, use a seta no topo da tela.",
+    },
+  },
+};
+
+export const en: typeof ptBR = {
+  title: "Reports",
+  summary: "Facility indicators in read-only mode. Each report can be downloaded as CSV.",
+  topics: {
+    hub: {
+      title: "Find a report",
+      imageAlt: "Reports Hub on a computer, with the cards of each report and the side menu.",
+      steps: [
+        "On a computer, click “Reports” in the side menu. On a phone, tap “More” and then “Reports”.",
+        "The Reports Hub shows only the reports your role can open.",
+        "The reports only show data. They do not change any record.",
+        "Click the card of the report you want to see.",
+        "To see who viewed or changed a record, click “Activity history” at the bottom of the page, when available.",
+      ],
+    },
+    residentEvolution: {
+      title: "View a resident's evolution",
+      steps: [
+        "Open “Reports” and click “Resident evolution”.",
+        "In “Search residents”, type at least two letters of the name and choose the resident from the list.",
+        "See the resident's details, the indicators, the charts for the period, such as “Blood pressure and heart rate”, and the “Medication in the period”.",
+        "After choosing the resident, change the period in “From” and “To” and click “Apply”. Or click “7 days”, “30 days” or “90 days”.",
+        "In “Evolution history”, choose a shift to filter. Click the arrow of a record to see the details.",
+        "After the report loads, click “Export CSV” at the top of the page to download the resident's report.",
+      ],
+      tip: "On a phone, tap the button with the dates to show the “From” and “To” fields.",
+    },
+    nursingEvolutions: {
+      title: "View nursing evolutions",
+      steps: [
+        "Open “Reports” and click “Nursing Evolutions”.",
+        "Choose the period in “From” and “To” and click “Apply”. Or click “7 days”, “30 days” or “90 days”.",
+        "Filter the list by name in “Search residents”, by “Resident” or by “Shift”.",
+        "Click the arrow of a record to see its vital signs and the description of the evolution.",
+        "To download the records of the period, click “Export CSV”.",
+        "To record a new evolution, click “New evolution”. This opens the page to write a record and does not change this report.",
+      ],
+      tip: "“View resident record” appears inside each opened record and opens the resident's record.",
+    },
+    occupancy: {
+      title: "See the facility occupancy",
+      imageAlt: "Occupancy Report on a computer, with the period fields, the Export CSV button, the indicators and the bars by status, care level and age range.",
+      steps: [
+        "Open “Reports” and click “Occupancy”.",
+        "To change the period, choose the dates in “From” and “To” and click “Apply”. Or click “7 days”, “30 days” or “90 days”.",
+        "See “Active residents”, “Admissions in period” and “Discharges in period”.",
+        "See the bars under “By status”, “By care level” and “By age range”.",
+        "Under “Details”, see each resident with room, status, care level, dates and age.",
+        "To download the list, click “Export CSV”.",
+      ],
+      tip: "This report does not show an occupancy rate, because the system does not store the number of beds.",
+    },
+    medicationAdherence: {
+      title: "Follow medication adherence",
+      steps: [
+        "Open “Reports” and click “Medication adherence”.",
+        "Choose the period in “From” and “To” and click “Apply”. Or click “7 days”, “30 days” or “90 days”.",
+        "In “Resident”, choose a resident or “All”. The list changes at once.",
+        "Click one or more statuses (“Pending”, “Administered”, “Late” or “Cancelled”) to filter. Click again to clear it.",
+        "See the “Adherence rate” and the table “By resident”. The table “By caregiver” appears when there is data.",
+        "To download the data, click “Export CSV”.",
+      ],
+      tip: "Cancelled doses do not count in the adherence rate.",
+    },
+    stock: {
+      title: "Check stock and stock movements",
+      steps: [
+        "Open “Reports” and click “Stock”.",
+        "Type in “Search by name, active ingredient or lot” or fill in “Expires within (days)”. Then click “Apply”.",
+        "Check “Below minimum” or “Controlled” to filter at once.",
+        "See the indicators and the “Level” column of each medication: “Out of stock”, “Below minimum” or “Regular”.",
+        "To download the stock position, click “Export CSV”.",
+        "For entries, dose deductions and adjustments, click “View stock movements”.",
+      ],
+      tip: "Use “Clear filters” to clear the search and the filters. On the movements page, filter by “Medication” or by “Movement type”.",
+    },
+    nutrition: {
+      title: "Check meals and hydration",
+      steps: [
+        "Open “Reports” and click “Nutrition”.",
+        "Choose the period in “From” and “To” and click “Apply”. Or click “7 days”, “30 days” or “90 days”.",
+        "In “Diet type” or “Meal type”, choose a type to filter. To see everything, choose “All”.",
+        "See the indicators, such as “Average acceptance”, “Refusals” and “Fluids consumed”.",
+        "See the table “By resident”, with the meals and the fluids of each one.",
+        "To download the data, click “Export CSV”.",
+      ],
+      tip: "The fluid target comes from the resident's nutritional prescription.",
+    },
+    history: {
+      title: "See the activity history",
+      steps: [
+        "In the Reports Hub, click “Activity history” at the bottom of the page.",
+        "Or, on the home page, click “View all history” in the “Recent Activity” card, when it is shown.",
+        "Use the filters “All”, “Evolutions”, “Updates”, “Access” and “Medications” to see one type of activity.",
+        "Each activity shows its title, the time and who did it. When the system did it, “System” appears.",
+        "Use the arrows next to the page number to go to other pages.",
+      ],
+      tip: "To go back to the home page, use the arrow at the top of the screen.",
+    },
+  },
+};
