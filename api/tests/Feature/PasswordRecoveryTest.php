@@ -2,7 +2,9 @@
 
 use App\Enums\Status;
 use App\Models\User;
+use App\Notifications\PasswordResetLink;
 use Database\Seeders\PermissionSeeder;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Hash;
@@ -194,4 +196,15 @@ it('requires TLS on the SMTP transport by default and supports explicit opt-out'
     Mail::purge('smtp');
 
     expect(Mail::mailer('smtp')->getSymfonyTransport()->isTlsRequired())->toBeFalse();
+});
+
+it('writes the link, its deadline and the advice in the e-mail', function () {
+    config(['app.name' => 'Lar & Vida']);
+    $url = 'https://client.example/redefinir-senha?token=abc&email=ana%40example.com';
+    $mail = (new PasswordResetLink($url, 60))->toMail(new AnonymousNotifiable);
+    $html = view($mail->view['html'], $mail->viewData)->render();
+    $text = view($mail->view['text'], $mail->viewData)->render();
+
+    expect($html)->toContain('href="'.e($url).'"', '60 minutos', 'pode ignorar este e-mail', 'Equipe Lar &amp; Vida')
+        ->and($text)->toContain($url, '60 minutos', 'pode ignorar este e-mail', 'Equipe Lar & Vida');
 });
