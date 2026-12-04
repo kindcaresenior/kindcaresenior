@@ -5,12 +5,12 @@
 
 | Recorte | Entrega | Pode ativar em produção? |
 |---|---|---|
-| [758a — Fluxo básico](TASK-758a-login-code-basic.md) | Senha certa depois de erro pede o código. Um só login por código aberto por conta, sem operação concorrente. | Não, só em teste |
+| [758a — Fluxo básico](completed/TASK-758a-login-code-basic.md) | Senha certa depois de erro pede o código. Um só login por código aberto por conta, sem operação concorrente. | Não, só em teste |
 | [758b — Limites e abuso](TASK-758b-login-code-hardening.md) | Reenvio, limite diário e suspensão | Sim, após validar o e-mail da instalação |
 | [758c — Validade da sessão](completed/TASK-758c-session-security.md) | API só por token. Sessão vence com 12 horas sem uso ou 7 dias | Sim, independe do código |
 | [758d — Gerenciar sessões](completed/TASK-758d-session-management.md) | Ver as sessões em Configurações e encerrar as escolhidas | Sim, após a 758c |
 
-Cada recorte é um PR. Ordem recomendada: c e d (concluídas), a, b. A c e a d não dependem do código. A a depende da c, que fecha o acesso por cookie.
+Cada recorte é um PR. Ordem recomendada: c, d e a (concluídas), b. A c e a d não dependem do código. A a depende da c, que fecha o acesso por cookie.
 
 ## Contexto
 

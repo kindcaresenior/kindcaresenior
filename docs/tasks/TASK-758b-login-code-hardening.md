@@ -2,7 +2,7 @@
 
 **Status:** Planejada, para novo review. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758b-login-code-hardening`\
-**Depende de:** [TASK-758a](TASK-758a-login-code-basic.md).
+**Depende de:** [TASK-758a](completed/TASK-758a-login-code-basic.md).
 
 Fecha o que falta para ativar o código em produção.
 
