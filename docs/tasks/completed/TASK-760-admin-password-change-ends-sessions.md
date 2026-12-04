@@ -1,8 +1,8 @@
 # TASK-760 — Encerrar as sessões quando o administrador troca a senha
 
-**Status:** Implementada, para review.\
+**Status:** Concluída (na `develop`, `6eaa6cf`).\
 **Branch:** `feature/TASK-760-admin-password-change-ends-sessions`\
-**Depende de:** nada pendente. Independe da [TASK-758b](completed/TASK-758b-login-code-hardening.md).\
+**Depende de:** nada pendente. Independe da [TASK-758b](TASK-758b-login-code-hardening.md).\
 **Referências:** `api/app/Services/UserService.php`, `api/app/Services/EmployeeService.php`, `api/app/Services/PasswordRecoveryService.php`, `web/src/modules/users/views/UserFormView.vue`, `web/src/modules/funcionarios/views/EmployeeFormView.vue`, `docs/modules/usuarios-e-funcionarios.md`.
 
 ## Contexto
@@ -42,7 +42,7 @@ O administrador troca a senha em dois lugares, e os dois precisam mudar:
 ### Documentação
 
 - Regra em `docs/modules/usuarios-e-funcionarios.md`, na seção de senha e na tabela de efeitos.
-- Atualizar o trecho sobre a troca pelo administrador na [TASK-758](TASK-758-login-code-after-failure.md).
+- Atualizar o trecho sobre a troca pelo administrador na [TASK-758](../TASK-758-login-code-after-failure.md).
 
 ## Critérios de aceite e testes
 
