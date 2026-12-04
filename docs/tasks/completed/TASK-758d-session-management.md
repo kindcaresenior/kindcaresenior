@@ -1,6 +1,6 @@
 # TASK-758d — Gerenciar as próprias sessões
 
-**Status:** Concluída (na `develop`, `f74d7e6`). Decisões na [TASK-758](../TASK-758-login-code-after-failure.md).\
+**Status:** Concluída (na `develop`, `f74d7e6`). Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758d-session-management`\
 **Depende de:** [TASK-758c](TASK-758c-session-security.md), que deixa a API somente por token e define quais sessões são válidas.\
 **Referências:** `api/app/Http/Controllers/Auth/LoginController.php`, `api/app/Services/UserService.php`, `web/src/modules/settings/SettingsView.vue`, `web/src/modules/settings/components/ChangePasswordCard.vue`.
@@ -34,7 +34,7 @@ Entrar em outro dispositivo nunca desconecta os demais. As exceções são de se
 - troca da senha em Configurações, que encerra as outras e avisa isso no cartão (TASK-756);
 - conta desativada pelo administrador (TASK-739).
 
-A troca de senha pelo administrador não encerra sessões hoje. É a decisão em aberto da [TASK-758](../TASK-758-login-code-after-failure.md).
+A troca de senha pelo administrador não encerra sessões hoje. É a decisão em aberto da [TASK-758](TASK-758-login-code-after-failure.md).
 
 ## Critérios de aceite e testes
 

@@ -1,6 +1,6 @@
 # TASK-758a — Código no login: fluxo básico
 
-**Status:** Concluída (na `develop`, `420fb5e`). Decisões na [TASK-758](../TASK-758-login-code-after-failure.md).\
+**Status:** Concluída (na `develop`, `420fb5e`). Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758a-login-code-basic`\
 **Depende de:** [TASK-757](TASK-757-forgot-password.md) e [TASK-758c](TASK-758c-session-security.md) (API somente por token) na `develop`.\
 **Referências:** `api/app/Http/Controllers/Auth/LoginController.php`, `api/routes/api.php`, `api/app/Services/PasswordRecoveryService.php`, `api/app/Services/UserService.php`, `web/src/modules/auth/views/LoginView.vue`, `web/src/modules/auth/api.ts`, `web/src/shared/stores/auth.ts`.

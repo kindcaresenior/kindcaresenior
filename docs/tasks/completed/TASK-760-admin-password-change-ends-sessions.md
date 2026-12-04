@@ -42,7 +42,7 @@ O administrador troca a senha em dois lugares, e os dois precisam mudar:
 ### Documentação
 
 - Regra em `docs/modules/usuarios-e-funcionarios.md`, na seção de senha e na tabela de efeitos.
-- Atualizar o trecho sobre a troca pelo administrador na [TASK-758](../TASK-758-login-code-after-failure.md).
+- Atualizar o trecho sobre a troca pelo administrador na [TASK-758](TASK-758-login-code-after-failure.md).
 
 ## Critérios de aceite e testes
 

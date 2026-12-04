@@ -1,6 +1,6 @@
 # TASK-758b — Código no login: limites e abuso
 
-**Status:** Concluída (na `develop`, `ae250c8`) e homologada na primeira instalação em 04/12/2026. Decisões na [TASK-758](../TASK-758-login-code-after-failure.md).\
+**Status:** Concluída (na `develop`, `ae250c8`) e homologada na primeira instalação em 04/12/2026. Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758b-login-code-hardening`\
 **Depende de:** [TASK-758a](TASK-758a-login-code-basic.md).
 
