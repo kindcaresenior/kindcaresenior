@@ -269,6 +269,23 @@ it('audits every dose removed or changed by prescription edits with the authenti
         && $e->action === 'delete');
 });
 
+it('suspends a prescription whose first dose time comes from the database with seconds', function () {
+    // MariaDB and MySQL return TIME columns as HH:MM:SS; SQLite returns what was written.
+    Prescription::whereKey($this->prescription->id)->update([
+        'frequency_type' => 'fixed',
+        'interval_hours' => 12,
+        'first_dose_time' => '08:00:00',
+    ]);
+    $dose = ($this->dose)('pending', '20:00', '15.00');
+
+    $this->actingAs($this->nurse)->patchJson($this->prescriptionUrl, ['status' => 'suspended'])->assertOk();
+
+    $prescription = $this->prescription->fresh();
+    expect($prescription->status->value)->toBe('suspended')
+        ->and($prescription->frequency_times)->toBe(['08:00', '20:00'])
+        ->and(MedicationSchedule::find($dose->id))->toBeNull();
+});
+
 it('audits doses removed when the medication is discontinued, with the authenticated user', function () {
     Event::fake([RecordModified::class]);
     $dose = ($this->dose)('pending', '20:00', '15.00');
