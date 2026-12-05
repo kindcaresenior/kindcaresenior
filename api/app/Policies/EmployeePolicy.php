@@ -23,16 +23,12 @@ class EmployeePolicy extends BasePolicy
 
     public function create(User $user): bool
     {
-        return $user->hasRole('admin') || ($user->hasRole('nurse') && $user->facility_id !== null);
+        return $user->hasRole('admin');
     }
 
     public function update(User $user, Employee $employee): bool
     {
-        if ($user->hasRole('admin')) {
-            return true;
-        }
-
-        return $user->hasRole('nurse') && $employee->facility_id === $user->facility_id;
+        return $user->hasRole('admin');
     }
 
     public function delete(User $user, Employee $employee): bool

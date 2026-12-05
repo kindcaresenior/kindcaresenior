@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { storeToRefs } from "pinia";
 import AppModal from "@/shared/components/AppModal.vue";
 import { useAllergiesStore } from "@/modules/allergies";
+import { listAllergyCatalog, type AllergyCatalogItem } from "@/modules/allergies/api";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useTranslator } from "@/i18n";
 
@@ -18,6 +19,8 @@ const canWrite = computed(() => hasRole(["admin", "nurse"]));
 const severityOptions = ["mild", "moderate", "severe"] as const;
 
 const showForm = ref(false);
+const catalog = ref<AllergyCatalogItem[]>([]);
+let catalogRequest = 0;
 const form = reactive({ name: "", severity: "mild", notes: "", identified_at: "" });
 
 const openForm = () => {
@@ -27,26 +30,18 @@ const openForm = () => {
   form.severity = "mild";
   form.identified_at = "";
   showForm.value = true;
+  catalog.value = [];
+  const request = ++catalogRequest;
+  listAllergyCatalog().then((items) => {
+    if (request === catalogRequest) catalog.value = items;
+  }).catch(() => {});
 };
 
 const closeForm = () => {
   showForm.value = false;
+  catalogRequest++;
   store.clearError();
 };
-
-// Sugestões do input de nome da alergia. NÃO são texto de UI: são o próprio
-// dado que o usuário digita e que vai para o banco, então traduzi-las quebraria
-// o registro da alergia.
-const catalog = [
-  "Dipirona",
-  "Penicilina",
-  "Amendoim",
-  "Leite",
-  "Glúten",
-  "Pólen",
-  "Látex",
-  "Frutos do mar",
-];
 
 const severityLabel = (severity: string | null) =>
   t(`residents.allergies.severity.${severity ?? "unknown"}`);
@@ -117,9 +112,12 @@ const severityBadgeClass = (severity: string | null) => {
 };
 
 const onSubmit = async () => {
+  const normalize = (value: string) => value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const normalizedName = normalize(form.name);
+  const matches = catalog.value.filter((item) => normalize(item.name) === normalizedName);
   try {
     await store.add(props.residentId, {
-      name: form.name,
+      ...(matches.length === 1 ? { allergy_id: matches[0]!.id } : { name: form.name }),
       severity: form.severity,
       notes: form.notes || null,
       identified_at: form.identified_at || null,
@@ -252,7 +250,7 @@ onMounted(() => {
             autofocus
           />
           <datalist id="allergy-catalog">
-            <option v-for="item in catalog" :key="item" :value="item" />
+            <option v-for="item in catalog" :key="item.id" :value="item.name" />
           </datalist>
         </div>
 

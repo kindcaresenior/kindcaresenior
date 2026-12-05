@@ -2,12 +2,20 @@ import { createRouter, createWebHistory, type RouteLocationNormalized, type Rout
 import HomeView from "@/modules/home/views/Home.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
+import { metaAllowsUser } from "./access";
 import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { NUTRITION_DASHBOARD_ROLES, NUTRITION_ENTRY_PATH, NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 
-const routes = [
-  { path: "/configuracoes", name: "settings", component: () => import("@/modules/settings/SettingsView.vue"), meta: { requiresAuth: true, roles: ["admin"] } },
+// Exported so tests can build a router with the real names and `meta.roles`.
+export const routes = [
+  // Help center (placeholder while the module is in development). Any
+  // signed-in user reaches it from the topbar.
+  { path: "/ajuda", name: "help", component: () => import("@/modules/help/views/HelpView.vue"), meta: { requiresAuth: true } },
+  // Settings: every signed-in user sets the language there; the global
+  // parameters inside the page stay admin-only (view and API).
+  { path: "/configuracoes", name: "settings", component: () => import("@/modules/settings/SettingsView.vue"), meta: { requiresAuth: true } },
   {
     path: "/",
     name: "landing",
@@ -25,6 +33,18 @@ const routes = [
     name: "dashboard-history",
     component: () => import("@/modules/home/views/HistoryView.vue"),
     meta: { requiresAuth: true },
+  },
+  {
+    path: "/esqueci-senha",
+    name: "forgot-password",
+    component: () => import("@/modules/auth/views/PasswordRecoveryView.vue"),
+    meta: { requiresAuth: false },
+  },
+  {
+    path: "/redefinir-senha",
+    name: "reset-password",
+    component: () => import("@/modules/auth/views/PasswordRecoveryView.vue"),
+    meta: { requiresAuth: false, allowAuthenticated: true },
   },
   {
     path: "/login",
@@ -56,7 +76,8 @@ const routes = [
     path: "/usuarios",
     name: "users",
     component: () => import("@/modules/users/views/UserListView.vue"),
-    meta: { requiresAuth: true },
+    // Same role as `UserPolicy::viewAny`.
+    meta: { requiresAuth: true, roles: ["admin"] },
   },
   {
     path: "/usuarios/novo",
@@ -74,7 +95,9 @@ const routes = [
     path: "/residentes",
     name: "resident-list",
     component: () => import("@/modules/residentes/views/ResidentListView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+    // `topbarSearch`: the view teleports its search box into the topbar, so
+    // the topbar shows the mobile search button only on this route.
+    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"], topbarSearch: true },
   },
   {
     path: "/residentes/novo",
@@ -194,6 +217,13 @@ const routes = [
     component: () => import("@/modules/reports/views/StockReportView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
+  // Histórico de movimentações (TASK-733c): `viewStock` da ReportPolicy.
+  {
+    path: "/reports/stock-movements",
+    name: "reports-stock-movements",
+    component: () => import("@/modules/reports/views/StockMovementReportView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
+  },
   {
     path: "/reports/nutrition",
     name: "reports-nutrition",
@@ -201,10 +231,17 @@ const routes = [
     meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse"] },
   },
   {
+    path: NUTRITION_ENTRY_PATH,
+    name: NUTRITION_ROUTES.entry,
+    // The guard chooses a destination after the user's roles have loaded.
+    component: { render: () => null },
+    meta: { requiresAuth: true, roles: NUTRITION_ENTRY_ROLES },
+  },
+  {
     path: "/nutrition/dashboard",
     name: "nutrition-dashboard",
     component: () => import("@/modules/nutrition/views/SeniorNutriDashboardView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] },
+    meta: { requiresAuth: true, roles: NUTRITION_DASHBOARD_ROLES },
   },
   // Visão Clínica (TASK-307). O NOME é `nutrition-prescription-new` de
   // propósito: é o destino do atalho "Nova Prescrição" do dashboard
@@ -222,6 +259,12 @@ const routes = [
     path: "/nutrition/clinical/residents/:residentId/prescriptions/new",
     name: "nutrition-prescription-create",
     component: () => import("@/modules/nutrition/views/PrescriptionCreateView.vue"),
+    meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
+  },
+  {
+    path: "/nutrition/clinical/residents/:residentId/prescriptions/:prescriptionId(\\d+)?",
+    name: "nutrition-prescription-view",
+    component: () => import("@/modules/nutrition/views/PrescriptionView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "nutritionist"] },
   },
   // Cozinha & Produção / KDS (TASK-308). NOME `nutrition-kitchen-map` de
@@ -262,7 +305,7 @@ const routes = [
     path: "/funcionarios/:id",
     name: "funcionarios-detail",
     component: () => import("@/modules/funcionarios/views/EmployeeDetailView.vue"),
-    meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] },
+    meta: { requiresAuth: true, roles: ["admin", "nurse"] },
   },
   {
     path: "/funcionarios/:id/editar",
@@ -369,18 +412,26 @@ router.beforeEach(
         return {
           name: "login",
           query: {
-            redirect: to.path,
+            redirect: to.fullPath,
           },
         };
       }
 
-      if (to.meta.roles && !hasRole(to.meta.roles)) {
+      if (!metaAllowsUser(to.meta, hasRole)) {
         return "/dashboard";
+      }
+
+      if (to.name === NUTRITION_ROUTES.entry) {
+        return {
+          name: hasRole(NUTRITION_DASHBOARD_ROLES)
+            ? NUTRITION_ROUTES.dashboard
+            : NUTRITION_ROUTES.kitchenMap,
+        };
       }
     }
 
     // Se a rota não requer autenticação
-    if (!to.meta.requiresAuth && authStore.isAuthenticated) {
+    if (!to.meta.requiresAuth && !to.meta.allowAuthenticated && authStore.isAuthenticated) {
       return "/dashboard";
     }
 

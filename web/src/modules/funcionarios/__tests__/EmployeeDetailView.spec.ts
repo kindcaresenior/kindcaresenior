@@ -52,7 +52,7 @@ const baseEmployee = {
   phone: "(11) 98765-4321",
   birth_date: "1985-04-12",
   admission_date: "2024-02-01",
-  position: { id: 2, name: "Enfermeiro" },
+  position: { id: 2, name: "Enfermeiro", code: "nurse" },
   registry: "COREN 12345",
   wing: { id: 3, name: "Ala A", type: "wing", floor: "Térreo", status: "active" },
   access: { id: 12, email: "carlos@test.com", role: "nurse" },
@@ -117,6 +117,22 @@ describe("EmployeeDetailView", () => {
 
     expect(wrapper.find("[data-test='position-badge']").text()).toContain("Enfermeiro");
     expect(wrapper.find("[data-test='status-badge']").text()).toContain("Ativo");
+  });
+
+  it("colors the position badge by code, so renaming the position keeps the color", async () => {
+    const wrapper = mountPage({ ...baseEmployee, position: { id: 2, name: "Técnico de enfermagem", code: "nurse" } });
+    await flushPromises();
+
+    expect(wrapper.get("[data-test='position-badge']").classes()).toContain("badge-success");
+  });
+
+  it("renders a linked user without a role and keeps the edit action available", async () => {
+    const wrapper = mountPage({ ...baseEmployee, access: { ...baseEmployee.access, role: null } });
+    await flushPromises();
+
+    expect(wrapper.get("[data-test='employee-access-role']").text()).toBe("Sem papel");
+    await wrapper.get("[data-test='edit-employee']").trigger("click");
+    expect(push).toHaveBeenCalledWith({ name: "funcionarios-edit", params: { id: 7 } });
   });
 
   describe("botão Escala", () => {

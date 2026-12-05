@@ -96,7 +96,7 @@ class MedicationAdministrationService
             $schedule->update($update);
 
             if ($to === MedicationScheduleStatus::Administered) {
-                $this->stock->deduct($medication, $schedule->dose_quantity, $user->id);
+                $this->stock->deduct($medication, $schedule, $user);
             }
 
             $this->auditAfterCommit($schedule, $user, 'update');
@@ -147,7 +147,7 @@ class MedicationAdministrationService
                         'notes' => $notes,
                     ]);
 
-                    $this->stock->deduct($medications->get($prescription->medication_id), $schedule->dose_quantity, $user->id);
+                    $this->stock->deduct($medications->get($prescription->medication_id), $schedule, $user);
 
                     $this->auditAfterCommit($schedule, $user, 'create');
 

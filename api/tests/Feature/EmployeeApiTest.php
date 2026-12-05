@@ -119,10 +119,96 @@ it('requires role and password when access is enabled', function () {
     expect($noPassword->json('errors.password'))->not->toBeNull();
 });
 
-it('allows a nurse to create an employee', function () {
+it('does not allow a nurse to create an employee', function () {
     $nurse = User::factory()->withRole('nurse')->create();
 
-    $this->actingAs($nurse)->postJson('/api/employees', employeePayload())->assertStatus(201);
+    $this->actingAs($nurse)->postJson('/api/employees', employeePayload())->assertForbidden();
+});
+
+it('allows a nurse to list and view employees from the same facility', function () {
+    $nurse = User::factory()->withRole('nurse')->create();
+    $employee = Employee::factory()->create(['facility_id' => $nurse->facility_id]);
+    $this->actingAs($nurse)->getJson('/api/employees')->assertOk()->assertJsonFragment(['id' => $employee->id]);
+    $this->getJson("/api/employees/{$employee->id}")->assertOk();
+    $this->putJson("/api/employees/{$employee->id}", ['name' => 'Changed'])->assertForbidden();
+});
+
+it('supports the employee access roles and preserves the head nurse role', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $response = $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(), 'access_enabled' => true, 'role' => 'head_nurse', 'password' => 'password123',
+    ])->assertCreated()->assertJsonPath('data.access.role', 'head_nurse');
+    $user = User::findOrFail($response->json('data.user_id'));
+    expect($user->hasRole('head_nurse'))->toBeTrue()->and($user->hasRole('nurse'))->toBeTrue();
+    $this->putJson('/api/employees/'.$response->json('data.id'), ['access_enabled' => true, 'role' => 'head_nurse'])->assertOk();
+    expect($user->refresh()->hasRole('nurse'))->toBeTrue();
+});
+
+it('creates employees with the supported access role', function (string $role) {
+    $admin = User::factory()->withRole('admin')->create();
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(), 'access_enabled' => true, 'role' => $role, 'password' => 'password123',
+    ])->assertCreated()->assertJsonPath('data.access.role', $role);
+})->with(['nurse', 'head_nurse', 'caregiver', 'nutritionist', 'kitchen', 'doctor']);
+
+it('updates the access role of an employee', function (string $role) {
+    $admin = User::factory()->withRole('admin')->create();
+    $user = User::factory()->withRole('caregiver')->create();
+    $employee = Employee::factory()->create(['user_id' => $user->id, 'status' => 'active']);
+    $this->actingAs($admin)->putJson("/api/employees/{$employee->id}", [
+        'access_enabled' => true, 'role' => $role,
+    ])->assertOk()->assertJsonPath('data.access.role', $role);
+    expect($user->refresh()->hasRole($role))->toBeTrue();
+    if ($role === 'head_nurse') {
+        expect($user->hasRole('nurse'))->toBeTrue();
+    }
+})->with(['head_nurse', 'nutritionist', 'kitchen']);
+
+it('allows a nutritionist created through an employee to sign in', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(), 'access_enabled' => true, 'role' => 'nutritionist', 'password' => 'password123',
+    ])->assertCreated();
+
+    auth()->forgetGuards();
+    auth()->shouldUse('web');
+    $this->postJson('/api/login', ['email' => employeePayload()['email'], 'password' => 'password123'])
+        ->assertOk()->assertJsonPath('user.roles.0', 'nutritionist');
+});
+
+it('rejects roles that cannot be assigned through employees', function (string $role) {
+    $admin = User::factory()->withRole('admin')->create();
+    $this->actingAs($admin)->postJson('/api/employees', [
+        ...employeePayload(), 'access_enabled' => true, 'role' => $role, 'password' => 'password123',
+    ])->assertUnprocessable()->assertJsonValidationErrors('role');
+})->with(['admin', 'familiar']);
+
+it('preserves unsupported roles when an employee is edited without a role', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $linked = User::factory()->withRole('admin')->create();
+    $employee = Employee::factory()->create(['user_id' => $linked->id, 'status' => 'active']);
+    $this->actingAs($admin)->putJson("/api/employees/{$employee->id}", ['access_enabled' => true])->assertOk();
+    expect($linked->refresh()->hasRole('admin'))->toBeTrue();
+});
+
+it('keeps a linked user without roles when an employee is edited without a role', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $linked = User::factory()->create();
+    $employee = Employee::factory()->create(['user_id' => $linked->id, 'status' => 'active']);
+
+    $this->actingAs($admin)->getJson("/api/employees/{$employee->id}")->assertOk()->assertJsonPath('data.access.role', null);
+    $this->putJson("/api/employees/{$employee->id}", ['access_enabled' => true])->assertOk();
+    expect($linked->refresh()->roles()->count())->toBe(0);
+});
+
+it('returns the head nurse as the main role regardless of assignment order', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $user = User::factory()->withRole('nurse')->create();
+    $user->assignRole('head_nurse');
+    $employee = Employee::factory()->create(['user_id' => $user->id]);
+    $this->actingAs($admin)->getJson("/api/employees/{$employee->id}")->assertOk()->assertJsonPath('data.access.role', 'head_nurse');
+    $this->putJson("/api/employees/{$employee->id}", ['access_enabled' => true, 'role' => 'head_nurse'])->assertOk();
+    expect($user->refresh()->hasRole('nurse'))->toBeTrue()->and($user->hasRole('head_nurse'))->toBeTrue();
 });
 
 it('does not allow a caregiver to create an employee', function () {
@@ -263,7 +349,7 @@ it('lets admin create an employee in another facility', function () {
         ->and(User::find($response->json('data.user_id'))->facility_id)->toBe($otherFacility->id);
 });
 
-it('ignores facility_id sent by a nurse on create', function () {
+it('rejects employee creation by a nurse for another facility', function () {
     $nurse = User::factory()->withRole('nurse')->create();
     $otherFacility = Facility::factory()->create();
 
@@ -272,8 +358,7 @@ it('ignores facility_id sent by a nurse on create', function () {
         'facility_id' => $otherFacility->id,
     ]);
 
-    $response->assertStatus(201);
-    expect($response->json('data.facility_id'))->toBe($nurse->facility_id);
+    $response->assertForbidden();
 });
 
 it('rejects an unknown facility_id', function () {
@@ -498,7 +583,7 @@ it('lets admin move an employee and the linked user to another facility', functi
         ->and($user->refresh()->facility_id)->toBe($otherFacility->id);
 });
 
-it('ignores facility_id sent by a nurse on update', function () {
+it('rejects employee updates by a nurse', function () {
     $nurse = User::factory()->withRole('nurse')->create();
     $employee = Employee::factory()->create(['facility_id' => $nurse->facility_id]);
     $otherFacility = Facility::factory()->create();
@@ -507,7 +592,7 @@ it('ignores facility_id sent by a nurse on update', function () {
         'facility_id' => $otherFacility->id,
     ]);
 
-    $response->assertStatus(200);
+    $response->assertForbidden();
     expect($employee->refresh()->facility_id)->toBe($nurse->facility_id);
 });
 

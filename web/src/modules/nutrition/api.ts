@@ -46,9 +46,12 @@ export interface NutritionDashboard {
   alerts: NutritionDashboardAlerts;
 }
 
-export async function getNutritionDashboard(): Promise<NutritionDashboard> {
+export async function getNutritionDashboard(
+  options: { signal?: AbortSignal } = {},
+): Promise<NutritionDashboard> {
   const { data } = await api.get<{ data: NutritionDashboard }>(
     "/nutrition/dashboard",
+    { signal: options.signal },
   );
   return data.data;
 }
@@ -128,13 +131,15 @@ export interface NutritionalPrescription {
   notes: string | null;
   created_at: string;
   resident?: NutritionalPrescriptionResident;
+  dietitian?: { id: number; name: string; email: string } | null;
   meals?: PrescribedMeal[];
 }
 
 // Payload de POST /api/nutritional-prescriptions. NUNCA enviar
 // `facility_id`/`dietitian_id` (regras `prohibited` → 422) e sempre manter
-// `is_active` fora do payload (o service assume `true` por padrão; enviá-lo
-// como `false` criaria a nova inativa SEM ativar nenhuma).
+// `is_active` e `valid_until` fora do payload (a API os recusa com 422: toda
+// prescrição nova nasce ativa e sem fim). `valid_from` é `YYYY-MM-DD`, nunca
+// posterior ao dia de hoje no fuso do sistema.
 export interface NutritionalPrescriptionPayload {
   resident_id: number;
   diet_type: DietType;
@@ -143,6 +148,7 @@ export interface NutritionalPrescriptionPayload {
   caloric_target_kcal: number | null;
   hydration_target_ml: number | null;
   valid_from: string;
+  notes: string | null;
   meals: Array<{
     meal_type: MealType;
     scheduled_time: string;
@@ -218,11 +224,33 @@ export async function createNutritionalPrescription(
   return data.data;
 }
 
+// Current day in the system time zone (`GET /api/system/today`): the only
+// reference for "today" in the prescription wizard (the browser clock and
+// time zone may differ from the API's).
+export async function getSystemDay(): Promise<{ date: string; timezone: string }> {
+  const { data } = await api.get<{ data: { date: string; timezone: string } }>(
+    "/system/today",
+  );
+  return data.data;
+}
+
+export async function getSystemToday(): Promise<string> {
+  return (await getSystemDay()).date;
+}
+
 export async function getNutritionalPrescription(
   id: number,
 ): Promise<NutritionalPrescription> {
   const { data } = await api.get<{ data: NutritionalPrescription }>(
     `/nutritional-prescriptions/${id}`,
+  );
+  return data.data;
+}
+
+export async function closeNutritionalPrescription(id: number): Promise<NutritionalPrescription> {
+  const { data } = await api.put<{ data: NutritionalPrescription }>(
+    `/nutritional-prescriptions/${id}`,
+    { is_active: false },
   );
   return data.data;
 }
@@ -352,8 +380,7 @@ export interface MealIngestionLog {
 
 export interface MealIngestionLogPayload {
   resident_id: number;
-  // Opcional: o registo do cuidador à beira do leito não exige amarrar a uma
-  // refeição da prescrição (o backend aceita `null`).
+  // Null when there is no prescribed meal to link.
   prescribed_meal_id?: number | null;
   ingestion_status: IngestionStatus;
   notes?: string | null;

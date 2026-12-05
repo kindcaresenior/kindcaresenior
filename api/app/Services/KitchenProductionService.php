@@ -67,7 +67,6 @@ class KitchenProductionService
     public function getExceptionsList(int $facilityId, ?MealType $mealType = null): Collection
     {
         $prescriptions = $this->activePrescriptions($facilityId)
-            ->whereHas('resident', fn (Builder $query) => $query->where('status', ResidentStatus::Active->value))
             ->with(array_merge(
                 ['resident:id,name,room,status'],
                 $this->mealRelations($mealType)
@@ -83,7 +82,6 @@ class KitchenProductionService
     public function getTrayLabelsData(int $facilityId, ?MealType $mealType = null): Collection
     {
         $prescriptions = $this->activePrescriptions($facilityId)
-            ->whereHas('resident', fn (Builder $query) => $query->where('status', ResidentStatus::Active->value))
             ->with(array_merge(
                 ['resident:id,name,room,status', 'resident.allergies'],
                 $this->mealRelations($mealType)
@@ -116,7 +114,8 @@ class KitchenProductionService
     {
         return NutritionalPrescription::query()
             ->where('facility_id', $facilityId)
-            ->where('is_active', true);
+            ->where('is_active', true)
+            ->whereHas('resident', fn (Builder $query) => $query->where('status', ResidentStatus::Active->value));
     }
 
     private function mealRelations(?MealType $mealType): array

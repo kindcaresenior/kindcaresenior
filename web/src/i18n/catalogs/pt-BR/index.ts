@@ -24,6 +24,7 @@ import { ptBR as vitalSigns } from "@/modules/vital-signs/messages";
 import { ptBR as anthropometry } from "@/modules/anthropometry/messages";
 import { ptBR as wings } from "@/modules/wings/messages";
 import { ptBR as settings } from "@/modules/settings/messages";
+import { ptBR as help } from "@/modules/help/messages";
 import common from "./common";
 import errors from "./errors";
 
@@ -33,6 +34,7 @@ import errors from "./errors";
 export const messages = {
   ...common,
   ...settings,
+  ...help,
   ...errors,
   ...allergies,
   ...auth,

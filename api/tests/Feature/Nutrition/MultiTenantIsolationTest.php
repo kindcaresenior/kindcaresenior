@@ -7,7 +7,9 @@ use App\Models\NutritionalPrescription;
 use App\Models\PrescribedMeal;
 use App\Models\PrescribedMealItem;
 use App\Models\Resident;
+use App\Models\SystemSetting;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PermissionSeeder;
 
 beforeEach(function () {
@@ -135,12 +137,14 @@ it('prescription isolation: admin A receives 403 when viewing a facility B presc
         ->assertStatus(403);
 });
 
-it('prescription isolation: admin A receives 403 when deleting a facility B prescription', function () {
+it('prescription isolation: DELETE of a facility B prescription answers 405 and leaves it untouched', function () {
     $prescriptionB = makePrescription($this->residentB);
 
     $this->actingAs($this->adminA)
         ->deleteJson("/api/nutritional-prescriptions/{$prescriptionB->id}")
-        ->assertStatus(403);
+        ->assertStatus(405);
+
+    $this->assertNotSoftDeleted('nutritional_prescriptions', ['id' => $prescriptionB->id]);
 });
 
 it('prescription isolation: facility A list does not contain facility B IDs', function () {
@@ -189,24 +193,28 @@ it('operational record isolation: caregiver A cannot record hydration for a faci
 });
 
 it('operational record isolation: facility A daily total excludes facility B milliliters', function () {
+    SystemSetting::query()->updateOrCreate(['key' => 'default_timezone'], ['value' => 'America/Sao_Paulo']);
+    $this->travelTo(CarbonImmutable::parse('2026-11-27 01:30:00', 'UTC'));
+
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityA->id,
         'resident_id' => $this->residentA->id,
         'logged_by_user_id' => $this->caregiverA->id,
         'amount_ml' => 500,
-        'recorded_at' => now(), // the factory default (up to 12 h ago) leaves "today" after midnight UTC
+        'recorded_at' => '2026-11-26 13:00:00',
     ]);
     HydrationLog::factory()->create([
         'facility_id' => $this->facilityB->id,
         'resident_id' => $this->residentB->id,
         'logged_by_user_id' => $this->caregiverB->id,
         'amount_ml' => 999,
-        'recorded_at' => now(),
+        'recorded_at' => '2026-11-27 01:00:00',
     ]);
 
     $totalA = $this->actingAs($this->caregiverA)
         ->getJson("/api/caregiver/hydrations/resident/{$this->residentA->id}/daily-total")
         ->assertStatus(200)
+        ->assertJsonPath('data.date', '2026-11-26')
         ->json('data.total_ml');
 
     expect($totalA)->toBe(500);

@@ -19,7 +19,11 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // Comma-separated list in production (the SPA origin); `*` when unset.
+    'allowed_origins' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('CORS_ALLOWED_ORIGINS', '*')),
+    ))),
 
     'allowed_origins_patterns' => [],
 
@@ -27,8 +31,8 @@ return [
 
     // The SPA downloads report CSVs through axios (Bearer token, not a link),
     // so the browser must expose Content-Disposition for it to read the file
-    // name the API sends (e.g. resident-evolution-17-2026-11-25.csv).
-    'exposed_headers' => ['Content-Disposition'],
+    // name the API sends (e.g. resident-evolution-17-2026-11-25.csv). Retry-After feeds the countdown to resend the login code.
+    'exposed_headers' => ['Content-Disposition', 'Retry-After'],
 
     'max_age' => 0,
 

@@ -26,8 +26,7 @@ class NutritionReportController extends Controller
         return response()->json([
             'data' => app(NutritionReportService::class)->build(
                 $facilityId,
-                $request->fromDate(),
-                $request->toDate(),
+                $request->period(),
                 $this->dietType($request),
                 $this->mealType($request),
             ),
@@ -50,12 +49,11 @@ class NutritionReportController extends Controller
 
         return app(CsvReportExporter::class)->download(
             slug: 'nutrition',
-            date: $request->toDate()->toDateString(),
+            date: $request->period()->to,
             columns: self::CSV_COLUMNS,
             rows: app(NutritionReportService::class)->csvRows(
                 $facilityId,
-                $request->fromDate(),
-                $request->toDate(),
+                $request->period(),
                 $this->dietType($request),
                 $this->mealType($request),
             ),

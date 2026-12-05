@@ -13,6 +13,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -34,6 +37,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'email_version',
     ];
 
     public function facility(): BelongsTo
@@ -95,19 +99,34 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
-        static::created(function (User $user) {
-            if ($user->roles()->count() === 0) {
-                logger()->warning("User [{$user->id}] {$user->email} created without any role.", [
-                    'user_id' => $user->id,
-                    'facility_id' => $user->facility_id,
-                ]);
-
-                if (app()->environment('production')) {
-                    throw new \RuntimeException(
-                        "User [{$user->email}] was created without a role. Assign a role before saving."
-                    );
-                }
+        // Going back to a previous address must not revive a login code sent to it.
+        static::updating(function (User $user) {
+            if ($user->isDirty('email')) {
+                $user->email_version = Str::random(16);
             }
+        });
+
+        // Reset links are stored by address: one sent to an address the account
+        // leaves must not work again if the account goes back to it.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('email')) {
+                Password::broker()->deleteToken((new User)->forceFill(['email' => $user->getOriginal('email')]));
+            }
+        });
+
+        // Roles are assigned right after the insert (UserService, seeders) and
+        // the requests already require one, so the check waits for the
+        // surrounding transaction and only warns: refusing here would break
+        // every user creation.
+        static::created(function (User $user) {
+            DB::afterCommit(function () use ($user) {
+                if ($user->roles()->count() === 0) {
+                    logger()->warning("User [{$user->id}] {$user->email} created without any role.", [
+                        'user_id' => $user->id,
+                        'facility_id' => $user->facility_id,
+                    ]);
+                }
+            });
         });
     }
 }

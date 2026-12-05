@@ -3,6 +3,8 @@ import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useRouteAccess } from "@/router/access";
+import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import { useResidentsStore } from "@/modules/residentes";
 import { useDashboardStore } from "@/modules/home";
 import DashboardStatCard from "../components/DashboardStatCard.vue";
@@ -13,6 +15,7 @@ import {
   formatFeedTime,
   formatAuthorIcon,
   userRoleLabelKey,
+  homeAreaFor,
 } from "@/modules/home/utils";
 
 const { t, te } = useTranslator();
@@ -30,11 +33,13 @@ const authStore = useAuthStore();
 const residentsStore = useResidentsStore();
 const dashboardStore = useDashboardStore();
 const { hasRole } = usePermission();
+const { canAccess } = useRouteAccess();
 
-// O papel `doctor` só lê contatos e plantões: a API recusa os dados operacionais.
-const emergencyOnly = computed(
-  () => hasRole("doctor") && !hasRole(["admin", "head_nurse", "nurse", "caregiver"]),
-);
+// Só os papéis da `DashboardPolicy` recebem os dados: os outros (cozinha,
+// nutrição, médico, familiar) veem o cartão da própria área e nada é pedido à
+// API, em vez de cartões "Indisponível" com 403 (TASK-736).
+const areaCard = computed(() => homeAreaFor(hasRole));
+const showDashboard = computed(() => areaCard.value === null);
 
 const firstName = computed(() => authStore.user?.name?.trim().split(/\s+/)[0] ?? t("common.sidebar.fallbackUser"));
 
@@ -43,7 +48,7 @@ const todayLabel = computed(() => {
 });
 
 onMounted(() => {
-  if (emergencyOnly.value) return;
+  if (!showDashboard.value) return;
   residentsStore.fetchActiveCount();
   dashboardStore.loadAttention();
   dashboardStore.loadAlerts();
@@ -54,6 +59,13 @@ onMounted(() => {
 const activeCount = computed(() => residentsStore.activeCount);
 const activeLoading = computed(() => residentsStore.activeCountLoading);
 const activeError = computed(() => residentsStore.activeCountError);
+
+// Visível para quem abre a tela de registro de ingestão (`meta.roles`).
+const canRegisterIntake = computed(() => canAccess(NUTRITION_ROUTES.intakeRegister));
+
+function goToIntake() {
+  router.push({ name: NUTRITION_ROUTES.intakeRegister });
+}
 
 function goToNewResident() {
   router.push({ name: "resident-new" });
@@ -111,34 +123,48 @@ function retryResidents() {
             {{ todayLabel }}
           </p>
         </div>
-        <button
-          v-if="!emergencyOnly"
-          class="btn-primary self-start md:self-auto"
-          data-test="new-record-btn"
-          @click="goToNewResident"
-        >
-          <span class="material-symbols-outlined">add</span>
-          {{ t("home.dashboard.newRecord") }}
-        </button>
+        <div v-if="showDashboard || canRegisterIntake" class="flex flex-wrap gap-2 self-start md:self-auto">
+          <!-- Refeição e hidratação em 2 toques: atalho → botão do residente (TASK-737) -->
+          <button
+            v-if="canRegisterIntake"
+            type="button"
+            class="btn-secondary"
+            data-test="intake-shortcut"
+            @click="goToIntake"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">water_drop</span>
+            {{ t("home.dashboard.intakeShortcut") }}
+          </button>
+          <button
+            v-if="showDashboard"
+            class="btn-primary"
+            data-test="new-record-btn"
+            @click="goToNewResident"
+          >
+            <span class="material-symbols-outlined">add</span>
+            {{ t("home.dashboard.newRecord") }}
+          </button>
+        </div>
       </header>
 
       <section
-        v-if="emergencyOnly"
+        v-if="areaCard"
         class="bg-surface-container-lowest rounded-md shadow-sm p-6 md:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        data-test="emergency-only-card"
+        data-test="area-card"
+        :data-area="areaCard.area"
       >
         <div>
-          <h2 class="headline-md text-on-surface">{{ t("common.nav.emergencyContacts") }}</h2>
-          <p class="body-md text-on-surface-variant mt-1">{{ t("home.dashboard.emergencyOnlyHint") }}</p>
+          <h2 class="headline-md text-on-surface">{{ t(`home.dashboard.area.${areaCard.area}.title`) }}</h2>
+          <p class="body-md text-on-surface-variant mt-1">{{ t(`home.dashboard.area.${areaCard.area}.hint`) }}</p>
         </div>
-        <RouterLink :to="{ name: 'emergency-contacts' }" class="btn-primary" data-test="emergency-only-link">
-          <span class="material-symbols-outlined" aria-hidden="true">contact_phone</span>
-          {{ t("home.dashboard.emergencyOnlyAction") }}
+        <RouterLink :to="{ name: areaCard.routeName }" class="btn-primary" data-test="area-link">
+          <span class="material-symbols-outlined" aria-hidden="true">{{ areaCard.icon }}</span>
+          {{ t(`home.dashboard.area.${areaCard.area}.action`) }}
         </RouterLink>
       </section>
 
       <!-- Cards de resumo -->
-      <div v-if="!emergencyOnly" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div v-if="showDashboard" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <!-- Card 1: Residentes Ativos (dado real) -->
         <div
           class="bg-surface-container-lowest rounded-md shadow-sm border-t-8 border-primary relative overflow-hidden group"
@@ -277,7 +303,7 @@ function retryResidents() {
       </div>
 
       <!-- Resumo do dia: um número por card, sem misturar tipos -->
-      <section v-if="!emergencyOnly" class="mb-8" data-test="summary-section" :aria-label="t('home.dashboard.summaryTitle')">
+      <section v-if="showDashboard" class="mb-8" data-test="summary-section" :aria-label="t('home.dashboard.summaryTitle')">
         <h2 class="headline-md text-on-surface mb-4">{{ t("home.dashboard.summaryTitle") }}</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
           <DashboardStatCard
@@ -341,7 +367,7 @@ function retryResidents() {
 
       <!-- Atividade Recente (dado real) -->
       <section
-        v-if="!emergencyOnly"
+        v-if="showDashboard"
         class="bg-surface-container-lowest rounded-md shadow-sm p-6 md:p-8"
         data-test="activity-card"
       >

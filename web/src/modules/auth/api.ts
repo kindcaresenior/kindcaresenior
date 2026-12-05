@@ -20,9 +20,35 @@ export interface LoginResponse {
   user: AuthUser;
 }
 
-export async function login(credentials: LoginCredentials): Promise<LoginResponse> {
-  const { data } = await api.post<LoginResponse>("/login", credentials);
+/** The password was right, but the account also needs the e-mailed code. */
+export interface LoginChallenge {
+  challenge: string;
+  expires_in: number;
+  resend_in?: number;
+  resends_remaining?: number;
+}
+
+export interface LoginCodeResend {
+  resend_in: number;
+  resends_remaining: number;
+}
+
+export async function login(credentials: LoginCredentials): Promise<LoginResponse | LoginChallenge> {
+  const { data } = await api.post<LoginResponse | LoginChallenge>("/login", credentials);
   return data;
+}
+
+export async function loginWithCode(challenge: string, code: string): Promise<LoginResponse> {
+  const { data } = await api.post<LoginResponse>("/login/code", { challenge, code });
+  return data;
+}
+
+export async function cancelLoginCode(challenge: string): Promise<void> {
+  await api.delete("/login/code", { data: { challenge } });
+}
+
+export async function resendLoginCode(challenge: string): Promise<LoginCodeResend> {
+  return (await api.post<LoginCodeResend>("/login/code/resend", { challenge })).data;
 }
 
 export async function logout(): Promise<void> {
@@ -32,4 +58,17 @@ export async function logout(): Promise<void> {
 export async function fetchMe(): Promise<AuthUser> {
   const { data } = await api.get<{ data: AuthUser }>("/me");
   return data.data;
+}
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  await api.post("/forgot-password", { email });
+}
+
+export async function resetPassword(payload: {
+  email: string;
+  token: string;
+  password: string;
+  password_confirmation: string;
+}): Promise<void> {
+  await api.post("/reset-password", payload);
 }

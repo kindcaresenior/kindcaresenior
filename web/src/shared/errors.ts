@@ -33,6 +33,19 @@ export interface Translator {
 // ---------------------------------------------------------------------------
 
 const API_MESSAGE_KEYS: Record<string, string> = {
+  "An employee with this email already exists.": "errors.api.employeeEmailExists",
+  "Choose the facility of the wing.": "errors.api.wingFacilityRequired",
+  "You cannot link your own user. Ask another administrator.": "errors.api.linkOwnUser",
+  "This email belongs to a deleted user.": "errors.api.linkDeletedUser",
+  "This email belongs to a user from another facility.": "errors.api.linkOtherFacility",
+  "This email is already linked to another employee.": "errors.api.linkAlreadyLinked",
+  "The selected user does not match this email.": "errors.api.linkMismatch",
+  "An inactive employee cannot be linked to an active user.": "errors.api.linkInactiveEmployee",
+  "A user with this email already exists.": "errors.api.linkUserExists",
+  "This dietary prescription is already closed.": "errors.api.nutritionalPrescriptionAlreadyClosed",
+  "The valid from date cannot be in the future.": "errors.api.prescriptionStartInFuture",
+  "The prescribed meal must belong to the same resident and facility.": "errors.api.prescribedMealUnavailable",
+  "The dietary prescription was not valid at the time of the meal.": "errors.api.prescribedMealOutsideValidity",
   "The measurement has already been marked as entered in error.": "errors.api.measurementAlreadyInvalidated",
   "The measurement time cannot be more than five minutes in the future.": "errors.api.measurementTooFarInFuture",
   "This dose cannot be administered before its scheduled time.": "errors.api.doseTooEarly",
@@ -45,10 +58,26 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "The medication data changed. Reload and try again.": "errors.api.medicationDataChanged",
   "The stock changed since it was loaded. Reload the medication and try again.": "errors.api.stockChanged",
   "Stock cannot be added to a discontinued medication.": "errors.api.stockDiscontinued",
+  "A medication with initial stock cannot be created as discontinued.": "errors.api.initialStockDiscontinued",
+  "The storage location must be active.": "errors.api.storageLocationInactive",
+  "The target storage location must differ from the source.": "errors.api.storageTargetIsSource",
+  "The target storage location must be active and belong to the same facility.": "errors.api.storageTargetUnavailable",
+  "Each medication must be linked to the source storage location.": "errors.api.storageMedicationUnlinked",
+  "The storage location must belong to the same facility as the user.": "errors.api.storageLocationOtherFacility",
   "The resulting stock exceeds the maximum quantity.": "errors.api.stockOverflow",
   "The expected stock quantity field is required.": "errors.api.expectedStockRequired",
   "The expected stock unit field is required when stock quantity is present.": "errors.api.expectedStockRequired",
   "A PRN dose for this prescription was already registered at this time.": "errors.api.duplicatePrn",
+  // Relatórios (DateRangeRequest e TASK-733b)
+  "The date range cannot exceed 366 days.": "errors.api.reportRangeTooLong",
+  // Troca da própria senha (TASK-756)
+  "The password is incorrect.": "errors.api.currentPasswordIncorrect",
+  "The provided credentials are incorrect.": "errors.api.invalidCredentials",
+  "The login code is invalid or has expired.": "errors.api.loginCodeInvalid",
+  "The login code could not be sent.": "errors.api.loginCodeNotSent",
+  "The password field and current password must be different.": "errors.api.passwordUnchanged",
+  "This password reset link is invalid or has expired.": "auth.recovery.invalid",
+  "The password must not be a password hash.": "errors.api.passwordIsHash",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",
   "These credentials do not match our records.": "errors.api.invalidCredentials",
@@ -347,6 +376,7 @@ export interface ApiErrorLike {
   response?: {
     status?: number;
     data?: {
+      code?: string;
       message?: string;
       errors?: Record<string, unknown> | unknown[];
     };

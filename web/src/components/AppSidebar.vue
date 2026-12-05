@@ -1,22 +1,24 @@
 <script setup lang="ts">
+import BrandMark from "@/components/BrandMark.vue";
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { roleLabelKey } from "@/shared/composables/usePermission";
+import { useRouteAccess } from "@/router/access";
 import { useLocale } from "@/i18n";
-import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
-import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import SidebarNavItem, { type NavItem } from "./SidebarNavItem.vue";
 
 const router = useRouter();
 const authStore = useAuthStore();
-const { hasRole } = usePermission();
+// Itens visíveis só para quem abre a rota de destino (`meta.roles`, TASK-735).
+const { canAccess } = useRouteAccess();
 const { t } = useLocale();
 
 const collapsed = ref(localStorage.getItem("sidebar-collapsed") !== "false");
 
 const user = computed(() => authStore.user);
-const canViewEmergency = computed(() => hasRole(EMERGENCY_VIEWER_ROLES));
+const canViewEmergency = computed(() => canAccess("emergency-sos"));
 
 const userInitials = computed(() => {
   const name = user.value?.name?.trim() ?? "";
@@ -47,13 +49,7 @@ function toggleCollapsed() {
 const nav: NavItem[] = [
   { labelKey: "common.nav.dashboard", icon: "dashboard", to: { name: "dashboard" } },
   { labelKey: "common.nav.residents", icon: "groups", to: { name: "resident-list" } },
-  // Evolução diária (TASK-719): mesmos papéis da rota e da NursingNotePolicy::create.
-  {
-    labelKey: "common.nav.dailyEvolution",
-    icon: "assignment",
-    to: { name: "daily-evolution" },
-    roles: ["admin", "nurse", "caregiver"],
-  },
+  { labelKey: "common.nav.dailyEvolution", icon: "assignment", to: { name: "daily-evolution" } },
   {
     labelKey: "common.nav.medications",
     icon: "medication",
@@ -81,71 +77,86 @@ const nav: NavItem[] = [
       },
     ],
   },
-  { labelKey: "common.nav.nutrition", icon: "restaurant_menu", to: { name: "nutrition-dashboard" } },
+  {
+    labelKey: "common.nav.nutrition",
+    icon: "restaurant_menu",
+    to: { name: NUTRITION_ROUTES.entry },
+    activeNames: Object.values(NUTRITION_ROUTES),
+    // TASK-737: registro de hidratação/refeição como subitem, igual ao "Mais".
+    // Quem não abre o registro (cozinha) fica só com Visão Geral, e o grupo
+    // vira um link simples (ver `visibleItems`).
+    children: [
+      {
+        labelKey: "common.nav.nutritionOverview",
+        icon: "dashboard",
+        to: { name: NUTRITION_ROUTES.entry },
+        activeNames: Object.values(NUTRITION_ROUTES).filter((n) => n !== NUTRITION_ROUTES.intakeRegister),
+      },
+      {
+        labelKey: "common.nav.nutritionIntake",
+        icon: "water_drop",
+        to: { name: NUTRITION_ROUTES.intakeRegister },
+      },
+    ],
+  },
   // Escalas de funcionários (TASK-703): lista de profissionais e, a partir
-  // dela, a grade semanal de cada um. Mesmos papéis das rotas.
+  // dela, a grade semanal de cada um.
   {
     labelKey: "common.nav.scales",
     icon: "calendar_month",
     to: { name: "staff-schedule-list" },
     activeNames: ["staff-schedule"],
-    roles: ["admin", "nurse"],
   },
-  // Relatórios (TASK-312): o item só aparece para os papéis que passam na
-  // `ReportPolicy::viewAny`. A autorização real continua no backend.
-  {
-    labelKey: "common.nav.reports",
-    icon: "assessment",
-    to: { name: "reports" },
-    roles: REPORTS_HUB_ROLES,
-  },
+  // Relatórios (TASK-312). A autorização real continua no backend.
+  { labelKey: "common.nav.reports", icon: "assessment", to: { name: "reports" } },
 ];
 
-// Filtra itens e subitens por papel (`roles`). Ausente = visível para todos, então
-// os itens existentes continuam exatamente como estavam.
+// Filtra itens e subitens pela rota de destino: só aparece o que o usuário abre.
 const visibleNav = computed(() => visibleItems(nav));
 const visibleAdminNav = computed(() => visibleItems(adminNav));
 
 function visibleItems(items: NavItem[]): NavItem[] {
   return items
-    .filter(hasRoleForNav)
-    .map((item) => (item.children ? { ...item, children: item.children.filter(hasRoleForNav) } : item))
+    .filter(canOpen)
+    .map((item) => (item.children ? { ...item, children: item.children.filter(canOpen) } : item))
+    // Um grupo com rota própria e um só subitem visível vira link simples.
+    .map((item) => (item.to && item.children?.length === 1 ? { ...item, children: undefined } : item))
     // Um grupo sem nenhum subitem visível não leva a lugar nenhum.
     .filter((item) => !item.children || item.children.length > 0);
 }
 
-function hasRoleForNav(item: Pick<NavItem, "roles">): boolean {
-  return !item.roles || item.roles.length === 0 || hasRole(item.roles);
+// Um grupo sem rota própria (`to: null`) depende só dos subitens.
+function canOpen(item: Pick<NavItem, "to">): boolean {
+  return !item.to || canAccess(item.to.name);
 }
 
 const adminNav: NavItem[] = [
-  { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" }, roles: ["admin"] },
+  { labelKey: "common.nav.facility", icon: "business", to: { name: "facilities" } },
   {
     labelKey: "common.nav.records",
     icon: "folder",
     to: null,
     children: [
       // TODO: rota 'rooms' será criada pela tarefa de quartos.
-      { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" }, roles: ["admin"] },
-      { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" }, roles: ["admin"] },
+      { labelKey: "common.nav.employees", icon: "person", to: { name: "funcionarios-list" } },
+      { labelKey: "common.nav.users", icon: "manage_accounts", to: { name: "users" } },
       {
         labelKey: "common.nav.wings",
         icon: "meeting_room",
         to: { name: "wings" },
         activeNames: ["wings-new", "wings-edit"],
-        roles: ["admin", "nurse"],
       },
-      // Contatos de emergência e lista de plantão (TASK-706). Mesmos papéis da rota.
+      // Contatos de emergência e lista de plantão (TASK-706).
       {
         labelKey: "common.nav.emergencyContacts",
         icon: "contact_phone",
         to: { name: "emergency-contacts" },
         activeNames: ["emergency-contact-new", "emergency-contact-edit", "on-call-list"],
-        roles: EMERGENCY_VIEWER_ROLES,
       },
     ],
   },
-  { labelKey: "common.nav.settings", icon: "settings", to: { name: "settings" }, roles: ["admin"] },
+  // Everyone: the language preference lives there (global parameters are admin-only).
+  { labelKey: "common.nav.settings", icon: "settings", to: { name: "settings" } },
 ];
 
 async function handleLogout() {
@@ -167,12 +178,10 @@ async function handleLogout() {
     <!-- Modo colapsado: marca + alternador -->
     <div v-if="collapsed" class="flex flex-col items-center gap-3 w-full px-2 pt-4">
       <div
-        class="relative group p-2.5 rounded-xl flex items-center justify-center text-primary hover:bg-primary/10 transition-colors"
+        class="relative group p-1.5 rounded-xl flex items-center justify-center text-primary hover:bg-primary/10 transition-colors"
         title="KindCareSenior"
       >
-        <span class="material-symbols-outlined text-3xl" aria-hidden="true"
-          >favorite</span
-        >
+        <BrandMark class="w-9 h-9" />
         <span class="sr-only">KindCareSenior</span>
         <span
           class="absolute left-full ml-3 px-2.5 py-1 bg-inverse-surface text-inverse-on-surface text-xs font-semibold rounded-md shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-50 whitespace-nowrap"
@@ -198,10 +207,8 @@ async function handleLogout() {
     </div>
 
     <!-- Modo expandido: marca + alternador -->
-    <div v-else class="p-6 flex items-center gap-3">
-      <span class="material-symbols-outlined text-primary text-3xl" aria-hidden="true"
-        >favorite</span
-      >
+    <div v-else class="h-16 pl-5 pr-3 flex items-center gap-2 shrink-0">
+      <BrandMark class="w-8 h-8 text-primary" />
       <span class="headline-md font-bold text-primary tracking-tight">KindCareSenior</span>
       <button
         type="button"

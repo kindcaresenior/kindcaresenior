@@ -116,6 +116,9 @@ describe("nursing evolution report", () => {
     removed.data.data.rows[0].note = response.data.data.rows[0].note;
     removed.data.data.rows[0].vital_signs_status = "removed";
     mocks.get.mockResolvedValueOnce(removed);
+    // "Aplicar" only works with new dates: move the start to the end date.
+    const end = (w.get("[data-test='period-to']").element as HTMLInputElement).value;
+    await w.get("[data-test='period-from']").setValue(end);
     await w.get("[data-test='period-apply']").trigger("click");
     await flushPromises();
     await expandButton(w)

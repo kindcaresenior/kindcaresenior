@@ -6,6 +6,7 @@ import type { HealthRecord, HealthRecordCategory } from "@/modules/health-record
 import { usePermission } from "@/shared/composables/usePermission";
 import { useLocale } from "@/i18n";
 import { parseDate } from "@/shared/utils";
+import { getConditionIcon } from "@/modules/residentes/domain/conditionIcon";
 
 const props = defineProps<{ residentId: number }>();
 
@@ -51,37 +52,6 @@ const exams = computed(() => {
 const otherRecords = computed(() => {
   return byCategory("other");
 });
-
-// Helper de ícones de diagnósticos
-const getConditionIcon = (condition: string): string => {
-  const lower = condition.toLowerCase();
-  if (
-    lower.includes("hipertens") ||
-    lower.includes("cardio") ||
-    lower.includes("coraç") ||
-    lower.includes("press")
-  ) {
-    return "monitor_heart";
-  }
-  if (lower.includes("diabet") || lower.includes("glicem") || lower.includes("sangue")) {
-    return "bloodtype";
-  }
-  if (
-    lower.includes("alzheimer") ||
-    lower.includes("cognit") ||
-    lower.includes("demên") ||
-    lower.includes("neuro")
-  ) {
-    return "neurology";
-  }
-  if (lower.includes("pulm") || lower.includes("respirat") || lower.includes("asma")) {
-    return "pulmonology";
-  }
-  if (lower.includes("rim") || lower.includes("renal")) {
-    return "nephrology";
-  }
-  return "medical_information";
-};
 
 const getStatusLabel = (status: string | null): string => {
   switch (status) {
@@ -283,7 +253,7 @@ const onRemove = async (recordId: number) => {
                 <div
                   class="w-11 h-11 rounded-full bg-primary-container/20 flex items-center justify-center text-primary shrink-0"
                 >
-                  <span class="material-symbols-outlined text-[22px]">
+                  <span class="material-symbols-outlined text-[22px]" data-test="condition-icon">
                     {{ getConditionIcon(record.condition) }}
                   </span>
                 </div>

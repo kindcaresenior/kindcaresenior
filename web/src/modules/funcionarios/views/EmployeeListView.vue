@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref, watch } from "vue";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useTranslator } from "@/i18n";
 import { useEmployeeStore } from "@/modules/funcionarios";
+import { listEmployeePositions } from "@/modules/funcionarios/api";
+import type { EmployeePosition, EmployeeStatus } from "@/modules/funcionarios/types";
 import { useAuthStore } from "@/shared/stores/auth";
 import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 import {
@@ -16,8 +18,6 @@ import {
 const store = useEmployeeStore();
 const { isAdmin } = usePermission();
 const { t, te } = useTranslator();
-
-const PAGE_SIZE = 8;
 
 // Status da API — os valores seguem em inglês; só o rótulo vem do catálogo.
 const EMPLOYEE_STATUSES = ["active", "inactive"] as const;
@@ -36,88 +36,72 @@ const authStore = useAuthStore();
 if (isAdmin.value) store.facilityId ??= authStore.user?.facility_id ?? null;
 
 onMounted(() => {
-  if (isAdmin.value) store.loadAll();
+  if (!isAdmin.value) return;
+  load(1);
+  loadPositions();
 });
 
-watch(() => store.facilityId, () => store.loadAll());
-
-/* ---------- Search (client-side, debounced) ---------- */
+/* ---------- Search, filters and pages (server-side) ---------- */
 const searchInput = ref("");
 const search = ref("");
+const showFilters = ref(false);
+const filters = reactive<{ status: EmployeeStatus | ""; positionId: string }>({ status: "", positionId: "" });
+
+// Every list request goes through the store, which keeps only the response of
+// the latest one, whatever order the answers arrive in.
+function load(page: number) {
+  return store.loadAll(page, {
+    search: search.value,
+    status: filters.status,
+    positionId: filters.positionId ? Number(filters.positionId) : null,
+  });
+}
+
+// A new facility, search or filter starts again from the first page.
+watch([() => store.facilityId, search, () => filters.status, () => filters.positionId], () => load(1));
 
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 watch(searchInput, (value) => {
   if (debounceTimer) clearTimeout(debounceTimer);
+  if (value === search.value) return;
   debounceTimer = setTimeout(() => {
     search.value = value;
-    page.value = 1;
   }, 300);
 });
 
-/* ---------- Filters (client-side) ---------- */
-const showFilters = ref(false);
-const filters = reactive<{ status: string; position: string }>({ status: "", position: "" });
+// Position options come from the catalog, not from the employees on the page.
+const positions = ref<EmployeePosition[]>([]);
 
-const positionOptions = computed(() => {
-  const names = new Set<string>();
-  for (const emp of store.employees) {
-    if (emp.position?.name) names.add(emp.position.name);
+async function loadPositions() {
+  try {
+    const list = await listEmployeePositions(false);
+    positions.value = [...list].sort((a, b) => a.name.localeCompare(b.name));
+  } catch {
+    positions.value = [];
   }
-  return [...names].sort((a, b) => a.localeCompare(b));
-});
-
-watch(filters, () => {
-  page.value = 1;
-}, { deep: true });
+}
 
 function clearFilters() {
+  if (debounceTimer) clearTimeout(debounceTimer);
   filters.status = "";
-  filters.position = "";
+  filters.positionId = "";
   searchInput.value = "";
   search.value = "";
-  page.value = 1;
 }
 
 const hasActiveFilters = computed(
-  () => !!search.value.trim() || !!filters.status || !!filters.position,
+  () => !!search.value.trim() || !!filters.status || !!filters.positionId,
 );
 
-/* ---------- Derived list + pagination ---------- */
-const page = ref(1);
-
-const filtered = computed(() => {
-  let list = store.employees;
-  const query = search.value.trim().toLowerCase();
-  if (query) {
-    list = list.filter(
-      (e) =>
-        e.name.toLowerCase().includes(query) ||
-        e.email.toLowerCase().includes(query),
-    );
-  }
-  if (filters.status) {
-    list = list.filter((e) => e.status === filters.status);
-  }
-  if (filters.position) {
-    list = list.filter((e) => e.position?.name === filters.position);
-  }
-  return [...list].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
-});
-
-const total = computed(() => filtered.value.length);
-const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
-
-watch(totalPages, (value) => {
-  if (page.value > value) page.value = value;
-});
-
-const paged = computed(() => {
-  const start = (page.value - 1) * PAGE_SIZE;
-  return filtered.value.slice(start, start + PAGE_SIZE);
-});
-
-const rangeStart = computed(() => (total.value === 0 ? 0 : (page.value - 1) * PAGE_SIZE + 1));
-const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
+/* ---------- Page from the API ---------- */
+const rows = computed(() => store.employees);
+const page = computed(() => store.pagination.page);
+const totalPages = computed(() => Math.max(1, store.pagination.last_page));
+const total = computed(() => store.pagination.total);
+const rangeStart = computed(() =>
+  total.value === 0 ? 0 : (page.value - 1) * store.pagination.per_page + 1,
+);
+const rangeEnd = computed(() => Math.min(page.value * store.pagination.per_page, total.value));
 </script>
 
 <template>
@@ -185,9 +169,9 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
         <label class="field-label" for="filter-position">
           {{ t("employees.list.filter.position") }}
         </label>
-        <select id="filter-position" v-model="filters.position" class="field" data-test="filter-position">
+        <select id="filter-position" v-model="filters.positionId" class="field" data-test="filter-position">
           <option value="">{{ t("employees.list.filter.all") }}</option>
-          <option v-for="name in positionOptions" :key="name" :value="name">{{ name }}</option>
+          <option v-for="position in positions" :key="position.id" :value="String(position.id)">{{ position.name }}</option>
         </select>
       </div>
       <div>
@@ -240,7 +224,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
 
     <!-- Empty state -->
     <div
-      v-else-if="paged.length === 0"
+      v-else-if="rows.length === 0"
       class="mt-6 bg-surface-container-lowest rounded-lg border border-outline-variant/40 shadow-[var(--shadow-soft)] p-10 text-center"
     >
       <span class="material-symbols-outlined text-on-surface-variant text-4xl">group_off</span>
@@ -257,7 +241,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
 
     <!-- Table (Desktop >= 768px) and Cards (Mobile < 768px) -->
     <div
-      v-else-if="paged.length > 0"
+      v-else-if="rows.length > 0"
       class="mt-6"
     >
       <!-- Mobile Cards List (< 768px) -->
@@ -266,7 +250,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
         data-test="employee-cards"
       >
         <div
-          v-for="emp in paged"
+          v-for="emp in rows"
           :key="emp.id"
           data-test="employee-card"
           class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 shadow-[var(--shadow-soft)] p-4 space-y-3"
@@ -315,7 +299,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
 
           <!-- Footer details -->
           <div class="pt-2 border-t border-outline-variant/30 flex items-center justify-between text-xs gap-2">
-            <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
+            <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.code)" data-test="position-badge">
               {{ emp.position.name }}
             </span>
             <span v-else class="text-on-surface-variant">—</span>
@@ -355,7 +339,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
           </thead>
           <tbody>
             <tr
-              v-for="emp in paged"
+              v-for="emp in rows"
               :key="emp.id"
               data-test="employee-row"
               class="border-t border-outline-variant/40"
@@ -382,7 +366,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
                 {{ emp.email }}
               </td>
               <td class="px-4 py-4 body-md">
-                <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.name)">
+                <span v-if="emp.position" :class="employeePositionBadgeClass(emp.position.code)" data-test="position-badge">
                   {{ emp.position.name }}
                 </span>
                 <span v-else class="text-on-surface-variant">—</span>
@@ -422,7 +406,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
 
     <!-- Pagination -->
     <div
-      v-if="!store.loading && !store.error && paged.length > 0"
+      v-if="!store.loading && !store.error && rows.length > 0"
       class="mt-4 flex items-center justify-between"
     >
       <p data-test="pagination-info" class="body-sm text-on-surface-variant">
@@ -440,7 +424,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
           data-test="prev-page"
           :aria-label="t('employees.list.pagination.previousAriaLabel')"
           :disabled="page <= 1"
-          @click="page--"
+          @click="load(page - 1)"
         >
           <span class="material-symbols-outlined">chevron_left</span>
         </button>
@@ -449,7 +433,7 @@ const rangeEnd = computed(() => Math.min(page.value * PAGE_SIZE, total.value));
           data-test="next-page"
           :aria-label="t('employees.list.pagination.nextAriaLabel')"
           :disabled="page >= totalPages"
-          @click="page++"
+          @click="load(page + 1)"
         >
           <span class="material-symbols-outlined">chevron_right</span>
         </button>

@@ -326,7 +326,7 @@ const newScheduleNavigation = () => {
           class="headline-md text-on-surface mb-4 flex items-center gap-2"
         >
           <span class="material-symbols-outlined text-primary">schedule</span>
-          Próximas Horas
+          {{ t("medications.landing.nextHoursTitle") }}
         </h4>
         <div v-if="hasAlerts" class="space-y-4" data-test="next-hours-alerts">
           <!-- Pico de administrações -->

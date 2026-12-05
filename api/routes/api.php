@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AllergyController;
+use App\Http\Controllers\Api\AllergyNamesController;
 use App\Http\Controllers\Api\AnthropometricMeasurementController;
 use App\Http\Controllers\Api\AuditLogController;
 use App\Http\Controllers\Api\DashboardSummaryController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\Reports\NursingEvolutionReportController;
 use App\Http\Controllers\Api\Reports\NutritionReportController;
 use App\Http\Controllers\Api\Reports\OccupancyReportController;
 use App\Http\Controllers\Api\Reports\ResidentEvolutionReportController;
+use App\Http\Controllers\Api\Reports\StockMovementReportController;
 use App\Http\Controllers\Api\Reports\StockReportController;
 use App\Http\Controllers\Api\ResidentController;
 use App\Http\Controllers\Api\ResidentPhotoController;
@@ -34,11 +36,16 @@ use App\Http\Controllers\Api\SeniorNutriDashboardController;
 use App\Http\Controllers\Api\StaffShiftController;
 use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\SystemSettingsController;
+use App\Http\Controllers\Api\SystemTodayController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\VitalSignController;
 use App\Http\Controllers\Api\WingController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\OwnPasswordController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
+use App\Http\Controllers\Auth\SessionController;
+use App\Http\Middleware\EnsureActiveUser;
 use Illuminate\Support\Facades\Route;
 
 // Public / Guest routes
@@ -46,16 +53,37 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'store'])
         ->name('login')
         ->middleware('throttle:6,1');
+    Route::post('/login/code', [LoginController::class, 'completeWithCode'])
+        ->middleware('throttle:10,1,login-code:');
+    Route::post('/login/code/resend', [LoginController::class, 'resendCode'])
+        ->name('login.code.resend')
+        ->middleware('throttle:6,1,login-code-resend:');
+    Route::delete('/login/code', [LoginController::class, 'cancelCode'])
+        ->middleware('throttle:10,1,login-code-cancel:');
 });
 
+Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])
+    ->middleware('throttle:6,1,forgot-password:');
+Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])
+    ->middleware('throttle:6,1,reset-password:');
+
 // Authenticated routes
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
     // Auth session
     Route::controller(LoginController::class)->group(function () {
         Route::get('/me', 'me')->name('me');
         Route::post('/logout', 'destroy')->name('logout');
     });
+    Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1');
+    Route::controller(SessionController::class)->group(function () {
+        Route::get('/me/sessions', 'index');
+        Route::delete('/me/sessions', 'destroyOthers');
+        Route::delete('/me/sessions/{session}', 'destroy');
+    });
 
+    Route::get('/system/today', SystemTodayController::class);
+    Route::get('/allergies', AllergyNamesController::class);
+    Route::get('/allergy-catalog', [AllergyController::class, 'catalog']);
     Route::get('/settings', [SystemSettingsController::class, 'index']);
     Route::put('/settings', [SystemSettingsController::class, 'update']);
 
@@ -78,9 +106,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('photo', [EmployeePhotoController::class, 'upload']);
         Route::delete('photo', [EmployeePhotoController::class, 'delete']);
     });
-    Route::apiResource('nutritional-prescriptions', NutritionalPrescriptionController::class);
+    // No destroy: prescriptions are closed (is_active=false), never deleted.
+    Route::apiResource('nutritional-prescriptions', NutritionalPrescriptionController::class)
+        ->except(['destroy']);
     Route::apiResource('employee-positions', EmployeePositionController::class);
     Route::apiResource('wings', WingController::class);
+    Route::post('storage-locations/{storage_location}/reassign', [StorageLocationController::class, 'reassign']);
     Route::apiResource('storage-locations', StorageLocationController::class);
 
     // Staff schedule: recurring weekly shift blocks (Sunday–Saturday)
@@ -154,6 +185,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('medication-adherence/export', [MedicationAdherenceReportController::class, 'export'])->name('medication-adherence.export');
         Route::get('stock', [StockReportController::class, 'index'])->name('stock');
         Route::get('stock/export', [StockReportController::class, 'export'])->name('stock.export');
+        Route::get('stock-movements', [StockMovementReportController::class, 'index'])->name('stock-movements');
+        Route::get('stock-movements/medications', [StockMovementReportController::class, 'medications'])->name('stock-movements.medications');
+        Route::get('stock-movements/export', [StockMovementReportController::class, 'export'])->name('stock-movements.export');
         Route::get('nutrition', [NutritionReportController::class, 'index'])->name('nutrition');
         Route::get('nutrition/export', [NutritionReportController::class, 'export'])->name('nutrition.export');
     });

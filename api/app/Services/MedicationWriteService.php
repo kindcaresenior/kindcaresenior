@@ -42,7 +42,7 @@ class MedicationWriteService
                 $this->assertUnitCanChange($medication);
             }
 
-            $medication->update($data);
+            $this->stock->applyAdjustment($medication, $data, $user);
 
             if ($medication->wasChanged('status')) {
                 // Lock order: medication (held) -> prescriptions by ascending id.

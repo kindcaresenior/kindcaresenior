@@ -72,8 +72,16 @@ TASK-505
 | [TASK-716](completed/TASK-716-frontend-dose-quantity-and-administration.md) | **Web:** campo "quantidade por dose" no formulário de prescrição e tratamento dos novos erros 422/409 | **Concluída (mergeada na `develop`, `e2418d1`)** | `feature/TASK-716-frontend-dose-quantity-and-administration` |
 | [TASK-717](completed/TASK-717-stock-entry-atomic-delta.md) | **API:** entrada de estoque por delta atômico (`POST /medications/{id}/stock-entries`) e trava otimista (`expected_stock_quantity`) no ajuste absoluto | **Concluída** (mergeada na `develop`, `722a21c`) | `feature/TASK-717-stock-entry-atomic-delta` |
 | [TASK-718](completed/TASK-718-frontend-stock-entry-and-medication-edit.md) | **Web:** telas de entrada de estoque e de edição no novo contrato, e correção do interruptor que impedia descontinuar medicamento (`inactive` → `discontinued`) | **Concluída** (mergeada na `develop`, `bef2f31`). A paginação do catálogo (web) da [ISSUE-003](../issues/ISSUE-003-catalogo-medicamentos-so-primeira-pagina.md) foi feita aqui; falta o desempate de ordenação na API | `feature/TASK-718-frontend-stock-entry-and-medication-edit` |
+| [TASK-730a](completed/TASK-730a-initial-stock-entry-api.md) | **API:** estoque inicial do cadastro do medicamento registrado pelo serviço de entrada de estoque; lote, validade e armário obrigatórios quando a quantidade é maior que 0 | **Concluída** (merge `441682c` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-730a-initial-stock-entry-api` |
+| [TASK-730b](completed/TASK-730b-initial-stock-entry-web.md) | **Web:** interruptor "Registrar entrada de estoque" no cadastro (desligado: quantidade 0 e somente leitura; ligado: quantidade, lote, validade e armário obrigatórios) | **Concluída** (merge `9dd7af2` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-730b-initial-stock-entry-web` |
+| [TASK-731a](completed/TASK-731a-storage-locations-api.md) | **API:** Armário Geral para cada instituição, bloqueio (409) da exclusão e da desativação de armário com medicamentos ou do último armário ativo, e realocação dos medicamentos | **Concluída** (merge `4e391c7` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-731a-storage-locations-api` |
+| [TASK-731b](completed/TASK-731b-storage-locations-web.md) | **Web:** contagem de medicamentos por armário, ação "Mover medicamentos", desativação bloqueada com vínculos e modal de exclusão com realocação | **Concluída** (merge `c68ff1f` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-731b-storage-locations-web` |
+| [TASK-732](completed/TASK-732-stock-entry-remove-unavailable-fields.md) | **Web:** remover da entrada de estoque os campos sempre desabilitados (data de fabricação, fornecedor, nota fiscal e observações), que a API não grava | **Concluída** (merge `a2a9353` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-732-stock-entry-remove-unavailable-fields` |
+| [TASK-733a](completed/TASK-733a-stock-movements-api.md) | **API:** histórico de movimentações de estoque (entrada, estoque inicial, ajuste, baixa por dose e troca de unidade) gravado na mesma transação, e saldo inicial de cada medicamento no deploy | **Concluída** (merge `f0ee9b9` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-733a-stock-movements-api` |
+| [TASK-733b](completed/TASK-733b-stock-movements-report-api.md) | **API:** relatório de movimentações com filtros, paginação, totais por medicamento e unidade, CSV, isolamento e auditoria | **Concluída** (merge `cc71c94` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-733b-stock-movements-report-api` |
+| [TASK-733c](completed/TASK-733c-stock-movements-report-web.md) | **Web:** tela do relatório de movimentações em `/reports`, com início do histórico, filtros, resumo e exportação | **Concluída** (merge `c26c61c` na `develop`). Publicada na Hostinger (`c26c61c`). | `feature/TASK-733c-stock-movements-report-web` |
 
-> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (todas concluídas e na `develop`).
+> **Ordem:** TASK-715 → TASK-716 e TASK-715 → TASK-717 → TASK-718 (todas concluídas e na `develop`). TASK-730a → TASK-730b; TASK-731a → TASK-731b (as duas duplas são independentes). TASK-733a → TASK-733b → TASK-733c. Todas concluídas e publicadas.
 > **Publicação:** seguir o plano coordenado da TASK-715. Preparar os pares 715/716 e 717/718 antes de publicar, interromper escritas durante a troca e atualizar clientes abertos. A proteção do saldo contra sobrescrita só fica completa com 717/718; não liberar o estado intermediário com baixas e edição absoluta concorrentes.
 
 ---
@@ -160,6 +168,58 @@ TASK-723b ── TASK-724a ─┬─ TASK-724b ── TASK-724e
 TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
 ```
 
+### Prescrição Dietética: visualização, nova versão e encerramento
+
+> Depois da TASK-725, a prescrição é criada numa página, mas não há onde vê-la nem alterá-la. Alterar cria uma **nova versão** (a anterior fica no histórico como encerrada), em vez de editar no lugar.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-726a](completed/TASK-726a-prescription-view.md) | Prescrição: visualização e histórico do residente | Concluída | `feature/TASK-726a-prescription-view` |
+| [TASK-726b](completed/TASK-726b-prescription-new-version.md) | Prescrição: nova versão a partir da ativa | Concluída | `feature/TASK-726b-prescription-new-version` |
+| [TASK-726c](completed/TASK-726c-prescription-close.md) | Prescrição: encerrar sem substituir e restringir o `PUT` | Concluída | `feature/TASK-726c-prescription-close` |
+
+#### Dependências
+
+```
+TASK-726a ─┬─ TASK-726b
+           └─ TASK-726c
+```
+
+### SeniorNutri: vigência, alergias, cozinha e navegação
+
+> Revisão do módulo depois da TASK-726: uma dieta com início futuro entrava em uso no ato, o cuidador podia ver "sem alergias" quando a consulta falhava, o consolidado da cozinha contava residentes fora da casa, a hidratação usava o dia em UTC, a ingestão não ficava ligada à refeição e o perfil `kitchen` não chegava à produção pelo menu.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-727a](completed/TASK-727a-prescription-start-date.md) | Prescrição: vigência no POST (dia de referência do sistema, sem início futuro, sem `is_active`/`valid_until` do cliente) | Concluída | `feature/TASK-727a-prescription-start-date` |
+| [TASK-727b](completed/TASK-727b-caregiver-allergies.md) | Cuidador: alergias em lote e sinalizadas quando indisponíveis | Concluída | `feature/TASK-727b-caregiver-allergies` |
+| [TASK-727c](completed/TASK-727c-kitchen-hydration-day.md) | Cozinha: residentes ativos no consolidado; hidratação no dia local | Concluída | `feature/TASK-727c-kitchen-hydration-day` |
+| [TASK-727d](completed/TASK-727d-meal-link-nutrition-menu.md) | Ingestão ligada à refeição prescrita e menu "Nutrição" por papel | Concluída | `feature/TASK-727d-meal-link-nutrition-menu` |
+
+#### Dependências
+
+A 727d usa o endpoint de dia e fuso do sistema da 727a para sugerir a refeição. A validação da ingestão e o menu da 727d podem avançar em paralelo. A 727b e a 727c são independentes. Ordem sugerida pela gravidade: 727a e 727b (segurança da dieta e das alergias), depois 727c e 727d. "Mostrar o que já foi registrado no dia" no modal de ingestão fica para depois da 727c.
+
+**Pendências registradas:**
+
+- E2E da TASK-727a (`nutrition-flow.spec.ts`) ainda não rodou: depende de `migrate:fresh --seed`.
+- O relatório nutricional agrupa os dias de hidratação pela data UTC de `recorded_at` (`Reports/NutritionReportService.php`, ao montar `hydration_days_keys`). Resolvido na [TASK-728d](completed/TASK-728d-nutrition-report-local-day.md): os dias agora seguem o fuso do sistema.
+
+### SeniorNutri: filtros clínicos, atualização do dashboard, histórico e relatório
+
+> Comparação com as funcionalidades esperadas do módulo, depois da TASK-727: faltavam filtros por alergia e por risco na Visão Clínica (e os filtros valiam só para a página carregada), o dashboard não se atualizava sozinho, o `DELETE` da prescrição escondia registros do histórico e o relatório nutricional ainda usava o dia em UTC.
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-728a](completed/TASK-728a-clinical-filters.md) | Visão Clínica: filtros por alergia e por alertas do dashboard, sobre a lista inteira | Concluída | `feature/TASK-728a-clinical-filters` |
+| [TASK-728b](completed/TASK-728b-dashboard-refresh.md) | Dashboard: atualização automática a cada 60 s com a aba visível | Concluída | `feature/TASK-728b-dashboard-refresh` |
+| [TASK-728c](completed/TASK-728c-prescription-no-delete.md) | Prescrição: sem exclusão pela API (405) | Concluída | `feature/TASK-728c-prescription-no-delete` |
+| [TASK-728d](completed/TASK-728d-nutrition-report-local-day.md) | Relatório nutricional: período e dias no fuso do sistema | Concluída | `feature/TASK-728d-nutrition-report-local-day` |
+
+#### Dependências
+
+As quatro são independentes. A 728a só usa endpoints que já existem (`GET /api/allergies` da TASK-727b e `GET /api/nutrition/dashboard`). A 728d resolve a pendência registrada na seção da TASK-727. O mínimo de refeições diárias exigido para ILPIs (RDC 502/2021) fica fora desta série até o texto vigente ser confirmado.
+
 ### Módulo de Medicações (Medicações)
 
 | Tarefa | Título | Status |
@@ -173,6 +233,21 @@ TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
 | [TASK-410](completed/TASK-410-medications-api-fields-sync.md) | Sincronização de Campos de API de Medicações | Concluída |
 | [TASK-407](completed/TASK-407-nursing-notes-tab.md) | Aba de Notas de Enfermagem | Concluída |
 | [TASK-FIX-MEDICATIONS-MOBILE-003](completed/TASK-FIX-MEDICATIONS-MOBILE-003-agenda-responsive.md) | Ajuste Mobile da Agenda | Concluída |
+
+### Navegação e layout
+
+| Tarefa | Título | Status | Branch |
+|--------|--------|--------|--------|
+| [TASK-734](completed/TASK-734-mobile-navigation-review.md) | **Revisão (só análise):** navegação mobile por papel — barra inferior, menu "Mais" e divergências com a sidebar; relatório com respostas e plano de implementação | Concluída — matriz por papel, 48 capturas e medição de toques com chegada confirmada ([relatório](../reviews/TASK-734-mobile-navigation-review.md)) | `docs/TASK-734-mobile-navigation-review` |
+| [TASK-735](completed/TASK-735-mobile-menu-route-access.md) | **Web:** o menu (barra, "Mais" e sidebar) só mostra o que o papel abre, com visibilidade derivada de `meta.roles`; "Escalas" passa a abrir a escala de funcionários; `/usuarios` exige `admin` | Concluída (mergeada na `develop`, `1a7a3e5`) | `fix/TASK-735-mobile-menu-route-access` |
+| [TASK-736](completed/TASK-736-home-by-role.md) | **Web:** tela inicial sem cartões de erro para cozinha, nutrição e familiar, com atalho para a área de cada papel | Concluída (mergeada na `develop`, `c799ca5`) | `fix/TASK-736-home-by-role` |
+| [TASK-737](completed/TASK-737-mobile-shortcuts-and-polish.md) | **Web:** barra por papel, atalho de refeição/hidratação e ajustes visuais em 360 px | Concluída (mergeada na `develop`, `5c9164d`) | `feature/TASK-737-mobile-shortcuts` |
+| [TASK-747](completed/TASK-747-double-scrollbar.md) | **Web:** barra de rolagem dupla e espaço vazio abaixo da sidebar em editar funcionário e editar usuário (`sr-only` fora da rolagem do `<main>`) | Concluída (mergeada na `develop`, `444a082`) | `fix/TASK-747-double-scrollbar` |
+| [TASK-738](completed/TASK-738-assign-nutritionist-role.md) | **API + Web:** papéis de nutricionista e cozinha nos cadastros de usuário e de funcionário; só o admin cadastra funcionários; corrige a edição de funcionário que rebaixava o papel para cuidador | Concluída (mergeada na `develop`, `a600f8a`) | `feature/TASK-738-assign-nutritionist-role` |
+| [TASK-739](completed/TASK-739-revoke-access-on-deactivation.md) | **API (segurança):** usuário desativado perde a sessão; desativar ou excluir funcionário tira o acesso do usuário ligado | Concluída (mergeada na `develop`, `b4f1bcb`) | `fix/TASK-739-revoke-access-on-deactivation` |
+| [TASK-740](completed/TASK-740-employee-list-server-side.md) | **API + Web:** lista de funcionários com busca, filtros e paginação na API em ordem A–Z, sincronização de nome/e-mail do usuário com a ficha e correção do scanner de textos fixos | Concluída (mergeada na `develop`, `1eec907`) | `fix/TASK-740-employee-list-server-side` |
+| [TASK-741](completed/TASK-741-wing-screens.md) | **API + Web:** botão e título do modal de ala no celular, com criação de ala na unidade selecionada no formulário de funcionário | Concluída (mergeada na `develop`, `be6c236`) | `fix/TASK-741-employee-wing-field` |
+| [TASK-742](completed/TASK-742-link-user-to-employee.md) | **API + Web:** vínculo por e-mail confirmado por admin, preservação da senha existente e validação de conflitos de e-mail nos dois cadastros | Concluída (mergeada na `develop`, `8941ef8`) | `feature/TASK-742-link-user-to-employee` |
 
 ### Infraestrutura e Configuração (Infra/Scaffold)
 
@@ -192,6 +267,13 @@ TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
 | [TASK-504](completed/TASK-504-shared-utils-refactor.md) | Refatoração de Utilitários Compartilhados | Concluída |
 | [TASK-404](completed/TASK-404-photo-url-field.md) | Campo de URL de Foto | Concluída |
 | [TASK-600](completed/TASK-600-i18n-frontend.md) | i18n no frontend (vue-i18n) — estudo e plano | Concluída (Fases 1–7) |
+| [TASK-729](completed/TASK-729-hostinger-deploy.md) | Deploy na Hostinger (plano Business) por SSH e rsync, com scripts em `deploy/` | Concluída |
+
+**Pendências registradas:**
+
+- Tema escuro: os tokens do `@theme` (`web/src/style.css`) não têm variante escura e nenhuma tela usa `dark:`. O botão claro/escuro foi retirado do `AppTopbar` até existir uma task própria.
+- Notificações: o sino foi retirado do `AppTopbar`; não há recurso de notificações no app.
+- Central de ajuda: `/ajuda` (`web/src/modules/help/`) é só uma página "Em desenvolvimento", aberta pelo botão de ajuda do topo.
 
 ### Internacionalização do Frontend (i18n)
 
@@ -204,6 +286,27 @@ TASK-725a ── TASK-725b ── TASK-725c ── TASK-725d
 | [TASK-605](completed/TASK-605-i18n-usuarios-funcionarios-instituicoes.md) | i18n de Usuários/Funcionários/Instituições + máscaras via `v-mask` | Concluída | `feat/i18n` |
 | [TASK-606](completed/TASK-606-i18n-home-historico-stores.md) | i18n do Home/Histórico, stores Pinia e telas públicas | Concluída | `feat/i18n` |
 | [TASK-607](completed/TASK-607-i18n-fechamento-guardrails.md) | Fechamento: conformidade do backend, guardrails e documentação | Concluída | `feat/i18n` |
+| [TASK-743](completed/TASK-743-medications-template-literals.md) | Quatro textos fixos nas telas de medicamentos, achados pela varredura de templates da TASK-740 | Concluída (mergeada na `develop`, `e249ea3`) | `fix/TASK-743-medications-template-literals` |
+| [TASK-744](completed/TASK-744-hardcoded-text-audit.md) | **Revisão (só análise):** textos fixos que ainda escapam da varredura (atributos, strings curtas, texto montado em `.ts`, idioma fixo), com relatório, propostas de regra e plano de tasks | Concluída (mergeada na `develop`, `6e5e2c1`) — [relatório](../reviews/TASK-744-hardcoded-text-audit.md) revisado em 2026-11-30 | `docs/TASK-744-hardcoded-text-audit` |
+| [TASK-745](completed/TASK-745-fix-static-attribute-texts.md) | **Web:** textos fixos em atributos (placeholders de CRM e telefone, `aria-label` de breadcrumbs), "+" duplicado em "Adicionar registro" e varredura de atributos estáticos | Concluída (mergeada na `develop`, `9d84da1`) | `fix/TASK-745-static-attribute-texts` |
+| [TASK-746](completed/TASK-746-script-text-scan-rules.md) | **Web (teste):** varredura de textos fixos em `<script>` e `.ts` (acento, listas exibidas, comparações em português, textos provisórios), com exceções nomeadas para os casos em decisão | Concluída (mergeada na `develop`, `de6ebfc`) | `test/TASK-746-script-text-scan-rules` |
+| [TASK-748](completed/TASK-748-allergy-suggestions-from-catalog.md) | **API + Web:** sugestões de alergia vindas do catálogo global da API, com os mesmos nomes exibidos no prontuário | Concluída (mergeada na `develop`, `db94c19`) | `fix/TASK-748-allergy-suggestions` |
+| [TASK-749](completed/TASK-749-health-condition-icons.md) | **Web:** ícone do registro de saúde escolhido por trecho do texto ("depressão" ganha ícone de coração, "primário" ganha de rim) | Concluída (mergeada na `develop`, `673dcc1`) | `fix/TASK-749-health-condition-icons` |
+| [TASK-750](completed/TASK-750-position-badge-code.md) | **API + Web:** cor do selo do cargo pelo código do cargo, não pelo nome | Concluída (mergeada na `develop`, `954015d`) | `fix/TASK-750-position-badge` |
+| [TASK-751](completed/TASK-751-landing-repository-url.md) | **Web:** URL do repositório na página inicial por `VITE_REPOSITORY_URL`, com os links ocultos sem ela | Concluída (mergeada na `develop`, `01c9642`) | `fix/TASK-751-landing-repository-url` |
+| [TASK-752](completed/TASK-752-landing-fixes.md) | **Web:** página inicial sem links mortos no rodapé (ocultos até a 754/755), "Acessar Portal" como botão principal, textos dos cards fiéis ao sistema, `<header>`/`<main>`/`aria-expanded` e descrição + Open Graph no `index.html` (`og:url`/`og:image` absolutos por `VITE_PUBLIC_URL`) | Concluída (mergeada na `develop`, `01c9642`, com a TASK-751) | `fix/TASK-751-landing-repository-url` |
+| [TASK-753](completed/TASK-753-landing-content.md) | **Web:** landing focada na rotina das casas de repouso, com comparativo antes/depois, quatro benefícios, documentação, GitHub e comunidade conforme disponibilidade | Concluída (na `develop`, `ac79089`; em produção) | `feature/TASK-753-landing-content` |
+| [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — aguardando conteúdo | `feature/TASK-754a-terms-of-use` |
+| [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
+| [TASK-755](TASK-755-documentation-page.md) | **Web:** página pública de Documentação (guia de uso por área), também usada em `/ajuda` | Planejada — aguardando decisões | `feature/TASK-755-documentation-page` |
+| [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |
+| [TASK-757](completed/TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Concluída (na `develop`, `2705382`) | `feature/TASK-757-forgot-password` |
+| [TASK-758a](completed/TASK-758a-login-code-basic.md) | **API + Web:** código por e-mail no login depois do primeiro erro de senha, um login aberto por conta ([visão geral](TASK-758-login-code-after-failure.md)) | Concluída (na `develop`, `420fb5e`) | `feature/TASK-758a-login-code-basic` |
+| [TASK-758b](completed/TASK-758b-login-code-hardening.md) | **API + Web:** reenvio, limite diário e invalidação do código no login | Concluída (na `develop`, `ae250c8`) e homologada na primeira instalação | `feature/TASK-758b-login-code-hardening` |
+| [TASK-758c](completed/TASK-758c-session-security.md) | **API + Web:** API somente por token; sessão vence com 12 horas sem uso ou 7 dias | Concluída (na `develop`, `d8f71fe`) | `feature/TASK-758c-session-expiration` |
+| [TASK-758d](completed/TASK-758d-session-management.md) | **API + Web:** ver e encerrar as próprias sessões em Configurações | Concluída (na `develop`, `f74d7e6`) | `feature/TASK-758d-session-management` |
+| [TASK-759](completed/TASK-759-faster-api-tests.md) | **API:** testes mais leves, com o banco migrado uma vez por processo e execução em paralelo | Concluída (na `develop`, `f987bd4`) | `feature/TASK-759-faster-api-tests` |
+| [TASK-760](completed/TASK-760-admin-password-change-ends-sessions.md) | **API + Web:** encerrar as sessões da pessoa quando o administrador troca a senha dela | Concluída (na `develop`, `6eaa6cf`) | `feature/TASK-760-admin-password-change-ends-sessions` |
 
 #### Dependências
 

@@ -31,7 +31,7 @@ class WingController extends Controller
 
         $wing = Wing::create([
             ...$request->validated(),
-            'facility_id' => $request->user()->facility_id,
+            'facility_id' => $request->user()->facilityIdFor($request->validated('facility_id')),
         ]);
 
         return WingResource::make($wing->refresh())->response()->setStatusCode(201);

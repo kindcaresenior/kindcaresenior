@@ -18,7 +18,7 @@
         ┌──────────────────┼──────────────────┐
         ▼                  ▼                   ▼
  ┌─────────────┐   ┌───────────────┐   ┌───────────────┐
- │ MySQL/MariaDB│   │ Queue (Redis) │   │ Storage (S3/  │
+ │   MariaDB   │   │ Queue (Redis) │   │ Storage (S3/  │
  │  (dados)     │   │ (alertas,     │   │  local disk)  │
  │              │   │  notificações)│   │  fotos, docs  │
  └─────────────┘   └───────────────┘   └───────────────┘
@@ -48,7 +48,8 @@
 
 ## Autenticação e autorização
 
-- **Sanctum** para sessão da SPA (cookie) e tokens para eventual app mobile futuro.
+- **Sanctum**, somente por token (`Authorization: Bearer`). A API não aceita sessão por cookie.
+- Cada login é um token próprio, que vence com 12 horas sem uso ou 7 dias após o login. Prazos em `AUTH_SESSION_IDLE_MINUTES` e `AUTH_SESSION_MAX_MINUTES`; regra em `App\Support\SessionLifetime`.
 - **Papéis (roles)** via Spatie Laravel-Permission:
   - `admin`: gestão institucional, usuários, configurações.
   - `enfermeiro`: prontuário completo, prescrições, evolução.
@@ -75,5 +76,9 @@ a UI de consulta de auditoria só apareça na Fase 5.
 
 ## Ambientes
 
-- **Local/dev**: Docker Compose (api + web + mysql + redis) — a definir na Fase 0.
-- **CI**: lint + testes (Pest e Vitest) em cada PR.
+- **Local/dev**: Docker Compose para API, MariaDB e Redis. O frontend roda no host.
+  O MariaDB 10.11 é o padrão, configurável com `MARIADB_VERSION`. No Laravel,
+  `DB_CONNECTION=mysql` seleciona a conexão usada para o MariaDB e
+  `DB_HOST=mysql` aponta para o serviço do Compose.
+- **CI**: lint e testes (Pest e Vitest) em cada PR. A suíte padrão do Pest
+  usa SQLite em memória.

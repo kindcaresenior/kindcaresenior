@@ -295,7 +295,7 @@ export const ptBR = {
           "Descreva particularidades, condutas médicas associadas, sintomas recorrentes ou medicações vinculadas...",
       },
       actions: {
-        add: "+ Adicionar registro",
+        add: "Adicionar registro",
         addFirst: "Adicionar primeiro registro",
         save: "Salvar Registro",
       },
@@ -756,7 +756,7 @@ export const en: typeof ptBR = {
           "Describe particularities, associated medical conduct, recurring symptoms or linked medications...",
       },
       actions: {
-        add: "+ Add record",
+        add: "Add record",
         addFirst: "Add first record",
         save: "Save record",
       },

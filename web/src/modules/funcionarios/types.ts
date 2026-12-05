@@ -1,8 +1,27 @@
 import type { Wing } from "@/modules/wings/types";
 
+// Stable area of a position (TASK-750). `null` means unclassified.
+export type EmployeePositionCode =
+  | "nurse"
+  | "caregiver"
+  | "doctor"
+  | "physiotherapist"
+  | "nutritionist"
+  | "psychologist";
+
+export const EMPLOYEE_POSITION_CODES: EmployeePositionCode[] = [
+  "nurse",
+  "caregiver",
+  "doctor",
+  "physiotherapist",
+  "nutritionist",
+  "psychologist",
+];
+
 export interface EmployeePosition {
   id: number;
   name: string;
+  code?: EmployeePositionCode | null;
   description?: string | null;
   status?: EmployeeStatus;
 }
@@ -10,7 +29,7 @@ export interface EmployeePosition {
 export interface EmployeeAccess {
   id: number;
   email: string;
-  role: string;
+  role: string | null;
   status: EmployeeStatus;
 }
 
@@ -34,7 +53,9 @@ export interface Employee {
   updated_at?: string;
 }
 
-export type EmployeeRole = "nurse" | "caregiver";
+export type EmployeeRole = "nurse" | "head_nurse" | "caregiver" | "nutritionist" | "kitchen" | "doctor";
+
+export const EMPLOYEE_ROLES: EmployeeRole[] = ["nurse", "head_nurse", "caregiver", "nutritionist", "kitchen", "doctor"];
 
 export type EmployeeStatus = "active" | "inactive";
 
@@ -57,6 +78,7 @@ export interface EmployeePayload {
 
 export interface EmployeePositionPayload {
   name: string;
+  code?: EmployeePositionCode | null;
   description?: string | null;
   status?: EmployeeStatus;
 }

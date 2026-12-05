@@ -10,6 +10,7 @@ use App\Models\NutritionalPrescription;
 use App\Models\PrescribedMeal;
 use App\Models\Resident;
 use App\Models\User;
+use App\Services\SystemSettingsService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Event;
 
@@ -61,7 +62,6 @@ it('dispatches RecordModified with the correct payload when updating a dietary p
 
     $this->actingAs($this->dietitian)
         ->putJson("/api/nutritional-prescriptions/{$prescription->id}", [
-            'caloric_target_kcal' => 2500,
             'notes' => 'Reajustado',
         ])
         ->assertStatus(200);
@@ -86,8 +86,7 @@ it('dispatches RecordModified with the create action when creating a prescriptio
             'thickening_level' => 'none',
             'caloric_target_kcal' => 2000,
             'hydration_target_ml' => 2000,
-            'valid_from' => now()->toDateString(),
-            'is_active' => true,
+            'valid_from' => now(app(SystemSettingsService::class)->timezone())->toDateString(),
         ])
         ->assertStatus(201);
 
@@ -115,8 +114,7 @@ it('deactivates the previous prescription and persists an audit entry for the ne
         'thickening_level' => 'none',
         'caloric_target_kcal' => 1800,
         'hydration_target_ml' => 1800,
-        'valid_from' => now()->toDateString(),
-        'is_active' => true,
+        'valid_from' => now(app(SystemSettingsService::class)->timezone())->toDateString(),
     ])->assertStatus(201);
 
     $newPrescription = NutritionalPrescription::where('resident_id', $this->resident->id)
@@ -153,6 +151,8 @@ it('dispatches RecordModified and RecordAccessed when recording ingestion', func
             'facility_id' => $this->facilityA->id,
             'resident_id' => $this->resident->id,
             'is_active' => true,
+            'valid_from' => now()->subDay()->startOfDay(),
+            'valid_until' => null,
         ])->id,
     ]);
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EmployeePositionCode;
 use App\Enums\Status;
 use Database\Factories\EmployeePositionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,6 +16,7 @@ class EmployeePosition extends Model
 
     protected $fillable = [
         'name',
+        'code',
         'description',
         'status',
     ];
@@ -27,6 +29,7 @@ class EmployeePosition extends Model
     protected function casts(): array
     {
         return [
+            'code' => EmployeePositionCode::class,
             'status' => Status::class,
         ];
     }

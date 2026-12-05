@@ -68,20 +68,20 @@ services:
         condition: service_started
 
   mysql:
-    image: mysql:8.0
+    image: mariadb:${MARIADB_VERSION:-10.11}
     container_name: repouso_care_mysql
     restart: unless-stopped
     ports:
       - "33061:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: root_password
-      MYSQL_DATABASE: repouso_care
-      MYSQL_USER: repouso_user
-      MYSQL_PASSWORD: repouso_password
+      MARIADB_ROOT_PASSWORD: root_password
+      MARIADB_DATABASE: repouso_care
+      MARIADB_USER: repouso_user
+      MARIADB_PASSWORD: repouso_password
     volumes:
-      - mysql_data:/var/lib/mysql
+      - mariadb_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-proot_password"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -105,10 +105,19 @@ services:
     networks:
       - repouso_net
 
+  mailhog:
+    image: mailhog/mailhog
+    container_name: repouso_care_mailhog
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILHOG_WEB_PORT:-8026}:8025"
+    networks:
+      - repouso_net
+
 networks:
   repouso_net:
     driver: bridge
 
 volumes:
-  mysql_data:
+  mariadb_data:
   redis_data:

@@ -23,6 +23,9 @@ export const ptBR = {
       loadError: "Não foi possível carregar o painel de nutrição.",
       retry: "Tentar novamente",
       loading: "Carregando painel de nutrição…",
+      refresh: "Atualizar",
+      updatedAt: "Atualizado às {time}",
+      refreshError: "Não foi possível atualizar. Mostrando dados das {time}.",
 
       kpis: {
         sectionTitle: "Indicadores do dia",
@@ -88,9 +91,40 @@ export const ptBR = {
 
       filters: {
         sectionTitle: "Filtros",
+        clear: "Limpar filtros",
+        searchResident: "Buscar residente",
+        searchPlaceholder: "Nome do residente…",
         dietType: "Tipo de dieta",
         allDiets: "Todas as dietas",
         onlyActive: "Apenas prescrições ativas",
+        allergies: "Com alergia ou intolerância",
+        attention: "Em atenção",
+        attentionCriteria: "Critério “Em atenção”",
+        attentionHint:
+          "Baixa ingestão: dois ou mais registros de refeição recusada ou com consumo de 25% nas últimas 24 horas. Hidratação abaixo da meta: consumo inferior a 60% da meta no dia local, avaliado a partir das 15h no fuso do sistema.",
+        attentionLoading: "Carregando alertas…",
+        attentionError:
+          "Não foi possível carregar os alertas. O filtro “Em atenção” está indisponível.",
+      },
+
+      allergies: {
+        tag: "Alergia: {name}",
+        more: "+{total}",
+        pending: "Verificando alergias…",
+        unavailable: "Alergias indisponíveis",
+        checking: "Verificando alergias…",
+        warning:
+          "Alergias de {count} residente não puderam ser verificadas | Alergias de {count} residentes não puderam ser verificadas",
+      },
+
+      attention: {
+        badge: "Em atenção",
+        low_intake: "Baixa ingestão",
+        hydration_risk: "Hidratação abaixo da meta",
+      },
+
+      notices: {
+        residentsTruncated: "A lista mostra apenas os primeiros {count} residentes.",
       },
 
       status: {
@@ -100,6 +134,44 @@ export const ptBR = {
 
       row: {
         prescribe: "Nova prescrição",
+        viewPrescription: "Ver prescrição",
+      },
+
+      prescriptionView: {
+        title: "Prescrição Dietética",
+        back: "Voltar para a Visão Clínica",
+        history: "Histórico de prescrições",
+        empty: "Nenhuma prescrição encontrada para este residente.",
+        loadingResident: "Carregando residente…",
+        loadingDetail: "Carregando prescrição…",
+        loadingHistory: "Carregando histórico…",
+        residentError: "Não foi possível carregar o residente.",
+        detailError: "Não foi possível carregar a prescrição.",
+        historyError: "Não foi possível carregar o histórico de prescrições.",
+        wrongResident: "Esta prescrição não pertence a este residente.",
+        backToHistory: "Ver histórico deste residente",
+        newVersion: "Nova versão",
+        close: "Encerrar prescrição",
+        closing: "Encerrando…",
+        closeTitle: "Encerrar prescrição?",
+        closeMessage:
+          "As refeições desta prescrição sairão da produção da cozinha e da lista de refeições dos cuidadores. O residente continua na lista do cuidador e aparecerá como “Sem prescrição ativa” até que tenha uma nova prescrição.",
+        closeSuccess: "Prescrição encerrada.",
+        closeError: "Não foi possível encerrar a prescrição.",
+        loadMore: "Carregar mais",
+        active: "Ativa",
+        closed: "Encerrada",
+        validity: "Vigência",
+        currentPeriod: "Desde {start} · em vigor",
+        openPeriod: "Desde {start}",
+        closedPeriod: "{start} a {end}",
+        prescribedBy: "Prescrito por",
+        prescribedAt: "Prescrito em",
+        notes: "Observações",
+        meals: "Refeições",
+        noMeals: "Nenhuma refeição prescrita.",
+        kcal: "{value} kcal",
+        ml: "{value} ml",
       },
 
       // Enums compartilhados: a linha da tabela, o filtro e o wizard exibem
@@ -151,6 +223,7 @@ export const ptBR = {
           itemDescriptionPlaceholder: "Ex.: Arroz integral com legumes",
           preparationNotes: "Instruções de preparo",
           isSubstitution: "Substituição do cardápio geral",
+          notes: "Observações",
         },
         meals: {
           sectionTitle: "Refeições previstas",
@@ -172,12 +245,14 @@ export const ptBR = {
         },
         errors: {
           invalidDate: "Informe a data de início da vigência.",
+          futureDate: "A vigência não pode começar no futuro.",
           invalidTarget:
             "As metas precisam ser números inteiros maiores ou iguais a zero.",
           selectDietType: "Selecione o tipo de dieta.",
           atLeastOneMeal: "Adicione pelo menos uma refeição ao cronograma.",
           mealIncomplete: "Cada refeição precisa de tipo e horário.",
           itemIncomplete: "Cada item precisa de uma descrição.",
+          noChanges: "Nenhuma alteração em relação à prescrição atual.",
         },
         confirm: {
           title: "Confirmar prescrição",
@@ -187,6 +262,13 @@ export const ptBR = {
             "A prescrição ativa do residente mudou desde que você abriu a página. Revise o contexto da etapa 1 e confirme para salvar.",
           activeReplaced:
             "A prescrição ativa do residente mudou. Salvar agora encerrará a prescrição ativa atual: {diet}, vigente desde {since}.",
+        },
+        version: {
+          title: "Nova versão da prescrição",
+          basedOn: "Baseada na prescrição vigente desde {since}",
+          invalidSource:
+            "Não é possível criar uma nova versão a partir desta prescrição: ela não existe, não pertence a este residente ou não é mais a prescrição ativa.",
+          backToPrescriptions: "Ver prescrições do residente",
         },
         page: {
           back: "Voltar para a Visão Clínica",
@@ -341,6 +423,13 @@ export const ptBR = {
         },
       },
 
+      notices: {
+        allergiesUnavailable:
+          "Não foi possível carregar as alergias de alguns residentes. Os cartões marcados como “Alergias indisponíveis” não confirmam a ausência de alergia.",
+        residentsTruncated: "A lista mostra apenas os primeiros {count} residentes.",
+        prescriptionsTruncated: "Não foi possível carregar todas as prescrições ativas.",
+      },
+
       card: {
         room: "Quarto {room}",
         noRoom: "Sem quarto",
@@ -348,6 +437,9 @@ export const ptBR = {
         moreAllergies: "+{total}",
         thickenedTag: "Espessado: {level}",
         noPrescription: "Sem prescrição ativa",
+        prescriptionUnconfirmed: "Prescrição não confirmada",
+        allergiesUnavailable: "Alergias indisponíveis",
+        allergiesPending: "Verificando alergias…",
         registerMeal: "Registrar Refeição",
         registerHydration: "Registrar Hidratação",
         todayHydration: "Hoje: {ml} ml",
@@ -356,6 +448,10 @@ export const ptBR = {
       meal: {
         title: "Registrar Refeição",
         forResident: "{name}",
+        prescribedMeal: "Refeição prescrita",
+        suggestedMeal: "Sugestão",
+        selectMeal: "Selecione a refeição servida para continuar.",
+        substitution: "Substituição",
         statusLabel: "Aceitação da refeição",
         incidentsLabel: "Intercorrências (opcional)",
         notesLabel: "Observações (opcional)",
@@ -412,6 +508,9 @@ export const en: typeof ptBR = {
       loadError: "Could not load the nutrition dashboard.",
       retry: "Try again",
       loading: "Loading nutrition dashboard…",
+      refresh: "Refresh",
+      updatedAt: "Updated at {time}",
+      refreshError: "Could not refresh. Showing data from {time}.",
 
       kpis: {
         sectionTitle: "Today's metrics",
@@ -472,9 +571,40 @@ export const en: typeof ptBR = {
 
       filters: {
         sectionTitle: "Filters",
+        clear: "Clear filters",
+        searchResident: "Search for a resident",
+        searchPlaceholder: "Resident name…",
         dietType: "Diet type",
         allDiets: "All diets",
         onlyActive: "Active prescriptions only",
+        allergies: "With allergy or intolerance",
+        attention: "Needs attention",
+        attentionCriteria: "“Needs attention” criteria",
+        attentionHint:
+          "Low intake: two or more refused or 25%-eaten meal records in the last 24 hours. Hydration below target: less than 60% of the target on the local day, evaluated from 3 pm system time.",
+        attentionLoading: "Loading alerts…",
+        attentionError:
+          "Could not load the alerts. The “Needs attention” filter is unavailable.",
+      },
+
+      allergies: {
+        tag: "Allergy: {name}",
+        more: "+{total}",
+        pending: "Checking allergies…",
+        unavailable: "Allergies unavailable",
+        checking: "Checking allergies…",
+        warning:
+          "Allergies of {count} resident could not be checked | Allergies of {count} residents could not be checked",
+      },
+
+      attention: {
+        badge: "Needs attention",
+        low_intake: "Low intake",
+        hydration_risk: "Hydration below target",
+      },
+
+      notices: {
+        residentsTruncated: "The list shows only the first {count} residents.",
       },
 
       status: {
@@ -484,6 +614,44 @@ export const en: typeof ptBR = {
 
       row: {
         prescribe: "New prescription",
+        viewPrescription: "View prescription",
+      },
+
+      prescriptionView: {
+        title: "Dietary Prescription",
+        back: "Back to Clinical View",
+        history: "Prescription history",
+        empty: "No prescriptions were found for this resident.",
+        loadingResident: "Loading resident…",
+        loadingDetail: "Loading prescription…",
+        loadingHistory: "Loading history…",
+        residentError: "Could not load the resident.",
+        detailError: "Could not load the prescription.",
+        historyError: "Could not load the prescription history.",
+        wrongResident: "This prescription does not belong to this resident.",
+        backToHistory: "View this resident's history",
+        newVersion: "New version",
+        close: "Close prescription",
+        closing: "Closing…",
+        closeTitle: "Close prescription?",
+        closeMessage:
+          "Meals from this prescription will be removed from kitchen production and from the caregivers’ meal list. The resident will remain on the caregiver list as “No active prescription” until a new prescription is created.",
+        closeSuccess: "Prescription closed.",
+        closeError: "Could not close the prescription.",
+        loadMore: "Load more",
+        active: "Active",
+        closed: "Closed",
+        validity: "Validity",
+        currentPeriod: "In effect since {start}",
+        openPeriod: "Since {start}",
+        closedPeriod: "{start} to {end}",
+        prescribedBy: "Prescribed by",
+        prescribedAt: "Prescribed on",
+        notes: "Notes",
+        meals: "Meals",
+        noMeals: "No meals were prescribed.",
+        kcal: "{value} kcal",
+        ml: "{value} ml",
       },
 
       dietTypes: {
@@ -533,6 +701,7 @@ export const en: typeof ptBR = {
           itemDescriptionPlaceholder: "E.g. Brown rice with vegetables",
           preparationNotes: "Preparation notes",
           isSubstitution: "Substitution of the general menu",
+          notes: "Notes",
         },
         meals: {
           sectionTitle: "Scheduled meals",
@@ -554,11 +723,13 @@ export const en: typeof ptBR = {
         },
         errors: {
           invalidDate: "Enter the start date of the validity period.",
+          futureDate: "The validity period cannot start in the future.",
           invalidTarget: "Targets must be whole numbers greater than or equal to zero.",
           selectDietType: "Select the diet type.",
           atLeastOneMeal: "Add at least one meal to the schedule.",
           mealIncomplete: "Each meal needs a type and a time.",
           itemIncomplete: "Each item needs a description.",
+          noChanges: "No changes from the current prescription.",
         },
         confirm: {
           title: "Confirm prescription",
@@ -568,6 +739,13 @@ export const en: typeof ptBR = {
             "The resident's active prescription changed since you opened this page. Review the context in step 1 and confirm to save.",
           activeReplaced:
             "The resident's active prescription changed. Saving now will close the current active prescription: {diet}, in effect since {since}.",
+        },
+        version: {
+          title: "New prescription version",
+          basedOn: "Based on the prescription in effect since {since}",
+          invalidSource:
+            "A new version cannot be created from this prescription: it does not exist, does not belong to this resident or is no longer the active prescription.",
+          backToPrescriptions: "View the resident's prescriptions",
         },
         page: {
           back: "Back to Clinical View",
@@ -705,6 +883,13 @@ export const en: typeof ptBR = {
         },
       },
 
+      notices: {
+        allergiesUnavailable:
+          "Could not load the allergies of some residents. Cards marked “Allergies unavailable” do not confirm that there are no allergies.",
+        residentsTruncated: "The list shows only the first {count} residents.",
+        prescriptionsTruncated: "Could not load all active prescriptions.",
+      },
+
       card: {
         room: "Room {room}",
         noRoom: "No room",
@@ -712,6 +897,9 @@ export const en: typeof ptBR = {
         moreAllergies: "+{total}",
         thickenedTag: "Thickened: {level}",
         noPrescription: "No active prescription",
+        prescriptionUnconfirmed: "Prescription not confirmed",
+        allergiesUnavailable: "Allergies unavailable",
+        allergiesPending: "Checking allergies…",
         registerMeal: "Log Meal",
         registerHydration: "Log Hydration",
         todayHydration: "Today: {ml} ml",
@@ -720,6 +908,10 @@ export const en: typeof ptBR = {
       meal: {
         title: "Log Meal",
         forResident: "{name}",
+        prescribedMeal: "Prescribed meal",
+        suggestedMeal: "Suggested",
+        selectMeal: "Select the meal served to continue.",
+        substitution: "Substitution",
         statusLabel: "Meal acceptance",
         incidentsLabel: "Incidents (optional)",
         notesLabel: "Notes (optional)",

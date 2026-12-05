@@ -92,36 +92,20 @@ class NutritionalPrescriptionController extends Controller
 
     public function update(UpdateNutritionalPrescriptionRequest $request, NutritionalPrescription $nutritional_prescription): JsonResponse
     {
-        $this->authorizeAbility('update', $nutritional_prescription, $request->user());
-
-        $nutritional_prescription->update($request->validated());
+        $prescription = (new PrescriptionService)->updatePrescription(
+            $nutritional_prescription,
+            $request->safe()->only(['is_active', 'notes']),
+        );
 
         RecordModified::dispatch(
             NutritionalPrescription::class,
-            $nutritional_prescription->id,
-            $nutritional_prescription->resident_id,
+            $prescription->id,
+            $prescription->resident_id,
             $request->user()->id,
             'update'
         );
 
-        return (new NutritionalPrescriptionResource($nutritional_prescription->load(['resident', 'dietitian'])))->response();
-    }
-
-    public function destroy(Request $request, NutritionalPrescription $nutritional_prescription): JsonResponse
-    {
-        $this->authorizeAbility('delete', $nutritional_prescription, $request->user());
-
-        $nutritional_prescription->delete();
-
-        RecordModified::dispatch(
-            NutritionalPrescription::class,
-            $nutritional_prescription->id,
-            $nutritional_prescription->resident_id,
-            $request->user()->id,
-            'delete'
-        );
-
-        return response()->json(['message' => 'Nutritional prescription soft deleted.'], 200);
+        return (new NutritionalPrescriptionResource($prescription->load(['resident', 'dietitian', 'prescribedMeals.items'])))->response();
     }
 
     protected function authorizeAbility(string $ability, ?NutritionalPrescription $nutritional_prescription, $user): void

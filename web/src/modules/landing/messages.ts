@@ -4,52 +4,70 @@
 
 const ptBR = {
   landing: {
+    comparison: {
+      title: "Menos ruído na troca de turno",
+      before: "Antes (rotina fragmentada)",
+      after: "Com o KindCareSenior (rotina conectada)",
+      recordsBefore: "Registros divididos entre papel, cadernos e planilhas soltas.",
+      recordsAfter: "Histórico clínico e evoluções centralizados no prontuário do residente.",
+      dosesBefore: "Incerteza na passagem de plantão sobre doses aplicadas ou pendentes.",
+      dosesAfter: "Agenda de medicamentos com status claro de doses feitas e pendentes.",
+      mealsBefore: "Controles separados para dieta, hidratação e escala da equipe.",
+      mealsAfter: "Prescrições de dieta, produção da cozinha, hidratação e escalas integrados.",
+    },
     nav: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       features: "Funcionalidades",
-      about: "Sobre o Projeto",
+      about: "Na prática",
       github: "GitHub",
-      cta: "Acessar Sistema",
-      mobileMenu: "Abrir menu",
+      cta: "Entrar",
+      label: "Navegação principal",
+      language: "Idioma",
+      languageCurrent: "Idioma: {language}",
     },
     hero: {
-      title: "Cuidado humano potencializado por",
-      highlight: "tecnologia inteligente",
+      title: "Cuidado em dia,",
+      highlight: "em todos os turnos.",
       subtitle:
-        "Um sistema completo, gratuito e de código aberto para a gestão de casas de repouso. Simplifique tarefas administrativas, garanta a segurança dos residentes e foque no que realmente importa: o cuidado.",
+        "Prontuário, medicação, nutrição e escala da equipe reunidos em um único fluxo — para que cada turno saiba exatamente o que já foi feito e o que pede atenção agora.",
       githubBtn: "Ver no GitHub",
-      portalBtn: "Acessar Portal",
+      portalBtn: "Entrar no sistema",
+      howItWorks: "Ver como funciona",
     },
     features: {
-      title: "Tudo para um cuidado excepcional",
+      title: "Principais recursos",
       subtitle:
-        "Ferramentas desenhadas com empatia para apoiar sua equipe em cada momento do dia.",
-      clinical: {
-        title: "Gestão Clínica",
-        text: "Controle preciso de medicamentos, evoluções diárias e histórico de saúde integrado e fácil de acessar.",
+        "Tudo o que a equipe precisa para cuidar com segurança e continuidade.",
+      nutrition: {
+        title: "Alimentação e hidratação",
+        text: "Integre dietas prescritas, rotina da cozinha e registros de refeições e ingestão hídrica.",
       },
-      safety: {
-        title: "Segurança",
-        text: "Botão de emergência instantâneo, alertas de rotina e monitoramento em tempo real para tranquilidade total.",
+      clinical: {
+        title: "Prontuário e evolução contínua",
+        text: "Registre e consulte evoluções, sinais vitais e histórico de saúde para manter a continuidade entre turnos.",
+      },
+      medication: {
+        title: "Medicação e controle de estoque",
+        text: "Acompanhe horários, doses administradas e alertas de estoque sem perder o controle da farmácia.",
       },
       organization: {
-        title: "Organização",
-        text: "Escalas inteligentes para a equipe, relatórios gerenciais claros e gestão simplificada de tarefas diárias.",
+        title: "Escalas da equipe e unidades",
+        text: "Organize turnos, coberturas e alas da instituição com visibilidade clara da operação.",
       },
     },
-    cta: {
-      title: "Software livre, feito pela comunidade",
+    community: {
+      title: "Comunidade",
       subtitle:
-        "O KindCareSenior é open-source. Use, contribua com código, ou ajude a definir os próximos módulos junto com o time.",
-      githubBtn: "Ver no GitHub",
+        "Casas de repouso, profissionais e familiares podem compartilhar necessidades e ajudar a definir prioridades para o projeto.",
+      issues: "Compartilhar uma sugestão",
     },
     footer: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentação",
       privacy: "Privacidade",
       terms: "Termos de Uso",
-      copyright: "© {year} KindCare Senior. Software livre.",
+      copyright: "© {year} KindCareSenior",
     },
   },
 };
@@ -58,52 +76,70 @@ export type LandingMessages = typeof ptBR;
 
 const en: LandingMessages = {
   landing: {
+    comparison: {
+      title: "Less noise at shift handover",
+      before: "Before (fragmented routine)",
+      after: "With KindCareSenior (connected routine)",
+      recordsBefore: "Records split across paper, notebooks, and loose spreadsheets.",
+      recordsAfter: "Clinical history and nursing notes centralized in the resident record.",
+      dosesBefore: "Uncertainty at shift handover about which doses were given or are pending.",
+      dosesAfter: "A medication schedule with a clear status for given and pending doses.",
+      mealsBefore: "Separate controls for diet, hydration, and staff schedules.",
+      mealsAfter: "Diet prescriptions, kitchen production, hydration, and schedules connected.",
+    },
     nav: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       features: "Features",
-      about: "About",
+      about: "In practice",
       github: "GitHub",
-      cta: "Access System",
-      mobileMenu: "Open menu",
+      cta: "Sign in",
+      label: "Main navigation",
+      language: "Language",
+      languageCurrent: "Language: {language}",
     },
     hero: {
-      title: "Human care powered by",
-      highlight: "intelligent technology",
+      title: "Care stays on track,",
+      highlight: "on every shift.",
       subtitle:
-        "A complete, free, and open-source system for nursing home management. Simplify administrative tasks, ensure resident safety, and focus on what really matters: care.",
+        "Records, medication, nutrition, and staff schedules in a single flow — so each shift knows exactly what has been done and what needs attention now.",
       githubBtn: "View on GitHub",
-      portalBtn: "Access Portal",
+      portalBtn: "Sign in to the system",
+      howItWorks: "See how it works",
     },
     features: {
-      title: "Everything for exceptional care",
+      title: "Key features",
       subtitle:
-        "Tools designed with empathy to support your team at every moment of the day.",
-      clinical: {
-        title: "Clinical Management",
-        text: "Precise control of medications, daily notes, and integrated health records — easy to access.",
+        "Everything the team needs to provide safe, continuous care.",
+      nutrition: {
+        title: "Meals and hydration",
+        text: "Connect prescribed diets, kitchen routines, and meal and fluid intake records.",
       },
-      safety: {
-        title: "Safety",
-        text: "Instant emergency button, routine alerts, and real-time monitoring for total peace of mind.",
+      clinical: {
+        title: "Records and continuous notes",
+        text: "Record and review nursing notes, vital signs, and health history to keep care continuous across shifts.",
+      },
+      medication: {
+        title: "Medication and stock control",
+        text: "Track schedules, administered doses, and stock alerts while keeping the pharmacy under control.",
       },
       organization: {
-        title: "Organization",
-        text: "Smart team schedules, clear management reports, and simplified daily task management.",
+        title: "Staff schedules and facilities",
+        text: "Organize shifts, coverage, and wings with a clear view of daily operations.",
       },
     },
-    cta: {
-      title: "Open source, built by the community",
+    community: {
+      title: "Community",
       subtitle:
-        "KindCareSenior is open-source. Use it, contribute code, or help define the next modules with the team.",
-      githubBtn: "View on GitHub",
+        "Nursing homes, care professionals, and families can share their needs and help set project priorities.",
+      issues: "Share a suggestion",
     },
     footer: {
-      brand: "KindCare Senior",
+      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentation",
       privacy: "Privacy",
       terms: "Terms of Use",
-      copyright: "© {year} KindCare Senior. Free software.",
+      copyright: "© {year} KindCareSenior",
     },
   },
 };

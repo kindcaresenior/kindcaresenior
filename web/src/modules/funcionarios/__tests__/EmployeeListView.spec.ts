@@ -7,6 +7,7 @@ const fetchEmployee = vi.fn();
 const createEmployeeFn = vi.fn();
 const updateEmployeeFn = vi.fn();
 const deleteEmployeeFn = vi.fn();
+const listEmployeePositions = vi.fn();
 
 vi.mock("@/modules/funcionarios/api", () => ({
   listEmployees: (...args: unknown[]) => listEmployees(...args),
@@ -14,7 +15,7 @@ vi.mock("@/modules/funcionarios/api", () => ({
   createEmployee: (...args: unknown[]) => createEmployeeFn(...args),
   updateEmployee: (...args: unknown[]) => updateEmployeeFn(...args),
   deleteEmployee: (...args: unknown[]) => deleteEmployeeFn(...args),
-  listEmployeePositions: vi.fn().mockResolvedValue([]),
+  listEmployeePositions: (...args: unknown[]) => listEmployeePositions(...args),
 }));
 
 vi.mock("@/shared/http", () => ({
@@ -47,7 +48,7 @@ const makeEmployees = (count: number) =>
     phone: null,
     birth_date: "1990-01-01",
     admission_date: null,
-    position: { id: 1, name: i % 2 === 0 ? "Enfermeiro" : "Cuidador" },
+    position: i % 2 === 0 ? { id: 1, name: "Enfermeiro", code: "nurse" } : { id: 2, name: "Cuidador", code: "caregiver" },
     registry: null,
     wing: { id: 1, name: "Ala A", type: "wing", floor: "Térreo", status: "active" },
     access: null,
@@ -62,6 +63,11 @@ describe("EmployeeListView", () => {
     createEmployeeFn.mockReset();
     updateEmployeeFn.mockReset();
     deleteEmployeeFn.mockReset();
+    listEmployeePositions.mockReset();
+    listEmployeePositions.mockResolvedValue([
+      { id: 2, name: "Enfermeiro", description: null, status: "active" },
+      { id: 1, name: "Cuidador", description: null, status: "inactive" },
+    ]);
   });
 
   async function mountPage(employees: unknown[] = makeEmployees(10), facilityId: number | null = 1) {
@@ -101,20 +107,20 @@ describe("EmployeeListView", () => {
     const wrapper = await mountPage();
     expect(listEmployees).toHaveBeenCalledTimes(1);
     expect(wrapper.find("[data-test='employee-table']").exists()).toBe(true);
-    expect(wrapper.findAll("[data-test='employee-row']").length).toBe(8);
+    expect(wrapper.findAll("[data-test='employee-row']").length).toBe(10);
     expect(wrapper.find("[data-test='pagination-info']").text()).toContain("de 10 funcionários");
   });
 
   it("lists employees of the facility the admin picks, starting with their own", async () => {
     const wrapper = await mountPage();
-    expect(listEmployees).toHaveBeenCalledWith(1, 1);
+    expect(listEmployees).toHaveBeenCalledWith(1, 1, expect.anything());
 
     const select = wrapper.get("[data-test='facility-select']");
     expect((select.element as HTMLSelectElement).value).toBe("1");
     await select.setValue("2");
     await flushPromises();
 
-    expect(listEmployees).toHaveBeenLastCalledWith(1, 2);
+    expect(listEmployees).toHaveBeenLastCalledWith(1, 2, expect.anything());
   });
 
   it("reloads on the first choice of an admin without a facility", async () => {
@@ -125,7 +131,7 @@ describe("EmployeeListView", () => {
     await flushPromises();
 
     expect(listEmployees).toHaveBeenCalledTimes(2);
-    expect(listEmployees).toHaveBeenLastCalledWith(1, 2);
+    expect(listEmployees).toHaveBeenLastCalledWith(1, 2, expect.anything());
   });
 
   it("renders the page header and new-employee button", async () => {
@@ -140,6 +146,17 @@ describe("EmployeeListView", () => {
     const firstRow = wrapper.find("[data-test='employee-row']");
     expect(firstRow.text()).toContain("Enfermeiro");
     expect(firstRow.text()).toContain("Inativo");
+  });
+
+  it("colors the position badge by code, not by name", async () => {
+    const [first] = makeEmployees(1);
+    const wrapper = await mountPage([
+      { ...first, id: 1, position: { id: 1, name: "Enfermeiro(a)", code: "nurse" } },
+      { ...first, id: 2, position: { id: 2, name: "Enfermeiro", code: null } },
+    ]);
+    const rows = wrapper.findAll("[data-test='employee-row']");
+    expect(rows[0]!.get("[data-test='position-badge']").classes()).toContain("badge-success");
+    expect(rows[1]!.get("[data-test='position-badge']").classes()).toContain("badge-muted");
   });
 
   it("renders avatar initials when no photo_url", async () => {
@@ -164,36 +181,96 @@ describe("EmployeeListView", () => {
     expect(img.attributes("src")).toBe("https://example.com/photo.jpg");
   });
 
-  it("filters employees via the search input (client-side, debounced)", async () => {
-    const employees = [
-      { ...makeEmployees(3)[0], id: 1, name: "Carlos Silva" },
-      { ...makeEmployees(3)[1], id: 2, name: "Ana Paula" },
-      { ...makeEmployees(3)[2], id: 3, name: "Beto Lima" },
-    ];
-    const wrapper = await mountPage(employees);
+  const lastFilters = () => listEmployees.mock.calls.at(-1)?.[2];
+  const typeSearch = async (wrapper: Awaited<ReturnType<typeof mountPage>>, value: string) => {
+    await wrapper.find("[data-test='search-input']").setValue(value);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await flushPromises();
+  };
 
+  it("sends the search to the API after the debounce", async () => {
+    const wrapper = await mountPage();
+
+    await wrapper.find("[data-test='search-input']").setValue("Carl");
     await wrapper.find("[data-test='search-input']").setValue("Carlos");
+    expect(listEmployees).toHaveBeenCalledTimes(1);
     await new Promise((resolve) => setTimeout(resolve, 350));
     await flushPromises();
 
-    expect(wrapper.findAll("[data-test='employee-row']").length).toBe(1);
-    expect(wrapper.text()).toContain("Carlos Silva");
+    expect(listEmployees).toHaveBeenCalledTimes(2);
+    expect(listEmployees).toHaveBeenLastCalledWith(1, 1, expect.objectContaining({ search: "Carlos" }));
   });
 
-  it("filters employees by position", async () => {
-    const base = makeEmployees(3);
-    const employees = [
-      { ...base[0], id: 1, name: "Enfermeiro 1", position: { id: 2, name: "Enfermeiro" } },
-      { ...base[1], id: 2, name: "Cuidador 1", position: { id: 1, name: "Cuidador" } },
-      { ...base[2], id: 3, name: "Enfermeiro 2", position: { id: 2, name: "Enfermeiro" } },
-    ];
-    const wrapper = await mountPage(employees);
-
+  it("filters by status and by the position id from the catalog", async () => {
+    const wrapper = await mountPage();
     await wrapper.find("[data-test='filter-btn']").trigger("click");
-    await wrapper.find("[data-test='filter-position']").setValue("Enfermeiro");
+
+    const options = wrapper.findAll("[data-test='filter-position'] option").map((option) => option.text());
+    expect(options).toEqual(["Todos", "Cuidador", "Enfermeiro"]);
+    expect(listEmployeePositions).toHaveBeenCalledWith(false);
+
+    await wrapper.find("[data-test='filter-position']").setValue("2");
+    await flushPromises();
+    expect(lastFilters()).toEqual({ search: "", status: "", positionId: 2 });
+
+    await wrapper.find("[data-test='filter-status']").setValue("inactive");
+    await flushPromises();
+    expect(lastFilters()).toEqual({ search: "", status: "inactive", positionId: 2 });
+  });
+
+  it("pages through the API and shows the total of the response", async () => {
+    const wrapper = await mountPage(makeEmployees(20));
+    listEmployees.mockResolvedValue({ data: makeEmployees(5), total: 25, per_page: 20, last_page: 2, current_page: 2 });
+    listEmployees.mockResolvedValueOnce({ data: makeEmployees(20), total: 25, per_page: 20, last_page: 2, current_page: 1 });
+    await typeSearch(wrapper, "Func");
+    expect(wrapper.get("[data-test='pagination-info']").text()).toContain("1 a 20 de 25 funcionários");
+
+    await wrapper.get("[data-test='next-page']").trigger("click");
     await flushPromises();
 
-    expect(wrapper.findAll("[data-test='employee-row']").length).toBe(2);
+    expect(listEmployees).toHaveBeenLastCalledWith(2, 1, expect.objectContaining({ search: "Func" }));
+    expect(wrapper.findAll("[data-test='employee-row']").length).toBe(5);
+    expect(wrapper.get("[data-test='pagination-info']").text()).toContain("21 a 25 de 25 funcionários");
+    expect((wrapper.get("[data-test='next-page']").element as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("goes back to the first page when the search or a filter changes", async () => {
+    const wrapper = await mountPage();
+    listEmployees.mockResolvedValue({ data: makeEmployees(5), total: 25, per_page: 20, last_page: 2, current_page: 2 });
+    await wrapper.get("[data-test='next-page']").trigger("click");
+    await flushPromises();
+
+    await typeSearch(wrapper, "Ana");
+    expect(listEmployees.mock.calls.at(-1)?.[0]).toBe(1);
+
+    await wrapper.get("[data-test='next-page']").trigger("click");
+    await flushPromises();
+    await wrapper.find("[data-test='filter-btn']").trigger("click");
+    await wrapper.find("[data-test='filter-status']").setValue("active");
+    await flushPromises();
+    expect(listEmployees.mock.calls.at(-1)?.[0]).toBe(1);
+  });
+
+  it("shows the latest search when an older response arrives last", async () => {
+    const wrapper = await mountPage();
+    let resolveFirst!: (value: unknown) => void;
+    listEmployees
+      .mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockResolvedValueOnce({
+        data: [{ ...makeEmployees(1)[0], id: 2, name: "Bruna Costa" }],
+        total: 1, per_page: 20, last_page: 1, current_page: 1,
+      });
+
+    await typeSearch(wrapper, "Ana");
+    await typeSearch(wrapper, "Bruna");
+    resolveFirst({
+      data: [{ ...makeEmployees(1)[0], id: 1, name: "Ana Souza" }],
+      total: 1, per_page: 20, last_page: 1, current_page: 1,
+    });
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-test='employee-row']").map((row) => row.text()).join(" ")).toContain("Bruna Costa");
+    expect(wrapper.text()).not.toContain("Ana Souza");
   });
 
   it("shows detail and edit action buttons", async () => {
@@ -229,17 +306,18 @@ describe("EmployeeListView", () => {
     expect(wrapper.text()).toContain("Sem permissão");
   });
 
-  it("clears filters via empty state button", async () => {
-    const wrapper = await mountPage([{ ...makeEmployees(1)[0], id: 1, name: "Carlos Silva" }]);
-
-    await wrapper.find("[data-test='search-input']").setValue("nonexistent");
-    await new Promise((resolve) => setTimeout(resolve, 350));
-    await flushPromises();
+  it("clears the search and filters from the empty state", async () => {
+    const wrapper = await mountPage();
+    listEmployees.mockResolvedValueOnce({ data: [], total: 0, per_page: 20, last_page: 1, current_page: 1 });
+    await typeSearch(wrapper, "nonexistent");
 
     expect(wrapper.find("[data-test='clear-filters-empty']").exists()).toBe(true);
     await wrapper.find("[data-test='clear-filters-empty']").trigger("click");
+    await new Promise((resolve) => setTimeout(resolve, 350));
     await flushPromises();
 
-    expect(wrapper.findAll("[data-test='employee-row']").length).toBe(1);
+    expect(listEmployees).toHaveBeenCalledTimes(3);
+    expect(lastFilters()).toEqual({ search: "", status: "", positionId: null });
+    expect(wrapper.findAll("[data-test='employee-row']").length).toBe(10);
   });
 });

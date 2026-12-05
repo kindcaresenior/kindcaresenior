@@ -9,12 +9,18 @@
 // `views/components/NutritionQuickActions.vue`, que checa a existência da rota
 // (`router.hasRoute`) e o papel do usuário (`roles`).
 export const NUTRITION_ROUTES = {
+  entry: "nutrition",
   dashboard: "nutrition-dashboard",
   prescriptionNew: "nutrition-prescription-new",
   prescriptionCreate: "nutrition-prescription-create",
+  prescriptionView: "nutrition-prescription-view",
   kitchenMap: "nutrition-kitchen-map",
   intakeRegister: "nutrition-intake-register",
 } as const;
+
+export const NUTRITION_DASHBOARD_ROLES = ["admin", "nutritionist", "nurse", "caregiver"];
+export const NUTRITION_ENTRY_ROLES = [...NUTRITION_DASHBOARD_ROLES, "kitchen"];
+export const NUTRITION_ENTRY_PATH = "/nutrition";
 
 // Valores dos enums do backend (ver `api/app/Enums/{MealType,DietType,
 // ThickeningLevel,AdministrationRoute}.php`) — fonte única no frontend.

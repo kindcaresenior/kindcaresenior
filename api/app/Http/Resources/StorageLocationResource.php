@@ -17,6 +17,7 @@ class StorageLocationResource extends JsonResource
             'description' => $this->description,
             'icon' => $this->icon,
             'is_active' => $this->is_active,
+            'linked_medications_count' => $this->whenHas('linked_medications_count', fn () => (int) $this->linked_medications_count),
             'created_at' => $this->created_at?->toISO8601String(),
             'updated_at' => $this->updated_at?->toISO8601String(),
             'deleted_at' => $this->deleted_at?->toISO8601String(),

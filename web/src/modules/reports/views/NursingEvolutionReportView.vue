@@ -169,6 +169,7 @@ onBeforeUnmount(() => {
         :to="filters.to ?? ''"
         :time-zone="reportTimezone ?? undefined"
         :quick-disabled="!reportTimezone"
+        :max-range-days="365"
         :loading="loading"
         @apply="apply"
       />

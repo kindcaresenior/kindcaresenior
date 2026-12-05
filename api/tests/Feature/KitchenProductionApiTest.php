@@ -3,6 +3,7 @@
 use App\Enums\AdministrationRoute;
 use App\Enums\DietType;
 use App\Enums\MealType;
+use App\Enums\ResidentStatus;
 use App\Enums\ThickeningLevel;
 use App\Models\Allergy;
 use App\Models\Facility;
@@ -120,6 +121,47 @@ it('counts meals grouped by diet_type considering only active prescriptions', fu
         ->assertJsonPath('data.by_route.oral', 2)
         ->assertJsonPath('data.by_route.enteral_tube', 3)
         ->assertJsonCount(2, 'data.groups');
+});
+
+it('includes only active residents in kitchen production, exceptions and labels', function () {
+    $meals = [[
+        'meal_type' => MealType::LUNCH->value,
+        'caregiver_instructions' => 'Postura 90 graus',
+    ]];
+
+    foreach (ResidentStatus::cases() as $status) {
+        $resident = Resident::factory()->create([
+            'facility_id' => $this->facilityA->id,
+            'status' => $status->value,
+        ]);
+        kitchenPrescription($resident, [], $meals);
+
+        if ($status === ResidentStatus::Active) {
+            $activeResident = $resident;
+        }
+    }
+
+    $deletedResident = Resident::factory()->create([
+        'facility_id' => $this->facilityA->id,
+        'status' => ResidentStatus::Active->value,
+    ]);
+    kitchenPrescription($deletedResident, [], $meals);
+    $deletedResident->delete();
+
+    $summary = $this->actingAs($this->kitchenA)
+        ->getJson('/api/kitchen/production-summary?meal_type=lunch')
+        ->assertOk()
+        ->assertJsonPath('data.total_meals', 1);
+
+    $this->getJson('/api/kitchen/exceptions?meal_type=lunch')
+        ->assertOk()
+        ->assertJsonCount(1, 'data')
+        ->assertJsonPath('data.0.resident_id', $activeResident->id);
+
+    $this->getJson('/api/kitchen/labels?meal_type=lunch')
+        ->assertOk()
+        ->assertJsonCount($summary->json('data.total_meals'), 'data')
+        ->assertJsonPath('data.0.resident_name', $activeResident->name);
 });
 
 it('ignores inactive prescriptions in the production count', function () {

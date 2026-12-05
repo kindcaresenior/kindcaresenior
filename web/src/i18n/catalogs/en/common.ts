@@ -38,10 +38,13 @@ export default {
       head_nurse: "Head nurse",
       nurse: "Nurse",
       nutritionist: "Nutritionist",
+      kitchen: "Kitchen",
     },
     // API field labels — the key is the snake_case field name sent by the
     // API (mirror of `../pt-BR/common.ts`).
     fields: {
+      from: "Start date",
+      to: "End date",
       reason: "Reason",
       measured_at: "Measurement date and time",
       weight_kg: "Weight",
@@ -76,6 +79,7 @@ export default {
       contract_notes: "Contract, agreement or policy",
       cpf: "CPF",
       crm: "CRM",
+      current_password: "Current password",
       description: "Description",
       diagnosed_at: "Diagnosed on",
       discharge_date: "Discharge date",
@@ -96,6 +100,7 @@ export default {
       instructions: "Instructions",
       interval_hours: "Interval in hours",
       lot_number: "Lot number",
+      storage_location_id: "Storage location",
       medical_specialty: "Medical specialty",
       medication_id: "Medication",
       minimum_stock_threshold: "Minimum stock",
@@ -143,6 +148,8 @@ export default {
       dailyEvolution: "Evolutions",
       medications: "Medications",
       medicationsOverview: "Overview",
+      nutritionOverview: "Overview",
+      nutritionIntake: "Log hydration / meal",
       medicationsSchedule: "Medication schedule",
       pharmacy: "Pharmacy",
       medicationsStorage: "Storage locations",
@@ -183,11 +190,8 @@ export default {
     },
     topbar: {
       search: "Search",
-      notifications: "Notifications",
       help: "Help",
-      darkMode: "Dark mode",
       closeSearch: "Close search",
-      language: "Language",
     },
     mobile: {
       nav: "Mobile navigation",
@@ -196,6 +200,9 @@ export default {
       closeMenu: "Close menu",
       emergency: "Emergency",
       emergencyButton: "Emergency button",
+      medicationsShort: "Meds",
+      kitchen: "Kitchen",
+      contacts: "Contacts",
     },
   },
 };

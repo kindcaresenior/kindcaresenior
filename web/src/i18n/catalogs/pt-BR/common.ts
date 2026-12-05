@@ -43,6 +43,7 @@ export default {
       head_nurse: "Enfermeira chefe",
       nurse: "Enfermeiro",
       nutritionist: "Nutricionista",
+      kitchen: "Cozinha",
     },
     // Rótulos dos campos que a API aceita/retorna — a chave é exatamente o
     // nome do campo (snake_case) que a API usa, então a mensagem de erro
@@ -50,6 +51,8 @@ export default {
     // módulo, porque `shared/errors.ts` precisa nomear o campo de qualquer
     // endpoint: é o vocabulário da API, não de uma tela.
     fields: {
+      from: "Data inicial",
+      to: "Data final",
       reason: "Motivo",
       measured_at: "Data e hora da pesagem",
       weight_kg: "Peso",
@@ -84,6 +87,7 @@ export default {
       contract_notes: "Contrato, convênio ou apólice",
       cpf: "CPF",
       crm: "CRM",
+      current_password: "Senha atual",
       description: "Descrição",
       diagnosed_at: "Diagnosticado em",
       discharge_date: "Data de alta",
@@ -104,6 +108,7 @@ export default {
       instructions: "Instruções",
       interval_hours: "Intervalo em horas",
       lot_number: "Lote",
+      storage_location_id: "Local de armazenamento",
       medical_specialty: "Especialidade médica",
       medication_id: "Medicação",
       minimum_stock_threshold: "Estoque mínimo",
@@ -151,6 +156,8 @@ export default {
       dailyEvolution: "Evoluções",
       medications: "Medicamentos",
       medicationsOverview: "Visão Geral",
+      nutritionOverview: "Visão Geral",
+      nutritionIntake: "Registrar Hidratação / Refeição",
       medicationsSchedule: "Agenda de Medicamentos",
       pharmacy: "Farmácia",
       medicationsStorage: "Locais de Armazenamento",
@@ -193,11 +200,8 @@ export default {
     },
     topbar: {
       search: "Buscar",
-      notifications: "Notificações",
       help: "Ajuda",
-      darkMode: "Modo Escuro",
       closeSearch: "Fechar busca",
-      language: "Idioma",
     },
     mobile: {
       nav: "Navegação móvel",
@@ -206,6 +210,10 @@ export default {
       closeMenu: "Fechar menu",
       emergency: "Emergência",
       emergencyButton: "Botão de Emergência",
+      // Rótulos curtos da barra inferior (TASK-737): cabem em 360 px.
+      medicationsShort: "Remédios",
+      kitchen: "Cozinha",
+      contacts: "Contatos",
     },
   },
 };

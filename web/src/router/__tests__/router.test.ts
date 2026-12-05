@@ -1,6 +1,9 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
+import { flushPromises, mount } from "@vue/test-utils";
 import { setUser, logout } from "@/shared/stores/auth";
+import * as authApi from "@/modules/auth/api";
+import LoginView from "@/modules/auth/views/LoginView.vue";
 
 // Evita carregar o componente real ao navegar para /funcionarios
 vi.mock("@/modules/funcionarios/views/EmployeeListView.vue", () => ({
@@ -12,6 +15,8 @@ vi.mock("@/modules/funcionarios/views/EmployeeFormView.vue", () => ({
 vi.mock("@/modules/funcionarios/views/EmployeeDetailView.vue", () => ({
   default: { template: "<div>funcionarios-detail</div>" },
 }));
+
+vi.mock("@/modules/users/views/UserListView.vue", () => ({ default: { template: "<div>users</div>" } }));
 
 // TASK-719: evita carregar a tela de Evolução Diária
 vi.mock("@/modules/nursing-notes/views/DailyEvolutionView.vue", () => ({
@@ -58,6 +63,10 @@ vi.mock("@/modules/nutrition/views/PrescriptionCreateView.vue", () => ({
   default: { template: "<div>nutrition-prescription-create</div>" },
 }));
 
+vi.mock("@/modules/nutrition/views/PrescriptionView.vue", () => ({
+  default: { template: "<div>nutrition-prescription-view</div>" },
+}));
+
 // Evita carregar o componente real (com store/api) na navegação ao KDS/cozinha
 vi.mock("@/modules/nutrition/views/KitchenProductionView.vue", () => ({
   default: { template: "<div>nutrition-kitchen</div>" },
@@ -72,18 +81,25 @@ vi.mock("@/modules/nutrition/views/CaregiverMobileView.vue", () => ({
 vi.mock("@/modules/settings/SettingsView.vue", () => ({
   default: { template: "<div>settings</div>" },
 }));
+vi.mock("@/modules/help/views/HelpView.vue", () => ({
+  default: { template: "<div>help</div>" },
+}));
 
 import router from "../index";
 
-function loginAs(roles: string[]) {
-  setUser({
+function userWithRoles(roles: string[]) {
+  return {
     id: 1,
     name: "Test User",
     email: "test@test.com",
-    facility_id: null,
+    facility_id: 1,
     status: "active",
     roles,
-  });
+  };
+}
+
+function loginAs(roles: string[]) {
+  setUser(userWithRoles(roles));
 }
 
 describe("router navigation guards", () => {
@@ -91,6 +107,114 @@ describe("router navigation guards", () => {
     setActivePinia(createPinia());
     logout();
     await router.push("/login");
+  });
+
+  it("opens the reset link with an active session and keeps the request page public", async () => {
+    await router.push("/esqueci-senha");
+    expect(router.currentRoute.value.name).toBe("forgot-password");
+
+    loginAs(["caregiver"]);
+    await router.push("/redefinir-senha?token=example&email=test%40example.com");
+    expect(router.currentRoute.value.name).toBe("reset-password");
+    expect(router.currentRoute.value.meta.allowAuthenticated).toBe(true);
+
+    await router.push("/esqueci-senha");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it.each(["admin", "nutritionist", "nurse", "caregiver"])("leva %s de /nutrition ao dashboard de Nutrição", async (role) => {
+    loginAs([role]);
+    await router.push("/nutrition");
+    expect(router.currentRoute.value.name).toBe("nutrition-dashboard");
+  });
+
+  it("prioriza o dashboard de Nutrição quando kitchen também tem um papel elegível", async () => {
+    loginAs(["kitchen", "nurse"]);
+    await router.push("/nutrition");
+    expect(router.currentRoute.value.name).toBe("nutrition-dashboard");
+  });
+
+  it("aguarda a hidratação da sessão antes de encaminhar kitchen à cozinha", async () => {
+    setActivePinia(createPinia());
+    localStorage.setItem("token", "existing-session");
+    const fetchMe = vi.spyOn(authApi, "fetchMe").mockResolvedValue(userWithRoles(["kitchen"]));
+    try {
+      await router.push("/nutrition");
+      expect(fetchMe).toHaveBeenCalledOnce();
+      expect(router.currentRoute.value.name).toBe("nutrition-kitchen-map");
+    } finally {
+      fetchMe.mockRestore();
+    }
+  });
+
+  it("retoma o destino /nutrition após login", async () => {
+    await router.push("/nutrition");
+    expect(router.currentRoute.value.name).toBe("login");
+    expect(router.currentRoute.value.query.redirect).toBe("/nutrition");
+
+    const login = vi.spyOn(authApi, "login").mockResolvedValue({
+      message: "OK",
+      token: "new-session",
+      user: userWithRoles(["kitchen"]),
+    });
+    const wrapper = mount(LoginView, { global: { plugins: [router] } });
+    try {
+      await wrapper.get("[data-test='login-form']").trigger("submit");
+      await flushPromises();
+      expect(router.currentRoute.value.name).toBe("nutrition-kitchen-map");
+    } finally {
+      wrapper.unmount();
+      login.mockRestore();
+    }
+  });
+
+  async function loginFrom(redirect: string, roles: string[]) {
+    await router.push({ name: "login", query: { redirect } });
+    const login = vi.spyOn(authApi, "login").mockResolvedValue({
+      message: "OK",
+      token: "new-session",
+      user: userWithRoles(roles),
+    });
+    const wrapper = mount(LoginView, { global: { plugins: [router] } });
+    try {
+      await wrapper.get("[data-test='login-form']").trigger("submit");
+      await vi.waitFor(() => expect(router.currentRoute.value.name).not.toBe("login"));
+      // Unmounting the last app resets the current route: read it first.
+      return router.currentRoute.value.fullPath;
+    } finally {
+      wrapper.unmount();
+      login.mockRestore();
+    }
+  }
+
+  it("volta à tela anterior após o login, com os filtros", async () => {
+    await router.push("/reports/resident-evolution?resident_id=3");
+    const { redirect } = router.currentRoute.value.query;
+    expect(redirect).toBe("/reports/resident-evolution?resident_id=3");
+
+    expect(await loginFrom(redirect as string, ["nurse"])).toBe("/reports/resident-evolution?resident_id=3");
+  });
+
+  it.each([
+    "https://evil.example.com",
+    "//evil.example.com/dashboard",
+    "/\\evil.example.com",
+    "javascript:alert(1)",
+    "/nao-existe",
+    "/login",
+    "/",
+  ])("ignora o redirect %s e abre o dashboard", async (redirect) => {
+    expect(await loginFrom(redirect, ["nurse"])).toBe("/dashboard");
+  });
+
+  it("mantém a permissão da rota ao voltar do login", async () => {
+    expect(await loginFrom("/usuarios", ["caregiver"])).toBe("/dashboard");
+  });
+
+  it.each(["familiar", "doctor"])("mantém /nutrition restrita para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/nutrition");
+    expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
   it.each(["admin", "head_nurse", "nurse", "caregiver"])("permite relatório do residente para %s", async (role) => {
@@ -116,6 +240,18 @@ describe("router navigation guards", () => {
       await router.push(`/reports/${path}`);
       expect(router.currentRoute.value.name).toBe("dashboard");
     }
+  });
+
+  it.each(["admin", "nurse"])("permite movimentações de estoque para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/reports/stock-movements?type[]=entry");
+    expect(router.currentRoute.value.name).toBe("reports-stock-movements");
+  });
+
+  it.each(["caregiver", "nutritionist", "kitchen", "familiar", "doctor"])("restringe movimentações de estoque para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/reports/stock-movements");
+    expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
   it("redireciona usuário não autenticado de /instituicoes para /login (rota de admin protegida)", async () => {
@@ -144,25 +280,49 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe(name);
   });
 
+  // TASK-735: a lista de usuários segue a `UserPolicy::viewAny` (só admin).
+  it.each(["head_nurse", "nurse", "caregiver", "kitchen", "nutritionist", "familiar", "doctor"])(
+    "redireciona %s de /usuarios para /dashboard",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/usuarios");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
+
+  it("permite admin em /usuarios", async () => {
+    loginAs(["admin"]);
+    await router.push("/usuarios");
+    expect(router.currentRoute.value.name).toBe("users");
+  });
+
   it("redireciona não autenticado de /configuracoes para /login", async () => {
     await router.push("/configuracoes");
     expect(router.currentRoute.value.name).toBe("login");
   });
 
-  it.each(["nurse", "head_nurse", "caregiver", "doctor"])(
-    "redireciona %s de /configuracoes para /dashboard (rota restrita a admin)",
+  it.each(["admin", "nurse", "head_nurse", "caregiver", "doctor", "kitchen", "familiar"])(
+    "permite %s em /configuracoes (idioma para todos; parâmetros globais só para admin)",
     async (role) => {
       loginAs([role]);
       await router.push("/configuracoes");
-      expect(router.currentRoute.value.name).toBe("dashboard");
+      expect(router.currentRoute.value.name).toBe("settings");
     },
   );
 
-  it("permite admin em /configuracoes", async () => {
-    loginAs(["admin"]);
-    await router.push("/configuracoes");
-    expect(router.currentRoute.value.name).toBe("settings");
+  it("redireciona não autenticado de /ajuda para /login", async () => {
+    await router.push("/ajuda");
+    expect(router.currentRoute.value.name).toBe("login");
   });
+
+  it.each(["admin", "nurse", "caregiver", "familiar", "kitchen"])(
+    "permite %s em /ajuda",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/ajuda");
+      expect(router.currentRoute.value.name).toBe("help");
+    },
+  );
 
   it("renderiza LandingView em / para usuário não autenticado, sem redirecionamento", async () => {
     await router.push("/");
@@ -370,10 +530,10 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("funcionarios-detail");
   });
 
-  it("permite navegação de caregiver para /funcionarios/:id (rota de detalhe)", async () => {
+  it("redireciona caregiver de /funcionarios/:id", async () => {
     loginAs(["caregiver"]);
     await router.push("/funcionarios/1");
-    expect(router.currentRoute.value.name).toBe("funcionarios-detail");
+    expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
   it("redireciona usuário não autenticado de /nutrition/dashboard para /login", async () => {
@@ -433,6 +593,31 @@ describe("router navigation guards", () => {
     async (role) => {
       loginAs([role]);
       await router.push("/nutrition/clinical/residents/7/prescriptions/new");
+      expect(router.currentRoute.value.name).toBe("dashboard");
+    },
+  );
+
+  it.each(["admin", "nutritionist"])(
+    "permite %s consultar prescrição com ou sem ID sem interceptar a criação",
+    async (role) => {
+      loginAs([role]);
+      const base = "/nutrition/clinical/residents/7/prescriptions";
+      await router.push(base);
+      expect(router.currentRoute.value.name).toBe("nutrition-prescription-view");
+      expect(router.currentRoute.value.params.prescriptionId).toBeFalsy();
+      await router.push(`${base}/12`);
+      expect(router.currentRoute.value.name).toBe("nutrition-prescription-view");
+      expect(router.currentRoute.value.params.prescriptionId).toBe("12");
+      await router.push(`${base}/new`);
+      expect(router.currentRoute.value.name).toBe("nutrition-prescription-create");
+    },
+  );
+
+  it.each(["nurse", "caregiver", "kitchen", "familiar"])(
+    "redireciona %s da página de visualização de prescrição",
+    async (role) => {
+      loginAs([role]);
+      await router.push("/nutrition/clinical/residents/7/prescriptions/12");
       expect(router.currentRoute.value.name).toBe("dashboard");
     },
   );

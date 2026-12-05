@@ -22,6 +22,7 @@ class EmployeeResource extends JsonResource
             'position' => $this->position ? [
                 'id' => $this->position->id,
                 'name' => $this->position->name,
+                'code' => $this->position->code?->value,
             ] : null,
             'status' => $this->status?->value,
             'registry' => $this->registry,
@@ -36,7 +37,7 @@ class EmployeeResource extends JsonResource
             'access' => $this->relationLoaded('user') && $this->user ? [
                 'id' => $this->user->id,
                 'email' => $this->user->email,
-                'role' => $this->user->getRoleNames()->first(),
+                'role' => $this->user->orderedRoleNames()->first(),
                 'status' => $this->user->status?->value,
             ] : null,
             'created_at' => $this->created_at?->toIso8601String(),

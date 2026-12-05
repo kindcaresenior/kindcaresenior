@@ -26,6 +26,19 @@ class StoreWingRequest extends FormRequest
             'status' => $this->user()->hasRole('admin')
                 ? ['sometimes', 'in:'.implode(',', Status::values())]
                 : ['prohibited'],
+            // An admin may create the wing in any facility (TASK-741). An admin
+            // without a facility must name one, or the wing would have none.
+            // Other roles always create in their own facility.
+            'facility_id' => $this->user()->hasRole('admin')
+                ? [Rule::requiredIf($this->user()->facility_id === null), 'integer', 'exists:facilities,id']
+                : ['exclude'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'facility_id.required' => 'Choose the facility of the wing.',
         ];
     }
 }

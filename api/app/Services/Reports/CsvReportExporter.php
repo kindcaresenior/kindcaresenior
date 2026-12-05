@@ -19,19 +19,29 @@ class CsvReportExporter
     /**
      * @param  array<int, string>  $columns  English header cells, in row order
      * @param  iterable<int, array<int, mixed>>  $rows  Already ordered to match $columns
+     * @param  list<string>  $decimalColumns  Columns that can emit canonical decimal strings as numeric cells
      */
-    public function download(string $slug, string $date, array $columns, iterable $rows): StreamedResponse
+    public function download(string $slug, string $date, array $columns, iterable $rows, array $decimalColumns = []): StreamedResponse
     {
         $filename = sprintf('%s-%s.csv', $slug, $date);
 
-        return response()->streamDownload(function () use ($columns, $rows): void {
+        $decimalIndexes = array_keys(array_intersect($columns, $decimalColumns));
+
+        return response()->streamDownload(function () use ($columns, $rows, $decimalIndexes): void {
             $stream = fopen('php://output', 'w');
 
             fwrite($stream, self::BOM);
             $this->writeRow($stream, $columns);
 
             foreach ($rows as $row) {
-                $this->writeRow($stream, array_map($this->format(...), $row));
+                $cells = array_map($this->format(...), $row);
+                foreach ($decimalIndexes as $index) {
+                    $value = $row[$index];
+                    if (is_string($value) && preg_match('/^-?[0-9]+\.[0-9]{2}$/D', $value)) {
+                        $cells[$index] = $value;
+                    }
+                }
+                $this->writeRow($stream, $cells);
             }
 
             fclose($stream);

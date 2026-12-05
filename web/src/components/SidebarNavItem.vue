@@ -13,23 +13,16 @@ export interface NavSubItem {
   labelKey: string;
   icon: string;
   to: { name: string };
-  /** Papéis que podem ver o subitem. Ausente = todos que veem o item pai. */
-  roles?: string[];
   /** Outras rotas que também pertencem a este subitem. */
   activeNames?: string[];
 }
 
+// A visibilidade vem do `meta.roles` da rota em `to` (TASK-735), não do item.
 export interface NavItem {
   labelKey: string;
   icon: string;
   to?: { name: string } | null;
   children?: NavSubItem[];
-  /**
-   * Papéis (valores do enum `UserRole`, em inglês) que podem ver este item.
-   * Ausente = visível para todos. A autorização real continua no backend —
-   * aqui é só conveniência de UI (TASK-312).
-   */
-  roles?: string[];
   /**
    * Outras rotas que também pertencem a este item (ex.: a grade de escala de um
    * funcionário mantém "Escalas" destacado). O `to` já conta.
@@ -80,6 +73,8 @@ const isExpanded = computed(() => {
   ) {
     return true;
   }
+  // Abre o grupo quando a rota atual é de um dos subitens (ex.: Nutrição, TASK-737).
+  if (props.item.children?.some(isSubItemActive)) return true;
   return expanded.value;
 });
 

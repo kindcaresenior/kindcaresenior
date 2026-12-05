@@ -5,6 +5,7 @@ import {
   onBeforeRouteUpdate,
   useRoute,
   useRouter,
+  type LocationQueryValue,
 } from "vue-router";
 import { useLocale, useTranslator } from "@/i18n";
 import { getResident, type Resident } from "@/modules/residentes/api";
@@ -15,6 +16,8 @@ import { ageFromBirthDate } from "@/shared/utils/age";
 import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
 import {
   createNutritionalPrescription,
+  getNutritionalPrescription,
+  getSystemToday,
   listNutritionalPrescriptions,
   type NutritionalPrescription,
   type NutritionalPrescriptionPayload,
@@ -22,6 +25,7 @@ import {
 import { NUTRITION_ROUTES } from "../constants";
 import {
   PRESCRIPTION_STEPS,
+  draftFromPrescription,
   usePrescriptionDraft,
 } from "../composables/usePrescriptionDraft";
 import PrescriptionTargetsStep from "../components/prescription/PrescriptionTargetsStep.vue";
@@ -33,7 +37,8 @@ import PrescriptionStepIndicator from "../components/prescription/PrescriptionSt
 // Nova Prescrição Dietética (TASK-725c): página própria no lugar do modal da
 // Visão Clínica. O rascunho e as etapas vêm da TASK-725b; aqui ficam a carga
 // do residente, a confirmação de encerramento da prescrição ativa, o POST e a
-// proteção contra perda de alterações.
+// proteção contra perda de alterações. Com `?from=<id>` (TASK-726b), o
+// rascunho começa como cópia da prescrição ativa: uma nova versão.
 const { t, d } = useLocale();
 const translator = useTranslator();
 const { push: toast } = useToast();
@@ -42,6 +47,8 @@ const router = useRouter();
 
 const {
   form,
+  referenceDate,
+  setReferenceDate,
   step,
   stepErrorKey,
   isDirty,
@@ -57,6 +64,26 @@ const {
 } = usePrescriptionDraft();
 
 const residentId = computed(() => Number(route.params.residentId));
+
+type FromQuery = LocationQueryValue | LocationQueryValue[] | undefined;
+
+// Absent: blank creation. Anything but one positive integer (empty, repeated,
+// not a number) is an invalid source.
+function parseFrom(value: FromQuery): number | null | "invalid" {
+  if (value === undefined) return null;
+  if (typeof value !== "string" || !/^[1-9]\d*$/.test(value)) return "invalid";
+  return Number(value);
+}
+
+// Compares `from` between two routes, including adding or removing it. An
+// absent `from` and `?from` without a value (`null`) are different keys.
+const fromKey = (value: FromQuery) =>
+  value === undefined ? "absent" : JSON.stringify(value);
+
+const sourceId = computed(() => parseFrom(route.query.from));
+const isVersion = computed(() => sourceId.value !== null);
+const source = ref<NutritionalPrescription | null>(null);
+const sourceInvalid = ref(false);
 
 const resident = ref<Resident | null>(null);
 const activePrescription = ref<NutritionalPrescription | null>(null);
@@ -75,21 +102,57 @@ async function fetchActive(id: number): Promise<NutritionalPrescription | null> 
   return result.items[0] ?? null;
 }
 
+// A source that does not exist (404) or is from another facility (403) is an
+// invalid source, not a load failure to retry.
+async function fetchSource(id: number): Promise<NutritionalPrescription | null> {
+  try {
+    return await getNutritionalPrescription(id);
+  } catch (e) {
+    const status = (e as { response?: { status?: number } }).response?.status;
+    if (status === 403 || status === 404) return null;
+    throw e;
+  }
+}
+
 async function load() {
   const version = ++loadVersion;
   const id = residentId.value;
+  const from = sourceId.value;
   loading.value = true;
   loadError.value = null;
   resident.value = null;
   activePrescription.value = null;
+  source.value = null;
+  sourceInvalid.value = false;
   try {
-    const [loadedResident, active] = await Promise.all([
+    const [loadedResident, active, today, loadedSource] = await Promise.all([
       getResident(id),
       fetchActive(id),
+      getSystemToday(),
+      typeof from === "number" ? fetchSource(from) : null,
     ]);
     if (version !== loadVersion) return;
     resident.value = loadedResident;
     activePrescription.value = active;
+    setReferenceDate(today);
+    if (from === null) {
+      reset();
+      return;
+    }
+    // Only the active prescription of this resident can be the base. The
+    // detail may answer after the list, so it must be active too. If the
+    // active one changes later, the save re-check (TASK-725c) handles it.
+    if (
+      !loadedSource ||
+      !loadedSource.is_active ||
+      loadedSource.resident_id !== id ||
+      loadedSource.id !== active?.id
+    ) {
+      sourceInvalid.value = true;
+      return;
+    }
+    source.value = loadedSource;
+    reset(draftFromPrescription(loadedSource, today));
   } catch (e) {
     if (version !== loadVersion) return;
     loadError.value = extractApiErrorLocalized(
@@ -102,10 +165,12 @@ async function load() {
   }
 }
 
-// O componente é reaproveitado quando só o `:residentId` muda. A navegação já
-// foi aceita (`onBeforeRouteUpdate`) quando este watch roda: só agora o
-// rascunho é reiniciado e o novo residente carregado.
-watch(residentId, () => {
+// O componente é reaproveitado quando só o `:residentId` ou o `?from` muda. A
+// navegação já foi aceita (`onBeforeRouteUpdate`) quando este watch roda: só
+// agora o rascunho é reiniciado e o novo contexto carregado. Saindo para outra
+// rota, nada é recarregado.
+watch([residentId, () => fromKey(route.query.from)], () => {
+  if (route.name !== NUTRITION_ROUTES.prescriptionCreate) return;
   cancelSaveAttempt();
   reset();
   void load();
@@ -160,7 +225,12 @@ function allowLeave(): boolean | Promise<boolean> {
 onBeforeRouteLeave(() => allowLeave());
 
 onBeforeRouteUpdate((to) => {
-  if (to.params.residentId === route.params.residentId) return true;
+  if (
+    to.params.residentId === route.params.residentId &&
+    fromKey(to.query.from) === fromKey(route.query.from)
+  ) {
+    return true;
+  }
   return allowLeave();
 });
 
@@ -178,15 +248,19 @@ let posting = false;
 
 // The re-confirmation must show what will be closed now, not repeat the
 // generic text: when the active prescription was replaced, name the current one.
+// `valid_from` comes as midnight UTC; only the date part matters.
+function formatValidFrom(value: string): string {
+  const date = parseDate(value.slice(0, 10));
+  return date ? d(date) : "—";
+}
+
 const confirmMessage = computed(() => {
   const active = activePrescription.value;
   if (!activeChanged.value) return t("nutrition.clinical.wizard.confirm.message");
   if (!active) return t("nutrition.clinical.wizard.confirm.activeChanged");
-  // `valid_from` comes as midnight UTC; only the date part matters.
-  const since = parseDate(active.valid_from.slice(0, 10));
   return t("nutrition.clinical.wizard.confirm.activeReplaced", {
     diet: t(`nutrition.clinical.dietTypes.${active.diet_type}`),
-    since: since ? d(since) : "—",
+    since: formatValidFrom(active.valid_from),
   });
 });
 
@@ -259,14 +333,24 @@ async function checkActiveAndSave(confirmed: boolean) {
 }
 
 async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
+  const asVersion = source.value !== null;
   posting = true;
   try {
-    await createNutritionalPrescription(payload);
+    const created = await createNutritionalPrescription(payload);
     // Created even if the user has left meanwhile: say so, but do not navigate.
     toast(t("nutrition.clinical.wizard.messages.created"), "success");
     if (attempt !== saveAttempt) return;
     saved = true;
-    await router.push({ name: NUTRITION_ROUTES.prescriptionNew });
+    // A new version opens the new prescription; a blank creation goes back
+    // to the Clinical View.
+    await router.push(
+      asVersion
+        ? {
+            name: NUTRITION_ROUTES.prescriptionView,
+            params: { residentId: payload.resident_id, prescriptionId: created.id },
+          }
+        : { name: NUTRITION_ROUTES.prescriptionNew },
+    );
   } catch (e) {
     if (attempt !== saveAttempt) return;
     toast(
@@ -298,7 +382,11 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
 
       <header class="mb-6">
         <h1 class="headline-lg text-on-surface m-0" data-test="wizard-title">
-          {{ t("nutrition.clinical.wizard.title") }}
+          {{
+            isVersion
+              ? t("nutrition.clinical.wizard.version.title")
+              : t("nutrition.clinical.wizard.title")
+          }}
         </h1>
         <p
           v-if="resident"
@@ -311,6 +399,17 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
           ><template v-if="age !== null">
             · {{ t("nutrition.clinical.wizard.context.age", { age }) }}</template
           >
+        </p>
+        <p
+          v-if="source"
+          class="body-sm text-on-surface-variant mt-1"
+          data-test="wizard-source"
+        >
+          {{
+            t("nutrition.clinical.wizard.version.basedOn", {
+              since: formatValidFrom(source.valid_from),
+            })
+          }}
         </p>
       </header>
 
@@ -345,6 +444,22 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
       </div>
 
       <div
+        v-else-if="sourceInvalid"
+        class="mb-6 rounded-md border border-error/30 bg-error-container/40 p-4 text-error"
+        data-test="wizard-source-error"
+        role="alert"
+      >
+        <p class="body-md">{{ t("nutrition.clinical.wizard.version.invalidSource") }}</p>
+        <router-link
+          :to="{ name: NUTRITION_ROUTES.prescriptionView, params: { residentId } }"
+          class="btn-secondary mt-3"
+          data-test="wizard-source-back"
+        >
+          {{ t("nutrition.clinical.wizard.version.backToPrescriptions") }}
+        </router-link>
+      </div>
+
+      <div
         v-else-if="resident"
         class="bg-surface-container-lowest rounded-2xl border border-outline-variant/40 pb-6"
         data-test="prescription-wizard"
@@ -372,6 +487,7 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
               v-if="step === 1"
               v-model="form"
               :birth-date="resident.birth_date"
+              :max-date="referenceDate"
               :active-prescription="activePrescription"
             />
             <PrescriptionSpecificationStep v-else-if="step === 2" v-model="form" />
@@ -396,7 +512,7 @@ async function save(payload: NutritionalPrescriptionPayload, attempt: number) {
          `<main>` (que rola). Celular: a janela rola e o AppBottomNav (h-16 +
          área segura) é fixo na base, então a barra gruda logo acima dele. -->
     <div
-      v-if="resident && !loadError && !loading"
+      v-if="resident && !loadError && !loading && !sourceInvalid"
       class="sticky z-30 bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] md:bottom-0 bg-surface-container-low border-t border-outline-variant/40"
       data-test="wizard-actions"
     >

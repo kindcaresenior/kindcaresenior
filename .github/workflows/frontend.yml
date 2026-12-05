@@ -22,8 +22,9 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
+          cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -47,22 +48,37 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Start API (Docker Compose)
-        run: docker compose up -d --build
-      - name: Wait for API health
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+
+      # O Compose monta ./api do checkout, que não traz vendor/ nem .env.
+      - name: Prepare API
+        working-directory: ./api
         run: |
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:8000/api/health && break
-            sleep 2
-          done
+          composer install --no-interaction --prefer-dist
+          cp .env.example .env
+          # Conta usada pelos testes em web/e2e
+          sed -i 's/^ADMIN_EMAIL=.*/ADMIN_EMAIL=admin@kindcaresenior.com/; s/^ADMIN_PASSWORD=.*/ADMIN_PASSWORD=K!ndCar3Admin/' .env
+          php artisan key:generate
+
+      # Antes de subir a API: sem as tabelas, /api/health responde 500.
       - name: Seed database
-        run: docker compose exec -T api php artisan migrate:fresh --seed
+        run: |
+          docker compose build api
+          docker compose run --rm -T api php artisan migrate:fresh --seed
+
+      # Só termina quando a API está saudável, porque queue e scheduler dependem dela.
+      - name: Start API (Docker Compose)
+        run: docker compose up -d
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           cache: 'npm'
+          cache-dependency-path: web/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -72,5 +88,13 @@ jobs:
           npx playwright install-deps
           npx playwright install
 
+      # A suíte inteira passa do limite de 6 logins por minuto da API. O contador
+      # fica no Cache, limpo antes de cada arquivo.
       - name: Run E2E
-        run: npm run test:e2e
+        run: |
+          status=0
+          for spec in e2e/*.spec.ts; do
+            docker compose exec -T api php artisan cache:clear
+            npm run test:e2e -- "$spec" || status=1
+          done
+          exit $status

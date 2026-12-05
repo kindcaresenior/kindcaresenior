@@ -1,27 +1,23 @@
 FROM php:8.3-cli-alpine
 
-# Install system dependencies and php build tools
+# Install PHP extensions with the same runtime packages as the root image.
 RUN apk add --no-cache \
-    bash \
-    curl \
-    libpng-dev \
-    libjpeg-turbo-dev \
-    libwebp-dev \
-    libxml2-dev \
-    zip \
-    unzip \
-    git \
-    $PHPIZE_DEPS
+        bash curl git unzip zip \
+        icu-libs icu-data-full \
+        libpng libjpeg-turbo freetype libwebp \
+        libxml2 libzip oniguruma sqlite-libs \
+    && apk add --no-cache --virtual .build-deps \
+        $PHPIZE_DEPS \
+        icu-dev libpng-dev libjpeg-turbo-dev freetype-dev libwebp-dev \
+        libxml2-dev libzip-dev oniguruma-dev sqlite-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j4 bcmath gd intl opcache pdo_mysql pdo_sqlite zip \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && apk del .build-deps \
+    && php --ri intl
 
-# Install PHP extensions
-RUN docker-php-ext-configure gd --with-jpeg --with-webp \
-    && docker-php-ext-install pdo_mysql bcmath gd
-
-# Install phpredis extension
-RUN pecl install redis && docker-php-ext-enable redis
-
-# Clean up build dependencies
-RUN apk del $PHPIZE_DEPS
+COPY --from=composer:2.9 /usr/bin/composer /usr/bin/composer
 
 # Set working directory
 WORKDIR /var/www

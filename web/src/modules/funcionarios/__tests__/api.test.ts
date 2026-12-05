@@ -27,7 +27,7 @@ const rawEmployee = {
   admission_date: "2024-02-01",
   status: "active",
   registry: "CBO 5162-10",
-  position: { id: 2, name: "Enfermeiro" },
+  position: { id: 2, name: "Enfermeiro", code: "nurse" },
   wing: { id: 3, name: "Ala A", type: "wing", floor: "Térreo" },
   access: { id: 9, email: "test@test.com", role: "nurse" },
   facility_id: 1,
@@ -44,6 +44,20 @@ describe("employee API", () => {
   it("listEmployees calls API with correct params", async () => {
     httpGet.mockResolvedValue({ data: { data: [rawEmployee] } });
     await EmployeeApi.listEmployees(1);
+    expect(httpGet).toHaveBeenCalledWith("/employees?page=1");
+  });
+
+  it("listEmployees sends the search, filters and facility", async () => {
+    httpGet.mockResolvedValue({ data: { data: [rawEmployee] } });
+    await EmployeeApi.listEmployees(3, 2, { search: " Maria ", status: "inactive", positionId: 4 });
+    expect(httpGet).toHaveBeenCalledWith(
+      "/employees?page=3&facility_id=2&search=Maria&status=inactive&position_id=4",
+    );
+  });
+
+  it("listEmployees leaves empty filters out", async () => {
+    httpGet.mockResolvedValue({ data: { data: [rawEmployee] } });
+    await EmployeeApi.listEmployees(1, null, { search: "  ", status: "", positionId: null });
     expect(httpGet).toHaveBeenCalledWith("/employees?page=1");
   });
 
@@ -101,10 +115,18 @@ describe("employee API", () => {
       phone: "(11) 99999-9999",
       birth_date: "1988-08-15",
       admission_date: "2024-02-01",
-      position: { id: 2, name: "Enfermeiro" },
+      position: { id: 2, name: "Enfermeiro", code: "nurse" },
       wing: { id: 3, name: "Ala A", type: "wing", floor: "Térreo" },
       access: { id: 9, email: "test@test.com", role: "nurse" },
     });
+  });
+
+  it("preserves a null role from the linked user", async () => {
+    httpGet.mockResolvedValue({ data: { data: { ...rawEmployee, access: { ...rawEmployee.access, role: null } } } });
+
+    const employee = await EmployeeApi.fetchEmployee(1);
+
+    expect(employee.access?.role).toBeNull();
   });
 
   it("maps list values to the Employee shape with fallbacks", async () => {
@@ -186,13 +208,15 @@ describe("employee API", () => {
         data: {
           data: [
             { id: 1, name: "Cuidador", description: null, status: "active" },
-            { id: 2, name: "Enfermeiro", description: null, status: "active" },
+            { id: 2, name: "Enfermeiro", code: "nurse", description: null, status: "active" },
+            { id: 3, name: "Recepção", code: "receptionist", description: null, status: "active" },
           ],
         },
       });
       const positions = await EmployeeApi.listEmployeePositions();
       expect(httpGet).toHaveBeenCalledWith("/employee-positions?active=true");
-      expect(positions).toHaveLength(2);
+      expect(positions).toHaveLength(3);
+      expect(positions.map((p) => p.code)).toEqual([null, "nurse", null]);
       expect(positions[1]).toMatchObject({ id: 2, name: "Enfermeiro" });
     });
 

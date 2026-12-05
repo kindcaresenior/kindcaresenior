@@ -3,6 +3,7 @@ import type {
   AdministrationRoute,
   DietType,
   MealType,
+  NutritionalPrescription,
   NutritionalPrescriptionPayload,
   ThickeningLevel,
 } from "../api";
@@ -27,15 +28,6 @@ export interface MealDraft {
   items: ItemDraft[];
 }
 
-// Data local no formato `YYYY-MM-DD` (sem `toISOString()`: em UTC o Brasil
-// cairia no dia anterior à meia-noite).
-function todayIso(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
-
 export interface PrescriptionDraft {
   valid_from: string;
   caloric_target_kcal: string | number;
@@ -43,19 +35,85 @@ export interface PrescriptionDraft {
   diet_type: DietType | "";
   route: AdministrationRoute;
   thickening_level: ThickeningLevel;
+  notes: string;
   meals: MealDraft[];
 }
 
-function emptyForm(): PrescriptionDraft {
+function emptyForm(referenceDate: string): PrescriptionDraft {
   return {
-    valid_from: todayIso(),
+    valid_from: referenceDate,
     // "" = não informado (a API aceita `null`); nunca vazio-virando-zero.
     caloric_target_kcal: "",
     hydration_target_ml: "",
     diet_type: "",
     route: "oral",
     thickening_level: "none",
+    notes: "",
     meals: [],
+  };
+}
+
+// Draft for a new version (TASK-726b): a copy of the source prescription with
+// `valid_from` back to the reference day (the API's today, in the system time
+// zone). Times come from MySQL as `HH:MM:SS`; the time input and the POST
+// (`date_format:H:i`) use `HH:MM`.
+export function draftFromPrescription(
+  source: NutritionalPrescription,
+  referenceDate: string,
+): PrescriptionDraft {
+  return {
+    valid_from: referenceDate,
+    caloric_target_kcal: source.caloric_target_kcal ?? "",
+    hydration_target_ml: source.hydration_target_ml ?? "",
+    diet_type: source.diet_type,
+    route: source.route,
+    thickening_level: source.thickening_level,
+    notes: source.notes ?? "",
+    meals: [...(source.meals ?? [])]
+      .sort((a, b) => a.scheduled_time.localeCompare(b.scheduled_time))
+      .map((meal) => ({
+        meal_type: meal.meal_type,
+        scheduled_time: meal.scheduled_time.slice(0, 5),
+        caregiver_instructions: meal.caregiver_instructions ?? "",
+        items: (meal.items ?? []).map((item) => ({
+          item_description: item.item_description,
+          preparation_notes: item.preparation_notes ?? "",
+          is_substitution: item.is_substitution,
+        })),
+      })),
+  };
+}
+
+// Same normalization as the API (`TrimStrings` + `ConvertEmptyStringsToNull`):
+// what is compared and sent is what will be stored, so trailing blanks never
+// make an identical version look different.
+function optionalText(value: string): string | null {
+  const text = value.trim();
+  return text === "" ? null : text;
+}
+
+// What the POST would receive for this draft, without validating it.
+function toPayload(draft: PrescriptionDraft, residentId: number): NutritionalPrescriptionPayload {
+  return {
+    resident_id: residentId,
+    diet_type: draft.diet_type as DietType,
+    route: draft.route,
+    thickening_level: draft.thickening_level,
+    caloric_target_kcal: parseTarget(draft.caloric_target_kcal).value,
+    hydration_target_ml: parseTarget(draft.hydration_target_ml).value,
+    valid_from: draft.valid_from,
+    notes: optionalText(draft.notes),
+    meals: draft.meals.map((meal) => ({
+      meal_type: meal.meal_type as MealType,
+      // A API exige `HH:MM` estrito — o `<input type="time">` já devolve assim.
+      scheduled_time: meal.scheduled_time,
+      caregiver_instructions: optionalText(meal.caregiver_instructions),
+      items: meal.items.map((item) => ({
+        item_description: item.item_description.trim(),
+        preparation_notes: optionalText(item.preparation_notes),
+        is_substitution: item.is_substitution,
+      })),
+    })),
   };
 }
 
@@ -82,13 +140,27 @@ export function usePrescriptionDraft() {
   // Message key (not text): the screen translates it, so a locale change
   // while the error is shown updates it too.
   const stepErrorKey = ref<string | null>(null);
-  const form = ref(emptyForm());
+  // Today in the system time zone, from `GET /api/system/today`. "" until the
+  // page loads it; it feeds the initial date, the input `max` and the step 1
+  // validation.
+  const referenceDate = ref("");
+  const form = ref(emptyForm(referenceDate.value));
   const initialForm = ref(JSON.stringify(form.value));
   const isDirty = computed(() => JSON.stringify(form.value) !== initialForm.value);
+  // Payload of the source draft (new version only): saving the same payload
+  // again would create an identical version.
+  let initialPayload: string | null = null;
 
-  function reset() {
-    form.value = emptyForm();
+  function setReferenceDate(date: string) {
+    referenceDate.value = date;
+  }
+
+  // `initial` starts from a filled draft (new version). It is copied, so
+  // editing the form changes neither the caller's object nor the baseline.
+  function reset(initial?: PrescriptionDraft) {
+    form.value = JSON.parse(JSON.stringify(initial ?? emptyForm(referenceDate.value))) as PrescriptionDraft;
     initialForm.value = JSON.stringify(form.value);
+    initialPayload = initial ? JSON.stringify(toPayload(form.value, 0)) : null;
     step.value = 1;
     stepErrorKey.value = null;
   }
@@ -107,6 +179,10 @@ export function usePrescriptionDraft() {
     if (step.value === 1) {
       if (!form.value.valid_from) {
         stepErrorKey.value = "nutrition.clinical.wizard.errors.invalidDate";
+        return false;
+      }
+      if (referenceDate.value && form.value.valid_from > referenceDate.value) {
+        stepErrorKey.value = "nutrition.clinical.wizard.errors.futureDate";
         return false;
       }
       const caloric = parseTarget(form.value.caloric_target_kcal);
@@ -198,32 +274,19 @@ export function usePrescriptionDraft() {
     if (step.value !== PRESCRIPTION_STEPS.length || !validateCurrentStep()) {
       return null;
     }
-
-    return {
-      resident_id: residentId,
-      diet_type: form.value.diet_type as DietType,
-      route: form.value.route,
-      thickening_level: form.value.thickening_level,
-      caloric_target_kcal: parseTarget(form.value.caloric_target_kcal).value,
-      hydration_target_ml: parseTarget(form.value.hydration_target_ml).value,
-      valid_from: form.value.valid_from,
-      meals: form.value.meals.map((meal) => ({
-        meal_type: meal.meal_type as MealType,
-        // A API exige `HH:MM` estrito — o `<input type="time">` já devolve assim.
-        scheduled_time: meal.scheduled_time,
-        caregiver_instructions:
-          meal.caregiver_instructions.trim() === "" ? null : meal.caregiver_instructions,
-        items: meal.items.map((item) => ({
-          item_description: item.item_description.trim(),
-          preparation_notes: item.preparation_notes.trim() === "" ? null : item.preparation_notes,
-          is_substitution: item.is_substitution,
-        })),
-      })),
-    };
+    // Compared after normalization: "" vs null or trailing blanks are not a
+    // change. The date counts only when the user edited it.
+    if (initialPayload !== null && JSON.stringify(toPayload(form.value, 0)) === initialPayload) {
+      stepErrorKey.value = "nutrition.clinical.wizard.errors.noChanges";
+      return null;
+    }
+    return toPayload(form.value, residentId);
   }
 
   return {
     form,
+    referenceDate,
+    setReferenceDate,
     step,
     stepErrorKey,
     isDirty,

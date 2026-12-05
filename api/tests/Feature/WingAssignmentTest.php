@@ -40,7 +40,7 @@ function wingEmployeePayload(array $overrides = []): array
 /* ---------- Employee wing ---------- */
 
 it('rejects a wing of another facility when creating an employee', function () {
-    $this->actingAs($this->nurse)
+    $this->actingAs($this->admin)
         ->postJson('/api/employees', wingEmployeePayload(['wing_id' => $this->wingB->id]))
         ->assertStatus(422)
         ->assertJsonValidationErrors('wing_id');
@@ -233,7 +233,7 @@ it('rejects an assignment if the wing was detached after request validation', fu
 it('rejects an inactive wing for a new employee', function () {
     $inactive = Wing::factory()->inactive()->create(['facility_id' => $this->facilityA->id]);
 
-    $this->actingAs($this->nurse)->postJson('/api/employees', wingEmployeePayload(['wing_id' => $inactive->id]))
+    $this->actingAs($this->admin)->postJson('/api/employees', wingEmployeePayload(['wing_id' => $inactive->id]))
         ->assertStatus(422)->assertJsonValidationErrors('wing_id');
 });
 

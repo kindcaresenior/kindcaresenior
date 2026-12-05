@@ -7,6 +7,8 @@ import {
   ListboxOption,
   ListboxOptions,
 } from "@headlessui/vue";
+import RoleSelector from "@/modules/users/components/RoleSelector.vue";
+import { EMPLOYEE_ROLES } from "@/modules/funcionarios/types";
 import AppModal from "@/shared/components/AppModal.vue";
 import AppTextField from "@/shared/components/AppTextField.vue";
 import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
@@ -45,6 +47,9 @@ const isEditing = computed(() => route.params.id !== undefined);
 const loading = ref(false);
 const loadingCatalogs = ref(false);
 const saving = ref(false);
+const linkCandidate = ref<{ id: number; name: string; roles: string[] } | null>(null);
+const linkPayload = ref<EmployeePayload | null>(null);
+const linkRole = ref<EmployeeRole | "">("");
 const loadError = ref<string | null>(null);
 const uploading = ref(false);
 const deletingPhoto = ref(false);
@@ -55,6 +60,9 @@ const resetPasswordOpen = ref(false);
 const newPassword = ref("");
 const newPasswordConfirmation = ref("");
 const resetPasswordError = ref("");
+const isOwnAccount = computed(
+  () => authStore.user != null && store.currentEmployee?.user_id === authStore.user.id,
+);
 
 const positions = ref<EmployeePosition[]>([]);
 const wings = ref<Wing[]>([]);
@@ -73,16 +81,13 @@ interface EmployeeForm {
   registry: string;
   wing_id: string;
   access_enabled: boolean;
-  access_role: EmployeeRole;
+  access_role: string;
   password: string;
   send_instructions: boolean;
   photo_url: string;
 }
 
-const roleOptions: { value: EmployeeRole; label: string }[] = [
-  { value: "nurse", label: t(roleLabelKey("nurse")) },
-  { value: "caregiver", label: t(roleLabelKey("caregiver")) },
-];
+const roleOptions = EMPLOYEE_ROLES.map((value) => ({ value }));
 
 // Opções carregadas de catálogo: o rótulo é resolvido na view para que a troca
 // de locale reaja sem remontar o array.
@@ -128,11 +133,6 @@ const selectedWingLabel = computed(() => {
     : t("employees.form.fields.wingPlaceholder");
 });
 
-const selectedRoleLabel = computed(() => {
-  if (!formData.access_role) return t("employees.form.access.profilePlaceholder");
-  return t(roleLabelKey(formData.access_role));
-});
-
 const selectedWingTypeLabel = computed(() =>
   wingForm.type ? wingTypeOptionLabel(wingForm.type) : wingTypeOptionLabel("wing"),
 );
@@ -160,6 +160,23 @@ const formData = reactive<EmployeeForm>(emptyForm());
 const fieldErrors = reactive<Record<string, string>>({});
 
 const hasLinkedUser = computed(() => store.currentEmployee?.access != null);
+
+// Role the linked user had when the record was loaded ("" when they have none).
+// On a linked record the role is sent only when the admin picks another one,
+// so saving without touching the profile never changes the user's roles.
+const loadedRole = ref("");
+
+const isEmployeeRole = (role: string): role is EmployeeRole =>
+  EMPLOYEE_ROLES.includes(role as EmployeeRole);
+
+// With access off the role is only shown: the API ignores it in that state.
+const canChooseLinkedRole = computed(
+  () => formData.access_enabled && (formData.access_role === "" || isEmployeeRole(formData.access_role)),
+);
+
+const linkedRoleLabel = computed(() =>
+  loadedRole.value ? t(roleLabelKey(loadedRole.value)) : t("employees.form.access.noRole"),
+);
 
 const toDateInputValue = (value: string | null | undefined): string => {
   if (!value) return "";
@@ -213,10 +230,8 @@ const loadEmployee = async (id: number) => {
       facilityId.value = employee.facility_id;
       if (isAdmin.value && wingsFacilityId.value !== employee.facility_id) await loadWings();
       formData.photo_url = employee.photo_url ?? "";
-      formData.access_role =
-        employee.access?.role === "nurse" || employee.access?.role === "caregiver"
-          ? employee.access.role
-          : DEFAULT_ROLE;
+      loadedRole.value = employee.access?.role ?? "";
+      formData.access_role = employee.access ? loadedRole.value : DEFAULT_ROLE;
       formData.password = "";
       formData.send_instructions = false;
       formData.access_enabled = employee.access?.status === "active";
@@ -276,9 +291,6 @@ const onFacilityChange = (value: number | null) => {
   loadWings();
 };
 
-// New wings are created in the user's own facility, so the shortcut only
-// makes sense while the form uses it.
-const canCreateWing = computed(() => !isAdmin.value || facilityId.value === (authStore.user?.facility_id ?? null));
 
 onMounted(async () => {
   await loadCatalogs();
@@ -316,7 +328,7 @@ const wingForm = reactive<WingPayload>({
   floor: null,
   type: "wing",
 });
-const wingErrors = reactive<{ name: string }>({ name: "" });
+const wingErrors = reactive<{ name: string; facility: string }>({ name: "", facility: "" });
 
 const openWingModal = () => {
   wingForm.name = "";
@@ -324,11 +336,19 @@ const openWingModal = () => {
   wingForm.floor = null;
   wingForm.type = "wing";
   wingErrors.name = "";
+  wingErrors.facility = "";
   wingModalOpen.value = true;
 };
 
+// The wing is created in the facility chosen in the form, which an admin may
+// change; other roles always create it in their own facility.
 const saveWing = async () => {
   wingErrors.name = "";
+  wingErrors.facility = "";
+  if (isAdmin.value && facilityId.value === null) {
+    wingErrors.facility = t("employees.wingModal.facilityRequired");
+    return;
+  }
   if (!wingForm.name.trim()) {
     wingErrors.name = t("employees.messages.wingErrors.name");
     return;
@@ -340,6 +360,7 @@ const saveWing = async () => {
       description: wingForm.description?.trim() || null,
       floor: wingForm.floor?.trim() || null,
       type: wingForm.type as WingType,
+      ...(isAdmin.value && facilityId.value !== null ? { facility_id: facilityId.value } : {}),
     });
     wings.value.push(created);
     formData.wing_id = String(created.id);
@@ -376,6 +397,7 @@ function validate(): boolean {
   fieldErrors.position_id = "";
   fieldErrors.access_role = "";
   fieldErrors.password = "";
+  fieldErrors.status = "";
 
   if (!formData.name.trim()) fieldErrors.name = t("employees.messages.errors.name");
   if (!formData.email.trim()) fieldErrors.email = t("employees.messages.errors.email");
@@ -390,12 +412,9 @@ function validate(): boolean {
   if (!formData.position_id) {
     fieldErrors.position_id = t("employees.messages.errors.position");
   }
-  if (formData.access_enabled) {
+  if (formData.access_enabled && !hasLinkedUser.value) {
     if (!formData.access_role) {
       fieldErrors.access_role = t("employees.messages.errors.accessRole");
-    }
-    if (!hasLinkedUser.value && !formData.password) {
-      fieldErrors.password = t("employees.messages.errors.password");
     }
   }
 
@@ -473,7 +492,7 @@ async function handlePhotoDelete() {
 }
 
 /* ---------- Submit ---------- */
-const onSubmit = async () => {
+const onSubmit = async (confirmed = false) => {
   if (saving.value) return;
   if (!validate()) return;
 
@@ -494,11 +513,17 @@ const onSubmit = async () => {
 
   if (formData.access_enabled) {
     payload.access_enabled = true;
-    payload.role = formData.access_role;
+    const roleChanged = !hasLinkedUser.value || formData.access_role !== loadedRole.value;
+    if (roleChanged && isEmployeeRole(formData.access_role)) payload.role = formData.access_role;
     if (formData.password) payload.password = formData.password;
     if (!hasLinkedUser.value && formData.send_instructions) payload.send_instructions = true;
   } else if (hasLinkedUser.value) {
     payload.access_enabled = false;
+  }
+
+  if (confirmed && linkCandidate.value && linkPayload.value && linkRole.value) {
+    Object.assign(payload, linkPayload.value, { link_user_id: linkCandidate.value.id, role: linkRole.value });
+    delete payload.password;
   }
 
   try {
@@ -522,10 +547,21 @@ const onSubmit = async () => {
     clearPendingPhoto();
     router.push({ name: "funcionarios-list" });
   } catch (e: unknown) {
+    const response = (e as { response?: { status?: number; data?: { user?: { id: number; name: string; roles: string[] } } } }).response;
+    if (response?.status === 409 && response.data?.user) {
+      linkCandidate.value = response.data.user;
+      linkPayload.value = { ...payload } as EmployeePayload;
+      linkRole.value = formData.access_enabled && isEmployeeRole(formData.access_role) ? formData.access_role : "";
+      return;
+    }
+    // A failed confirmation closes the modal so the field errors are visible.
+    linkCandidate.value = null;
     const apiErrors = (e as { response?: { data?: { errors?: Record<string, string[]> } } })?.response?.data?.errors;
     if (apiErrors) {
       for (const [key, messages] of Object.entries(apiErrors)) {
-        fieldErrors[key] = translateValidationMessage(translator, key, messages[0]);
+        // The API names the access role field "role".
+        const field = key === "role" ? "access_role" : key;
+        fieldErrors[field] = translateValidationMessage(translator, key, messages[0]);
       }
     } else {
       push(extractApiErrorLocalized(translator, e, "errors.api.unknown"), "error");
@@ -576,11 +612,11 @@ const goBack = () => {
   <section class="w-full max-w-5xl mx-auto px-4 sm:px-6 py-10">
     <!-- Title & Page Header Context -->
     <header class="mb-8">
-      <nav class="flex body-sm text-on-surface-variant mb-2" aria-label="Trilha de navegação">
+      <nav class="flex body-sm text-on-surface-variant mb-2" :aria-label="t('employees.form.breadcrumbAriaLabel')">
         <ol class="flex items-center gap-2">
           <li>
             <RouterLink :to="{ name: 'funcionarios-list' }" class="hover:text-primary transition-colors">
-              Funcionários
+              {{ t("employees.list.title") }}
             </RouterLink>
           </li>
           <li>
@@ -642,7 +678,7 @@ const goBack = () => {
       data-test="employee-form"
       class="space-y-6"
       novalidate
-      @submit.prevent="onSubmit"
+      @submit.prevent="onSubmit()"
     >
       <!-- CARD 1: Dados Pessoais -->
       <section
@@ -654,9 +690,9 @@ const goBack = () => {
             <div class="w-8 h-8 rounded-field bg-primary/10 flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-lg">badge</span>
             </div>
-            <h2 class="text-base font-bold text-on-surface">Dados Pessoais</h2>
+            <h2 class="text-base font-bold text-on-surface">{{ t("employees.form.sections.personal") }}</h2>
           </div>
-          <span class="text-xs text-on-surface-variant font-medium">* Campos obrigatórios</span>
+          <span class="text-xs text-on-surface-variant font-medium">{{ t("employees.form.requiredHint") }}</span>
         </div>
 
         <div class="space-y-6">
@@ -678,9 +714,9 @@ const goBack = () => {
               </div>
             </div>
             <div class="flex-1 space-y-1 text-center sm:text-left">
-              <h3 class="text-sm font-bold text-on-surface">Foto de Perfil &amp; Identificação do Crachá</h3>
+              <h3 class="text-sm font-bold text-on-surface">{{ t("employees.form.photo.title") }}</h3>
               <p class="text-xs text-on-surface-variant">
-                Foto nítida em alta resolução para exibição nas prescrições, crachá funcional e prontuários.
+                {{ t("employees.form.photo.description") }}
               </p>
               <div class="flex flex-wrap items-center gap-3 pt-1.5 justify-center sm:justify-start">
                 <label
@@ -714,7 +750,7 @@ const goBack = () => {
                       : t("employees.form.photo.remove")
                   }}
                 </button>
-                <span class="text-[11px] text-outline">Formatos aceitos: JPG, PNG ou WebP até 5MB</span>
+                <span class="text-[11px] text-outline">{{ t("employees.form.photo.formats") }}</span>
               </div>
             </div>
           </div>
@@ -815,7 +851,7 @@ const goBack = () => {
             <div class="w-8 h-8 rounded-field bg-primary/10 flex items-center justify-center text-primary">
               <span class="material-symbols-outlined text-lg">work</span>
             </div>
-            <h2 class="text-base font-bold text-on-surface">Dados Profissionais &amp; Lotação</h2>
+            <h2 class="text-base font-bold text-on-surface">{{ t("employees.form.sections.professional") }}</h2>
           </div>
           <span
             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-field bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-medium"
@@ -975,9 +1011,10 @@ const goBack = () => {
                   aria-hidden="true"
                   data-test="input-status"
                 >
-                  <option value="active">Ativo (Regular)</option>
-                  <option value="inactive">Inativo / Desligado</option>
+                  <option value="active">{{ t("employees.form.statusOptions.active") }}</option>
+                  <option value="inactive">{{ t("employees.form.statusOptions.inactive") }}</option>
                 </select>
+                <p v-if="fieldErrors.status" class="mt-1 body-sm text-error" role="alert">{{ fieldErrors.status }}</p>
               </div>
             </div>
 
@@ -996,10 +1033,11 @@ const goBack = () => {
             <!-- Ala / Posto de Atendimento Principal -->
             <div class="space-y-1.5">
               <label id="label_wing_id" class="block text-xs font-bold text-on-surface">
-                Ala / Posto de Atendimento Principal
+                {{ t("employees.form.fields.wing") }}
               </label>
-              <div class="flex items-center gap-2">
-                <div class="relative flex-1">
+              <!-- No celular o botão vai para a linha de baixo, dentro do card. -->
+              <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center" data-test="wing-field-row">
+                <div class="relative w-full sm:flex-1">
                   <Listbox v-model="formData.wing_id" :disabled="loadingCatalogs" as="div" class="relative">
                     <span class="form-icon material-symbols-outlined z-10">meeting_room</span>
                     <ListboxButton
@@ -1071,7 +1109,6 @@ const goBack = () => {
                   </select>
                 </div>
                 <button
-                  v-if="canCreateWing"
                   type="button"
                   class="px-3 py-2.5 rounded-field border border-outline-variant bg-surface-container-lowest text-xs font-semibold text-primary hover:bg-primary/5 transition-colors inline-flex items-center gap-1.5 shrink-0"
                   data-test="btn-new-wing"
@@ -1200,73 +1237,18 @@ const goBack = () => {
                 </span>
               </div>
 
-              <!-- Perfil de Permissão -->
-              <div class="space-y-1.5">
-                <label id="label_access_role_create" class="block text-xs font-bold text-on-surface">
-                  {{ t("employees.form.access.permissionProfile") }} <span class="text-error">*</span>
-                </label>
-                <div class="relative">
-                  <Listbox v-model="formData.access_role" as="div" class="relative">
-                    <span class="form-icon material-symbols-outlined z-10">verified_user</span>
-                    <ListboxButton
-                      class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
-                      :class="{ 'form-field-error': fieldErrors.access_role }"
-                      :aria-invalid="!!fieldErrors.access_role"
-                      aria-labelledby="label_access_role_create"
-                    >
-                      <span class="block truncate">
-                        {{ selectedRoleLabel }}
-                      </span>
-                      <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
-                    </ListboxButton>
-
-                    <transition
-                      leave-active-class="transition duration-100 ease-in"
-                      leave-from-class="opacity-100"
-                      leave-to-class="opacity-0"
-                    >
-                      <ListboxOptions
-                        class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
-                      >
-                        <ListboxOption
-                          v-slot="{ active, selected }"
-                          v-for="r in roleOptions"
-                          :key="r.value"
-                          :value="r.value"
-                          as="template"
-                        >
-                          <li
-                            :class="[
-                              active ? 'bg-primary/10 text-primary' : 'text-on-surface',
-                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
-                            ]"
-                          >
-                            <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
-                              {{ r.label }}
-                            </span>
-                            <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
-                          </li>
-                        </ListboxOption>
-                      </ListboxOptions>
-                    </transition>
-                  </Listbox>
-
-                  <select
-                    id="access_role"
-                    v-model="formData.access_role"
-                    class="sr-only"
-                    tabindex="-1"
-                    aria-hidden="true"
-                    data-test="input-access-role"
-                  >
-                    <option v-for="r in roleOptions" :key="r.value" :value="r.value">
-                      {{ r.label }}
-                    </option>
-                  </select>
+              <div class="space-y-1.5 sm:col-span-2">
+                <RoleSelector
+                  v-if="isEmployeeRole(formData.access_role)"
+                  :roles="EMPLOYEE_ROLES"
+                  :model-value="formData.access_role"
+                  @update:model-value="formData.access_role = $event"
+                />
+                <div v-else>
+                  <p class="headline-sm font-semibold text-primary">{{ t("users.form.accessProfile") }}</p>
+                  <p>{{ t(roleLabelKey(formData.access_role)) }}</p>
                 </div>
-                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">
-                  {{ fieldErrors.access_role }}
-                </p>
+                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">{{ fieldErrors.access_role }}</p>
               </div>
 
               <!-- Senha -->
@@ -1331,74 +1313,20 @@ const goBack = () => {
                 </div>
               </div>
 
-              <!-- Perfil de Permissão -->
-              <div class="space-y-1.5">
-                <label id="label_access_role_manage" class="block text-xs font-bold text-on-surface">
-                  {{ t("employees.form.access.permissionProfile") }}
-                </label>
-                <div class="relative">
-                  <Listbox v-model="formData.access_role" as="div" class="relative">
-                    <span class="form-icon material-symbols-outlined z-10">verified_user</span>
-                    <ListboxButton
-                      class="form-field form-field-icon form-field-select text-left flex items-center justify-between w-full cursor-pointer select-none"
-                      :class="{ 'form-field-error': fieldErrors.access_role }"
-                      :aria-invalid="!!fieldErrors.access_role"
-                      aria-labelledby="label_access_role_manage"
-                    >
-                      <span class="block truncate">
-                        {{ selectedRoleLabel }}
-                      </span>
-                      <span class="form-icon form-icon-right material-symbols-outlined">expand_more</span>
-                    </ListboxButton>
-
-                    <transition
-                      leave-active-class="transition duration-100 ease-in"
-                      leave-from-class="opacity-100"
-                      leave-to-class="opacity-0"
-                    >
-                      <ListboxOptions
-                        class="absolute z-30 mt-1 max-h-60 w-full overflow-auto rounded-field bg-surface-container-lowest py-1 text-sm shadow-lg ring-1 ring-outline-variant/50 focus:outline-none"
-                      >
-                        <ListboxOption
-                          v-slot="{ active, selected }"
-                          v-for="r in roleOptions"
-                          :key="r.value"
-                          :value="r.value"
-                          as="template"
-                        >
-                          <li
-                            :class="[
-                              active ? 'bg-primary/10 text-primary' : 'text-on-surface',
-                              'relative cursor-pointer select-none py-2 pl-4 pr-10 text-sm flex items-center justify-between'
-                            ]"
-                          >
-                            <span :class="[selected ? 'font-bold' : 'font-normal', 'block truncate']">
-                              {{ r.label }}
-                            </span>
-                            <span v-if="selected" class="material-symbols-outlined text-primary text-base">check</span>
-                          </li>
-                        </ListboxOption>
-                      </ListboxOptions>
-                    </transition>
-                  </Listbox>
-
-                  <select
-                    id="access_role"
-                    v-model="formData.access_role"
-                    class="sr-only"
-                    tabindex="-1"
-                    aria-hidden="true"
-                    data-test="input-access-role"
-                  >
-                    <option v-for="r in roleOptions" :key="r.value" :value="r.value">
-                      {{ r.label }}
-                    </option>
-                  </select>
+              <div class="space-y-1.5 sm:col-span-2">
+                <RoleSelector
+                  v-if="canChooseLinkedRole"
+                  :roles="EMPLOYEE_ROLES"
+                  :model-value="formData.access_role"
+                  @update:model-value="formData.access_role = $event"
+                />
+                <div v-else data-test="access-role-readonly">
+                  <p class="headline-sm font-semibold text-primary">{{ t("users.form.accessProfile") }}</p>
+                  <p>{{ linkedRoleLabel }}</p>
                 </div>
-                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">
-                  {{ fieldErrors.access_role }}
-                </p>
+                <p v-if="fieldErrors.access_role" class="mt-1 body-sm text-error" data-test="error-access-role">{{ fieldErrors.access_role }}</p>
               </div>
+
             </div>
 
             <!-- Senha definida + Redefinir senha (apenas com acesso ativo) -->
@@ -1409,8 +1337,8 @@ const goBack = () => {
                 <div class="flex items-center gap-3">
                   <span class="material-symbols-outlined text-xl text-primary">lock</span>
                   <div>
-                    <p class="text-sm font-bold text-on-surface">Senha definida</p>
-                    <p class="text-xs text-on-surface-variant">A senha atual não é exibida por segurança.</p>
+                    <p class="text-sm font-bold text-on-surface">{{ t("employees.form.password.set") }}</p>
+                    <p class="text-xs text-on-surface-variant">{{ t("employees.form.password.setHint") }}</p>
                   </div>
                 </div>
                 <button
@@ -1420,7 +1348,7 @@ const goBack = () => {
                   @click="toggleResetPassword"
                 >
                   <span class="material-symbols-outlined text-sm">key</span>
-                  Redefinir senha
+                  {{ t("employees.form.password.reset") }}
                 </button>
               </div>
 
@@ -1467,10 +1395,20 @@ const goBack = () => {
                     data-test="btn-apply-reset-password"
                     @click="applyResetPassword"
                   >
-                    Salvar nova senha
+                    {{ t("employees.form.password.save") }}
                   </button>
                 </div>
               </div>
+
+              <p
+                v-if="newPassword || formData.password"
+                class="mt-3 flex items-start gap-1.5 body-sm text-on-surface-variant"
+                role="status"
+                data-test="password-sessions-notice"
+              >
+                <span aria-hidden="true" class="material-symbols-outlined shrink-0 text-lg leading-5 text-primary">info</span>
+                <span>{{ t(isOwnAccount ? "employees.form.password.ownSessionsEnd" : "employees.form.password.sessionsEnd") }}</span>
+              </p>
             </div>
           </template>
         </div>
@@ -1487,7 +1425,7 @@ const goBack = () => {
           @click="deactivate"
         >
           <span class="material-symbols-outlined text-base">person_off</span>
-          Desativar Funcionário
+          {{ t("employees.form.actions.deactivate") }}
         </button>
         <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
           <button
@@ -1497,7 +1435,7 @@ const goBack = () => {
             data-test="btn-cancel"
             @click="goBack"
           >
-            Cancelar
+            {{ t("employees.form.actions.cancel") }}
           </button>
           <button
             type="submit"
@@ -1518,15 +1456,54 @@ const goBack = () => {
     </form>
 
     <!-- Nova Ala modal -->
+    <AppModal :open="!!linkCandidate" :title="t('employees.linkUser.title')" trap-focus @close="linkCandidate = null">
+      <p v-if="linkCandidate">{{ t('employees.linkUser.question', { name: linkCandidate.name, role: t(roleLabelKey(linkCandidate.roles[0] ?? '')) }) }}</p>
+      <p class="mt-3">{{ t('employees.linkUser.details', { name: formData.name }) }}</p>
+      <label v-if="!formData.access_enabled" for="link-role" class="block mt-3">{{ t('employees.linkUser.role') }}</label>
+      <select v-if="!formData.access_enabled" id="link-role" v-model="linkRole" class="form-field">
+        <option value="">{{ t('employees.linkUser.select') }}</option>
+        <option v-for="role in roleOptions" :key="role.value" :value="role.value">{{ t(roleLabelKey(role.value)) }}</option>
+      </select>
+      <p v-if="linkCandidate && linkRole && linkCandidate.roles[0] !== linkRole" class="mt-3">{{ t('employees.linkUser.change', { from: t(roleLabelKey(linkCandidate.roles[0] ?? '')), to: t(roleLabelKey(linkRole)) }) }}</p>
+      <p v-if="linkRole" class="mt-3">{{ t('employees.linkUser.selectedRole', { role: t(roleLabelKey(linkRole)) }) }}</p>
+      <template #footer>
+        <button
+          type="button"
+          class="px-4 py-2 rounded-field border border-outline-variant text-on-surface text-sm font-semibold hover:bg-surface-container-low transition-colors"
+          data-test="btn-cancel-link"
+          @click="linkCandidate = null"
+        >
+          {{ t('employees.linkUser.cancel') }}
+        </button>
+        <button
+          type="button"
+          class="px-5 py-2 rounded-field bg-primary hover:bg-primary-container hover:text-on-primary-container text-white text-sm font-bold transition-colors disabled:opacity-50"
+          data-test="btn-confirm-link"
+          :disabled="!linkRole || saving"
+          @click="onSubmit(true)"
+        >
+          {{ t('employees.linkUser.continue') }}
+        </button>
+      </template>
+    </AppModal>
     <AppModal
       :open="wingModalOpen"
       :title="t('employees.wingModal.title')"
       @close="wingModalOpen = false"
     >
       <div data-test="modal-wing" class="space-y-5">
+        <div>
+          <FacilitySelect id="wing_facility" :model-value="facilityId" disabled />
+          <p v-if="isAdmin && facilityId === null" class="mt-1 body-sm text-on-surface-variant" data-test="wing-facility-hint">
+            {{ t("employees.wingModal.facilityRequired") }}
+          </p>
+          <p v-if="wingErrors.facility" class="mt-1 body-sm text-error" role="alert" data-test="wing-facility-error">
+            {{ wingErrors.facility }}
+          </p>
+        </div>
         <div class="space-y-1.5">
           <label for="wing_name" class="block text-xs font-bold text-on-surface">
-            Nome <span class="text-error">*</span>
+            {{ t("employees.wingModal.name") }} <span class="text-error">*</span>
           </label>
           <input
             id="wing_name"
@@ -1544,7 +1521,7 @@ const goBack = () => {
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div class="space-y-1.5">
-            <label id="label_wing_type" class="block text-xs font-bold text-on-surface">Tipo</label>
+            <label id="label_wing_type" class="block text-xs font-bold text-on-surface">{{ t("employees.wingModal.type") }}</label>
             <div class="relative">
               <Listbox v-model="wingForm.type" as="div" class="relative">
                 <ListboxButton
@@ -1639,12 +1616,12 @@ const goBack = () => {
           data-test="btn-cancel-wing"
           @click="wingModalOpen = false"
         >
-          Cancelar
+          {{ t("employees.wingModal.actions.cancel") }}
         </button>
         <button
           type="button"
           class="px-5 py-2 rounded-field bg-primary hover:bg-primary-container hover:text-on-primary-container text-white text-sm font-bold inline-flex items-center gap-2 transition-colors"
-          :disabled="wingSaving"
+          :disabled="wingSaving || (isAdmin && facilityId === null)"
           data-test="btn-save-wing"
           @click="saveWing"
         >

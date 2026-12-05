@@ -2,17 +2,18 @@
 import { computed, onMounted, onUnmounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
-import { roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { roleLabelKey } from "@/shared/composables/usePermission";
+import { useRouteAccess } from "@/router/access";
 import { useMobileMenu } from "@/shared/composables/useMobileMenu";
 import { useLocale } from "@/i18n";
-import { EMERGENCY_VIEWER_ROLES } from "@/modules/emergency/constants";
-import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const { t } = useLocale();
-const { hasRole, isAdmin } = usePermission();
+// Cada item aparece só para quem abre a rota de destino (`meta.roles`, TASK-735).
+const { canAccess } = useRouteAccess();
 const { isOpen, close } = useMobileMenu();
 
 const user = computed(() => authStore.user);
@@ -39,6 +40,14 @@ const emergencyActive = computed(() =>
     String(route.name ?? ""),
   ),
 );
+const sosActive = computed(() => route.name === "emergency-sos");
+const staffScheduleActive = computed(() => String(route.name ?? "").startsWith("staff-schedule"));
+// O registro de hidratação/refeição tem subitem próprio (TASK-737).
+const nutritionActive = computed(() =>
+  Object.values(NUTRITION_ROUTES).some(
+    (name) => name !== NUTRITION_ROUTES.intakeRegister && route.name === name,
+  ),
+);
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key === "Escape") {
@@ -55,6 +64,92 @@ watch(
   () => {
     close();
   },
+);
+
+interface MoreItem {
+  /** Sufixo do `data-test` (`more-item-<id>`). */
+  id: string;
+  labelKey: string;
+  icon: string;
+  routeName: string;
+  active: () => boolean;
+  /** Subitem do item anterior (recuado), como na sidebar. */
+  nested?: boolean;
+}
+
+interface MoreSubgroup {
+  id: string;
+  headingKey: string;
+  items: MoreItem[];
+}
+
+interface MoreGroup {
+  id: string;
+  /** Sem título: o bloco principal, como na sidebar. */
+  headingKey?: string;
+  entries: Array<MoreItem | MoreSubgroup>;
+}
+
+const routeIs = (name: string) => () => route.name === name;
+const routeStarts = (prefix: string) => () => String(route.name ?? "").startsWith(prefix);
+
+// Mesma ordem e grupos da sidebar (`AppSidebar`): o que está na barra inferior
+// (Início, Residentes, Evoluções, Medicamentos) não se repete aqui.
+const MORE_GROUPS: MoreGroup[] = [
+  {
+    id: "main",
+    entries: [
+      { id: "nutrition", labelKey: "common.nav.nutrition", icon: "restaurant_menu", routeName: NUTRITION_ROUTES.entry, active: () => nutritionActive.value },
+      {
+        id: "nutrition-intake",
+        labelKey: "common.nav.nutritionIntake",
+        icon: "water_drop",
+        routeName: NUTRITION_ROUTES.intakeRegister,
+        active: routeIs(NUTRITION_ROUTES.intakeRegister),
+        nested: true,
+      },
+      // Escalas de funcionários (TASK-735). A agenda de medicação fica em Medicamentos → "Abrir agenda".
+      { id: "scales", labelKey: "common.nav.scales", icon: "calendar_month", routeName: "staff-schedule-list", active: () => staffScheduleActive.value },
+      // Atual também nos relatórios internos, como na barra e no breadcrumb.
+      {
+        id: "reports",
+        labelKey: "common.nav.reports",
+        icon: "assessment",
+        routeName: "reports",
+        active: () => routeStarts("reports")() || routeIs("resident-evolution-report")(),
+      },
+    ],
+  },
+  {
+    id: "administration",
+    headingKey: "common.sidebar.administration",
+    entries: [
+      { id: "facilities", labelKey: "common.nav.facility", icon: "business", routeName: "facilities", active: routeIs("facilities") },
+      {
+        id: "records",
+        headingKey: "common.nav.records",
+        items: [
+          { id: "funcionarios", labelKey: "common.nav.employees", icon: "person", routeName: "funcionarios-list", active: routeIs("funcionarios-list") },
+          { id: "users", labelKey: "common.nav.users", icon: "manage_accounts", routeName: "users", active: routeIs("users") },
+          { id: "wings", labelKey: "common.nav.wings", icon: "meeting_room", routeName: "wings", active: routeStarts("wings") },
+          { id: "emergency-contacts", labelKey: "common.nav.emergencyContacts", icon: "contact_phone", routeName: "emergency-contacts", active: () => emergencyActive.value },
+        ],
+      },
+      { id: "settings", labelKey: "common.nav.settings", icon: "settings", routeName: "settings", active: routeIs("settings") },
+    ],
+  },
+];
+
+// Cada item aparece só para quem abre a rota; subgrupos e grupos vazios somem.
+const visibleGroups = computed(() =>
+  MORE_GROUPS.map((group) => ({
+    ...group,
+    entries: group.entries
+      .map((entry) =>
+        "items" in entry ? { ...entry, items: entry.items.filter((i) => canAccess(i.routeName)) } : entry,
+      )
+      .filter((entry) => ("items" in entry ? entry.items.length > 0 : canAccess(entry.routeName))),
+  })).filter((group) => group.entries.length > 0),
 );
 
 async function handleLogout() {
@@ -123,9 +218,10 @@ async function handleLogout() {
         <!-- Drawer Navigation Items -->
         <div class="p-3 overflow-y-auto space-y-1">
           <!-- Emergency / SOS (compact) -->
-          <template v-if="hasRole(EMERGENCY_VIEWER_ROLES)">
+          <template v-if="canAccess('emergency-sos')">
           <div
-            class="px-4 py-3 flex items-center gap-3"
+            class="px-4 py-3 flex items-center gap-3 rounded-xl"
+            :class="{ 'bg-primary/10': sosActive }"
             data-test="sos-row"
           >
             <button
@@ -133,6 +229,7 @@ async function handleLogout() {
               :aria-label="t('common.mobile.emergencyButton')"
               :title="t('common.mobile.emergencyButton')"
               class="w-12 h-12 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 active:scale-95 flex flex-col items-center justify-center transition-all shadow-xs group flex-shrink-0"
+              :aria-current="sosActive ? 'page' : undefined"
               data-test="sos-button"
               @click="router.push({ name: 'emergency-sos' }); close()"
             >
@@ -154,110 +251,48 @@ async function handleLogout() {
           <div class="my-2 border-t border-outline-variant/30" />
           </template>
 
-          <!-- Escalas: saiu da barra inferior na TASK-719 (mesma rota e visibilidade de antes) -->
-          <button
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'medications-schedule' }"
-            data-test="more-item-scales"
-            @click="router.push({ name: 'medications-schedule' }); close()"
+          <!-- Grupos como na sidebar (TASK-737); a ordem fica em MORE_GROUPS. -->
+          <section
+            v-for="(group, index) in visibleGroups"
+            :key="group.id"
+            class="space-y-1"
+            :class="{ 'pt-3 mt-2 border-t border-outline-variant/30': index > 0 }"
+            :aria-label="group.headingKey ? t(group.headingKey) : undefined"
+            :data-test="`more-group-${group.id}`"
           >
-            <span class="material-symbols-outlined text-primary">calendar_month</span>
-            <span>{{ t("common.nav.scales") }}</span>
-          </button>
+            <h3
+              v-if="group.headingKey"
+              class="px-4 pb-1 text-xs font-semibold text-outline uppercase tracking-wider"
+            >
+              {{ t(group.headingKey) }}
+            </h3>
+            <template v-for="entry in group.entries" :key="entry.id">
+              <h4
+                v-if="'items' in entry"
+                class="px-4 pt-2 pb-1 text-xs font-medium text-on-surface-variant"
+                :data-test="`more-subgroup-${entry.id}`"
+              >
+                {{ t(entry.headingKey) }}
+              </h4>
+              <button
+                v-for="item in 'items' in entry ? entry.items : [entry]"
+                :key="item.id"
+                type="button"
+                class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
+                :class="{ 'bg-primary/10 text-primary font-bold': item.active(), 'pl-6': 'items' in entry || item.nested }"
+                :aria-current="item.active() ? 'page' : undefined"
+                :data-test="`more-item-${item.id}`"
+                @click="router.push({ name: item.routeName }); close()"
+              >
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">{{ item.icon }}</span>
+                <span>{{ t(item.labelKey) }}</span>
+              </button>
+            </template>
+          </section>
+        </div>
 
-          <!-- Funcionários (Admin / Nurse) -->
-          <button
-            v-if="hasRole(['admin', 'nurse'])"
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'funcionarios-list' }"
-            data-test="more-item-funcionarios"
-            @click="router.push({ name: 'funcionarios-list' })"
-          >
-            <span class="material-symbols-outlined text-primary">person</span>
-            <span>{{ t("common.nav.employees") }}</span>
-          </button>
-
-          <!-- Usuários (Admin only) -->
-          <button
-            v-if="isAdmin"
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'users' }"
-            data-test="more-item-users"
-            @click="router.push({ name: 'users' })"
-          >
-            <span class="material-symbols-outlined text-primary">manage_accounts</span>
-            <span>{{ t("common.nav.users") }}</span>
-          </button>
-
-          <!-- Alas (Admin / Nurse), mesmos papéis da rota -->
-          <button
-            v-if="hasRole(['admin', 'nurse'])"
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': String(route.name ?? '').startsWith('wings') }"
-            data-test="more-item-wings"
-            @click="router.push({ name: 'wings' }); close()"
-          >
-            <span class="material-symbols-outlined text-primary">meeting_room</span>
-            <span>{{ t("common.nav.wings") }}</span>
-          </button>
-
-          <!-- Contatos de emergência: junto dos cadastros, mesmos papéis da rota -->
-          <button
-            v-if="hasRole(EMERGENCY_VIEWER_ROLES)"
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': emergencyActive }"
-            data-test="more-item-emergency-contacts"
-            @click="router.push({ name: 'emergency-contacts' }); close()"
-          >
-            <span class="material-symbols-outlined text-primary">contact_phone</span>
-            <span>{{ t("common.nav.emergencyContacts") }}</span>
-          </button>
-
-          <!-- Instituição (Admin only) -->
-          <button
-            v-if="isAdmin"
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'facilities' }"
-            data-test="more-item-facilities"
-            @click="router.push({ name: 'facilities' })"
-          >
-            <span class="material-symbols-outlined text-primary">business</span>
-            <span>{{ t("common.nav.facility") }}</span>
-          </button>
-
-          <!-- Relatórios: papéis de ReportPolicy::viewAny -->
-          <button
-            v-if="hasRole(REPORTS_HUB_ROLES)"
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            :class="{ 'bg-primary/10 text-primary font-bold': route.name === 'reports' }"
-            data-test="more-item-reports"
-            @click="router.push({ name: 'reports' }); close()"
-          >
-            <span class="material-symbols-outlined text-primary">assessment</span>
-            <span>{{ t("common.nav.reports") }}</span>
-          </button>
-
-          <!-- Configurações (Todos) -->
-          <button
-            type="button"
-            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-on-surface hover:bg-surface-container transition-colors"
-            data-test="more-item-settings"
-            @click="close"
-          >
-            <span class="material-symbols-outlined text-primary">settings</span>
-            <span>{{ t("common.nav.settings") }}</span>
-          </button>
-
-          <div class="my-2 border-t border-outline-variant/30" />
-
-          <!-- Sair -->
+        <!-- Sair: fora da área que rola, sempre visível mesmo em 360×800 (TASK-737) -->
+        <div class="px-3 pt-2 border-t border-outline-variant/30 shrink-0" data-test="more-drawer-footer">
           <button
             type="button"
             class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left font-medium text-sm text-error hover:bg-error-container/20 transition-colors"

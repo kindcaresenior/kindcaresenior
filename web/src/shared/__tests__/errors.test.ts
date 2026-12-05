@@ -30,6 +30,10 @@ describe("TASK-716 API messages", () => {
     ["", "The stock unit changed. Reload the medication and review the quantity.", "stockUnitChanged"],
     ["", "The medication data changed. Reload and try again.", "medicationDataChanged"],
     ["", "A PRN dose for this prescription was already registered at this time.", "duplicatePrn"],
+    // TASK-730: initial stock and storage location rules.
+    ["status", "A medication with initial stock cannot be created as discontinued.", "initialStockDiscontinued"],
+    ["storage_location_id", "The storage location must be active.", "storageLocationInactive"],
+    ["storage_location_id", "The storage location must belong to the same facility as the user.", "storageLocationOtherFacility"],
   ];
   it.each(cases)("localizes %s: %s", (field, message, key) => {
     const error = field ? { response: { data: { errors: { [field]: [message] } } } } : { response: { data: { message } } };
@@ -40,6 +44,19 @@ describe("TASK-716 API messages", () => {
 });
 
 describe("translateValidationMessage", () => {
+  it.each([
+    ["An employee with this email already exists.", "employeeEmailExists"],
+    ["Choose the facility of the wing.", "wingFacilityRequired"],
+    ["You cannot link your own user. Ask another administrator.", "linkOwnUser"],
+    ["This email belongs to a deleted user.", "linkDeletedUser"],
+    ["This email belongs to a user from another facility.", "linkOtherFacility"],
+    ["This email is already linked to another employee.", "linkAlreadyLinked"],
+    ["The selected user does not match this email.", "linkMismatch"],
+    ["An inactive employee cannot be linked to an active user.", "linkInactiveEmployee"],
+  ])("translates the link error %s", (message, key) => {
+    expect(translateValidationMessage(pt, "email", message)).toBe(pt.t(`errors.api.${key}`));
+    expect(translateValidationMessage(en, "email", message)).toBe(en.t(`errors.api.${key}`));
+  });
   it.each(["after", "before", "after or equal to", "before or equal to"])(
     "localizes date references to known fields for %s",
     (relation) => {

@@ -10,7 +10,7 @@ import {
   type Medication,
   type MedicationSchedule,
   type MedicationStockAlert,
-  type StorageLocation,
+  type StorageLocationWithCount,
 } from "./api";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
@@ -50,7 +50,7 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
   // dele e não podem mudar quando o usuário filtra a lista.
   const daySchedules = ref<MedicationSchedule[]>([]);
   const medications = ref<Medication[]>([]);
-  const storageLocations = ref<StorageLocation[]>([]);
+  const storageLocations = ref<StorageLocationWithCount[]>([]);
   const stockAlerts = ref<MedicationStockAlert[]>([]);
   const selectedDate = ref(toIsoDateInput(new Date()));
   const filterStatus = ref<string>("all");

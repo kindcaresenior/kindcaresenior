@@ -50,8 +50,13 @@ vi.mock("@/modules/home/store", () => ({
   useDashboardStore: () => dashboardStore,
 }));
 
+// Só a rota que a tela consulta por `canAccess`, com os papéis de `router/index.ts`.
+const getRoutes = () => [
+  { name: "nutrition-intake-register", meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] } },
+];
+
 vi.mock("vue-router", () => ({
-  useRouter: () => ({ push, hasRoute }),
+  useRouter: () => ({ push, hasRoute, getRoutes }),
   useRoute: () => ({ params: {} }),
 }));
 
@@ -96,18 +101,70 @@ describe("Dashboard (HomeView)", () => {
     });
   });
 
-  it("mostra ao médico só o acesso aos contatos, sem pedir dados que a API recusa", () => {
-    setUser({ ...authedUser, roles: ["doctor"] });
-    const wrapper = mount(HomeView, {
-      global: { plugins: [pinia], stubs: { RouterLink: true } },
-    });
+  // TASK-736: só os papéis da DashboardPolicy recebem os dados; os outros veem a própria área.
+  const RouterLinkStub = { props: ["to"], template: "<a :data-to='to.name'><slot /></a>" };
+  const mountHome = () => mount(HomeView, { global: { plugins: [pinia], stubs: { RouterLink: RouterLinkStub } } });
 
-    expect(wrapper.find("[data-test='emergency-only-card']").exists()).toBe(true);
-    expect(wrapper.find("[data-test='active-card']").exists()).toBe(false);
-    expect(wrapper.find("[data-test='activity-card']").exists()).toBe(false);
-    expect(wrapper.find("[data-test='new-record-btn']").exists()).toBe(false);
+  it.each([
+    [["doctor"], "emergency", "emergency-contacts", "Contatos de emergência"],
+    [["kitchen"], "kitchen", "nutrition-kitchen-map", "Cozinha do dia"],
+    [["nutritionist"], "nutrition", "nutrition-dashboard", "Nutrição"],
+    [["familiar"], "none", "settings", "Seu acesso"],
+    [["nutritionist", "kitchen"], "nutrition", "nutrition-dashboard", "Nutrição"],
+  ])("%j vê o cartão da área %s, sem pedir dados que a API recusa", (roles, area, routeName, title) => {
+    setUser({ ...authedUser, roles });
+    const wrapper = mountHome();
+
+    const card = wrapper.get("[data-test='area-card']");
+    expect(card.attributes("data-area")).toBe(area);
+    expect(card.text()).toContain(title);
+    expect(wrapper.get("[data-test='area-link']").attributes("data-to")).toBe(routeName);
+    for (const test of ["active-card", "attention-card", "medication-card", "summary-section", "activity-card", "new-record-btn"]) {
+      expect(wrapper.find(`[data-test='${test}']`).exists()).toBe(false);
+    }
+    expect(wrapper.text()).not.toContain("Indisponível");
+    expect(residentsStore.fetchActiveCount).not.toHaveBeenCalled();
+    expect(dashboardStore.loadAttention).not.toHaveBeenCalled();
+    expect(dashboardStore.loadAlerts).not.toHaveBeenCalled();
+    expect(dashboardStore.loadSummary).not.toHaveBeenCalled();
     expect(dashboardStore.loadActivity).not.toHaveBeenCalled();
   });
+
+  // TASK-737: refeição e hidratação em 2 toques a partir do início.
+  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["nutritionist"]]])(
+    "%j vê o atalho de refeição e hidratação, que abre o registro de ingestão",
+    async (roles) => {
+      setUser({ ...authedUser, roles });
+      const wrapper = mountHome();
+
+      const shortcut = wrapper.get("[data-test='intake-shortcut']");
+      expect(shortcut.text()).toContain("Refeição e hidratação");
+      await shortcut.trigger("click");
+      expect(push).toHaveBeenCalledWith({ name: "nutrition-intake-register" });
+    },
+  );
+
+  it.each([[["kitchen"]], [["familiar"]], [["doctor"]]])("%j não vê o atalho de refeição e hidratação", (roles) => {
+    setUser({ ...authedUser, roles });
+    expect(mountHome().find("[data-test='intake-shortcut']").exists()).toBe(false);
+  });
+
+  it.each([[["admin"]], [["head_nurse", "nurse"]], [["nurse"]], [["caregiver"]], [["kitchen", "nurse"]]])(
+    "%j vê o dashboard completo e carrega os dados",
+    (roles) => {
+      setUser({ ...authedUser, roles });
+      const wrapper = mountHome();
+
+      expect(wrapper.find("[data-test='area-card']").exists()).toBe(false);
+      expect(wrapper.find("[data-test='active-card']").exists()).toBe(true);
+      expect(wrapper.find("[data-test='new-record-btn']").exists()).toBe(true);
+      expect(residentsStore.fetchActiveCount).toHaveBeenCalled();
+      expect(dashboardStore.loadAttention).toHaveBeenCalled();
+      expect(dashboardStore.loadAlerts).toHaveBeenCalled();
+      expect(dashboardStore.loadSummary).toHaveBeenCalled();
+      expect(dashboardStore.loadActivity).toHaveBeenCalled();
+    },
+  );
 
   it("exibe saudação com o primeiro nome do usuário autenticado", () => {
     const wrapper = mount(HomeView, {

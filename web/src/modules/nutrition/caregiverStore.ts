@@ -11,10 +11,20 @@ import {
   type MealIngestionLogPayload,
   type NutritionalPrescription,
 } from "./api";
-import { listResidents, type Resident } from "@/modules/residentes/api";
-import { listAllergies, type Allergy } from "@/modules/allergies/api";
+import type { Resident } from "@/modules/residentes/api";
+import type { AllergyName } from "@/modules/allergies/api";
+import {
+  ALLERGY_BATCH_TIMEOUT_MS,
+  MAX_RESIDENT_PAGES,
+  fetchAllResidents,
+  fetchAllergyBatch,
+  toBatches,
+  type Paged,
+} from "./residentLoaders";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
+
+export { ALLERGY_BATCH_TIMEOUT_MS };
 
 // Mesmo padrão dos demais stores do módulo: sem componente ativo, a tradução
 // usa a instância global do vue-i18n.
@@ -28,7 +38,15 @@ const translator: Translator = {
 export interface CaregiverCard {
   resident: Resident;
   prescription: NutritionalPrescription | null;
-  allergies: Allergy[];
+  // `false` when the card has no prescription but the list of active
+  // prescriptions was cut off: "no active prescription" is not confirmed.
+  prescriptionConfirmed: boolean;
+  // `[]` only when the API answered this resident with an empty list. `null`
+  // means unknown (failed, left out of the answer, or not asked yet): the
+  // card must never read as "no allergies" in that case.
+  allergies: AllergyName[] | null;
+  // The batch with this resident is still on its way.
+  allergiesPending: boolean;
 }
 
 // Valor sintético do filtro de pavimento para quartos sem prefixo numérico
@@ -42,30 +60,8 @@ export function floorOfRoom(room: string | null | undefined): string {
   return match ? match[1] : UNKNOWN_FLOOR;
 }
 
-// A lista de residentes vem paginada (20/página); o cuidador precisa ver a
-// casa inteira, então consomemos todas as páginas com um teto defensivo.
-const MAX_RESIDENT_PAGES = 20;
-
-// Alergias não têm endpoint em lote: uma chamada por residente. Teto para não
-// disparar centenas de requests num cadastro grande — acima disso, o cartão
-// fica sem tag (a prescrição/dieta continua vindo em lote).
-const MAX_ALLERGY_FETCH = 100;
-const ALLERGY_CHUNK_SIZE = 8;
-
-async function fetchAllResidents(): Promise<Resident[]> {
-  const all: Resident[] = [];
-  let page = 1;
-  for (;;) {
-    const result = await listResidents(page);
-    all.push(...result.data);
-    if (page >= result.last_page || page >= MAX_RESIDENT_PAGES) break;
-    page++;
-  }
-  return all;
-}
-
 async function fetchAllActivePrescriptions(): Promise<
-  NutritionalPrescription[]
+  Paged<NutritionalPrescription>
 > {
   const all: NutritionalPrescription[] = [];
   let page = 1;
@@ -76,27 +72,10 @@ async function fetchAllActivePrescriptions(): Promise<
       page,
     });
     all.push(...result.items);
-    if (page >= result.lastPage || page >= MAX_RESIDENT_PAGES) break;
+    if (page >= result.lastPage) return { items: all, truncated: false };
+    if (page >= MAX_RESIDENT_PAGES) return { items: all, truncated: true };
     page++;
   }
-  return all;
-}
-
-async function fetchAllergies(
-  residentIds: number[],
-): Promise<Map<number, Allergy[]>> {
-  const map = new Map<number, Allergy[]>();
-  const ids = residentIds.slice(0, MAX_ALLERGY_FETCH);
-  for (let i = 0; i < ids.length; i += ALLERGY_CHUNK_SIZE) {
-    const chunk = ids.slice(i, i + ALLERGY_CHUNK_SIZE);
-    // Falha isolada (ex.: papel sem leitura de alergia) degrada para "sem
-    // tags" em vez de quebrar a lista inteira.
-    const results = await Promise.all(
-      chunk.map((id) => listAllergies(id).catch(() => [] as Allergy[])),
-    );
-    chunk.forEach((id, index) => map.set(id, results[index]));
-  }
-  return map;
 }
 
 export const useCaregiverNutritionStore = defineStore(
@@ -104,7 +83,20 @@ export const useCaregiverNutritionStore = defineStore(
   () => {
     const residents = ref<Resident[]>([]);
     const activePrescriptions = ref<NutritionalPrescription[]>([]);
-    const allergiesByResident = ref<Record<number, Allergy[]>>({});
+    // Only residents the API answered: absence means "unknown", never "none".
+    const allergiesByResident = ref<Record<number, AllergyName[]>>({});
+    const failedAllergyBatches = ref<number[][]>([]);
+    const allergiesStale = ref(false);
+    const retryingAllergies = ref(false);
+    // Residents whose batch is still on its way: their cards say "checking",
+    // not "unavailable".
+    const pendingAllergyIds = ref<Set<number>>(new Set());
+    // Each `load()` gets a number. The store outlives the screen (Pinia), so
+    // leaving and coming back starts a new load while an older load or retry
+    // may still answer: only answers of the current load are applied.
+    let generation = 0;
+    const residentsTruncated = ref(false);
+    const prescriptionsTruncated = ref(false);
     // Total do dia por residente; só é buscado quando o modal de hidratação
     // abre (uma chamada por residente) e atualizado após cada registro.
     const dailyTotals = ref<Record<number, number>>({});
@@ -142,12 +134,48 @@ export const useCaregiverNutritionStore = defineStore(
     });
 
     const cards = computed<CaregiverCard[]>(() =>
-      residents.value.map((resident) => ({
-        resident,
-        prescription: prescriptionByResident.value.get(resident.id) ?? null,
-        allergies: allergiesByResident.value[resident.id] ?? [],
-      })),
+      residents.value.map((resident) => {
+        const prescription = prescriptionByResident.value.get(resident.id) ?? null;
+        return {
+          resident,
+          prescription,
+          prescriptionConfirmed: prescription !== null || !prescriptionsTruncated.value,
+          allergies: allergiesByResident.value[resident.id] ?? null,
+          allergiesPending: pendingAllergyIds.value.has(resident.id),
+        };
+      }),
     );
+
+    // Some card shows "Alergias indisponíveis": the warning stays until every
+    // resident has a valid answer.
+    const allergiesUnavailable = computed(() =>
+      residents.value.some(
+        (resident) =>
+          !(resident.id in allergiesByResident.value) &&
+          !pendingAllergyIds.value.has(resident.id),
+      ),
+    );
+
+    // Asks the batches in parallel and applies each one as it arrives, so a
+    // slow batch never holds back the cards of the others.
+    function runAllergyBatches(residentIds: number[], loadGeneration: number) {
+      pendingAllergyIds.value = new Set([...pendingAllergyIds.value, ...residentIds]);
+      return Promise.all(
+        toBatches(residentIds).map(async (batch) => {
+          const result = await fetchAllergyBatch(batch);
+          if (loadGeneration !== generation) return;
+          allergiesByResident.value = {
+            ...allergiesByResident.value,
+            ...Object.fromEntries(result.names),
+          };
+          if (result.failed) failedAllergyBatches.value = [...failedAllergyBatches.value, batch];
+          if (result.stale) allergiesStale.value = true;
+          const pending = new Set(pendingAllergyIds.value);
+          batch.forEach((id) => pending.delete(id));
+          pendingAllergyIds.value = pending;
+        }),
+      );
+    }
 
     const filteredCards = computed<CaregiverCard[]>(() => {
       const query = search.value.trim().toLowerCase();
@@ -167,29 +195,65 @@ export const useCaregiverNutritionStore = defineStore(
     });
 
     const load = async () => {
+      const loadGeneration = ++generation;
       loading.value = true;
       error.value = null;
+      allergiesByResident.value = {};
+      failedAllergyBatches.value = [];
+      allergiesStale.value = false;
+      pendingAllergyIds.value = new Set();
+      retryingAllergies.value = false;
       try {
-        const [residentList, prescriptions] = await Promise.all([
+        const [residentPage, prescriptionPage] = await Promise.all([
           fetchAllResidents(),
           fetchAllActivePrescriptions(),
         ]);
-        residents.value = residentList;
-        activePrescriptions.value = prescriptions;
-        allergiesByResident.value = Object.fromEntries(
-          await fetchAllergies(residentList.map((resident) => resident.id)),
+        if (loadGeneration !== generation) return;
+        residents.value = residentPage.items;
+        residentsTruncated.value = residentPage.truncated;
+        activePrescriptions.value = prescriptionPage.items;
+        prescriptionsTruncated.value = prescriptionPage.truncated;
+        // The list shows now; allergies arrive per batch. Their failures never
+        // fail the list: they mark cards as unknown.
+        loading.value = false;
+        void runAllergyBatches(
+          residentPage.items.map((resident) => resident.id),
+          loadGeneration,
         );
       } catch (e) {
+        if (loadGeneration !== generation) return;
         residents.value = [];
         activePrescriptions.value = [];
-        allergiesByResident.value = {};
+        residentsTruncated.value = false;
+        prescriptionsTruncated.value = false;
         error.value = extractApiErrorLocalized(
           translator,
           e,
           "nutrition.caregiver.loadError",
         );
       } finally {
-        loading.value = false;
+        if (loadGeneration === generation) loading.value = false;
+      }
+    };
+
+    // "Tentar novamente" of the allergy warning. A transient failure retries
+    // only the batches that failed. A resident left out of an answer (or a
+    // refused batch) means the list may be out of date (resident deleted or
+    // transferred): reload the whole screen instead of asking the same ids.
+    const retryAllergies = async () => {
+      if (retryingAllergies.value) return;
+      if (allergiesStale.value) {
+        await load();
+        return;
+      }
+      const loadGeneration = generation;
+      const residentIds = failedAllergyBatches.value.flat();
+      failedAllergyBatches.value = [];
+      retryingAllergies.value = true;
+      try {
+        await runAllergyBatches(residentIds, loadGeneration);
+      } finally {
+        if (loadGeneration === generation) retryingAllergies.value = false;
       }
     };
 
@@ -242,6 +306,10 @@ export const useCaregiverNutritionStore = defineStore(
       residents,
       activePrescriptions,
       allergiesByResident,
+      allergiesUnavailable,
+      retryingAllergies,
+      residentsTruncated,
+      prescriptionsTruncated,
       dailyTotals,
       loading,
       error,
@@ -251,6 +319,7 @@ export const useCaregiverNutritionStore = defineStore(
       cards,
       filteredCards,
       load,
+      retryAllergies,
       loadDailyTotal,
       submitMealIngestion,
       submitHydration,

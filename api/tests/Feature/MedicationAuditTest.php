@@ -6,6 +6,7 @@ use App\Enums\MedicationStatus;
 use App\Models\AuditLog;
 use App\Models\Facility;
 use App\Models\Medication;
+use App\Models\StorageLocation;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 
@@ -51,18 +52,23 @@ it('POST medications generates audit line (create)', function () {
         'name' => 'Losartana 50mg',
         'form' => 'oral',
         'stock_quantity' => 10,
+        'lot_number' => 'LT-1',
+        'expiration_date' => '2028-01-31',
+        'storage_location_id' => StorageLocation::factory()->create(['facility_id' => $this->facilityA->id])->id,
     ]);
 
     $response->assertStatus(201);
 
-    $this->assertDatabaseCount('audit_logs', 1);
+    $this->assertDatabaseCount('audit_logs', 2);
 
-    $log = AuditLog::first();
+    // Creation first, then the initial stock entry.
+    expect(AuditLog::orderBy('id')->pluck('action')->all())->toBe(['create', 'update']);
+
+    $log = AuditLog::where('action', 'create')->first();
     expect($log->model_type)->toBe(Medication::class)
         ->and($log->model_id)->not()->toBeNull()
         ->and($log->resident_id)->toBeNull()
-        ->and($log->user_id)->toBe($this->adminA->id)
-        ->and($log->action)->toBe('create');
+        ->and($log->user_id)->toBe($this->adminA->id);
 });
 
 it('PUT medications generates audit line (update)', function () {

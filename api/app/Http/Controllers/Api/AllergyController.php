@@ -6,6 +6,7 @@ use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAllergyRequest;
+use App\Http\Resources\AllergyCatalogResource;
 use App\Http\Resources\AllergyResource;
 use App\Models\Allergy;
 use App\Models\Resident;
@@ -16,6 +17,17 @@ use Illuminate\Http\Request;
 
 class AllergyController extends Controller
 {
+    public function catalog(Request $request): JsonResponse
+    {
+        if (! app(AllergyPolicy::class)->viewCatalog($request->user())) {
+            abort(403);
+        }
+
+        $allergies = Allergy::query()->orderBy('name')->get(['id', 'name', 'category']);
+
+        return AllergyCatalogResource::collection($allergies)->response();
+    }
+
     public function index(Request $request, Resident $resident): JsonResponse
     {
         $this->authorizeResident('view', $resident, $request->user());

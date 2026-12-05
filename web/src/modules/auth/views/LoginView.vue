@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { useRouter } from "vue-router";
+import { computed, nextTick, onUnmounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useTranslator } from "@/i18n";
+import BrandMark from "@/components/BrandMark.vue";
+import { clearLoginChallenge, readLoginChallenge, saveLoginChallenge, updateLoginResend, type StoredLoginChallenge } from "../loginChallenge";
 
+const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const { t } = useTranslator();
+
+const passwordReset = router.options.history.state.passwordReset === true;
+if (passwordReset) {
+  router.options.history.replace(route.fullPath, { passwordReset: false });
+}
 
 const isLoading = ref(false);
 const error = ref<string | null>(null);
@@ -17,21 +25,142 @@ const credentials = ref({
   password: "",
 });
 
+// Só rotas protegidas da própria aplicação; o guard confere a permissão.
+function destination(): string {
+  const { redirect } = route.query;
+  if (typeof redirect !== "string" || !/^\/(?!\/)/.test(redirect)) return "/dashboard";
+  return router.resolve(redirect).meta.requiresAuth ? redirect : "/dashboard";
+}
+
 const handleSubmit = async (e: Event) => {
   e.preventDefault();
   isLoading.value = true;
   error.value = null;
 
-  const { success, message } = await authStore.login(credentials.value);
+  const result = await authStore.login(credentials.value);
 
-  if (success) {
-    router.push("/dashboard");
+  if (result.success) {
+    router.push(result.existingSession ? "/dashboard" : destination());
+  } else if (result.challenge) {
+    credentials.value.password = "";
+    openCodeStep(saveLoginChallenge(result.challenge));
   } else {
-    error.value = message || t("auth.messages.loginFailed");
+    error.value = result.message || t("auth.messages.loginFailed");
   }
 
   isLoading.value = false;
 };
+
+// ─── Código por e-mail ───
+const pending = ref<StoredLoginChallenge | null>(null);
+const code = ref("");
+const codeInput = ref<HTMLInputElement | null>(null);
+const isConfirming = ref(false);
+const resent = ref(false);
+const clock = ref(Date.now());
+const resendSeconds = computed(() => Math.max(0, Math.ceil(((pending.value?.resendAt ?? 0) - clock.value) / 1000)));
+// No último minuto, o código novo venceria antes de chegar.
+const canStillResend = computed(() => !!pending.value &&
+  Math.max(clock.value, pending.value.resendAt ?? 0) <= pending.value.expiresAt - 60_000);
+let countdown: ReturnType<typeof setInterval> | undefined;
+let deadline: ReturnType<typeof setTimeout> | undefined;
+
+function openCodeStep(challenge: StoredLoginChallenge) {
+  pending.value = challenge;
+  clock.value = Date.now();
+  clearInterval(countdown);
+  countdown = setInterval(() => { clock.value = Date.now(); }, 1000);
+  clearTimeout(deadline);
+  deadline = setTimeout(() => closeCodeStep(t("auth.code.ended")), challenge.expiresAt - Date.now());
+  void nextTick(() => codeInput.value?.focus());
+}
+
+function closeCodeStep(message: string | null = null) {
+  clearTimeout(deadline);
+  clearInterval(countdown);
+  clearLoginChallenge();
+  pending.value = null;
+  code.value = "";
+  resent.value = false;
+  error.value = message;
+}
+
+async function submitCode() {
+  const current = pending.value;
+  if (!current || isLoading.value) return;
+  isLoading.value = true;
+  isConfirming.value = true;
+  error.value = null;
+  resent.value = false;
+
+  const result = await authStore.loginWithCode(current.challenge, code.value.replace(/\s/g, ""));
+
+  if (result.success) {
+    closeCodeStep();
+    router.push(result.existingSession ? "/dashboard" : destination());
+  } else if (result.challengeEnded) {
+    closeCodeStep(t("auth.code.ended"));
+  } else if (pending.value) {
+    // Se o prazo acabou durante o envio, a tela já voltou à senha.
+    code.value = "";
+    error.value = result.message;
+  }
+
+  isConfirming.value = false;
+  isLoading.value = false;
+}
+
+async function backToPassword() {
+  const current = pending.value;
+  if (!current || isLoading.value) return;
+  isLoading.value = true;
+  error.value = null;
+  resent.value = false;
+
+  // Sem o cancelamento, a senha certa seria recusada até o prazo acabar.
+  const cancelled = await authStore.cancelLoginCode(current.challenge);
+  if (cancelled) closeCodeStep();
+  else if (pending.value) error.value = t("auth.code.cancelFailed");
+
+  isLoading.value = false;
+}
+
+async function resendCode() {
+  const current = pending.value;
+  if (!current || isLoading.value || resendSeconds.value > 0 || !canStillResend.value || current.resendsRemaining === 0) return;
+  isLoading.value = true;
+  error.value = null;
+  resent.value = false;
+
+  const result = await authStore.resendLoginCode(current.challenge);
+  if (pending.value?.challenge === current.challenge) {
+    if (result.success) {
+      pending.value = updateLoginResend(current, result.resend);
+      code.value = "";
+      resent.value = true;
+      void nextTick(() => codeInput.value?.focus());
+    } else if (result.challengeEnded) {
+      closeCodeStep(t("auth.code.ended"));
+    } else {
+      error.value = result.message;
+      if (Number.isFinite(result.retryIn)) {
+        pending.value = updateLoginResend(current, {
+          resend_in: Math.max(0, result.retryIn),
+          resends_remaining: result.remaining ?? current.resendsRemaining ?? 3,
+        });
+      }
+    }
+    clock.value = Date.now();
+  }
+  isLoading.value = false;
+}
+
+const stored = readLoginChallenge();
+if (stored) openCodeStep(stored);
+onUnmounted(() => {
+  clearTimeout(deadline);
+  clearInterval(countdown);
+});
 </script>
 
 <template>
@@ -46,19 +175,7 @@ const handleSubmit = async (e: Event) => {
         class="bg-surface-container-lowest rounded-md shadow-[0_4px_24px_rgba(13,148,136,0.08)] border-t-[8px] border-primary p-6 md:p-8 flex flex-col items-center"
       >
         <div class="flex flex-col items-center mb-8">
-          <div
-            class="w-24 h-24 mb-2 rounded-md bg-primary-container flex items-center justify-center"
-          >
-            <svg
-              class="w-14 h-14 text-primary"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-              />
-            </svg>
-          </div>
+          <BrandMark data-test="login-brand" class="w-20 h-20 mb-3 text-primary" />
 
           <h1 class="headline-lg text-primary text-center m-0">
             KindCareSenior
@@ -69,11 +186,64 @@ const handleSubmit = async (e: Event) => {
           </p>
         </div>
 
+        <form v-if="pending" class="w-full flex flex-col gap-6" data-test="login-code-form" @submit.prevent="submitCode">
+          <p id="login-code-help" class="body-md text-on-surface-variant" role="status">{{ t("auth.code.instructions") }}</p>
+          <p v-if="resent" class="body-sm text-primary" role="status">{{ t("auth.code.resent") }}</p>
+          <div v-if="error" id="login-code-error" class="bg-error-container text-on-error-container body-sm rounded-md p-3" role="alert">
+            {{ error }}
+          </div>
+
+          <div class="flex flex-col gap-1">
+            <label class="label-md text-on-surface" for="login-code">{{ t("auth.code.label") }}</label>
+            <input
+              id="login-code"
+              ref="codeInput"
+              v-model="code"
+              name="code"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="20"
+              required
+              class="field w-full text-center tracking-widest"
+              :aria-invalid="!!error"
+              :aria-describedby="error ? 'login-code-help login-code-error' : 'login-code-help'"
+            />
+          </div>
+
+          <button type="submit" class="btn-primary w-full" :disabled="isLoading" data-test="login-code-submit">
+            {{ t(isConfirming ? "auth.code.submitting" : "auth.code.submit") }}
+          </button>
+          <button
+            v-if="pending.resendsRemaining !== 0 && canStillResend"
+            type="button"
+            class="label-md text-primary hover:underline self-center p-1 disabled:opacity-60"
+            :disabled="isLoading || resendSeconds > 0"
+            data-test="login-code-resend"
+            @click="resendCode"
+          >
+            {{ resendSeconds > 0 ? t("auth.code.resendIn", { seconds: resendSeconds }) : t("auth.code.resend") }}
+          </button>
+          <p v-else-if="pending.resendsRemaining === 0" class="body-sm text-on-surface-variant">{{ t("auth.code.resendLimit") }}</p>
+          <button
+            type="button"
+            class="label-md text-primary hover:underline self-center p-1 disabled:opacity-60"
+            :disabled="isLoading"
+            data-test="login-code-back"
+            @click="backToPassword"
+          >
+            {{ t("auth.code.back") }}
+          </button>
+        </form>
+
         <form
+          v-else
           class="w-full flex flex-col gap-6"
           data-test="login-form"
           @submit.prevent="handleSubmit"
         >
+          <p v-if="passwordReset" class="body-sm text-primary" role="status">{{ t("auth.recovery.saved") }}</p>
+          <p v-else-if="authStore.sessionExpired" class="body-sm text-on-surface-variant" role="status" data-test="session-expired">{{ t("errors.api.sessionExpired") }}</p>
           <div v-if="error" class="bg-error-container text-on-error-container body-sm rounded-md p-3" role="alert">
             {{ error }}
           </div>
@@ -95,12 +265,13 @@ const handleSubmit = async (e: Event) => {
           <div class="flex flex-col gap-1">
             <label class="label-md text-on-surface" for="password">{{ t("auth.login.passwordLabel") }}</label>
             <div class="relative">
+              <!-- ms-reveal: Edge adds its own eye button to password inputs. -->
               <input
                 id="password"
                 v-model="credentials.password"
                 name="password"
                 :type="showPassword ? 'text' : 'password'"
-                class="w-full h-[48px] px-4 pr-12 bg-surface-container-low border-2 border-outline-variant rounded focus:border-primary focus:ring-0 focus:outline-none transition-colors body-md text-on-surface placeholder:text-outline"
+                class="w-full h-[48px] px-4 pr-12 [&::-ms-reveal]:hidden bg-surface-container-low border-2 border-outline-variant rounded focus:border-primary focus:ring-0 focus:outline-none transition-colors body-md text-on-surface placeholder:text-outline"
                 :placeholder="t('auth.login.passwordPlaceholder')"
                 required
                 autocomplete="current-password"
@@ -130,13 +301,12 @@ const handleSubmit = async (e: Event) => {
           </button>
 
           <div class="flex justify-center mt-1">
-            <a
-              href="#"
+            <RouterLink
+              :to="{ name: 'forgot-password' }"
               class="label-md text-primary hover:text-primary-container hover:underline transition-colors focus:outline-none focus:ring-2 focus:ring-primary rounded-sm p-1"
-              @click.prevent
             >
               {{ t("auth.login.forgotPassword") }}
-            </a>
+            </RouterLink>
           </div>
         </form>
       </div>

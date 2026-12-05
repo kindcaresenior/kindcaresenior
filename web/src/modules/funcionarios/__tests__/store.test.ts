@@ -61,7 +61,7 @@ describe("useEmployeeStore", () => {
     const store = useEmployeeStore();
     await store.loadAll(1);
 
-    expect(listEmployees).toHaveBeenCalledWith(1, null);
+    expect(listEmployees).toHaveBeenCalledWith(1, null, {});
     expect(store.employees).toHaveLength(1);
     expect(store.employees[0].name).toBe("João Silva");
     expect(store.pagination.total).toBe(1);
@@ -76,7 +76,17 @@ describe("useEmployeeStore", () => {
     store.facilityId = 7;
     await store.loadAll();
 
-    expect(listEmployees).toHaveBeenCalledWith(1, 7);
+    expect(listEmployees).toHaveBeenCalledWith(1, 7, {});
+  });
+
+  it("loadAll sends the page and filters to the API", async () => {
+    listEmployees.mockResolvedValue({ data: [], total: 0, per_page: 20, last_page: 1, current_page: 2 });
+
+    const store = useEmployeeStore();
+    await store.loadAll(2, { search: "Maria", status: "active", positionId: 3 });
+
+    expect(listEmployees).toHaveBeenCalledWith(2, null, { search: "Maria", status: "active", positionId: 3 });
+    expect(store.pagination.page).toBe(2);
   });
 
   it("loadAll keeps only the latest response when an older one arrives last", async () => {

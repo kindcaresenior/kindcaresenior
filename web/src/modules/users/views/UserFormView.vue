@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { AVAILABLE_ROLES, roleLabelKey, usePermission } from "@/shared/composables/usePermission";
+import { AVAILABLE_ROLES, usePermission } from "@/shared/composables/usePermission";
 import { vMask, maskPhoneBR } from "@/shared/directives/mask";
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
@@ -10,6 +10,7 @@ import type { User, UserPayload, UserRole } from "../api";
 import { useLocale, useTranslator } from "@/i18n";
 import { translateValidationMessage } from "@/shared/errors";
 import { useAuthStore } from "@/shared/stores/auth";
+import RoleSelector from "../components/RoleSelector.vue";
 import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 
 const route = useRoute();
@@ -23,6 +24,7 @@ const authStore = useAuthStore();
 const facilityId = ref<number | null>(null);
 
 const isEditing = computed(() => route.params.id !== undefined);
+const isOwnAccount = computed(() => isEditing.value && Number(route.params.id) === authStore.user?.id);
 const loading = ref(false);
 const saving = ref(false);
 const loadError = ref<string | null>(null);
@@ -50,11 +52,6 @@ const USER_STATUSES = ["active", "inactive"] as const;
 function statusLabel(status: string): string {
   const key = `users.status.${status}`;
   return te(key) ? t(key) : status;
-}
-
-// Descrição de role é do módulo; o rótulo do role vem de `common.roles.*`.
-function roleDescription(role: string): string {
-  return t(`users.form.roleDescriptions.${role}`);
 }
 
 const fieldErrors = reactive<Record<string, string>>({});
@@ -370,9 +367,9 @@ const goBack = () => {
         <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-white to-slate-50/70">
           <div class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-primary text-2xl">badge</span>
-            <h2 class="text-base font-bold text-slate-800">Identificação &amp; Avatar</h2>
+            <h2 class="text-base font-bold text-slate-800">{{ t("users.form.sections.identification") }}</h2>
           </div>
-          <span class="text-xs text-slate-400 font-medium">* Campos obrigatórios</span>
+          <span class="text-xs text-slate-400 font-medium">{{ t("users.form.requiredHint") }}</span>
         </div>
 
         <div class="p-6 sm:p-7 space-y-6">
@@ -500,42 +497,16 @@ const goBack = () => {
         </div>
       </section>
 
-      <!-- Seção 2: Perfil de Acesso & Papel -->
+      <!-- Seção 2: Perfil de acesso -->
       <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
-        <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
-          <span class="material-symbols-outlined">admin_panel_settings</span> Perfil de Acesso &amp; Papel
-        </h2>
-
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <label
-            v-for="role in AVAILABLE_ROLES"
-            :key="role"
-            class="flex cursor-pointer rounded-lg border-2 p-4 transition-colors"
-            :class="form.role === role ? 'border-primary bg-primary/5' : 'border-outline-variant hover:bg-surface-container-low'"
-          >
-            <input
-              v-model="form.role"
-              type="radio"
-              name="role"
-              :value="role"
-              class="sr-only"
-              data-test="role-option"
-            />
-            <span class="flex flex-col gap-1">
-              <span class="label-md text-on-surface">{{ t(roleLabelKey(role)) }}</span>
-              <span class="body-sm text-on-surface-variant">
-                {{ roleDescription(role) }}
-              </span>
-            </span>
-          </label>
-        </div>
+        <RoleSelector :roles="AVAILABLE_ROLES" :model-value="form.role" @update:model-value="form.role = $event as UserRole" />
         <p v-if="fieldErrors.role" class="mt-2 body-sm text-error">{{ fieldErrors.role }}</p>
       </section>
 
       <!-- Seção 3: Credenciais & Segurança -->
       <section class="bg-surface-container-lowest rounded-lg p-6 shadow-sm border border-surface-variant/50">
         <h2 class="headline-sm font-semibold text-primary mb-6 flex items-center gap-2">
-          <span class="material-symbols-outlined">lock</span> Credenciais &amp; Segurança
+          <span class="material-symbols-outlined">lock</span> {{ t("users.form.sections.credentials") }}
         </h2>
 
         <div class="space-y-4">
@@ -560,6 +531,15 @@ const goBack = () => {
               />
             </div>
             <p v-if="fieldErrors.password" class="mt-1 body-sm text-error">{{ fieldErrors.password }}</p>
+            <p
+              v-if="isEditing && form.password"
+              class="mt-1 flex items-start gap-1.5 body-sm text-on-surface-variant"
+              role="status"
+              data-test="password-sessions-notice"
+            >
+              <span aria-hidden="true" class="material-symbols-outlined shrink-0 text-lg leading-5 text-primary">info</span>
+              <span>{{ t(isOwnAccount ? "users.form.password.ownSessionsEnd" : "users.form.password.sessionsEnd") }}</span>
+            </p>
           </div>
 
           <div class="form-group">

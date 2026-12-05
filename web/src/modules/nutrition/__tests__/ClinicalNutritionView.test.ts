@@ -7,12 +7,19 @@ import type { NutritionalPrescription } from "../api";
 
 const listResidents = vi.fn();
 const listNutritionalPrescriptions = vi.fn();
+const listAllergyNames = vi.fn();
+const getNutritionDashboard = vi.fn();
+
+vi.mock("@/modules/allergies/api", () => ({
+  listAllergyNames: (...args: unknown[]) => listAllergyNames(...args),
+}));
 
 vi.mock("@/modules/residentes/api", () => ({
   listResidents: (...args: unknown[]) => listResidents(...args),
 }));
 
 vi.mock("../api", () => ({
+  getNutritionDashboard: () => getNutritionDashboard(),
   listNutritionalPrescriptions: (...args: unknown[]) =>
     listNutritionalPrescriptions(...args),
 }));
@@ -95,6 +102,11 @@ describe("ClinicalNutritionView", () => {
     listNutritionalPrescriptions
       .mockReset()
       .mockResolvedValue(activePrescriptionsResult());
+    listAllergyNames.mockReset().mockResolvedValue({ "1": [], "2": [] });
+    getNutritionDashboard.mockReset().mockResolvedValue({
+      kpis: {},
+      alerts: { low_intake: [], hydration_risk: [], incidents: [] },
+    });
   });
 
   const router = createRouter({
@@ -110,6 +122,11 @@ describe("ClinicalNutritionView", () => {
         path: "/nutrition/clinical/residents/:residentId/prescriptions/new",
         name: "nutrition-prescription-create",
         component: { template: "<div>create</div>" },
+      },
+      {
+        path: "/nutrition/clinical/residents/:residentId/prescriptions/:prescriptionId(\\d+)?",
+        name: "nutrition-prescription-view",
+        component: { template: "<div>view</div>" },
       },
     ],
   });
@@ -173,6 +190,17 @@ describe("ClinicalNutritionView", () => {
     expect(router.currentRoute.value.name).toBe(
       "nutrition-prescription-create",
     );
+    expect(router.currentRoute.value.params.residentId).toBe("2");
+  });
+
+  it("oferece o histórico com ou sem ativa e abre a página do residente sem ativa", async () => {
+    const wrapper = await mountView();
+    const links = wrapper.findAll("[data-test='row-view-prescription']");
+    expect(links).toHaveLength(2);
+    expect(links[0].attributes("href")).toBe("/nutrition/clinical/residents/1/prescriptions");
+    await links[1].trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("nutrition-prescription-view");
     expect(router.currentRoute.value.params.residentId).toBe("2");
   });
 

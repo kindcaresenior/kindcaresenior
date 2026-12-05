@@ -86,7 +86,7 @@ it('deactivates a wing on delete without physical removal', function () {
         ->and(Wing::count())->toBe(1);
 });
 
-it('ignores facility_id changes sent by the client', function () {
+it('lets an admin create a wing in another facility', function () {
     $admin = User::factory()->withRole('admin')->create();
     $otherFacility = Facility::factory()->create();
 
@@ -96,7 +96,57 @@ it('ignores facility_id changes sent by the client', function () {
     ]);
 
     $response->assertStatus(201);
+    expect($response->json('data.facility_id'))->toBe($otherFacility->id);
+});
+
+it('creates the wing in the admin facility when facility_id is omitted', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $response = $this->actingAs($admin)->postJson('/api/wings', wingPayload())->assertStatus(201);
+
     expect($response->json('data.facility_id'))->toBe($admin->facility_id);
+});
+
+it('ignores facility_id sent by a nurse', function () {
+    $nurse = User::factory()->withRole('nurse')->create();
+    $otherFacility = Facility::factory()->create();
+
+    $response = $this->actingAs($nurse)->postJson('/api/wings', [
+        ...wingPayload(),
+        'facility_id' => $otherFacility->id,
+    ])->assertStatus(201);
+
+    expect($response->json('data.facility_id'))->toBe($nurse->facility_id);
+});
+
+it('forbids a nurse without a facility from creating a wing, even naming one', function () {
+    $nurse = User::factory()->withRole('nurse')->create(['facility_id' => null]);
+    $facility = Facility::factory()->create();
+
+    $this->actingAs($nurse)->postJson('/api/wings', [...wingPayload(), 'facility_id' => $facility->id])
+        ->assertForbidden();
+    expect(Wing::count())->toBe(0);
+});
+
+it('rejects a facility that does not exist', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->postJson('/api/wings', [...wingPayload(), 'facility_id' => 999999])
+        ->assertUnprocessable()->assertJsonValidationErrors('facility_id');
+});
+
+it('requires a facility from an admin without one and never saves a wing without a facility', function () {
+    $admin = User::factory()->withRole('admin')->create(['facility_id' => null]);
+    $facility = Facility::factory()->create();
+
+    $this->actingAs($admin)->postJson('/api/wings', wingPayload())
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.facility_id.0', 'Choose the facility of the wing.');
+    expect(Wing::whereNull('facility_id')->exists())->toBeFalse();
+
+    $response = $this->postJson('/api/wings', [...wingPayload(), 'facility_id' => $facility->id])->assertStatus(201);
+    expect($response->json('data.facility_id'))->toBe($facility->id)
+        ->and(Wing::whereNull('facility_id')->exists())->toBeFalse();
 });
 
 it('returns only wings from the same facility', function () {

@@ -85,5 +85,18 @@ const THICKENING_LEVELS: ThickeningLevel[] = [
         </option>
       </select>
     </div>
+
+    <div class="form-group">
+      <label class="field-label" for="prescription-notes">{{
+        t("nutrition.clinical.wizard.fields.notes")
+      }}</label>
+      <textarea
+        id="prescription-notes"
+        v-model="form.notes"
+        rows="3"
+        class="field"
+        data-test="field-notes"
+      ></textarea>
+    </div>
   </div>
 </template>

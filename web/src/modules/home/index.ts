@@ -12,4 +12,7 @@ export {
   formatAuthorIcon,
   HISTORY_FILTER_OPTIONS,
   historyFilterParams,
+  DASHBOARD_DATA_ROLES,
+  homeAreaFor,
 } from "./utils";
+export type { HomeArea, HomeAreaCard } from "./utils";

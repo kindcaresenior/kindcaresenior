@@ -29,6 +29,11 @@ npm run dev
 # Expected: http://localhost:5173, public landing page at "/"
 ```
 
+The local database defaults to MariaDB 10.11. Set `MARIADB_VERSION` to
+select another image version. Keep `DB_CONNECTION=mysql`, `DB_HOST=mysql`,
+and `DB_PORT=3306` for the API inside Compose. The default Pest suite uses
+in-memory SQLite.
+
 ## Commands
 
 ### Backend (`api/`)
@@ -36,6 +41,7 @@ npm run dev
 | Action | Command |
 |---|---|
 | Run PHP tests (Pest) | `docker compose exec api php artisan test` |
+| Run PHP tests in parallel (faster) | `docker compose exec api php artisan test --parallel --processes=4` |
 | Run a single Pest test | `docker compose exec api php artisan test --filter=Name` |
 | Generate Laravel key | `docker compose exec api php artisan key:generate --show` |
 | Create migration | `docker compose exec api php artisan make:migration` |
@@ -55,7 +61,7 @@ npm run dev
 
 ## Monorepo boundaries
 
-- `api/` — Laravel **13** API backend (PHP 8.3, MySQL, Redis, Sanctum, Spatie
+- `api/` — Laravel **13** API backend (PHP 8.3, MariaDB, Redis, Sanctum, Spatie
   Permissions). **Correction: this project runs Laravel 13, not 12 —
   double-check any scaffolding/syntax choices against Laravel 13 docs,
   since some conventions (task scheduling registration, service provider
@@ -74,6 +80,12 @@ npm run dev
   self-contained AI agent prompt with context, scope, acceptance criteria,
   and explicit "do not do" boundaries.
 - Module docs: `docs/modules/` (e.g. `senior-nutri.md`, `reports.md`).
+- **Users and employees:** read `docs/modules/usuarios-e-funcionarios.md`
+  before touching user or employee code (services, policies, requests,
+  resources, `web/src/modules/users`, `web/src/modules/funcionarios`). It is
+  the source of truth for how a user (login) and an employee (HR record) link,
+  which roles each screen offers and who may manage them, and it marks which
+  rules are already in the code and which are still planned (with the task).
 
 ## Frontend routing (read before touching `web/src/router`)
 
@@ -81,7 +93,7 @@ The router has two route classes — **do not blur this boundary**:
 
 - **Public routes** (no auth required): `/` (`name: "landing"` — the
   institutional homepage, no sidebar, own top nav) and `/login`
-  (`name: "login"`)
+  (`name: "login"`), `/esqueci-senha` and `/redefinir-senha`
 - **Authenticated routes** (rendered inside the app shell — `AppSidebar`,
   `AppTopbar`, `AppBottomNav`, composed in `App.vue`): `/dashboard`
   (`name: "dashboard"` — this used to be `/`, it was renamed; if you see any
@@ -103,9 +115,17 @@ never match. Example:
 meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 ```
 
+Menus (`AppSidebar`, `AppBottomNav`, `MobileSecondaryMenu`) show an item only
+when the user can open its target route (`useRouteAccess().canAccess(name)`
+from `web/src/router/access.ts`, the same rule as the guard). Never add a role
+list to a nav item: change the route's `meta.roles` instead (TASK-735). Menu
+tests build their router with `createAppTestRouter()` (`web/src/test/appRouter.ts`)
+so they see the real route roles.
+
 `router.beforeEach` logic:
 - Authenticated user hitting a public-only route (`login`, or any route
   without `meta.requiresAuth`) → redirected to `/dashboard`, not `/`
+- Exception: `/redefinir-senha` uses `meta.allowAuthenticated` to open with an active session and render without the app shell.
 - Unauthenticated user hitting an authenticated route → redirected to
   `/login?redirect=<path>`
 - Admin-only routes (`/instituicoes*`, `/usuarios*`) use
@@ -118,6 +138,11 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
 
 - All PHP tests use **Pest** (not PHPUnit directly)
 - Tests must run inside the API container via `docker compose exec api php artisan test`
+- `Feature` and `Unit` tests use `RefreshDatabase`: the database is migrated once
+  per process and each test is rolled back. A test that needs a real outermost
+  transaction (e.g. one lost at commit) goes in `tests/RealTransactions`, which
+  migrates on every test. A test that opens a transaction by hand must close it
+  in a `finally`, or its failure breaks the next tests.
 - Tasks touching `HealthRecord`, `Allergy`, `NursingNote`, or `Medication*`
   **must** include Policy tests and audit event verification (`RecordAccessed`/
   `RecordModified`, dispatched via `Event::fake()` + `assertDispatched`) —
@@ -149,9 +174,10 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
   this applies to every model scoped by facility (`Resident`, `Medication`,
   `Prescription`, etc.)
   - **Exception:** `admin` is the system root and may send `facility_id` when
-    listing, creating or updating users and employees (TASK-709). For other
-    roles the value is ignored. Changing the facility of a user or employee
-    moves the linked record too.
+    listing, creating or updating users and employees (TASK-709) and when
+    creating wings (TASK-741; required for an admin without a facility). For
+    other roles the value is ignored. Changing the facility of a user or
+    employee moves the linked record too.
 - Auditoria: `HealthRecord`/`Allergy`/`NursingNote`/`Medication*` writes
   trigger `RecordAccessed`/`RecordModified` events asynchronously, consumed
   by the listener created in TASK-107
@@ -160,7 +186,7 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
   in English. This includes DB enum columns (use English values in
   migrations), FormRequest validation messages, controller error responses,
   and model/service logic. The API is the single source of truth for data
-  values — frontend localizes as needed.
+  values — frontend localizes as needed. The password recovery email is user-facing content written in Portuguese. API responses stay in English.
 
 ## Shared vs Feature-Specific Code (web/)
 
@@ -224,7 +250,7 @@ meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] }
      catalog in `createI18n({ messages })`
   5. Extend the parity test (`locales.test.ts`) to cover the new locale
   6. Run `npm run test` — the parity test (`locales.test.ts`) will fail if any keys are missing/extra/empty
-  7. Fix any parity issues, then the selector in `AppTopbar` picks up the new locale automatically
+  7. Fix any parity issues, then the language card on the Settings page (`/configuracoes`, open to every signed-in user) picks up the new locale automatically
   8. **No changes needed** to: router, layouts or components, nor to tests
      other than the parity test (they're locale-agnostic)
   9. Optional: add date/number format overrides in `datetimeFormats`/`numberFormats` in `web/src/i18n/index.ts` if locale differs significantly from pt-BR

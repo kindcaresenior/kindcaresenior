@@ -3,6 +3,7 @@
 use App\Exceptions\DoseQuantityReviewRequired;
 use App\Exceptions\DoseTooEarly;
 use App\Exceptions\DuplicatePrnDose;
+use App\Exceptions\LoginCodeRejected;
 use App\Exceptions\MedicationDataChanged;
 use App\Exceptions\MedicationNotEligible;
 use App\Exceptions\PrnNotAllowed;
@@ -12,13 +13,14 @@ use App\Exceptions\StockUnitChangeBlocked;
 use App\Exceptions\StockUnitChanged;
 use App\Jobs\MarkOverdueMedicationSchedulesJob;
 use App\Services\SystemSettingsService;
+use App\Support\SessionLifetime;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
-use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
+use Illuminate\Support\Facades\Artisan;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -28,8 +30,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Bearer tokens only: no cookie session, which would outlive the token.
         $middleware->group('api', [
-            EnsureFrontendRequestsAreStateful::class,
             SubstituteBindings::class,
         ]);
     })
@@ -38,12 +40,13 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // Expected client errors (422/409) raised by the medication services:
+        // Expected client errors (422/409) raised by the services:
         // they render themselves and must not flood the error log.
         $exceptions->dontReport([
             DoseQuantityReviewRequired::class,
             DoseTooEarly::class,
             DuplicatePrnDose::class,
+            LoginCodeRejected::class,
             MedicationDataChanged::class,
             MedicationNotEligible::class,
             PrnNotAllowed::class,
@@ -63,6 +66,17 @@ return Application::configure(basePath: dirname(__DIR__))
             $zone = 'UTC'; // e.g. the settings table does not exist yet (fresh install).
         }
 
-        $schedule->command('medications:generate-schedule')->dailyAt('00:00')->timezone($zone);
+        // Everything runs inside the `schedule:run` process: shared hosting
+        // (Hostinger) disables proc_open, so `$schedule->command()` (a child
+        // process) fails there. Use call()/job() for new entries too.
+        $schedule->call(fn () => Artisan::call('medications:generate-schedule'))
+            ->name('medications:generate-schedule')
+            ->dailyAt('00:00')
+            ->timezone($zone)
+            ->withoutOverlapping();
         $schedule->job(new MarkOverdueMedicationSchedulesJob)->everyFiveMinutes();
+        $schedule->call(fn () => SessionLifetime::expiredTokens()->delete())
+            ->name('sessions:prune')
+            ->daily()
+            ->withoutOverlapping();
     })->create();

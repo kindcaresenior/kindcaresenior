@@ -8,9 +8,31 @@ const ptBR = {
   home: {
     dashboard: {
       greeting: "Olá, {name}",
-      emergencyOnlyHint: "Consulte o médico de plantão e os contatos da instituição.",
-      emergencyOnlyAction: "Abrir contatos",
+      // Cartão "Sua área" para quem não recebe os dados do dashboard (TASK-736).
+      area: {
+        nutrition: {
+          title: "Nutrição",
+          hint: "Acompanhe prescrições, ingestão e alertas nutricionais dos residentes.",
+          action: "Abrir nutrição",
+        },
+        kitchen: {
+          title: "Cozinha do dia",
+          hint: "Veja o que preparar hoje para cada residente.",
+          action: "Abrir cozinha",
+        },
+        emergency: {
+          title: "Contatos de emergência",
+          hint: "Consulte o médico de plantão e os contatos da instituição.",
+          action: "Abrir contatos",
+        },
+        none: {
+          title: "Seu acesso",
+          hint: "Ainda não há uma área do app para o seu perfil. Se precisar de acesso, fale com a administração.",
+          action: "Abrir configurações",
+        },
+      },
       newRecord: "Novo Registro",
+      intakeShortcut: "Refeição e hidratação",
       activeResidents: "Residentes Ativos",
       attentionToday: "Atenção Hoje",
       attentionHint: "Aniversários de hoje + doses atrasadas",
@@ -120,9 +142,30 @@ const en: HomeMessages = {
   home: {
     dashboard: {
       greeting: "Hello, {name}",
-      emergencyOnlyHint: "Check the on-call doctor and the facility's contacts.",
-      emergencyOnlyAction: "Open contacts",
+      area: {
+        nutrition: {
+          title: "Nutrition",
+          hint: "Follow residents' prescriptions, intake and nutrition alerts.",
+          action: "Open nutrition",
+        },
+        kitchen: {
+          title: "Today's kitchen",
+          hint: "See what to prepare today for each resident.",
+          action: "Open kitchen",
+        },
+        emergency: {
+          title: "Emergency contacts",
+          hint: "Check the on-call doctor and the facility's contacts.",
+          action: "Open contacts",
+        },
+        none: {
+          title: "Your access",
+          hint: "There is no area in the app for your profile yet. If you need access, contact the administration.",
+          action: "Open settings",
+        },
+      },
       newRecord: "New Record",
+      intakeShortcut: "Meals and hydration",
       activeResidents: "Active Residents",
       attentionToday: "Attention Today",
       attentionHint: "Today's birthdays + late doses",

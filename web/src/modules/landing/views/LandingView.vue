@@ -1,180 +1,202 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useTranslator } from "@/i18n";
+import { useLocale, type Locale } from "@/i18n";
+import BrandMark from "@/components/BrandMark.vue";
+import flagBR from "../assets/flag-br.svg";
+import flagUS from "../assets/flag-us.svg";
 
 const router = useRouter();
-const { t } = useTranslator();
+const { t, locale, locales, setLocale } = useLocale();
 
-// Placeholder até definir a URL definitiva do repositório no GitHub
-const GITHUB_URL = "<AJUSTAR: URL do repositório no GitHub>";
+// URL do repositório vinda do ambiente (TASK-751). Sem ela, os links do
+// GitHub não aparecem, em vez de apontar para um endereço inválido.
+const repositoryUrl = import.meta.env.VITE_REPOSITORY_URL?.trim() ?? "";
 
-const mobileMenuOpen = ref(false);
+const issuesUrl = repositoryUrl ? repositoryUrl.replace(/\/+$/, "") + "/issues" : "";
+
+// Bandeira de cada idioma, em SVG: emojis de bandeira não aparecem no Windows.
+// O nome do idioma vem de SUPPORTED_LOCALES e fica no aria-label/title.
+const LOCALE_FLAGS: Record<Locale, string> = {
+  "pt-BR": flagBR,
+  en: flagUS,
+};
+
+const localeLabel = (code: Locale) => locales.find((option) => option.code === code)?.label ?? code;
+
+const comparisonPhases = [
+  { key: "before", tone: "neutral", items: ["recordsBefore", "dosesBefore", "mealsBefore"] },
+  { key: "after", tone: "primary", items: ["recordsAfter", "dosesAfter", "mealsAfter"] },
+] as const;
+
+const features = [
+  { key: "clinical", icon: "assignment_ind", tone: "primary" },
+  { key: "medication", icon: "medication", tone: "secondary" },
+  { key: "nutrition", icon: "restaurant", tone: "tertiary" },
+  { key: "organization", icon: "calendar_month", tone: "primary" },
+] as const;
+
+const languageMenuOpen = ref(false);
+const languagePicker = ref<HTMLElement | null>(null);
+const languageButton = ref<HTMLButtonElement | null>(null);
+
+function chooseLanguage(code: Locale) {
+  setLocale(code);
+  languageMenuOpen.value = false;
+  languageButton.value?.focus();
+}
+
+function closeLanguageMenuOutside(event: MouseEvent) {
+  if (!languagePicker.value?.contains(event.target as Node)) {
+    languageMenuOpen.value = false;
+  }
+}
+
+function closeLanguageMenuOnEscape() {
+  if (!languageMenuOpen.value) return;
+  languageMenuOpen.value = false;
+  languageButton.value?.focus();
+}
+
+onMounted(() => document.addEventListener("click", closeLanguageMenuOutside));
+onBeforeUnmount(() => document.removeEventListener("click", closeLanguageMenuOutside));
 
 const goToLogin = () => {
   router.push({ name: "login" });
-};
-
-const toggleMobileMenu = () => {
-  mobileMenuOpen.value = !mobileMenuOpen.value;
 };
 </script>
 
 <template>
   <div class="landing">
-    <!-- Nav -->
-    <nav class="nav">
+    <header class="nav">
       <div class="nav-inner">
         <div class="nav-brand">
-          <svg class="nav-logo" viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-            />
-          </svg>
+          <BrandMark class="nav-logo" />
           <span class="nav-title">{{ t("landing.nav.brand") }}</span>
         </div>
 
-        <div class="nav-links">
-          <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
-          <a class="nav-link" href="#sobre">{{ t("landing.nav.about") }}</a>
-          <a class="nav-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
-          <button class="nav-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
+        <div class="nav-actions">
+          <nav class="nav-links" :aria-label="t('landing.nav.label')">
+            <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
+            <a class="nav-link" href="#como-ajuda">{{ t("landing.nav.about") }}</a>
+            <a v-if="repositoryUrl" class="nav-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+          </nav>
+
+          <div ref="languagePicker" class="language" @keydown.escape="closeLanguageMenuOnEscape">
+            <button
+              ref="languageButton"
+              type="button"
+              class="language-button"
+              :aria-label="t('landing.nav.languageCurrent', { language: localeLabel(locale as Locale) })"
+              :title="t('landing.nav.language')"
+              :aria-expanded="languageMenuOpen"
+              aria-controls="landing-language-menu"
+              @click="languageMenuOpen = !languageMenuOpen"
+            >
+              <img class="language-flag" :src="LOCALE_FLAGS[locale as Locale]" alt="" width="20" height="14" />
+              <span class="material-symbols-outlined language-chevron" aria-hidden="true">expand_more</span>
+            </button>
+            <ul v-show="languageMenuOpen" id="landing-language-menu" class="language-menu">
+              <li v-for="option in locales" :key="option.code">
+                <button
+                  type="button"
+                  class="language-option"
+                  :lang="option.code"
+                  :aria-label="option.label"
+                  :title="option.label"
+                  :aria-current="option.code === locale ? 'true' : undefined"
+                  :data-test="`landing-locale-${option.code}`"
+                  @click="chooseLanguage(option.code)"
+                >
+                  <img class="language-flag" :src="LOCALE_FLAGS[option.code]" alt="" width="20" height="14" />
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <button type="button" class="nav-cta" @click="goToLogin">
+            <span>{{ t("landing.nav.cta") }}</span>
+            <span class="material-symbols-outlined" aria-hidden="true">login</span>
+          </button>
         </div>
-
-        <button class="nav-toggle" :aria-label="t('landing.nav.mobileMenu')" @click="toggleMobileMenu">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
       </div>
+    </header>
 
-      <div v-if="mobileMenuOpen" class="mobile-menu">
-        <a class="mobile-link" href="#funcionalidades" @click="mobileMenuOpen = false">{{ t("landing.nav.features") }}</a>
-        <a class="mobile-link" href="#sobre" @click="mobileMenuOpen = false">{{ t("landing.nav.about") }}</a>
-        <a class="mobile-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
-        <button class="mobile-cta" @click="goToLogin">{{ t("landing.nav.cta") }}</button>
-      </div>
-    </nav>
-
-    <!-- Hero -->
-    <section class="hero">
-      <div class="hero-inner">
+    <main>
+      <section class="hero container">
         <div class="hero-text">
           <h1 class="hero-title">
             {{ t("landing.hero.title") }}
             <span class="hero-highlight">{{ t("landing.hero.highlight") }}</span>
           </h1>
-          <p class="hero-subtitle">
-            {{ t("landing.hero.subtitle") }}
-          </p>
+          <p class="hero-subtitle">{{ t("landing.hero.subtitle") }}</p>
           <div class="hero-actions">
-            <a class="btn-primary" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.hero.githubBtn") }}</a>
-            <button class="btn-outline" @click="goToLogin">{{ t("landing.hero.portalBtn") }}</button>
+            <button type="button" class="btn-primary" @click="goToLogin">
+              <span>{{ t("landing.hero.portalBtn") }}</span>
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </button>
+            <a class="btn-link" href="#como-ajuda">{{ t("landing.hero.howItWorks") }}</a>
+            <a v-if="repositoryUrl" class="btn-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.hero.githubBtn") }}</a>
           </div>
         </div>
+      </section>
 
-        <div class="hero-art" aria-hidden="true">
-          <svg class="hero-art-icon" viewBox="0 0 24 24">
-            <path
-              d="M4 13h3v7H4v-7zm6-4h3v11h-3V9zm6-6h3v17h-3V3z"
-            />
-          </svg>
+      <section id="como-ajuda" class="comparison container">
+        <h2 class="section-title">{{ t("landing.comparison.title") }}</h2>
+        <div class="card-grid">
+          <article
+            v-for="phase in comparisonPhases"
+            :key="phase.key"
+            class="landing-card"
+            :class="`landing-card--${phase.tone}`"
+          >
+            <div class="card-body">
+              <h3 class="card-title">{{ t(`landing.comparison.${phase.key}`) }}</h3>
+              <ul class="comparison-list">
+                <li v-for="item in phase.items" :key="item">{{ t(`landing.comparison.${item}`) }}</li>
+              </ul>
+            </div>
+          </article>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Benefícios -->
-    <section class="features" id="funcionalidades">
-      <div class="features-inner">
+      <section id="funcionalidades" class="features container">
         <div class="features-header">
-          <h2 class="features-title">{{ t("landing.features.title") }}</h2>
-          <p class="features-subtitle">
-            {{ t("landing.features.subtitle") }}
-          </p>
+          <h2 class="section-title">{{ t("landing.features.title") }}</h2>
+          <p class="features-subtitle">{{ t("landing.features.subtitle") }}</p>
         </div>
 
-        <div class="features-grid">
-          <article class="feature-card feature-card--primary">
-            <div class="feature-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-                />
-              </svg>
+        <div class="card-grid">
+          <article v-for="feature in features" :key="feature.key" class="landing-card" :class="`landing-card--${feature.tone}`">
+            <div class="card-body">
+              <div class="feature-icon">
+                <span class="material-symbols-outlined" aria-hidden="true">{{ feature.icon }}</span>
+              </div>
+              <h3 class="card-title">{{ t(`landing.features.${feature.key}.title`) }}</h3>
+              <p class="card-text">{{ t(`landing.features.${feature.key}.text`) }}</p>
             </div>
-            <h3 class="feature-card-title">{{ t("landing.features.clinical.title") }}</h3>
-            <p class="feature-card-text">
-              {{ t("landing.features.clinical.text") }}
-            </p>
-          </article>
-
-          <article class="feature-card feature-card--secondary">
-            <div class="feature-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2a7 7 0 0 0-7 7v4l-2 3v1h18v-1l-2-3V9a7 7 0 0 0-7-7zM10 19a2 2 0 0 0 4 0" />
-              </svg>
-            </div>
-            <h3 class="feature-card-title">{{ t("landing.features.safety.title") }}</h3>
-            <p class="feature-card-text">
-              {{ t("landing.features.safety.text") }}
-            </p>
-          </article>
-
-          <article class="feature-card feature-card--tertiary">
-            <div class="feature-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10z" />
-              </svg>
-            </div>
-            <h3 class="feature-card-title">{{ t("landing.features.organization.title") }}</h3>
-            <p class="feature-card-text">
-              {{ t("landing.features.organization.text") }}
-            </p>
           </article>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- CTA -->
-    <section class="cta" id="sobre">
-      <div class="cta-inner">
-        <div class="cta-card">
-          <div class="cta-art" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M12 21s-7.5-4.6-9.7-9C1 8.6 2.7 5.5 5.8 5.5c1.9 0 3.2 1 4.2 2.3C11 6.5 12.3 5.5 14.2 5.5c3.1 0 4.8 3.1 3.5 6.5C19.5 16.4 12 21 12 21z"
-              />
-            </svg>
-          </div>
-          <div class="cta-text">
-            <h2 class="cta-title">{{ t("landing.cta.title") }}</h2>
-            <p class="cta-subtitle">
-              {{ t("landing.cta.subtitle") }}
-            </p>
-          </div>
-          <div class="cta-actions">
-            <a class="cta-btn" :href="GITHUB_URL" target="_blank" rel="noopener">
-              <span>{{ t("landing.cta.githubBtn") }}</span>
-              <svg class="cta-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M5 12h12M13 6l6 6-6 6" />
-              </svg>
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
+      <section v-if="issuesUrl" id="comunidade" class="community container">
+        <h2 class="section-title">{{ t("landing.community.title") }}</h2>
+        <p class="features-subtitle">{{ t("landing.community.subtitle") }}</p>
+        <a class="btn-link community-link" :href="issuesUrl" target="_blank" rel="noopener">
+          {{ t("landing.community.issues") }}
+        </a>
+      </section>
+    </main>
 
-    <!-- Footer -->
     <footer class="footer">
       <div class="footer-inner">
-        <div class="footer-brand">
-          <span class="footer-title">{{ t("landing.footer.brand") }}</span>
-        </div>
+        <span class="footer-title">{{ t("landing.footer.brand") }}</span>
         <div class="footer-links">
-          <a class="footer-link" :href="GITHUB_URL" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
-          <a class="footer-link" href="#">{{ t("landing.footer.docs") }}</a>
-          <a class="footer-link" href="#">{{ t("landing.footer.privacy") }}</a>
-          <a class="footer-link" href="#">{{ t("landing.footer.terms") }}</a>
+          <a v-if="issuesUrl" class="footer-link" href="#comunidade">{{ t("landing.community.title") }}</a>
+          <a v-if="repositoryUrl" class="footer-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
+          <!-- Viram links com as rotas da TASK-754a (Termos) e da TASK-754b (Privacidade). -->
+          <span>{{ t("landing.footer.privacy") }}</span>
+          <span>{{ t("landing.footer.terms") }}</span>
         </div>
         <div class="footer-copy">{{ t("landing.footer.copyright", { year: new Date().getFullYear() }) }}</div>
       </div>
@@ -184,10 +206,17 @@ const toggleMobileMenu = () => {
 
 <style scoped>
 .landing {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
   font-family: var(--font-sans);
   color: var(--color-on-surface);
   background: var(--color-surface);
-  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+.landing main {
+  flex-grow: 1;
 }
 
 .landing a {
@@ -195,53 +224,71 @@ const toggleMobileMenu = () => {
   color: inherit;
 }
 
-/* Nav */
+.container,
+.nav-inner,
+.footer-inner {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding-inline: 1rem;
+}
+
+/* Header */
 .nav {
   position: sticky;
   top: 0;
-  z-index: 50;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-soft);
+  z-index: 40;
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-surface-container-high);
 }
 
 .nav-inner {
+  height: 72px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 1rem 2.5rem;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .nav-brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
+  min-width: 0;
 }
 
 .nav-logo {
-  width: 1.75rem;
-  height: 1.75rem;
-  fill: var(--color-primary);
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-primary);
 }
 
 .nav-title {
-  font-size: 1.25rem;
+  white-space: nowrap;
+  font-size: 1.125rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--color-primary);
+}
+
+.nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .nav-links {
   display: none;
   align-items: center;
-  gap: 2rem;
+  gap: 1.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-on-surface-variant);
 }
 
 .nav-link {
-  color: var(--color-on-surface-variant);
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius);
-  font-size: 0.95rem;
+  padding-block: 0.25rem;
   transition: color 0.2s;
 }
 
@@ -249,88 +296,134 @@ const toggleMobileMenu = () => {
   color: var(--color-primary);
 }
 
-.nav-cta {
+.nav-cta,
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border: none;
+  border-radius: var(--radius-field);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  padding: 0.5rem 1.5rem;
-  border: none;
-  border-radius: var(--radius);
   font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.nav-cta:hover,
+.btn-primary:hover {
+  background: var(--color-on-primary-fixed-variant);
+  box-shadow: var(--shadow-soft);
+}
+
+.nav-cta {
+  padding: 0.5rem 0.875rem;
+  font-size: 0.75rem;
+}
+
+.nav-cta .material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Language picker */
+.language {
+  position: relative;
+}
+
+.language-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.375rem 0.625rem;
+  background: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  color: var(--color-on-surface);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.language-button:hover {
+  border-color: var(--color-outline-variant);
+}
+
+.language-flag {
+  display: block;
+  width: 1.25rem;
+  height: 0.875rem;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.08);
+  object-fit: cover;
+}
+
+
+.language-chevron {
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--color-outline);
+}
+
+.language-menu {
+  position: absolute;
+  right: 0;
+  z-index: 50;
+  margin: 0.375rem 0 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-surface-container-high);
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-soft-lg);
+}
+
+.language-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.5rem 0.875rem;
+  border: none;
+  background: none;
   cursor: pointer;
   transition: background-color 0.2s;
 }
 
-.nav-cta:hover {
-  background: var(--color-primary-container);
-  color: var(--color-on-primary-container);
+.language-option:hover,
+.language-option[aria-current="true"] {
+  background: var(--color-surface-container-low);
 }
 
-.nav-toggle {
-  display: block;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0.25rem;
-}
-
-.nav-toggle svg {
-  width: 1.75rem;
-  height: 1.75rem;
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.mobile-menu {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0 2.5rem 1rem;
-}
-
-.mobile-link {
-  color: var(--color-on-surface-variant);
-  padding: 0.5rem 0;
-}
-
-.mobile-cta {
-  margin-top: 0.5rem;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-  padding: 0.5rem 1.5rem;
-  border: none;
-  border-radius: var(--radius);
-  font-weight: 600;
-  cursor: pointer;
+.language-button:focus-visible,
+.language-option:focus-visible,
+.nav-cta:focus-visible,
+.btn-primary:focus-visible,
+.btn-link:focus-visible,
+.nav-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* Hero */
 .hero {
-  position: relative;
-  overflow: hidden;
-  background: var(--color-surface-container-lowest);
-  padding: 5rem 0;
+  padding-top: 3rem;
+  padding-bottom: 3.5rem;
 }
 
-.hero-inner {
-  position: relative;
-  z-index: 10;
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 0 2.5rem;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 3rem;
-  align-items: center;
+.hero-text {
+  max-width: 48rem;
 }
 
 .hero-title {
-  font-size: 2.25rem;
-  line-height: 1.15;
+  margin: 0;
+  font-size: 1.875rem;
   font-weight: 800;
-  color: var(--color-on-surface);
-  margin: 0 0 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--color-on-background);
 }
 
 .hero-highlight {
@@ -338,278 +431,206 @@ const toggleMobileMenu = () => {
 }
 
 .hero-subtitle {
-  font-size: 1.125rem;
+  max-width: 42rem;
+  margin: 1rem 0 0;
+  font-size: 1rem;
+  line-height: 1.625;
   color: var(--color-on-surface-variant);
-  max-width: 32rem;
-  margin: 0 0 2rem;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-}
-
-.btn-primary,
-.btn-outline {
-  padding: 0.75rem 2rem;
-  border-radius: var(--radius);
-  font-weight: 600;
-  cursor: pointer;
-  border: 2px solid transparent;
-  transition: background-color 0.2s, color 0.2s;
-  font-size: 0.95rem;
+  align-items: center;
+  gap: 1.25rem;
+  margin-top: 1.75rem;
 }
 
 .btn-primary {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  padding: 0.75rem 1.5rem;
+  gap: 0.5rem;
+  font-size: 0.875rem;
 }
 
-.btn-primary:hover {
-  background: var(--color-primary-container);
-  color: var(--color-on-primary-container);
+.btn-primary .material-symbols-outlined {
+  font-size: 18px;
+  line-height: 1;
 }
 
-.btn-outline {
-  background: transparent;
+.btn-link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-on-surface-variant);
+  transition: color 0.2s;
+}
+
+.landing .btn-link:hover {
   color: var(--color-primary);
-  border-color: var(--color-primary);
 }
 
-.btn-outline:hover {
-  background: var(--color-surface-container-low);
+/* Sections */
+.comparison,
+.features,
+.community {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
 }
 
-.hero-art {
-  border-top: 8px solid var(--color-primary);
-  background: var(--color-surface);
-  border-radius: var(--radius-md);
-  height: 400px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-soft-lg);
+.section-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--color-on-background);
 }
 
-.hero-art-icon {
-  width: 120px;
-  height: 120px;
-  fill: var(--color-primary);
-  opacity: 0.3;
-}
-
-/* Features */
-.features {
-  background: var(--color-surface);
-  padding: 6rem 0;
-}
-
-.features-inner {
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 0 2.5rem;
+.comparison .section-title {
+  margin-bottom: 1.75rem;
 }
 
 .features-header {
+  max-width: 42rem;
+  margin: 0 auto 2.5rem;
   text-align: center;
-  margin-bottom: 4rem;
-}
-
-.features-title {
-  font-size: 2rem;
-  color: var(--color-on-surface);
-  margin: 0 0 1rem;
 }
 
 .features-subtitle {
-  font-size: 1.125rem;
+  margin: 0.625rem 0 0;
+  font-size: 0.875rem;
   color: var(--color-on-surface-variant);
-  max-width: 42rem;
-  margin: 0 auto;
 }
 
-.features-grid {
+.card-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2rem;
+  gap: 1.5rem;
 }
 
-.feature-card {
+.landing-card {
+  --card-tone: var(--color-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   background: var(--color-surface-container-lowest);
-  padding: 2rem;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
-  border-top: 8px solid var(--color-primary);
-  transition: box-shadow 0.2s;
+  border: 1px solid var(--color-surface-container-high);
+  border-top: 6px solid var(--card-tone);
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
 
-.feature-card--secondary {
-  border-top-color: var(--color-secondary);
+.landing-card--neutral {
+  --card-tone: var(--color-surface-dim);
 }
 
-.feature-card--tertiary {
-  border-top-color: var(--color-tertiary);
+.landing-card--secondary {
+  --card-tone: var(--color-secondary);
 }
 
-.feature-card:hover {
-  box-shadow: var(--shadow-soft-lg);
+.landing-card--tertiary {
+  --card-tone: var(--color-tertiary);
+}
+
+.card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 1.5rem;
+}
+
+.card-title {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-on-background);
+}
+
+.comparison .card-title {
+  margin-bottom: 1.25rem;
+}
+
+.card-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: var(--color-on-surface-variant);
+}
+
+.comparison-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+  line-height: 1.625;
+  color: var(--color-on-surface-variant);
+}
+
+.comparison-list li {
+  display: flex;
+  align-items: flex-start;
+}
+
+.comparison-list li::before {
+  content: "•";
+  margin-right: 0.625rem;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  color: var(--color-outline);
+}
+
+.landing-card--primary .comparison-list li::before {
+  color: var(--color-primary);
 }
 
 .feature-icon {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 9999px;
-  background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 1.5rem;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius-field);
+  background: color-mix(in srgb, var(--card-tone) 8%, transparent);
+  color: var(--card-tone);
 }
 
-.feature-icon svg {
-  width: 1.5rem;
-  height: 1.5rem;
-  fill: var(--color-primary);
+.feature-icon .material-symbols-outlined {
+  font-size: 1.5rem;
 }
 
-.feature-card--secondary .feature-icon {
-  background: color-mix(in srgb, var(--color-secondary) 10%, transparent);
-}
-
-.feature-card--secondary .feature-icon svg {
-  fill: var(--color-secondary);
-}
-
-.feature-card--tertiary .feature-icon {
-  background: color-mix(in srgb, var(--color-tertiary) 10%, transparent);
-}
-
-.feature-card--tertiary .feature-icon svg {
-  fill: var(--color-tertiary);
-}
-
-.feature-card-title {
-  font-size: 1.25rem;
-  color: var(--color-on-surface);
-  margin: 0 0 0.75rem;
-}
-
-.feature-card-text {
-  font-size: 1rem;
-  color: var(--color-on-surface-variant);
-  margin: 0;
-}
-
-/* CTA */
-.cta {
-  padding: 5rem 0;
-  background: var(--color-surface);
-}
-
-.cta-inner {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 0 2.5rem;
-}
-
-.cta-card {
-  position: relative;
-  overflow: hidden;
-  background: var(--color-primary-container);
-  border-radius: var(--radius-lg);
-  padding: 2.5rem 3rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2rem;
-  box-shadow: var(--shadow-soft);
-}
-
-.cta-art {
-  position: absolute;
-  right: -5rem;
-  bottom: -5rem;
-  opacity: 0.2;
-  pointer-events: none;
-}
-
-.cta-art svg {
-  width: 200px;
-  height: 200px;
-  fill: var(--color-on-primary-container);
-}
-
-.cta-text {
-  position: relative;
-  z-index: 10;
+.community {
   text-align: center;
-  max-width: 36rem;
 }
 
-.cta-title {
-  font-size: 1.75rem;
-  color: var(--color-on-primary-container);
-  margin: 0 0 1rem;
-}
-
-.cta-subtitle {
-  font-size: 1.125rem;
-  color: var(--color-on-primary-container);
-  margin: 0;
-}
-
-.cta-actions {
-  position: relative;
-  z-index: 10;
-  flex-shrink: 0;
-}
-
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: var(--color-surface-container-lowest);
+.community-link {
+  display: inline-block;
+  margin-top: 1rem;
   color: var(--color-primary);
-  padding: 1rem 2rem;
-  border-radius: var(--radius);
-  font-weight: 600;
-  transition: background-color 0.2s;
-}
-
-.cta-btn:hover {
-  background: var(--color-surface-container-low);
-}
-
-.cta-btn-icon {
-  width: 1rem;
-  height: 1rem;
-  fill: none;
-  stroke: var(--color-primary);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* Footer */
 .footer {
-  background: var(--color-surface-container-highest);
+  padding: 1.75rem 0;
+  background: var(--color-surface-container);
+  border-top: 1px solid var(--color-surface-container-high);
+  font-size: 0.75rem;
+  color: var(--color-on-surface-variant);
 }
 
 .footer-inner {
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 3rem 2.5rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
   align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .footer-title {
-  font-size: 1.25rem;
+  font-size: 1rem;
   font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--color-primary);
 }
 
@@ -621,19 +642,110 @@ const toggleMobileMenu = () => {
 }
 
 .footer-link {
-  font-size: 0.875rem;
-  color: var(--color-on-surface-variant);
   transition: color 0.2s;
 }
 
-.footer-link:hover {
-  color: var(--color-primary);
+.landing .footer-link:hover {
+  color: var(--color-on-background);
 }
 
 .footer-copy {
-  font-size: 0.875rem;
-  color: var(--color-on-surface-variant);
-  text-align: center;
+  color: var(--color-outline);
+}
+
+/* Abaixo de 360 px, o nome encolhe para caber ao lado do idioma e de "Entrar". */
+@media (max-width: 359px) {
+  .nav-title {
+    font-size: 1rem;
+  }
+}
+
+/* Abaixo de 400 px, a marca, o idioma e "Entrar" só cabem sem os ícones. */
+@media (max-width: 399px) {
+  .nav-cta .material-symbols-outlined,
+  .language-chevron {
+    display: none;
+  }
+}
+
+@media (min-width: 640px) {
+  .container,
+  .nav-inner,
+  .footer-inner {
+    padding-inline: 1.5rem;
+  }
+
+  .nav-title {
+    font-size: 1.25rem;
+  }
+
+  .nav-actions {
+    gap: 1.5rem;
+  }
+
+  .nav-cta {
+    padding: 0.5rem 1.25rem;
+    font-size: 0.875rem;
+  }
+
+  .language-button,
+  .language-option {
+    font-size: 0.875rem;
+  }
+
+  .language-button {
+    padding: 0.375rem 0.75rem;
+  }
+
+  .hero {
+    padding-top: 4rem;
+    padding-bottom: 4rem;
+  }
+
+  .hero-title {
+    font-size: 2.25rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1.125rem;
+  }
+
+  .btn-primary,
+  .btn-link {
+    font-size: 1rem;
+  }
+
+  .comparison,
+  .community {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+
+  .features {
+    padding-top: 2.5rem;
+    padding-bottom: 3.5rem;
+  }
+
+  .section-title {
+    font-size: 1.875rem;
+  }
+
+  .features-subtitle,
+  .comparison-list {
+    font-size: 1rem;
+  }
+
+  .card-body {
+    padding: 2rem;
+  }
+
+  .footer {
+    font-size: 0.875rem;
+  }
+
+  .footer-inner {
+    flex-direction: row;
+  }
 }
 
 @media (min-width: 768px) {
@@ -641,29 +753,20 @@ const toggleMobileMenu = () => {
     display: flex;
   }
 
-  .nav-toggle {
-    display: none;
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
 
-  .hero-inner {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .features-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .cta-card {
-    flex-direction: row;
-  }
-
-  .cta-text {
-    text-align: left;
-  }
-
+@media (min-width: 1024px) {
+  .container,
+  .nav-inner,
   .footer-inner {
-    flex-direction: row;
-    justify-content: space-between;
+    padding-inline: 2.5rem;
+  }
+
+  .hero-title {
+    font-size: 2.625rem;
   }
 }
 </style>

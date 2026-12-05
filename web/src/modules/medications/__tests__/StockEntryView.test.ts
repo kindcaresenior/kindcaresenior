@@ -140,25 +140,21 @@ describe("StockEntryView", () => {
     createStockEntry.mockReset();
   });
 
-  it("date fields have no custom calendar icon (ISSUE-012)", async () => {
+  it("expiration date has no custom calendar icon (ISSUE-012)", async () => {
     listMedications.mockResolvedValue(medications);
     listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
-    for (const id of ["#stock-manufactured", "#stock-expiration"]) {
-      const container = wrapper.get(id).element.parentElement!;
-      const icons = Array.from(container.querySelectorAll(".material-symbols-outlined")).map((e) => e.textContent?.trim());
-      expect(icons).not.toContain("calendar_month");
-      expect(icons).not.toContain("calendar_today");
-    }
+    const container = wrapper.get("#stock-expiration").element.parentElement!;
+    const icons = Array.from(container.querySelectorAll(".material-symbols-outlined")).map((e) => e.textContent?.trim());
+    expect(icons).not.toContain("calendar_month");
+    expect(icons).not.toContain("calendar_today");
   });
 
-  it("renderiza título, subtítulo, breadcrumb e todos os 9 campos", async () => {
+  it("renderiza título, subtítulo, breadcrumb e os cinco campos na ordem esperada", async () => {
     listMedications.mockResolvedValue(medications);
     listStorageLocations.mockResolvedValue(storageLocations);
-    listStorageLocations.mockResolvedValue(storageLocations);
-
     const { wrapper } = await mountWithUser(["nurse"]);
 
     expect(wrapper.find("[data-test='page-title']").text()).toContain(
@@ -169,20 +165,15 @@ describe("StockEntryView", () => {
     );
     expect(wrapper.find("[data-test='btn-back']").exists()).toBe(true);
     expect(wrapper.text()).toContain("Entrada de Estoque");
+    expect(wrapper.get("nav").attributes("aria-label")).toBe("Trilha de navegação");
 
-    for (const field of [
+    expect(wrapper.findAll("form [data-test^='field-']").map((field) => field.attributes("data-test"))).toEqual([
       "field-medication",
-      "field-batch",
       "field-quantity",
-      "field-manufactured",
+      "field-batch",
       "field-expiration",
-      "field-supplier",
-      "field-invoice",
       "field-location",
-      "field-notes",
-    ]) {
-      expect(wrapper.find(`[data-test='${field}']`).exists()).toBe(true);
-    }
+    ]);
     expect(wrapper.find("[data-test='btn-cancel-stock']").exists()).toBe(true);
     expect(wrapper.find("[data-test='btn-confirm-stock']").exists()).toBe(true);
   });
@@ -268,17 +259,16 @@ describe("StockEntryView", () => {
     expect(router.currentRoute.value.name).toBe("medications-pharmacy");
   });
 
-  it("deixa fornecedor, nota fiscal, observações e fabricação desabilitados e explicados", async () => {
+  it("omite os campos indisponíveis e seus avisos", async () => {
     listMedications.mockResolvedValue(medications);
     listStorageLocations.mockResolvedValue(storageLocations);
 
     const { wrapper } = await mountWithUser(["nurse"]);
 
-    for (const field of ["field-manufactured", "field-supplier", "field-invoice", "field-notes"]) {
-      expect((wrapper.find(`[data-test='${field}']`).element as HTMLInputElement).disabled).toBe(true);
+    for (const field of ["field-manufactured", "field-supplier", "field-invoice", "field-notes", "field-unavailable-hint"]) {
+      expect(wrapper.find(`[data-test='${field}']`).exists()).toBe(false);
     }
-    expect(wrapper.findAll("[data-test='field-unavailable-hint']").length).toBe(4);
-    expect(wrapper.text()).toContain("Ainda não é possível registrar este campo.");
+    expect(wrapper.text()).not.toContain("Ainda não é possível registrar este campo.");
   });
 
   it("não dispara duas requisições com clique duplo", async () => {

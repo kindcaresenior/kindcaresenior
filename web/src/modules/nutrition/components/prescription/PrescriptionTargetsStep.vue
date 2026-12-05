@@ -7,6 +7,7 @@ import type { PrescriptionDraft } from "../../composables/usePrescriptionDraft";
 
 const props = defineProps<{
   birthDate?: string | null;
+  maxDate?: string;
   activePrescription: NutritionalPrescription | null;
 }>();
 const form = defineModel<PrescriptionDraft>({ required: true });
@@ -61,6 +62,7 @@ const age = computed(() => ageFromBirthDate(props.birthDate));
         type="date"
         class="field"
         required
+        :max="maxDate || undefined"
         data-test="field-valid-from"
       />
     </div>

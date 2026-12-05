@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\Status;
+use App\Enums\UserRole;
 use App\Rules\Cpf;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,8 +33,9 @@ class StoreEmployeeRequest extends FormRequest
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
             'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
             'access_enabled' => ['sometimes', 'boolean'],
-            'role' => ['required_if:access_enabled,true', Rule::in(['nurse', 'caregiver'])],
-            'password' => ['required_if:access_enabled,true', 'string', 'min:8'],
+            'role' => ['sometimes', Rule::in(UserRole::employeeAccessValues())],
+            'password' => ['nullable'],
+            'link_user_id' => ['sometimes', 'integer'],
             'send_instructions' => ['sometimes', 'boolean'],
         ];
     }

@@ -47,6 +47,20 @@ describe("UserFormView facility", () => {
     setUser(admin);
   });
 
+  it("shows the employee email conflict in the email field", async () => {
+    createUser.mockRejectedValue({ response: { data: { errors: { email: ["An employee with this email already exists."] } } } });
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("#name").setValue("Maria Souza");
+    await wrapper.get("#email").setValue("maria@test.com");
+    await wrapper.get("#password").setValue("senha-segura-123");
+    await wrapper.get("#password-confirmation").setValue("senha-segura-123");
+    await wrapper.get("input[type='radio'][value='caregiver']").setValue(true);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(wrapper.text()).toContain("Já existe um funcionário com este e-mail.");
+  });
+
   it("starts with the admin facility and sends the chosen one on create", async () => {
     createUser.mockResolvedValue({ id: 9, name: "Maria", email: "maria@test.com", facility_id: 2, status: "active", roles: ["caregiver"] });
     const wrapper = mountForm();
@@ -67,6 +81,20 @@ describe("UserFormView facility", () => {
     expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ facility_id: 2 }));
   });
 
+  it.each(["nutritionist", "kitchen"])("creates a user with the %s role", async (role) => {
+    createUser.mockResolvedValue({ id: 9, name: "Maria", email: "maria@test.com", facility_id: 1, status: "active", roles: [role] });
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("#name").setValue("Maria Souza");
+    await wrapper.get("#email").setValue("maria@test.com");
+    await wrapper.get("#password").setValue("senha-segura-123");
+    await wrapper.get("#password-confirmation").setValue("senha-segura-123");
+    await wrapper.get(`input[type='radio'][value='${role}']`).setValue(true);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ role }));
+  });
+
   it("loads the user facility when editing", async () => {
     routeParams.id = "5";
     fetchUser.mockResolvedValue({ id: 5, name: "Rita", email: "rita@test.com", facility_id: 2, status: "active", roles: ["nurse"] });
@@ -79,5 +107,30 @@ describe("UserFormView facility", () => {
     await flushPromises();
 
     expect(updateUser).toHaveBeenCalledWith(5, expect.objectContaining({ facility_id: 2 }));
+  });
+
+  it.each([
+    [5, "Ao salvar, esta pessoa será desconectada de todos os dispositivos."],
+    [admin.id, "Ao salvar, suas outras sessões serão encerradas."],
+  ])("warns that the sessions end only while a new password is typed (user %i)", async (id, text) => {
+    routeParams.id = String(id);
+    fetchUser.mockResolvedValue({ id, name: "Rita", email: "rita@test.com", facility_id: 1, status: "active", roles: ["admin"] });
+    const wrapper = mountForm();
+    await flushPromises();
+    const notice = "[data-test='password-sessions-notice']";
+
+    expect(wrapper.find(notice).exists()).toBe(false);
+    await wrapper.get("#password").setValue("nova-senha-123");
+    expect(wrapper.get(`${notice} span:last-child`).text()).toBe(text);
+    await wrapper.get("#password").setValue("");
+    expect(wrapper.find(notice).exists()).toBe(false);
+  });
+
+  it("does not warn about sessions when creating a user", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("#password").setValue("nova-senha-123");
+
+    expect(wrapper.find("[data-test='password-sessions-notice']").exists()).toBe(false);
   });
 });

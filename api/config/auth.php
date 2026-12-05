@@ -92,6 +92,8 @@ return [
     |
     */
 
+    'password_recovery_min_response_ms' => env('PASSWORD_RECOVERY_MIN_RESPONSE_MS', 1000),
+
     'passwords' => [
         'users' => [
             'provider' => 'users',
@@ -100,6 +102,34 @@ return [
             'throttle' => 60,
         ],
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Session Lifetime
+    |--------------------------------------------------------------------------
+    |
+    | A login (access token) ends after this many minutes without use, or this
+    | many minutes after it was created, whichever comes first. Empty or zero
+    | values fall back to the defaults: 12 hours and 7 days.
+    |
+    */
+
+    'session_idle_minutes' => (int) env('AUTH_SESSION_IDLE_MINUTES') ?: 12 * 60,
+
+    'session_max_minutes' => (int) env('AUTH_SESSION_MAX_MINUTES') ?: 7 * 24 * 60,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Login Code
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, an account with a recent wrong password also needs a code
+    | sent by e-mail to sign in. Enable it only after validating the e-mail
+    | delivery of the installation (docs/email.md).
+    |
+    */
+
+    'login_code_enabled' => (bool) env('LOGIN_CODE_ENABLED', false),
 
     /*
     |--------------------------------------------------------------------------

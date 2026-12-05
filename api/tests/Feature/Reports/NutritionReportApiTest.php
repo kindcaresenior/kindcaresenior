@@ -198,12 +198,14 @@ it('uses the prescription in effect at period end even if deactivated later', fu
         'valid_from' => '2026-01-01 00:00:00',
         'valid_until' => '2026-06-15 10:00:00',
     ]);
-    // valid_until with a date only: the last day of the period still counts.
+    // valid_until is an exclusive instant (TASK-728d): 2026-06-01 00:00 UTC is
+    // 21:00 of 31/05 in São Paulo, inside the last local day, so it counts.
+    // (2026-05-31 00:00 UTC would be the evening of 30/05 and would not.)
     $prescription($this->residentA2, [
         'hydration_target_ml' => 2000,
         'is_active' => false,
         'valid_from' => '2026-01-01 00:00:00',
-        'valid_until' => '2026-05-31 00:00:00',
+        'valid_until' => '2026-06-01 00:00:00',
     ]);
     // The current prescription (June) must not leak into the May report.
     $prescription($this->residentA, [

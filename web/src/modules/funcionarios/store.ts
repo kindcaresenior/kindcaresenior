@@ -5,7 +5,8 @@ import {
   deleteEmployee,
   fetchEmployee,
   listEmployees,
-  updateEmployee
+  updateEmployee,
+  type EmployeeListFilters,
 } from "./api";
 import type { Employee, EmployeePayload } from "./types";
 import { extractApiErrorLocalized, type Translator } from "@/shared/errors";
@@ -28,15 +29,16 @@ export const useEmployeeStore = defineStore("employees", () => {
   const facilityId = ref<number | null>(null);
 
   // Only the latest list request may update the state: an older response
-  // must never replace the list of the facility selected now.
+  // must never replace the list of the facility, search, filters or page
+  // selected now. Every list request goes through here.
   let loadRequest = 0;
 
-  const loadAll = async (page: number = 1) => {
+  const loadAll = async (page: number = 1, filters: EmployeeListFilters = {}) => {
     const request = ++loadRequest;
     loading.value = true;
     error.value = null;
     try {
-      const result = await listEmployees(page, facilityId.value);
+      const result = await listEmployees(page, facilityId.value, filters);
       if (request !== loadRequest) return;
       employees.value = result.data;
       pagination.value = {
