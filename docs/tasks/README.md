@@ -314,6 +314,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-762](TASK-762-pharmacy-edit-and-wing-label.md) | **Web:** esconder o editar da Farmácia de quem não pode editar, corrigir o texto do estoque nos cartões e corrigir "Ala Ala A" na ficha do residente | Commitada | `fix/TASK-762-pharmacy-edit-and-wing-label` |
 | [TASK-764](TASK-764-suspend-prescription-error.md) | **API:** erro 500 ao suspender medicamento com horário fixo no MariaDB | Implementada, para review | `fix/TASK-764-suspend-prescription-error` |
 | [TASK-765](TASK-765-facility-delete-protection.md) | **API + Web:** fechar instituição sem vínculos ativos, preservando o histórico | Em revisão — decisões confirmadas, aguarda autorização para implementar | `fix/TASK-765-facility-delete-protection` |
+| [TASK-768](TASK-768-deleted-facility-history-report.md) | **API + Web:** consultar o histórico de instituições fechadas no relatório de Evoluções de Enfermagem (piloto) | Planejada, para review — aguarda a 765 e a decisão de quem consulta | `feature/TASK-768-deleted-facility-history-report` |
 
 #### Dependências
 
