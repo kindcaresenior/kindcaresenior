@@ -313,6 +313,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-761](TASK-761-caregiver-storage-locations-error.md) | **Web:** cuidador vê erro de permissão nas telas de medicamentos | Commitada | `fix/TASK-761-caregiver-storage-locations-error` |
 | [TASK-762](TASK-762-pharmacy-edit-and-wing-label.md) | **Web:** esconder o editar da Farmácia de quem não pode editar, corrigir o texto do estoque nos cartões e corrigir "Ala Ala A" na ficha do residente | Commitada | `fix/TASK-762-pharmacy-edit-and-wing-label` |
 | [TASK-764](TASK-764-suspend-prescription-error.md) | **API:** erro 500 ao suspender medicamento com horário fixo no MariaDB | Implementada, para review | `fix/TASK-764-suspend-prescription-error` |
+| [TASK-765](TASK-765-facility-delete-protection.md) | **API + Web:** fechar instituição sem vínculos ativos, preservando o histórico | Em revisão — decisões confirmadas, aguarda autorização para implementar | `fix/TASK-765-facility-delete-protection` |
 
 #### Dependências
 
