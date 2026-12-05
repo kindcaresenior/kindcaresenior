@@ -91,8 +91,8 @@ it('migration creates the general location only for facilities without an active
     loc($deletedOnly)->delete();
     $has = Facility::factory()->create();
     $existing = loc($has, ['code' => 'mine']);
-    $trashedFacility = Facility::factory()->create();
-    $trashedFacility->delete();
+    $closedFacility = Facility::factory()->create();
+    $closedFacility->forceFill(['closed_at' => now()])->save();
 
     runGeneralMigration();
 
@@ -100,7 +100,7 @@ it('migration creates the general location only for facilities without an active
         expect(StorageLocation::where('facility_id', $facility->id)->where('name', 'Armário Geral')->where('is_active', true)->count())->toBe(1);
     }
     expect(StorageLocation::where('facility_id', $has->id)->pluck('id')->all())->toBe([$existing->id])
-        ->and(StorageLocation::where('facility_id', $trashedFacility->id)->count())->toBe(0);
+        ->and(StorageLocation::where('facility_id', $closedFacility->id)->count())->toBe(0);
 });
 
 it('migration uses general_2 when general is taken by a soft-deleted row and is idempotent', function () {

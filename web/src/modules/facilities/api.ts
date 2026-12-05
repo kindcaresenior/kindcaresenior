@@ -20,15 +20,18 @@ export interface Facility {
   whatsapp?: string | null;
   technical_manager?: string | null;
   bed_capacity?: number | null;
-  status: "active" | "inactive";
-  /** Present only on list responses (withCount). */
+  /**
+   * Present only on list responses: has active residents, employees or users.
+   * "Ativa"/"Em uso" are derived from it; closed facilities are never listed.
+   */
+  in_use?: boolean;
   occupied_beds?: number;
   active_employees?: number;
 }
 
 export type FacilityUnitType = "headquarters" | "branch";
 
-export type FacilityPayload = Omit<Facility, "id">;
+export type FacilityPayload = Omit<Facility, "id" | "in_use">;
 
 export interface FacilityListParams {
   search?: string;
@@ -52,7 +55,7 @@ export interface FacilityPage {
 
 export interface FacilitySummary {
   total: number;
-  active: number;
+  in_use: number;
   headquarters: number;
   branches: number;
   bed_capacity: number;
@@ -152,6 +155,18 @@ export async function updateFacility(
   return data.data;
 }
 
-export async function deleteFacility(id: number): Promise<void> {
-  await api.delete(`/facilities/${id}`);
+/** Active links block the closing; warnings stay with the closed facility. */
+export interface FacilityClosingReview {
+  active_links: Record<"residents" | "employees" | "users", number>;
+  warnings: Record<string, number>;
+}
+
+export async function fetchFacilityClosingReview(id: number): Promise<FacilityClosingReview> {
+  const { data } = await api.get<{ data: FacilityClosingReview }>(`/facilities/${id}/closing-review`);
+  return data.data;
+}
+
+/** Permanent: the facility leaves the list and is never reopened. */
+export async function closeFacility(id: number): Promise<void> {
+  await api.post(`/facilities/${id}/close`);
 }

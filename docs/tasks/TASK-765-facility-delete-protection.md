@@ -1,6 +1,6 @@
 # TASK-765 — Fechar uma instituição sem vínculos ativos
 
-**Status:** Em revisão. Decisões 1 a 4 confirmadas em 05/12. Aguarda a autorização para iniciar a implementação.\
+**Status:** Implementada, para review. Os ajustes do review de 05/12 foram aplicados (decisões A1, B1 e C). Falta a conferência de concorrência em MariaDB.\
 **Branch:** `fix/TASK-765-facility-delete-protection`\
 **Prioridade:** alta.
 
@@ -12,17 +12,87 @@ Em **Instituição**, o administrador pode excluir uma unidade que tem residente
 
 Na instalação da Hostinger, com o código do `main`, o responsável confirmou uma exclusão que deixou `status = active` e `deleted_at` preenchido. Os vínculos continuaram operando: a equipe continuou com acesso e as doses continuaram sendo geradas. Antes do deploy nessa instalação, decidir com o responsável entre recriar o banco ou regularizar os vínculos da unidade. O banco local tem uma instituição e nenhuma excluída.
 
-## Situação atual na branch (modelo anterior)
+## Implementação
 
-A branch implementa o modelo anterior, com inativação reversível e exclusão lógica:
+- **Banco:** a migration `2026_12_05_000001_close_facilities_with_closed_at` cria `closed_at`, copia o `deleted_at` de unidades já excluídas para `closed_at` e remove `status` e `deleted_at`. A migration de dados do "Armário Geral" passou a funcionar com os dois esquemas, porque os testes a executam de novo.
+- **API:**
+  - `GET /api/facilities/{facility}/closing-review` devolve `active_links` e `warnings`.
+  - `POST /api/facilities/{facility}/close` fecha sob trava e recusa com 409 (`FACILITY_IN_USE`). Não existe mais `DELETE`.
+  - A unidade fechada responde 404 ao abrir, editar, conferir ou fechar, e sai da lista e do resumo da rede. O resumo devolve `in_use` no lugar de `active`.
+  - `FacilityService::lockForAssignment()` recusa unidade fechada para usuário, funcionário, residente (cadastro e reativação) e ala (`WingService`).
+- **Web:**
+  - A ação **Fechar instituição** abre a tela de conferência (`FacilityCloseDialog`). Se a API recusar na confirmação, a conferência é recarregada.
+  - O selo e o filtro mostram só **Ativa** e **Em uso**, e o formulário perdeu o campo de status.
+  - Os textos em pt-BR e en, o guia e `docs/modules/usuarios-e-funcionarios.md` foram atualizados.
+- **Conferência no navegador (05/12):** a 1280 e a 360 px, em pt-BR, com o banco local migrado:
+  - a unidade com vínculos ativos mostra o que impede e não deixa confirmar;
+  - uma unidade de teste só com avisos ("Unidade de teste TASK-765") foi fechada, e a API passou a responder 404 para ela;
+  - a unidade fica fechada no banco local.
 
-- `FacilityService::delete()` recusa com 409 (`FACILITY_IN_USE`) quando há vínculo ativo, sob trava da linha da instituição. Sem vínculo ativo, exclui direto, com `SoftDeletes`.
-- A edição permite `active` ↔ `inactive` e impede desativar uma unidade em uso.
-- A lista calcula `in_use` e aceita o filtro `status=in_use`. A Web tem selo, filtro e um diálogo para a recusa.
-- Usuários e funcionários passam por `FacilityService::lockForAssignment()`. A criação e a reativação de residente e a criação de ala ainda ficam fora dessa trava.
-- Os FormRequests de usuário, funcionário e ala recusam uma instituição excluída (`withoutTrashed`).
+## Ajustes do review (05/12/2026)
 
-Estas partes servem para qualquer modelo: a contagem de vínculos ativos, o 409 e a trava. O que depende das decisões abaixo é a inativação reversível, a exclusão lógica e os textos que falam em "desativar" e "Ative-a" (erros, guia `team.messages.ts` e `docs/modules/usuarios-e-funcionarios.md`).
+Os quatro pontos foram confirmados no código. **Decisões do responsável (05/12):** A1, B1 e C (as doses pendentes ficam). O banco da Hostinger é de teste e será apagado e recriado no deploy. Todos os ajustes foram aplicados e estão listados no fim de cada ponto.
+
+### 1. P1 · O agendador gera doses para a unidade fechada
+
+`MedicationScheduleGenerator::generateForDate()` escolhe as prescrições pelo status da prescrição, pelo medicamento e pela vigência. Ele não consulta a unidade nem o status do residente.
+
+O responsável pelo review reproduziu o caso: uma unidade fechada com um residente de alta e uma prescrição ainda ativa recebeu três doses novas no dia seguinte.
+
+**A causa é anterior à 765:** uma unidade aberta também gera doses para residente que saiu (alta, transferência externa ou óbito) enquanto a prescrição continuar ativa. Na unidade fechada, isso fica pior, porque ninguém vê nem administra essas doses.
+
+**Decisão A — alcance da correção:**
+
+| Opção | Consequência |
+|---|---|
+| **A1 (recomendada)** Na 765, não gerar doses para unidade fechada (`closed_at` preenchido). Abrir uma task própria para o status do residente. | Resolve o fechamento sem decisão clínica. Prescrições e doses históricas ficam como estão. |
+| **A2** Na 765, também não gerar doses para residente que saiu (alta, transferido, óbito). | Cobre a causa, mas muda o comportamento das unidades abertas. Precisa de testes da agenda e da Adesão. Licença e hospitalização continuam fora, porque são decisão clínica. |
+
+Em qualquer opção, as doses pendentes já geradas não são apagadas: nada é movido nem apagado no fechamento (decisão 2).
+
+**Aplicado (A1):**
+- `generateForDate()` ignora as prescrições de residentes de unidade fechada.
+- A checagem fica só na geração diária, não em `appliesOn()`. Uma sincronização que achasse a prescrição sem efeito apagaria as doses pendentes, e o fechamento não move nem apaga nada.
+- Há teste em `MedicationScheduleGeneratorTest`.
+- A situação do residente que saiu precisa de task própria. Ela ainda não foi aberta.
+
+### 2. P2 · O formulário de funcionário oferece alas de unidade fechada
+
+`GET /api/wings?facility_id=…` (`IndexWingRequest`) aceita qualquer instituição existente. O formulário de funcionário (`EmployeeFormView.vue`, via `web/src/modules/wings/api.ts`) carrega as alas da unidade do funcionário. Ao abrir um funcionário inativo de uma unidade fechada, a tela oferece alas que a gravação depois recusa.
+
+**Aplicado:**
+- `IndexWingRequest` aceita só unidades abertas e responde 422 para uma unidade fechada. Há teste em `WingAssignmentTest`.
+- A tela não precisou mudar: o seletor de unidade do formulário só lista unidades abertas, e a lista de alas não é preenchida quando a API recusa.
+
+### 3. P2 · O resultado do fechamento pode atingir o diálogo de outra instituição
+
+Em `FacilityListView.vue`, `confirmClose()` espera a resposta da API e depois fecha o diálogo aberto ou repassa o erro para ele, sem conferir qual instituição está aberta naquele momento.
+
+Exemplo: o administrador confirma o fechamento de A, dispensa o diálogo e abre B antes da resposta. O sucesso de A fecha o diálogo de B, e uma falha de A aparece no diálogo de B.
+
+**Aplicado:**
+- `confirmClose()` só altera o diálogo se ele ainda mostrar a mesma instituição.
+- Com o diálogo dispensado, uma falha aparece em um aviso flutuante (toast), e o sucesso também.
+- Há teste com a resposta atrasada em `FacilityListView.test.ts`.
+
+### 4. Deploy · usuários ativos de uma unidade excluída antes da 765
+
+A migration copia `deleted_at` para `closed_at` e não mexe nos vínculos. Na Hostinger, a unidade excluída ainda tem vínculos ativos. Depois do deploy, ela fica fechada, mas os usuários ativos dela continuam entrando, porque `EnsureActiveUser` só confere o status da conta.
+
+**Decisão B — o que fazer antes ou durante o deploy:**
+
+| Opção | Consequência |
+|---|---|
+| **B1 (recomendada)** Regularizar à mão antes do deploy, ou recriar o banco (MVP). A migration recusa rodar se uma unidade excluída tiver vínculo ativo, com uma mensagem que lista as unidades. | O deploy não deixa uma unidade fechada em uso. Exige agir antes de publicar. |
+| **B2** Só regularizar à mão, sem a checagem na migration | Mais simples, mas depende de lembrar. |
+| **B3** Bloquear no `EnsureActiveUser` o acesso de quem pertence a uma unidade fechada | Protege em qualquer caso, com uma consulta a mais por requisição. Pelo ciclo, isso só acontece com dados anteriores à 765. |
+
+**Aplicado (B1):**
+- A migration recusa rodar enquanto houver unidade excluída com vínculo ativo e lista quais são.
+- Há teste em `tests/RealTransactions/CloseFacilitiesMigrationTest.php`.
+- Na Hostinger, o banco será recriado.
+
+**Decisão C — doses do legado:** se a unidade da Hostinger tiver prescrições ativas, a opção A1 já impede novas doses depois do deploy. As doses pendentes existentes continuam lá. Confirmar se elas podem ficar, ou se a regularização deve suspender essas prescrições.
 
 ## Vínculo ativo
 
@@ -83,16 +153,16 @@ No MVP, o banco pode ser recriado, então não há conversão de `inactive` lega
 
 ## Critérios de aceite
 
-- [ ] Cada tipo de vínculo ativo impede o fechamento, com 409 (`FACILITY_IN_USE`). Vínculos históricos, alas, locais de armazenamento e medicamentos não impedem.
-- [ ] Só o administrador fecha. A tela mostra os vínculos que impedem e os avisos antes da confirmação. A API confere de novo sob trava ao confirmar.
-- [ ] Avisos (escalas, plantões futuros, estoque, alas, locais) não impedem o fechamento, e nada é movido ou apagado.
-- [ ] Não existe mais `facilities.status`. A unidade aparece como Ativa ou Em uso, conforme os vínculos ativos.
-- [ ] Unidade aberta: todos os dados, inclusive o CNPJ, podem ser editados. Unidade fechada: a edição é recusada.
-- [ ] Um cadastro novo com o CNPJ de uma unidade fechada é recusado.
-- [ ] O fechamento é definitivo: nenhuma chamada à API reabre ou edita a unidade.
-- [ ] O cadastro, o ID e os registros vinculados permanecem no banco e continuam acessíveis pelas relações. A unidade sai da lista operacional e do resumo da rede.
-- [ ] A unidade fechada é recusada como destino e em reativações: usuário, funcionário, residente e ala.
-- [ ] Em MariaDB, cadastro, movimentação ou reativação simultâneos ao fechamento preservam a regra: ou o vínculo é gravado e o fechamento é recusado, ou o fechamento acontece e o vínculo é recusado. Registrar se a conferência foi automatizada ou manual.
-- [ ] Selos, filtros e confirmações em pt-BR e en, conferidos em computador e celular.
-- [ ] O guia descreve o fechamento.
-- [ ] Pest, Pint, Vitest, lint e build passam.
+- [x] Cada tipo de vínculo ativo impede o fechamento, com 409 (`FACILITY_IN_USE`). Vínculos históricos, alas, locais de armazenamento e medicamentos não impedem.
+- [x] Só o administrador fecha. A tela mostra os vínculos que impedem e os avisos antes da confirmação. A API confere de novo sob trava ao confirmar.
+- [x] Avisos (escalas, plantões futuros, estoque, alas, locais) não impedem o fechamento, e nada é movido ou apagado.
+- [x] Não existe mais `facilities.status`. A unidade aparece como Ativa ou Em uso, conforme os vínculos ativos.
+- [x] Unidade aberta: todos os dados, inclusive o CNPJ, podem ser editados. Unidade fechada: a edição é recusada.
+- [x] Um cadastro novo com o CNPJ de uma unidade fechada é recusado.
+- [x] O fechamento é definitivo: nenhuma chamada à API reabre ou edita a unidade.
+- [x] O cadastro, o ID e os registros vinculados permanecem no banco e continuam acessíveis pelas relações. A unidade sai da lista operacional e do resumo da rede.
+- [x] A unidade fechada é recusada como destino e em reativações: usuário, funcionário, residente e ala.
+- [ ] Em MariaDB, cadastro, movimentação ou reativação simultâneos ao fechamento preservam a regra: ou o vínculo é gravado e o fechamento é recusado, ou o fechamento acontece e o vínculo é recusado. Registrar se a conferência foi automatizada ou manual. **Pendente:** os testes cobrem uma unidade fechada depois da validação (trava no serviço), mas não duas transações simultâneas reais.
+- [x] Selos, filtros e confirmações em pt-BR e en, conferidos em computador e celular. A tela foi conferida em pt-BR; o inglês, pelos testes de troca de idioma e de paridade das chaves.
+- [x] O guia descreve o fechamento.
+- [x] Pest, Pint, Vitest, lint e build passam.

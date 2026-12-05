@@ -86,9 +86,9 @@ export const ptBR = {
         "Para alterar, no computador clique em “Ações da unidade” na linha da instituição e escolha “Editar”. No celular, use o botão “Editar” no cartão.",
         "Para vincular uma ala, abra uma instituição já cadastrada, digite em “Buscar ala para vincular” e escolha a ala. Uma ala em uso por residentes ou funcionários não mostra o botão “Desvincular”.",
         "Clique em “Salvar” no fim do formulário.",
-        "Para excluir, use “Excluir” no menu “Ações da unidade” ou no cartão e confirme em “Confirmar”.",
+        "Para fechar, use “Fechar instituição” no menu “Ações da unidade” ou no cartão. Confira a lista e confirme em “Fechar definitivamente”.",
       ],
-      tip: "O endereço cadastrado é usado no painel SOS e nas emergências. Exclua só uma instituição cadastrada por engano: o sistema não impede a exclusão de uma que já tem residentes e equipe.",
+      tip: "O endereço cadastrado é usado no painel SOS e nas emergências. Enquanto a instituição estiver aberta, todos os dados podem ser corrigidos, inclusive o CNPJ. Uma instituição “Em uso” tem residentes, funcionários ou usuários ativos e não pode ser fechada. O fechamento é definitivo: a instituição sai da lista, não pode mais ser editada nem reaberta, e o CNPJ dela não pode ser usado em outro cadastro. Os registros e o histórico ficam guardados, mas o aplicativo ainda não tem uma tela para consultá-los.",
     },
   },
 };
@@ -181,9 +181,9 @@ export const en: typeof ptBR = {
         "To change a facility, on a computer click “Facility actions” on its row and choose “Edit”. On a phone, use the “Edit” button on its card.",
         "To link a wing, open a facility that is already registered, type in “Search for a wing to link” and choose the wing. A wing in use by residents or employees does not show the “Unlink” button.",
         "Click “Save facility” at the end of the form.",
-        "To delete, use “Delete” in the “Facility actions” menu or on the card, and confirm with “Confirm”.",
+        "To close it, use “Close facility” in the “Facility actions” menu or on the card. Review the list and confirm with “Close permanently”.",
       ],
-      tip: "The registered address is used in the SOS panel and in emergencies. Delete only a facility registered by mistake: the system does not prevent deleting one that already has residents and staff.",
+      tip: "The registered address is used in the SOS panel and in emergencies. While the facility is open, all its data can be corrected, including the CNPJ. A facility “In use” has active residents, employees or users and cannot be closed. Closing is permanent: the facility leaves the list, can no longer be edited or reopened, and its CNPJ cannot be used by another record. Its records and history are kept, but the app does not yet have a screen for viewing them.",
     },
   },
 };

@@ -28,12 +28,15 @@ class UserService
     public function create(User $actor, array $data): User
     {
         return DB::transaction(function () use ($actor, $data) {
+            $facilityId = $actor->facilityIdFor($data['facility_id'] ?? null);
+            FacilityService::lockForAssignment($facilityId);
+
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
                 'password' => $data['password'],
-                'facility_id' => $actor->facilityIdFor($data['facility_id'] ?? null),
+                'facility_id' => $facilityId,
                 'status' => $data['status'] ?? 'active',
                 'photo_url' => $data['photo_url'] ?? null,
             ]);
@@ -56,6 +59,15 @@ class UserService
 
             if (array_key_exists('facility_id', $data)) {
                 $data['facility_id'] = $actor->facilityIdFor($data['facility_id']);
+            }
+
+            $facilityId = array_key_exists('facility_id', $data) ? $data['facility_id'] : $target->facility_id;
+            $active = ($data['status'] ?? $target->status->value) === Status::Active->value;
+            $moving = $facilityId !== $target->facility_id;
+            // Moving (the linked employee moves too) or reactivating: the
+            // facility must be open until saved.
+            if ($moving || ($active && $target->status !== Status::Active)) {
+                FacilityService::lockForAssignment($facilityId);
             }
 
             $target->update($data);

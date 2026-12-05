@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Enums\FacilityUnitType;
-use App\Enums\Status;
 use App\Rules\Cnpj;
 use Illuminate\Validation\Rule;
 
@@ -36,7 +35,6 @@ class StoreFacilityRequest extends FacilityRequest
             'bed_capacity' => ['nullable', 'integer', 'between:1,1000'],
             'attach_wing_ids' => ['sometimes', 'array'],
             'attach_wing_ids.*' => ['integer', 'distinct', 'min:1'],
-            'status' => ['sometimes', 'in:'.implode(',', Status::values())],
         ];
     }
 }

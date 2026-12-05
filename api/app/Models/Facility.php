@@ -3,17 +3,16 @@
 namespace App\Models;
 
 use App\Enums\FacilityUnitType;
-use App\Enums\Status;
 use Database\Factories\FacilityFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Facility extends Model
 {
     /** @use HasFactory<FacilityFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory;
 
     protected $fillable = [
         'name',
@@ -33,7 +32,6 @@ class Facility extends Model
         'whatsapp',
         'technical_manager',
         'bed_capacity',
-        'status',
     ];
 
     public function users(): HasMany
@@ -51,10 +49,25 @@ class Facility extends Model
         return $this->hasMany(Employee::class);
     }
 
+    /**
+     * Facilities still in operation. A closed facility keeps its record for the
+     * history, so this is applied explicitly by operational queries instead of
+     * a global scope that would hide it from relations.
+     */
+    public function scopeOperational(Builder $query): void
+    {
+        $query->whereNull('closed_at');
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->closed_at !== null;
+    }
+
     protected function casts(): array
     {
         return [
-            'status' => Status::class,
+            'closed_at' => 'datetime',
             'unit_type' => FacilityUnitType::class,
             'bed_capacity' => 'integer',
         ];

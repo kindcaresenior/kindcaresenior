@@ -25,7 +25,7 @@ class IndexFacilityRequest extends FormRequest
         return [
             'search' => ['sometimes', 'nullable', 'string', 'max:100'],
             'state' => ['sometimes', 'nullable', 'string', Rule::in(self::STATES)],
-            'status' => ['sometimes', 'nullable', 'string', Rule::in(['active', 'inactive'])],
+            'status' => ['sometimes', 'nullable', 'string', Rule::in(['active', 'in_use'])],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];

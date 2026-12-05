@@ -4,18 +4,20 @@ import { createPinia, setActivePinia } from "pinia";
 import { setUser } from "@/shared/stores/auth";
 import { useToast } from "@/shared/composables/useToast";
 import { useFacilitiesStore } from "../store";
-import type { Facility, FacilityPage, FacilitySummary } from "../api";
+import type { Facility, FacilityClosingReview, FacilityPage, FacilitySummary } from "../api";
 
 const fetchFacilityPage = vi.fn();
 const fetchFacilitySummary = vi.fn();
-const deleteFacility = vi.fn();
+const closeFacility = vi.fn();
+const fetchFacilityClosingReview = vi.fn();
 
 vi.mock("../api", () => ({
   fetchFacilities: vi.fn(),
   fetchFacility: vi.fn(),
   fetchFacilityPage: (...args: unknown[]) => fetchFacilityPage(...args),
   fetchFacilitySummary: (...args: unknown[]) => fetchFacilitySummary(...args),
-  deleteFacility: (...args: unknown[]) => deleteFacility(...args),
+  closeFacility: (...args: unknown[]) => closeFacility(...args),
+  fetchFacilityClosingReview: (...args: unknown[]) => fetchFacilityClosingReview(...args),
   createFacility: vi.fn(),
   updateFacility: vi.fn(),
 }));
@@ -33,7 +35,6 @@ function facility(overrides: Partial<Facility> = {}): Facility {
     zip: null,
     phone: null,
     email: null,
-    status: "active",
     ...overrides,
   };
 }
@@ -54,13 +55,28 @@ function page(items: Facility[], overrides: Partial<FacilityPage["meta"]> = {}):
 function summary(overrides: Partial<FacilitySummary> = {}): FacilitySummary {
   return {
     total: 3,
-    active: 3,
+    in_use: 2,
     headquarters: 1,
     branches: 2,
     bed_capacity: 180,
     occupied_beds: 166,
     occupancy_rate: 0.922,
     active_employees: 64,
+    ...overrides,
+  };
+}
+
+function review(overrides: Partial<FacilityClosingReview> = {}): FacilityClosingReview {
+  return {
+    active_links: { residents: 0, employees: 0, users: 0 },
+    warnings: {
+      staff_shifts: 0,
+      on_call_shifts: 0,
+      schedule_cycles: 0,
+      medications_in_stock: 0,
+      wings: 1,
+      storage_locations: 0,
+    },
     ...overrides,
   };
 }
@@ -84,10 +100,12 @@ describe("FacilityListView", () => {
     });
     fetchFacilityPage.mockReset();
     fetchFacilitySummary.mockReset();
-    deleteFacility.mockReset();
+    closeFacility.mockReset();
+    fetchFacilityClosingReview.mockReset();
     fetchFacilityPage.mockResolvedValue(page([]));
     fetchFacilitySummary.mockResolvedValue(summary());
-    deleteFacility.mockResolvedValue(undefined);
+    closeFacility.mockResolvedValue(undefined);
+    fetchFacilityClosingReview.mockResolvedValue(review());
     const { toasts } = useToast();
     toasts.value.splice(0);
   });
@@ -98,7 +116,7 @@ describe("FacilityListView", () => {
 
   it("renders the list of facilities", async () => {
     fetchFacilityPage.mockResolvedValue(
-      page([facility({ id: 1, name: "Repouso Sao Lucas" }), facility({ id: 2, name: "Casa Betania", status: "inactive" })]),
+      page([facility({ id: 1, name: "Repouso Sao Lucas" }), facility({ id: 2, name: "Casa Betania", in_use: true })]),
     );
 
     const wrapper = mountList();
@@ -127,10 +145,10 @@ describe("FacilityListView", () => {
     await flushPromises();
 
     expect(wrapper.find("[data-test=\"new-facility\"]").exists()).toBe(false);
-    // No actions column, no row menu, no edit/delete (table or mobile cards).
+    // No actions column, no row menu, no edit/close (table or mobile cards).
     expect(wrapper.findAll("[data-test^=\"row-menu-\"]")).toHaveLength(0);
     expect(wrapper.findAll("[data-test^=\"edit-facility-\"]")).toHaveLength(0);
-    expect(wrapper.findAll("[data-test^=\"delete-facility-\"]")).toHaveLength(0);
+    expect(wrapper.findAll("[data-test^=\"close-facility-\"]")).toHaveLength(0);
     expect(wrapper.findAll("[data-test=\"facility-table\"] th").map((th) => th.text())).not.toContain(
       "Ações",
     );
@@ -148,6 +166,7 @@ describe("FacilityListView", () => {
     expect(wrapper.find("[data-test=\"summary-staff\"]").text()).toBe("64");
     expect(wrapper.text()).toContain("166 leitos ocupados");
     expect(wrapper.text()).toContain("1 Matriz / 2 Filiais");
+    expect(wrapper.text()).toContain("2 em uso");
   });
 
   it("shows an em dash when the network has no occupancy rate", async () => {
@@ -193,12 +212,15 @@ describe("FacilityListView", () => {
       page: 1,
     });
 
-    await wrapper.find("[data-test=\"filter-status\"]").setValue("inactive");
+    await wrapper.find("[data-test=\"filter-status\"]").setValue("in_use");
     await flushPromises();
     expect(fetchFacilityPage.mock.calls.at(-1)?.[0]).toMatchObject({
-      status: "inactive",
+      status: "in_use",
       page: 1,
     });
+    // There is no stored status anymore: only the derived ones are offered.
+    expect(wrapper.findAll("[data-test=\"filter-status\"] option").map((option) => option.attributes("value")))
+      .toEqual(["", "active", "in_use"]);
   });
 
   it("searches after the 300ms debounce", async () => {
@@ -332,44 +354,176 @@ describe("FacilityListView", () => {
 
   /* ---------- Delete ---------- */
 
-  it("deletes only after the confirmation", async () => {
+  /* ---------- Close ---------- */
+
+  async function openClosing(wrapper: ReturnType<typeof mountList>) {
+    await wrapper.find("[data-test=\"row-menu-1\"]").trigger("click");
+    await wrapper.find("[data-test=\"close-facility-1\"]").trigger("click");
+    await flushPromises();
+  }
+
+  it("closes only after the review and the confirmation", async () => {
     fetchFacilityPage.mockResolvedValue(page([facility()]));
     const wrapper = mountList();
     await flushPromises();
 
-    await wrapper.find("[data-test=\"row-menu-1\"]").trigger("click");
-    await wrapper.find("[data-test=\"delete-facility-1\"]").trigger("click");
+    await openClosing(wrapper);
+
+    // Review open, nothing closed yet. Warnings do not block.
+    const dialog = wrapper.find("[data-test=\"facility-closing\"]");
+    expect(fetchFacilityClosingReview).toHaveBeenCalledWith(1);
+    expect(dialog.text()).toContain("O fechamento é definitivo.");
+    expect(dialog.text()).toContain("Alas vinculadas: 1");
+    expect(dialog.text()).not.toContain("Plantões futuros");
+    expect(wrapper.find("[data-test=\"closing-blocking\"]").exists()).toBe(false);
+    expect(closeFacility).not.toHaveBeenCalled();
+
+    await wrapper.find("[data-test=\"closing-confirm\"]").trigger("click");
     await flushPromises();
 
-    // Dialog open, nothing deleted yet.
-    expect(wrapper.find("[data-test=\"confirm-action\"]").exists()).toBe(true);
-    expect(deleteFacility).not.toHaveBeenCalled();
-
-    await wrapper.find("[data-test=\"confirm-action\"]").trigger("click");
-    await flushPromises();
-
-    expect(deleteFacility).toHaveBeenCalledTimes(1);
-    expect(deleteFacility).toHaveBeenCalledWith(1);
-    // The current page and the summary are reloaded after the delete.
+    expect(closeFacility).toHaveBeenCalledTimes(1);
+    expect(closeFacility).toHaveBeenCalledWith(1);
+    // The current page and the summary are reloaded after the closing.
     expect(fetchFacilityPage).toHaveBeenCalledTimes(2);
     expect(fetchFacilitySummary).toHaveBeenCalledTimes(2);
+    expect(wrapper.find("[data-test=\"facility-closing\"]").exists()).toBe(false);
+    expect(useToast().toasts.value[0]).toMatchObject({ message: "Instituição fechada.", type: "success" });
   });
 
-  it("keeps the row and shows an error toast when the delete fails", async () => {
-    fetchFacilityPage.mockResolvedValue(page([facility()]));
-    deleteFacility.mockRejectedValue(new Error("boom"));
+  it("does not allow closing while the facility has active links", async () => {
+    fetchFacilityPage.mockResolvedValue(page([facility({ in_use: true })]));
+    fetchFacilityClosingReview.mockResolvedValue(review({ active_links: { residents: 2, employees: 0, users: 1 } }));
     const wrapper = mountList();
     await flushPromises();
 
-    await wrapper.find("[data-test=\"row-menu-1\"]").trigger("click");
-    await wrapper.find("[data-test=\"delete-facility-1\"]").trigger("click");
-    await wrapper.find("[data-test=\"confirm-action\"]").trigger("click");
+    await openClosing(wrapper);
+
+    const blocking = wrapper.find("[data-test=\"closing-blocking\"]");
+    expect(blocking.text()).toContain("Residentes ativos: 2");
+    expect(blocking.text()).toContain("Usuários ativos: 1");
+    expect(blocking.text()).not.toContain("Funcionários");
+    expect(wrapper.find("[data-test=\"closing-confirm\"]").attributes("disabled")).toBeDefined();
+
+    await wrapper.find("[data-test=\"closing-cancel\"]").trigger("click");
+    expect(wrapper.find("[data-test=\"facility-closing\"]").exists()).toBe(false);
+    expect(closeFacility).not.toHaveBeenCalled();
+  });
+
+  it("reloads the review when the API finds active links at the confirmation", async () => {
+    fetchFacilityPage.mockResolvedValue(page([facility()]));
+    fetchFacilityClosingReview
+      .mockResolvedValueOnce(review())
+      .mockResolvedValueOnce(review({ active_links: { residents: 0, employees: 1, users: 0 } }));
+    closeFacility.mockRejectedValue({
+      response: {
+        status: 409,
+        data: { code: "FACILITY_IN_USE", message: "The facility has active residents, employees or users and cannot be closed." },
+      },
+    });
+    const wrapper = mountList();
     await flushPromises();
 
-    expect(deleteFacility).toHaveBeenCalledTimes(1);
+    await openClosing(wrapper);
+    await wrapper.find("[data-test=\"closing-confirm\"]").trigger("click");
+    await flushPromises();
+
+    expect(fetchFacilityClosingReview).toHaveBeenCalledTimes(2);
+    expect(wrapper.find("[data-test=\"closing-changed\"]").exists()).toBe(true);
+    expect(wrapper.find("[data-test=\"closing-blocking\"]").text()).toContain("Funcionários ativos: 1");
+    expect(wrapper.find("[data-test=\"closing-confirm\"]").attributes("disabled")).toBeDefined();
     expect(wrapper.findAll("[data-test=\"facility-row\"]")).toHaveLength(1);
-    expect(useToast().toasts.value).toHaveLength(1);
-    expect(useToast().toasts.value[0].type).toBe("error");
+    expect(useToast().toasts.value).toHaveLength(0);
+  });
+
+  it("keeps the row and shows the error in the review when closing fails", async () => {
+    fetchFacilityPage.mockResolvedValue(page([facility()]));
+    closeFacility.mockRejectedValue(new Error("boom"));
+    const wrapper = mountList();
+    await flushPromises();
+
+    await openClosing(wrapper);
+    await wrapper.find("[data-test=\"closing-confirm\"]").trigger("click");
+    await flushPromises();
+
+    expect(closeFacility).toHaveBeenCalledTimes(1);
+    expect(wrapper.find("[data-test=\"closing-error\"]").text()).toBe("Não foi possível fechar a instituição.");
+    expect(wrapper.findAll("[data-test=\"facility-row\"]")).toHaveLength(1);
+    // The admin can try again.
+    expect(wrapper.find("[data-test=\"closing-confirm\"]").attributes("disabled")).toBeUndefined();
+  });
+
+  it("shows the review error with a retry when it cannot be loaded", async () => {
+    fetchFacilityPage.mockResolvedValue(page([facility()]));
+    fetchFacilityClosingReview.mockRejectedValueOnce(new Error("boom")).mockResolvedValueOnce(review());
+    const wrapper = mountList();
+    await flushPromises();
+
+    await openClosing(wrapper);
+    expect(wrapper.find("[data-test=\"closing-load-error\"]").text()).toContain("Não foi possível conferir a instituição.");
+    expect(wrapper.find("[data-test=\"closing-confirm\"]").attributes("disabled")).toBeDefined();
+
+    await wrapper.find("[data-test=\"closing-load-error\"] button").trigger("click");
+    await flushPromises();
+    expect(wrapper.find("[data-test=\"closing-confirm\"]").attributes("disabled")).toBeUndefined();
+  });
+
+  it("closes from the mobile card too", async () => {
+    fetchFacilityPage.mockResolvedValue(page([facility()]));
+    const wrapper = mountList();
+    await flushPromises();
+
+    await wrapper.find("[data-test=\"close-facility-card-1\"]").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find("[data-test=\"facility-closing\"]").exists()).toBe(true);
+    expect(wrapper.find("[data-test=\"close-facility-card-1\"]").attributes("aria-label")).toBe(`Fechar ${facility().name}`);
+  });
+
+  it("keeps the dialog of another facility when a late closing answer arrives", async () => {
+    fetchFacilityPage.mockResolvedValue(page([facility({ id: 1 }), facility({ id: 2, name: "Casa Betânia" })]));
+    let finish!: (value?: unknown) => void;
+    let refuse!: (reason: unknown) => void;
+    closeFacility.mockImplementation(() => new Promise((resolve, reject) => {
+      finish = resolve;
+      refuse = reject;
+    }));
+    const wrapper = mountList();
+    await flushPromises();
+
+    // Confirm A, dismiss it and open B before A answers.
+    await openClosing(wrapper);
+    await wrapper.find("[data-test=\"closing-confirm\"]").trigger("click");
+    await wrapper.find("[data-test=\"closing-cancel\"]").trigger("click");
+    await wrapper.find("[data-test=\"close-facility-card-2\"]").trigger("click");
+    await flushPromises();
+
+    finish();
+    await flushPromises();
+    expect(wrapper.find("[data-test=\"facility-closing\"]").exists()).toBe(true);
+    expect(wrapper.find("[role=\"dialog\"]").text()).toContain("Fechar Casa Betânia");
+    expect(useToast().toasts.value[0]).toMatchObject({ message: "Instituição fechada.", type: "success" });
+
+    // A failure of B's own request, answered after it was dismissed, goes to a toast.
+    await wrapper.find("[data-test=\"closing-confirm\"]").trigger("click");
+    await wrapper.find("[data-test=\"closing-cancel\"]").trigger("click");
+    await openClosing(wrapper);
+    refuse(new Error("boom"));
+    await flushPromises();
+    expect(wrapper.find("[data-test=\"closing-error\"]").exists()).toBe(false);
+    expect(wrapper.find("[role=\"dialog\"]").text()).toContain(`Fechar ${facility().name}`);
+    expect(useToast().toasts.value.at(-1)).toMatchObject({ message: "Não foi possível fechar a instituição.", type: "error" });
+  });
+
+  it("shows Em uso or Ativa from the active links", async () => {
+    fetchFacilityPage.mockResolvedValue(page([
+      facility({ id: 1, in_use: true }),
+      facility({ id: 2, in_use: false }),
+    ]));
+    const wrapper = mountList();
+    await flushPromises();
+
+    const labels = wrapper.findAll("[data-test=\"facility-row\"] [data-test=\"row-status\"]").map((badge) => badge.text());
+    expect(labels).toEqual(["Em uso", "Ativa"]);
   });
 
   /* ---------- Empty states ---------- */

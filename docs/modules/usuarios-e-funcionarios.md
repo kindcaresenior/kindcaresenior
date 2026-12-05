@@ -94,6 +94,7 @@ Em **Configurações**, o cartão **Sessões ativas** mostra a toda pessoa os di
 - Respeite a tabela da seção 2: vínculo só pela tela de funcionário, papel vindo do funcionário.
 - Use as listas de papéis de cada cadastro. A do usuário é `AVAILABLE_ROLES` (`web/src/shared/composables/usePermission.ts`). O formulário e o modal de vínculo usam a mesma lista de funcionário, ampliada pela TASK-738.
 - `facility_id` em escrita: o admin pode enviar para usuário e funcionário (exceção TASK-709 no `AGENTS.md`); os outros papéis usam sempre a própria unidade.
+- Uma unidade fechada (`closed_at`) não é aceita como destino nem para reativar alguém. Uma unidade com usuário ou funcionário ativo está em uso e não pode ser fechada (TASK-765).
 - Ao concluir uma task citada aqui, **atualize a coluna "Situação"** deste documento no mesmo PR.
 
 ## Tasks relacionadas
