@@ -1,10 +1,10 @@
 # TASK-765 — Fechar uma instituição sem vínculos ativos
 
-**Status:** Implementada, para review. Os ajustes do review de 05/12 foram aplicados (decisões A1, B1 e C). Falta a conferência de concorrência em MariaDB.\
+**Status:** Concluída (na `develop`, `b81a938`). Falta a conferência de concorrência em MariaDB.\
 **Branch:** `fix/TASK-765-facility-delete-protection`\
 **Prioridade:** alta.
 
-A primeira entrega desta task não depende da transferência de residentes ([TASK-769](TASK-769-resident-transfer.md)), de logística de medicamentos nem de reescrever relatórios. Ela só impede que uma unidade em uso seja fechada e garante que uma unidade fechada saia da operação sem perder o histórico.
+A primeira entrega desta task não depende da transferência de residentes ([TASK-769](../TASK-769-resident-transfer.md)), de logística de medicamentos nem de reescrever relatórios. Ela só impede que uma unidade em uso seja fechada e garante que uma unidade fechada saia da operação sem perder o histórico.
 
 ## Problema
 

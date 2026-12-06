@@ -1,6 +1,6 @@
 # TASK-764 — Erro 500 ao suspender um medicamento com horário fixo
 
-**Status:** Implementada, para review.\
+**Status:** Commitada (`a4da1ae`).\
 **Branch:** `fix/TASK-764-suspend-prescription-error`\
 **Prioridade:** alta. Corrigir antes de publicar o guia ([TASK-755c](TASK-755c-guide-content.md)), que ensina essa ação.
 

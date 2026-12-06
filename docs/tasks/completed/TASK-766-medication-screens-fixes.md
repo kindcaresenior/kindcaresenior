@@ -1,9 +1,9 @@
 # TASK-766 — Ajustes nas telas de Medicamentos
 
-**Status:** Implementada, para review. Item 5: opção A (decisão de 05/12/2026).\
+**Status:** Concluída (na `develop`, `a954731`).\
 **Branch:** `fix/TASK-766-medication-screens-fixes`
 
-Defeitos encontrados ao conferir o guia de uso ([TASK-755c](TASK-755c-guide-content.md)). São só do frontend: a API já está correta.
+Defeitos encontrados ao conferir o guia de uso ([TASK-755c](../TASK-755c-guide-content.md)). São só do frontend: a API já está correta.
 
 ## Itens
 

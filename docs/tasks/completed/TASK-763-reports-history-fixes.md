@@ -1,8 +1,8 @@
 # TASK-763 — Ajustes em Ocupação, Estoque, Histórico e tela inicial
 
-**Status:** Implementada, para review.\
+**Status:** Concluída (na `develop`, `21bd622`).\
 **Branch:** `fix/TASK-763-reports-history-fixes`\
-**Depende de:** nada pendente. Encontrada ao conferir o guia ([TASK-755c](TASK-755c-guide-content.md)).\
+**Depende de:** nada pendente. Encontrada ao conferir o guia ([TASK-755c](../TASK-755c-guide-content.md)).\
 **Referências:** `web/src/modules/reports/` (`messages.ts`, `views/StockReportView.vue`), `web/src/modules/home/views/` (`HistoryView.vue`, `Home.vue`), `web/src/router/index.ts`, `api/app/Policies/AuditLogPolicy.php`.
 
 ## 1. Ocupação diz que não há capacidade de leitos

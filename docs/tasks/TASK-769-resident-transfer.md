@@ -2,7 +2,7 @@
 
 **Status:** Adiada. Retomar quando a transferência interna for uma necessidade do piloto. As decisões abaixo continuam em aberto.\
 **Branch:** `feature/TASK-769a-resident-transfer-api`, `feature/TASK-769b-resident-transfer-reports`, `feature/TASK-769c-resident-transfer-web`\
-**Depende de:** [TASK-765](TASK-765-facility-delete-protection.md), que define como a unidade fecha e qual trava recusa destinos fechados.
+**Depende de:** [TASK-765](completed/TASK-765-facility-delete-protection.md), que define como a unidade fecha e qual trava recusa destinos fechados.
 
 ## Por que está adiada
 

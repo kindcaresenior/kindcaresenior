@@ -1,8 +1,8 @@
 # TASK-768 — Consultar o histórico de instituições fechadas nos relatórios
 
-**Status:** Planejada, em revisão. Aguarda a [TASK-765](TASK-765-facility-delete-protection.md) definir como a unidade fecha e as decisões 1 a 4 abaixo. A decisão 1 (quem consulta) bloqueia a implementação.\
+**Status:** Planejada, em revisão. Aguarda a [TASK-765](completed/TASK-765-facility-delete-protection.md) definir como a unidade fecha e as decisões 1 a 4 abaixo. A decisão 1 (quem consulta) bloqueia a implementação.\
 **Branch:** `feature/TASK-768-deleted-facility-history-report`\
-**Depende de:** [TASK-765](TASK-765-facility-delete-protection.md), que define como identificar uma unidade fechada.
+**Depende de:** [TASK-765](completed/TASK-765-facility-delete-protection.md), que define como identificar uma unidade fechada.
 
 **Sem transferências internas**, o piloto usa os vínculos existentes. A unidade de uma evolução é a do residente (`residents.facility_id`). Se a [TASK-769](TASK-769-resident-transfer.md) entrar depois, ela precisa preservar a atribuição das evoluções à unidade em que ocorreram, conforme a decisão de histórico que ainda será confirmada lá (decisão 1 da 769). Esse ajuste e o aceite integrado pertencem à 769.
 

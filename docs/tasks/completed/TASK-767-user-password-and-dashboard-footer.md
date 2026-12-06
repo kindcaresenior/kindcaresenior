@@ -1,9 +1,9 @@
 # TASK-767 — Confirmação de senha do usuário e rodapé do painel
 
-**Status:** Implementada, para review. Item 2: os links ficam (decisão de 05/12/2026).\
+**Status:** Concluída (na `develop`, `455beff`).\
 **Branch:** `fix/TASK-767-user-password-and-dashboard-footer`
 
-Dois ajustes pequenos do frontend, encontrados ao conferir o guia de uso ([TASK-755c](TASK-755c-guide-content.md)).
+Dois ajustes pequenos do frontend, encontrados ao conferir o guia de uso ([TASK-755c](../TASK-755c-guide-content.md)).
 
 ## Itens
 
@@ -25,7 +25,7 @@ Opções avaliadas:
 
 | Opção | O que faz |
 |---|---|
-| **A (recomendada)** | Remover os três agora. "Privacidade" e "Termos" voltam com as páginas da [TASK-754a](TASK-754a-terms-of-use-page.md) e da [TASK-754b](TASK-754b-privacy-page.md). Para ajuda, já existe o ícone **?** no topo. |
+| **A (recomendada)** | Remover os três agora. "Privacidade" e "Termos" voltam com as páginas da [TASK-754a](../TASK-754a-terms-of-use-page.md) e da [TASK-754b](../TASK-754b-privacy-page.md). Para ajuda, já existe o ícone **?** no topo. |
 | **B** | Como A, mas "Suporte" vira um link para `/ajuda`. |
 
 ## Implementação (05/12/2026)

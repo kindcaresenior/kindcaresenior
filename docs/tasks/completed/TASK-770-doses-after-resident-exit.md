@@ -1,6 +1,6 @@
 # TASK-770 — Doses geradas para residente que saiu
 
-**Status:** Implementada, para review. Decisão 6A aplicada. Falta a conferência de concorrência em MariaDB. Especificação revista duas vezes em 05/12 depois dos reviews. Decisões tomadas em 05/12: 1A, 2A, 3B, 3.1A, 4A e 5 (com 2A).\
+**Status:** Concluída (na `develop`, `bae57c2`). Falta a conferência de concorrência em MariaDB.\
 **Branch:** `fix/TASK-770-doses-after-resident-exit`\
 **Prioridade:** alta. A agenda e a Adesão à Medicação ficam erradas em qualquer unidade.\
 **Origem:** review da [TASK-765](TASK-765-facility-delete-protection.md) (05/12/2026). A 765 resolveu só o caso da unidade fechada (decisão A1).
