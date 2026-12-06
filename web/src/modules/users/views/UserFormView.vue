@@ -170,8 +170,13 @@ function validate(): boolean {
   if (!isEditing.value && !form.password) {
     fieldErrors.password = t("users.messages.errors.password");
   }
-  if (form.password && form.password_confirmation && passwordMismatch.value) {
-    fieldErrors.password_confirmation = t("users.form.password.mismatch");
+  // A new password needs a matching confirmation, also when it was left
+  // empty: a typo would lock the person out (TASK-767). Both empty on edit
+  // keeps the current password.
+  if (form.password && form.password !== form.password_confirmation) {
+    fieldErrors.password_confirmation = t(
+      form.password_confirmation ? "users.form.password.mismatch" : "users.form.password.confirmRequired",
+    );
   }
   if (!form.role) fieldErrors.role = t("users.messages.errors.role");
 

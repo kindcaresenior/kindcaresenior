@@ -95,6 +95,45 @@ describe("UserFormView facility", () => {
     expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ role }));
   });
 
+  it.each([
+    ["", "Repita a senha para confirmar."],
+    ["senha-errada-123", "As senhas não coincidem"],
+  ])("refuses a new password with confirmation \"%s\" without calling the API", async (confirmation, message) => {
+    const wrapper = mountForm();
+    await flushPromises();
+    await wrapper.get("#name").setValue("Maria Souza");
+    await wrapper.get("#email").setValue("maria@test.com");
+    await wrapper.get("#password").setValue("senha-segura-123");
+    await wrapper.get("#password-confirmation").setValue(confirmation);
+    await wrapper.get("input[type='radio'][value='caregiver']").setValue(true);
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+
+    expect(createUser).not.toHaveBeenCalled();
+    expect(wrapper.get("#password-confirmation").attributes("aria-invalid")).toBe("true");
+    expect(wrapper.text()).toContain(message);
+  });
+
+  it("refuses changing a password on edit with an empty confirmation, and keeps it when both stay empty", async () => {
+    routeParams.id = "5";
+    fetchUser.mockResolvedValue({ id: 5, name: "Rita", email: "rita@test.com", facility_id: 2, status: "active", roles: ["nurse"] });
+    updateUser.mockResolvedValue({ id: 5, name: "Rita", email: "rita@test.com", facility_id: 2, status: "active", roles: ["nurse"] });
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.get("#password").setValue("nova-senha-123");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(updateUser).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("Repita a senha para confirmar.");
+
+    await wrapper.get("#password").setValue("");
+    await wrapper.get("form").trigger("submit");
+    await flushPromises();
+    expect(updateUser).toHaveBeenCalledTimes(1);
+    expect(updateUser.mock.calls[0][1]).not.toHaveProperty("password");
+  });
+
   it("loads the user facility when editing", async () => {
     routeParams.id = "5";
     fetchUser.mockResolvedValue({ id: 5, name: "Rita", email: "rita@test.com", facility_id: 2, status: "active", roles: ["nurse"] });
