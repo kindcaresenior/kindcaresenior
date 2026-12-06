@@ -148,6 +148,17 @@ describe("StockReportView", () => {
     );
   });
 
+  it("não mostra filtro de período: o estoque é uma foto do momento", async () => {
+    fetchStockReport.mockResolvedValue(stockReport);
+    const { wrapper } = await mountView();
+
+    // TASK-763: the API does not filter stock by period.
+    expect(wrapper.find("[data-test='report-period-filter']").exists()).toBe(false);
+    expect(wrapper.findAll("button").filter((b) => b.text().includes("Aplicar"))).toHaveLength(1);
+    expect(wrapper.find("[data-test='filter-apply']").exists()).toBe(true);
+    expect(wrapper.get("[data-test='report-generated-at']").text()).toMatch(/— Foto do momento$/);
+  });
+
   it("links to the stock movement history", async () => {
     fetchStockReport.mockResolvedValue(stockReport);
     const { wrapper } = await mountView();
@@ -199,6 +210,23 @@ describe("StockReportView", () => {
     expect(wrapper.find("[data-test='back-to-reports']").attributes("href")).toBe(
       "/reports",
     );
+  });
+
+  it("exportar o CSV da página 2 mantém a tabela na página 2", async () => {
+    fetchStockReport.mockResolvedValue({ ...stockReport, rows: makeRows(25) });
+    downloadReportCsv.mockResolvedValue(undefined);
+    const { wrapper } = await mountView();
+
+    await wrapper.find("[data-test='next-page']").trigger("click");
+    expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 2 de 3");
+
+    // TASK-763: the fresh dates go only in the request, not in the screen filters.
+    await wrapper.find("[data-test='report-export']").trigger("click");
+    await flushPromises();
+
+    expect(downloadReportCsv).toHaveBeenCalledOnce();
+    expect(wrapper.find("[data-test='pagination-page']").text()).toBe("Página 2 de 3");
+    expect(wrapper.findAll("[data-test='report-card']")[0].text()).toContain("Medicamento 11");
   });
 
   it("não mostra paginação quando tudo cabe em uma página", async () => {

@@ -62,6 +62,8 @@ const activeError = computed(() => residentsStore.activeCountError);
 
 // Visível para quem abre a tela de registro de ingestão (`meta.roles`).
 const canRegisterIntake = computed(() => canAccess(NUTRITION_ROUTES.intakeRegister));
+// Same rule as the route (and the API): caregivers cannot register residents (TASK-763).
+const canCreateResident = computed(() => canAccess("resident-new"));
 
 function goToIntake() {
   router.push({ name: NUTRITION_ROUTES.intakeRegister });
@@ -136,7 +138,7 @@ function retryResidents() {
             {{ t("home.dashboard.intakeShortcut") }}
           </button>
           <button
-            v-if="showDashboard"
+            v-if="showDashboard && canCreateResident"
             class="btn-primary"
             data-test="new-record-btn"
             @click="goToNewResident"

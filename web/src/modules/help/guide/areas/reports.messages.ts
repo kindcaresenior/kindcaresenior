@@ -65,7 +65,7 @@ export const ptBR = {
       title: "Consultar o estoque e as movimentações",
       steps: [
         "Abra “Relatórios” e clique em “Estoque”.",
-        "Digite em “Buscar por nome, princípio ativo ou lote” ou preencha “Vence em até (dias)”. Depois clique em “Aplicar”, ao lado de “Limpar filtros”.",
+        "Digite em “Buscar por nome, princípio ativo ou lote” ou preencha “Vence em até (dias)”. Depois clique em “Aplicar”.",
         "Marque “Abaixo do mínimo” ou “Controlados” para filtrar na hora.",
         "Veja os indicadores e a coluna “Nível” de cada medicamento: “Zerado”, “Abaixo do mínimo” ou “Normal”.",
         "Para baixar a posição do estoque, clique em “Exportar CSV”.",
@@ -166,7 +166,7 @@ export const en: typeof ptBR = {
       title: "Check stock and stock movements",
       steps: [
         "Open “Reports” and click “Stock”.",
-        "Type in “Search by name, active ingredient or lot” or fill in “Expires within (days)”. Then click “Apply”, next to “Clear filters”.",
+        "Type in “Search by name, active ingredient or lot” or fill in “Expires within (days)”. Then click “Apply”.",
         "Check “Below minimum” or “Controlled” to filter at once.",
         "See the indicators and the “Level” column of each medication: “Out of stock”, “Below minimum” or “Regular”.",
         "To download the stock position, click “Export CSV”.",

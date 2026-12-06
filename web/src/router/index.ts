@@ -3,7 +3,7 @@ import HomeView from "@/modules/home/views/Home.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
 import { metaAllowsUser } from "./access";
-import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { HISTORY_ROLES, REPORTS_HUB_ROLES } from "@/modules/reports/constants";
 import { NUTRITION_DASHBOARD_ROLES, NUTRITION_ENTRY_PATH, NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
@@ -33,7 +33,8 @@ export const routes = [
     path: "/dashboard/history",
     name: "dashboard-history",
     component: () => import("@/modules/home/views/HistoryView.vue"),
-    meta: { requiresAuth: true },
+    // Same roles as the AuditLogPolicy behind its data (TASK-763).
+    meta: { requiresAuth: true, roles: HISTORY_ROLES },
   },
   {
     path: "/esqueci-senha",
