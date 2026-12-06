@@ -80,12 +80,12 @@ function apiError(status: number, data: object) {
   return { response: { status, data } };
 }
 
-async function mountView() {
+async function mountView(roles: string[] = ["admin"]) {
   const pinia = createPinia();
   setActivePinia(pinia);
   setUser({
     id: 1, name: "User", email: "user@test.com",
-    facility_id: 1, status: "active", roles: ["admin"],
+    facility_id: 1, status: "active", roles,
   });
   const router = buildRouter();
   const wrapper = mount(StorageLocationListView, {
@@ -107,6 +107,18 @@ describe("StorageLocationListView", () => {
     deleteStorageLocation.mockResolvedValue({ id: 1, message: "ok" });
     listLinkedMedications.mockReset().mockResolvedValue([]);
     reassignStorageLocation.mockReset();
+  });
+
+  it("mostra a lixeira só ao administrador; a enfermagem continua criando, editando e movendo", async () => {
+    mockLinkedLocation();
+    const { wrapper } = await mountView(["nurse"]);
+
+    expect(wrapper.find("[data-test='delete-1']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='delete-3']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='edit-1']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='move-1']").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Novo Local");
+    wrapper.unmount();
   });
 
   it("renderiza título e botão de adicionar", async () => {

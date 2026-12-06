@@ -211,6 +211,7 @@ export const ptBR = {
       lateAlerts: "{count} alerta | {count} alertas",
       activeDrugs: "{count} Fármaco Ativo | {count} Fármacos Ativos",
       openPharmacy: "Abrir Farmácia",
+      openStorageLocations: "Locais de Armazenamento",
       timelineTitle: "Registro em Tempo Real",
       timelineSubtitle: "Últimas checagens e movimentações na casa",
       timelineLink: "Ver agenda completa",
@@ -238,8 +239,6 @@ export const ptBR = {
         "O controle de psicotrópicos e antimicrobianos exige conferência de assinatura farmacêutica ao dar baixa física.",
       conformityControlled: "Controlados",
       conformityThermolabile: "Termolábeis",
-      exportPdf: "Exportar Livro Anvisa (PDF)",
-      exportXlsx: "Planilha de Rastreio (.XLSX)",
     },
 
     /** Cabeçalhos de tabela: farmácia e agenda compartilham os mesmos. */
@@ -488,6 +487,8 @@ export const ptBR = {
       stockEntryRequiresActive:
         "Para registrar estoque inicial, o medicamento precisa estar ativo.",
       errorInitialQuantity: "Informe uma quantidade inicial maior que zero.",
+      errorUnit: "Escolha a unidade de medida.",
+      unitSaved: "{unit} (unidade cadastrada)",
       activeLabel: "Medicamento Ativo no Catálogo",
       activeHint:
         "Disponível para seleção nas prescrições médicas e checagem de horários pela equipe de enfermagem.",
@@ -518,7 +519,6 @@ export const ptBR = {
       locationPlaceholder: "Selecione o local de armazenamento...",
       batchNumberLabel: "Número do Lote",
       batchNumberPlaceholder: "Ex: LT-2024-88A",
-      quantityUnit: "unidades",
       expirationDateLabel: "Data de Validade",
        storageLocationLabel: "Local de Armazenamento de Destino",
       noStorageLocations: "Nenhum local de armazenamento ativo foi encontrado.",
@@ -827,6 +827,7 @@ export const en: typeof ptBR = {
       lateAlerts: "{count} alert | {count} alerts",
       activeDrugs: "{count} Active Drug | {count} Active Drugs",
       openPharmacy: "Open pharmacy",
+      openStorageLocations: "Storage locations",
       timelineTitle: "Real-time log",
       timelineSubtitle: "Latest checks and movements in the house",
       timelineLink: "See full schedule",
@@ -854,8 +855,6 @@ export const en: typeof ptBR = {
         "Psychotropic and antimicrobial control requires checking the pharmacist signature on physical withdrawal.",
       conformityControlled: "Controlled",
       conformityThermolabile: "Thermolabile",
-      exportPdf: "Export Anvisa log (PDF)",
-      exportXlsx: "Traceability spreadsheet (.XLSX)",
     },
 
     table: {
@@ -1092,6 +1091,8 @@ export const en: typeof ptBR = {
       stockEntryRequiresActive:
         "To register initial stock, the medication must be active.",
       errorInitialQuantity: "Enter an initial quantity greater than zero.",
+      errorUnit: "Choose the unit of measure.",
+      unitSaved: "{unit} (saved unit)",
       activeLabel: "Medication active in the catalog",
       activeHint:
         "Available for selection in medical prescriptions and schedule checks by the nursing team.",
@@ -1122,7 +1123,6 @@ export const en: typeof ptBR = {
       locationPlaceholder: "Select the storage location...",
       batchNumberLabel: "Batch number",
       batchNumberPlaceholder: "Ex: BT-2024-88A",
-      quantityUnit: "units",
       expirationDateLabel: "Expiration date",
       storageLocationLabel: "Destination storage location",
       noStorageLocations: "No active storage locations were found.",

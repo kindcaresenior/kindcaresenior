@@ -118,6 +118,7 @@ const submitBlocked = computed(
 );
 
 const STOCK_FIELDS = [
+  "stock_unit",
   "stock_quantity",
   "lot_number",
   "expiration_date",
@@ -127,6 +128,8 @@ const STOCK_FIELDS = [
 
 const validateStock = (): boolean => {
   const next: Record<string, string> = {};
+  // The API refuses an empty unit; the form always sends the field (TASK-766).
+  if (!form.stock_unit) next.stock_unit = t("medications.form.errorUnit");
   if (form.register_stock) {
     if (!(Number(form.stock_quantity) > 0))
       next.stock_quantity = t("medications.form.errorInitialQuantity");
@@ -468,7 +471,8 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="unidade"
-                  >{{ t("medications.form.unitLabel") }}</label
+                  >{{ t("medications.form.unitLabel") }}
+                  <span class="text-error">*</span></label
                 >
                 <div class="relative">
                   <select
@@ -476,6 +480,9 @@ const submit = async () => {
                     v-model="form.stock_unit"
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-stock-unit"
+                    aria-required="true"
+                    :aria-invalid="fieldErrors.stock_unit ? true : undefined"
+                    :aria-describedby="fieldErrors.stock_unit ? 'erro-unidade' : undefined"
                   >
                     <option disabled value="">
                       {{ t("medications.form.unitPlaceholder") }}
@@ -489,6 +496,15 @@ const submit = async () => {
                     >expand_more</span
                   >
                 </div>
+                <p
+                  v-if="fieldErrors.stock_unit"
+                  id="erro-unidade"
+                  class="text-xs text-error mt-1.5"
+                  role="alert"
+                  data-test="error-stock-unit"
+                >
+                  {{ fieldErrors.stock_unit }}
+                </p>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

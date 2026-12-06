@@ -3,6 +3,7 @@ import { computed, onMounted } from "vue";
 import { storeToRefs } from "pinia";
 import { useMedicationsModuleStore } from "../store";
 import { usePermission } from "@/shared/composables/usePermission";
+import { useRouteAccess } from "@/router/access";
 import { useLocale, useTranslator } from "@/i18n";
 import { parseDate } from "@/shared/utils";
 import { getFormLabelKey, SHIFT_PEAK_LABEL_KEYS } from "../constants";
@@ -11,6 +12,8 @@ import type { MedicationSchedule } from "../api";
 
 const store = useMedicationsModuleStore();
 const { hasRole } = usePermission();
+const { canAccess } = useRouteAccess();
+const canOpenStorage = computed(() => canAccess("storage-locations"));
 const {
   schedules,
   medications,
@@ -454,6 +457,16 @@ onMounted(() => {
             {{ t('medications.hub.openPharmacy') }}
             <span class="material-symbols-outlined text-sm">arrow_forward</span>
           </RouterLink>
+          <!-- The only way to storage locations on a phone (TASK-766). -->
+          <RouterLink
+            v-if="canOpenStorage"
+            :to="{ name: 'storage-locations' }"
+            class="mt-2 w-full py-2.5 px-4 rounded-xl border border-primary text-primary label-md flex items-center justify-center gap-2 hover:bg-primary/5 transition-colors h-12"
+            data-test="btn-open-storage-locations"
+          >
+            <span class="material-symbols-outlined text-sm">shelves</span>
+            {{ t('medications.hub.openStorageLocations') }}
+          </RouterLink>
         </div>
       </div>
     </div>
@@ -601,28 +614,6 @@ onMounted(() => {
               >
             </div>
           </div>
-        </div>
-        <div class="space-y-2 pt-2 border-t border-surface-variant/60">
-          <button
-            type="button"
-            class="w-full py-2 px-3 rounded-xl border border-surface-variant hover:bg-surface-container text-on-surface label-md flex items-center justify-center gap-2 transition-colors h-11"
-            data-test="btn-export-pdf"
-          >
-            <span class="material-symbols-outlined text-base text-on-surface-variant"
-              >picture_as_pdf</span
-            >
-            {{ t('medications.hub.exportPdf') }}
-          </button>
-          <button
-            type="button"
-            class="w-full py-2 px-3 rounded-xl border border-surface-variant hover:bg-surface-container text-on-surface label-md flex items-center justify-center gap-2 transition-colors h-11"
-            data-test="btn-export-xlsx"
-          >
-            <span class="material-symbols-outlined text-base text-on-surface-variant"
-              >table_view</span
-            >
-            {{ t('medications.hub.exportXlsx') }}
-          </button>
         </div>
       </div>
     </div>

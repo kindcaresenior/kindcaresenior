@@ -3,6 +3,7 @@ import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { createRouter, createMemoryHistory } from "vue-router";
 import { setUser } from "../../../shared/stores/auth";
+import { createAppTestRouter } from "@/test/appRouter";
 
 const listSchedules = vi.fn();
 const listMedications = vi.fn();
@@ -115,7 +116,7 @@ const createTestRouter = () => {
   });
 };
 
-const mountWithUser = async (userRoles: string[]) => {
+const mountWithUser = async (userRoles: string[], makeRouter = createTestRouter) => {
   const pinia = createPinia();
   setActivePinia(pinia);
   setUser({
@@ -127,7 +128,7 @@ const mountWithUser = async (userRoles: string[]) => {
     roles: userRoles,
   });
 
-  const router = createTestRouter();
+  const router = makeRouter();
   const wrapper = mount(MedicationsHubView, {
     global: { plugins: [pinia, router] },
   });
@@ -176,6 +177,25 @@ describe("MedicationsHubView", () => {
       const { wrapper } = await mountWithUser([role]);
       expect(wrapper.find("[data-test='btn-stock-in']").exists()).toBe(true);
       expect(wrapper.find("[data-test='btn-new-schedule']").exists()).toBe(true);
+    }
+  });
+
+  it("leva a Locais de Armazenamento quem abre a rota, e não tem botões de exportação", async () => {
+    listSchedules.mockResolvedValue([]);
+    listMedications.mockResolvedValue([]);
+    listStockAlerts.mockResolvedValue([]);
+
+    // The app's real route roles decide the link (TASK-766).
+    for (const [role, visible] of [["admin", true], ["nurse", true], ["caregiver", false]] as const) {
+      const { wrapper } = await mountWithUser([role], createAppTestRouter);
+      const link = wrapper.find("[data-test='btn-open-storage-locations']");
+      expect(link.exists()).toBe(visible);
+      if (visible) {
+        expect(link.text()).toContain("Locais de Armazenamento");
+        expect(link.attributes("href")).toBe("/medicamentos/locais-armazenamento");
+      }
+      expect(wrapper.find("[data-test='btn-export-pdf']").exists()).toBe(false);
+      expect(wrapper.find("[data-test='btn-export-xlsx']").exists()).toBe(false);
     }
   });
 
