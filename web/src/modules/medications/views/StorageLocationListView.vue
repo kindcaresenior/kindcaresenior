@@ -4,6 +4,7 @@ import { storeToRefs } from "pinia";
 import { useMedicationsModuleStore } from "../store";
 import { useTranslator } from "@/i18n";
 import { useToast } from "@/shared/composables/useToast";
+import { usePermission } from "@/shared/composables/usePermission";
 import { extractApiErrorLocalized, type ApiErrorLike, type Translator } from "@/shared/errors";
 import type { StorageLocation, StorageLocationWithCount } from "../api";
 import StorageLocationActionDialog from "../components/StorageLocationActionDialog.vue";
@@ -16,6 +17,7 @@ const { t, te } = useTranslator();
 const translator = { t, te } satisfies Translator;
 const store = useMedicationsModuleStore();
 const { push } = useToast();
+const { isAdmin } = usePermission();
 
 const searchQuery = ref("");
 const showDialog = ref(false);
@@ -395,7 +397,9 @@ function iconOptionLabel(labelKey: string): string {
               >
                 <span aria-hidden="true" class="material-symbols-outlined text-sm">drive_file_move</span>
               </button>
+              <!-- Only the admin may delete (the API answers 403 otherwise), TASK-766. -->
               <button
+                v-if="isAdmin"
                 type="button"
                 :data-test="`delete-${loc.id}`"
                 :aria-label="t('medications.storageLocations.deleteButton')"

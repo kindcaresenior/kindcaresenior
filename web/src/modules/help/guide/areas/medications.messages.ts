@@ -89,7 +89,7 @@ export const ptBR = {
     storage: {
       title: "Cadastrar e manter os locais de armazenamento",
       steps: [
-        "No computador, clique em “Medicamentos” no menu lateral e depois em “Locais de Armazenamento”.",
+        "No computador, clique em “Medicamentos” no menu lateral e depois em “Locais de Armazenamento”. No celular, toque em “Remédios” na barra de baixo e depois em “Locais de Armazenamento”.",
         "Para criar um local, clique em “Novo Local”, preencha “Nome” e “Código” e escolha o “Ícone do local”.",
         "Deixe “Ativo” marcado para o local aparecer na entrada de estoque. Depois, clique em “Salvar”.",
         "Para corrigir um local, clique no lápis “Editar” da linha, altere os dados e clique em “Salvar alterações”.",
@@ -100,11 +100,11 @@ export const ptBR = {
     deleteStorage: {
       title: "Excluir um local de armazenamento",
       steps: [
-        "No computador, clique em “Medicamentos” no menu lateral e depois em “Locais de Armazenamento”.",
+        "No computador, clique em “Medicamentos” no menu lateral e depois em “Locais de Armazenamento”. No celular, toque em “Remédios” na barra de baixo e depois em “Locais de Armazenamento”.",
         "Se o local tiver medicamentos, use antes “Mover medicamentos”.",
         "Clique na lixeira “Excluir” da linha e confirme em “Excluir”.",
       ],
-      tip: "A lixeira também aparece para a enfermagem, mas o sistema só aceita a exclusão feita por um administrador. O último local ativo não pode ser excluído.",
+      tip: "Só o administrador vê a lixeira. A enfermagem cria e corrige locais e move medicamentos entre eles. O último local ativo não pode ser excluído.",
     },
   },
 };
@@ -200,7 +200,7 @@ export const en: typeof ptBR = {
     storage: {
       title: "Register and keep the storage locations",
       steps: [
-        "On a computer, click “Medications” in the side menu and then “Storage locations”.",
+        "On a computer, click “Medications” in the side menu and then “Storage locations”. On a phone, tap “Meds” in the bottom bar and then “Storage locations”.",
         "To create a location, click “New location”, fill in “Name” and “Code” and choose the “Location icon”.",
         "Keep “Active” checked so the location appears in stock entry. Then click “Save”.",
         "To correct a location, click the “Edit” pencil on the row, change the data and click “Save changes”.",
@@ -211,11 +211,11 @@ export const en: typeof ptBR = {
     deleteStorage: {
       title: "Delete a storage location",
       steps: [
-        "On a computer, click “Medications” in the side menu and then “Storage locations”.",
+        "On a computer, click “Medications” in the side menu and then “Storage locations”. On a phone, tap “Meds” in the bottom bar and then “Storage locations”.",
         "If the location has medications, use “Move medications” first.",
         "Click the “Delete” trash can on the row and confirm with “Delete”.",
       ],
-      tip: "Nurses also see the trash can, but the system only accepts a deletion made by an administrator. The last active location cannot be deleted.",
+      tip: "Only the administrator sees the trash can. Nurses create and correct locations and move medications between them. The last active location cannot be deleted.",
     },
   },
 };

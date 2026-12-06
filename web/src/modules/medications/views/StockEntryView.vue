@@ -62,6 +62,12 @@ const selectedMedication = computed(
   () => medications.value.find((m) => m.id === form.medication_id) ?? null
 );
 
+// Unit of the chosen medication (TASK-766): the quantity is counted in it.
+const quantityUnit = computed(() => {
+  const medication = selectedMedication.value;
+  return medication ? enumLabel(getStockUnitLabelKey(medication.stock_unit)) : "";
+});
+
 watch(medicationQuery, (query) => {
   if (!query.trim() && form.medication_id) {
     form.medication_id = 0;
@@ -324,11 +330,15 @@ onMounted(async () => {
             required
             :placeholder="t('medications.stockEntry.quantityPlaceholder')"
             data-test="field-quantity"
+            :aria-describedby="quantityUnit ? 'stock-quantity-unit' : undefined"
             class="w-full bg-surface-container-lowest text-on-surface text-sm pl-4 pr-20 py-3 rounded-xl placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary border border-outline-variant"
           />
           <span
+            v-if="quantityUnit"
+            id="stock-quantity-unit"
             class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-on-surface-variant"
-            >{{ t("medications.stockEntry.quantityUnit") }}</span
+            data-test="quantity-unit"
+            >{{ quantityUnit }}</span
           >
         </div>
         <p v-if="errors.quantity" class="text-xs text-error">{{ errors.quantity }}</p>

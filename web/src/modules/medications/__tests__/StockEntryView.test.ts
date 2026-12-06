@@ -207,6 +207,23 @@ describe("StockEntryView", () => {
     expect(wrapper.text()).not.toContain("Losartana Potássica 50mg");
   });
 
+  it("mostra a unidade do medicamento escolhido na quantidade e a troca com ele", async () => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    // No medication chosen: no unit (TASK-766).
+    expect(wrapper.find("[data-test='quantity-unit']").exists()).toBe(false);
+    expect(wrapper.get("[data-test='field-quantity']").attributes("aria-describedby")).toBeUndefined();
+    await selectMedication(wrapper, "Losartana Potássica 50mg");
+    expect(wrapper.get("[data-test='quantity-unit']").text()).toBe("Comprimidos");
+    // Screen readers hear the unit when the field gets focus.
+    const describedBy = wrapper.get("[data-test='field-quantity']").attributes("aria-describedby");
+    expect(wrapper.get(`#${describedBy}`).text()).toBe("Comprimidos");
+    await selectMedication(wrapper, "Insulina Glargina 100 UI/ml");
+    expect(wrapper.get("[data-test='quantity-unit']").text()).toBe("Ampolas");
+  });
+
   it("bloqueia submit inválido e mostra erros dos obrigatórios", async () => {
     listMedications.mockResolvedValue(medications);
     listStorageLocations.mockResolvedValue(storageLocations);
