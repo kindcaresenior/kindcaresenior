@@ -320,7 +320,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-768](TASK-768-deleted-facility-history-report.md) | **API + Web:** consultar o histórico de instituições fechadas no relatório de Evoluções de Enfermagem (piloto) | Planejada, para review — aguarda a 765 e a decisão de quem consulta | `feature/TASK-768-deleted-facility-history-report` |
 | [TASK-769](TASK-769-resident-transfer.md) | **API + Web:** transferir residente para outra unidade, com a casa de cada data nos relatórios (769a, 769b e 769c) | Adiada — retomar quando a transferência for necessária ao piloto | `feature/TASK-769a-resident-transfer-api` e seguintes |
 | [TASK-770](completed/TASK-770-doses-after-resident-exit.md) | **API + Web:** bloquear doses de residente que saiu (alta, transferência externa ou óbito) | Concluída (na `develop`, `bae57c2`); falta a conferência de concorrência em MariaDB | `fix/TASK-770-doses-after-resident-exit` |
-| [TASK-771](TASK-771-flaky-router-login-redirect-test.md) | **Web:** teste instável do roteador "volta à tela anterior após o login" na suíte completa | Implementada, para review — opção A | `test/TASK-771-flaky-router-login-redirect` |
+| [TASK-771](completed/TASK-771-flaky-router-login-redirect-test.md) | **Web:** teste instável do roteador "volta à tela anterior após o login" na suíte completa | Concluída (na `develop`, `7c9ed76`) | `test/TASK-771-flaky-router-login-redirect` |
 
 #### Dependências
 

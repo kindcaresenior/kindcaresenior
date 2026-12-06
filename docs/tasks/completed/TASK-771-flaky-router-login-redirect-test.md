@@ -1,6 +1,6 @@
 # TASK-771 — Teste instável do roteador: volta à tela anterior após o login
 
-**Status:** Implementada, para review. Decisão: opção A (06/12/2026).\
+**Status:** Concluída (na `develop`, `7c9ed76`).\
 **Branch:** `test/TASK-771-flaky-router-login-redirect`\
 **Referências:** `web/src/router/__tests__/router.test.ts` (`loginFrom` e o teste "volta à tela anterior após o login, com os filtros"), `web/src/router/index.ts` (rota `resident-evolution-report`), `web/src/modules/reports/views/ResidentEvolutionReportView.vue`.
 
