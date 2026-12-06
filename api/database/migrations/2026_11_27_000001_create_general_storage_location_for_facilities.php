@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Data migration: facilities without any active, non-deleted storage location
@@ -12,8 +13,11 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // Facilities were later closed with `closed_at` instead of a soft
+        // delete; this migration can be re-run against either schema.
         $facilityIds = DB::table('facilities')
-            ->whereNull('deleted_at')
+            ->when(Schema::hasColumn('facilities', 'deleted_at'), fn ($query) => $query->whereNull('deleted_at'))
+            ->when(Schema::hasColumn('facilities', 'closed_at'), fn ($query) => $query->whereNull('closed_at'))
             ->whereNotExists(fn ($query) => $query->select(DB::raw(1))
                 ->from('storage_locations')
                 ->whereColumn('storage_locations.facility_id', 'facilities.id')

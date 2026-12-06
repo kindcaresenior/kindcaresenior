@@ -112,6 +112,15 @@ it('clears the employee wing when the linked user is moved', function () {
 
 /* ---------- GET /wings?facility_id ---------- */
 
+it('does not offer the wings of a closed facility', function () {
+    Wing::factory()->create(['facility_id' => $this->facilityB->id]);
+    $this->facilityB->forceFill(['closed_at' => now()])->save();
+
+    $this->actingAs($this->admin)->getJson("/api/wings?facility_id={$this->facilityB->id}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('facility_id');
+});
+
 it('lets an admin list the wings of another facility', function () {
     $response = $this->actingAs($this->admin)->getJson("/api/wings?facility_id={$this->facilityB->id}");
 

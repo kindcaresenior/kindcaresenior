@@ -459,6 +459,29 @@ describe("MedicationPharmacyView", () => {
     expect(editLink.attributes("href")).toContain("/medicamentos/1/editar");
   });
 
+  it.each([
+    ["admin", true],
+    ["nurse", true],
+    ["caregiver", false],
+  ])("%s sees the edit buttons: %s (TASK-762)", async (role, visible) => {
+    listMedications.mockResolvedValue(catalogMedications);
+
+    const { wrapper } = await mountWithUser([role]);
+
+    expect(wrapper.find("[data-test='med-card-1']").exists()).toBe(true);
+    for (const target of ["med-edit-1", "med-card-edit-1", "column-actions"]) {
+      expect(wrapper.find(`[data-test='${target}']`).exists(), target).toBe(visible);
+    }
+  });
+
+  it("writes the stock of a mobile card with its punctuation (TASK-762)", async () => {
+    listMedications.mockResolvedValue(catalogMedications);
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(wrapper.get("[data-test='med-card-1']").text()).toMatch(/Disponível: \d\S* \S+ \(Mín: \d\S* \S+\)/);
+  });
+
   it("navega para a página de entrada de estoque ao clicar em 'Entrada de Estoque'", async () => {
     listMedications.mockResolvedValue(catalogMedications);
 
@@ -469,5 +492,29 @@ describe("MedicationPharmacyView", () => {
     await link.trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.name).toBe("medications-stock-entry");
+  });
+
+  it("caregiver opens the page without an error or a storage locations request (TASK-761)", async () => {
+    listMedications.mockResolvedValue([]);
+    listStockAlerts.mockResolvedValue([]);
+    listStorageLocations.mockRejectedValue({
+      response: { status: 403, data: { message: "This action is unauthorized." } },
+    });
+
+    const { wrapper } = await mountWithUser(["caregiver"]);
+
+    expect(listStorageLocations).not.toHaveBeenCalled();
+    expect(wrapper.text()).not.toContain("Você não tem permissão");
+  });
+
+  it("still shows a real failure of the medication list (TASK-761)", async () => {
+    listStockAlerts.mockResolvedValue([]);
+    listMedications.mockRejectedValue({
+      response: { status: 403, data: { message: "This action is unauthorized." } },
+    });
+
+    const { wrapper } = await mountWithUser(["caregiver"]);
+
+    expect(wrapper.text()).toContain("Você não tem permissão");
   });
 });

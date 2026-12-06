@@ -176,8 +176,10 @@ async function submit() {
   }
 }
 
-onMounted(() => {
-  store.loadStockAndCatalog();
+onMounted(async () => {
+  await store.loadStockAndCatalog();
+  // Both loads share `error`: a catalog failure must stay on the screen.
+  if (!error.value) await store.loadStorageLocations();
 });
 </script>
 

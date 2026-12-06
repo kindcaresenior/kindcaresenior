@@ -30,7 +30,7 @@ class StoreUserRequest extends FormRequest
             'role' => ['required', Rule::in($this->validRoles())],
             'status' => ['sometimes', 'in:'.implode(',', Status::values())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
+            'facility_id' => ['sometimes', 'integer', Rule::exists('facilities', 'id')->whereNull('closed_at')],
         ];
     }
 

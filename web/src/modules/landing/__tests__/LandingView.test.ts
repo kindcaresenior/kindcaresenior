@@ -11,6 +11,7 @@ async function mountLanding(options: { attachTo?: HTMLElement } = {}) {
     routes: [
       { path: "/", name: "landing", component: LandingView },
       { path: "/login", name: "login", component: { template: "<div />" } },
+      { path: "/documentacao", name: "documentation", component: { template: "<div />" } },
     ],
   });
   await router.push("/");

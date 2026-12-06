@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use App\Enums\FacilityUnitType;
-use App\Enums\Status;
 use App\Rules\Cnpj;
 use Illuminate\Validation\Rule;
 
@@ -40,7 +39,6 @@ class UpdateFacilityRequest extends FacilityRequest
             'attach_wing_ids.*' => ['integer', 'distinct', 'min:1'],
             'detach_wing_ids' => ['sometimes', 'array'],
             'detach_wing_ids.*' => ['integer', 'distinct', 'min:1'],
-            'status' => ['sometimes', 'in:'.implode(',', Status::values())],
         ];
     }
 }

@@ -71,6 +71,7 @@ class EmployeeService
                 $data['access_enabled'] = filter_var($data['access_enabled'], FILTER_VALIDATE_BOOLEAN);
             }
             $facilityId = $actor->facilityIdFor($data['facility_id'] ?? null);
+            FacilityService::lockForAssignment($facilityId);
             $candidate = $this->candidate($actor, $data, $data['email'], $facilityId, $data['status']);
             if ($candidate === null) {
                 Validator::make($data, ['password' => ['nullable', 'string', 'min:8']])->validate();
@@ -144,7 +145,13 @@ class EmployeeService
 
             $fields = Arr::only($data, self::EMPLOYEE_FIELDS);
             if (array_key_exists('facility_id', $data)) {
-                $fields['facility_id'] = $actor->facilityIdFor($data['facility_id']);
+                $fields['facility_id'] = $facilityId;
+            }
+
+            // Moving or reactivating: the facility must be open until saved.
+            $reactivating = ($data['status'] ?? $employee->status->value) === Status::Active->value && $employee->status !== Status::Active;
+            if ($facilityId !== $employee->facility_id || $reactivating) {
+                FacilityService::lockForAssignment($facilityId);
             }
 
             $employee->update($fields);

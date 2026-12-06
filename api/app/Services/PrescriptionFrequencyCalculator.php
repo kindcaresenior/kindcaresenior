@@ -19,11 +19,12 @@ class PrescriptionFrequencyCalculator
      * (e.g. interval 48h from "08:00" produces ["08:00"]); the schedule
      * generator is responsible for skipping the off days in that case.
      *
+     * @param  string  $firstDoseTime  "HH:MM", or "HH:MM:SS" as MariaDB and MySQL return TIME columns
      * @return array<int, string> List of "HH:MM" times.
      */
     public function calculate(int $intervalHours, string $firstDoseTime): array
     {
-        $start = Carbon::createFromTimeString($firstDoseTime.':00');
+        $start = Carbon::createFromTimeString($firstDoseTime);
         $startMinutes = $start->hour * 60 + $start->minute;
 
         $minutesPerDay = 24 * 60;

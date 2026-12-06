@@ -31,7 +31,7 @@ class StoreEmployeeRequest extends FormRequest
                 ->where('facility_id', $this->user()->facilityIdFor($this->requestedFacilityId()))
                 ->where('status', Status::Active->value)],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
+            'facility_id' => ['sometimes', 'integer', Rule::exists('facilities', 'id')->whereNull('closed_at')],
             'access_enabled' => ['sometimes', 'boolean'],
             'role' => ['sometimes', Rule::in(UserRole::employeeAccessValues())],
             'password' => ['nullable'],

@@ -44,9 +44,13 @@ class MedicationScheduleGenerator
 
         $dateString = $date->toDateString();
 
-        // Prescriptions of discontinued or deleted medications generate no doses.
+        // Prescriptions of discontinued or deleted medications generate no
+        // doses. Neither do those of a closed facility (TASK-765): only here,
+        // not in appliesOn(), because a sync that finds it not applying would
+        // delete the pending doses, and closing moves or deletes nothing.
         $prescriptions = Prescription::where('status', PrescriptionStatus::Active->value)
             ->whereHas('medication', fn ($query) => $query->where('status', MedicationStatus::Active->value))
+            ->whereDoesntHave('resident.facility', fn ($query) => $query->whereNotNull('closed_at'))
             ->where('frequency_type', '!=', PrescriptionFrequencyType::Sos->value)
             ->whereDate('start_date', '<=', $dateString)
             ->where(function ($query) use ($dateString) {

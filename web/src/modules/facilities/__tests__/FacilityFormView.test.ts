@@ -126,7 +126,8 @@ describe("máscaras do formulário de instituição (v-mask)", () => {
 
     expect(wrapper.text()).toContain("Nova instituição");
     expect(wrapper.text()).toContain("Telefone");
-    expect(wrapper.text()).toContain("Ativa");
+    // The facility has no stored status: "Ativa"/"Em uso" come from its links.
+    expect(wrapper.find("#status").exists()).toBe(false);
   });
   it("mostra as quatro seções, as 27 UFs e nenhum tipo selecionado", () => {
     const wrapper = mountForm();
@@ -163,7 +164,7 @@ describe("máscaras do formulário de instituição (v-mask)", () => {
 
   it("abre uma unidade antiga e salva sem exigir dados novos", async () => {
     params.id = "27";
-    fetchFacility.mockResolvedValue({ id: 27, name: "Casa Antiga", status: "active" });
+    fetchFacility.mockResolvedValue({ id: 27, name: "Casa Antiga" });
     const wrapper = mountForm();
     await flushPromises();
     expect(inputValue(wrapper, "#name")).toBe("Casa Antiga");

@@ -5,9 +5,16 @@ namespace App\Services;
 use App\Enums\FacilityUnitType;
 use App\Enums\ResidentStatus;
 use App\Enums\Status;
+use App\Exceptions\FacilityInUse;
 use App\Http\Requests\FacilityRequest;
 use App\Models\Facility;
+use App\Models\Medication;
+use App\Models\OnCallShift;
+use App\Models\StaffScheduleCycle;
+use App\Models\StaffShift;
+use App\Models\StorageLocation;
 use App\Models\Wing;
+use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,19 +25,23 @@ use Illuminate\Validation\ValidationException;
 
 class FacilityService
 {
+    public const CLOSED_MESSAGE = 'The facility is closed. Choose another one.';
+
     public function list(array $filters = []): LengthAwarePaginator
     {
         return Facility::query()
+            ->operational()
             ->when(
                 ($filters['search'] ?? '') !== '',
                 fn (Builder $query) => $this->applySearch($query, (string) $filters['search']),
             )
             ->when($filters['state'] ?? null, fn (Builder $query, string $state) => $query->where('state', $state))
-            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['status'] ?? null, fn (Builder $query, string $status) => $this->applyStatus($query, $status))
             ->withCount([
                 'residents as occupied_beds_count' => fn (Builder $query) => $query->whereIn('status', ResidentStatus::occupiesBed()),
                 'employees as active_employees_count' => fn (Builder $query) => $query->where('status', Status::Active->value),
             ])
+            ->withExists(self::activeLinkExists())
             // Stable ordering: `name` is not unique, so without `id` the same
             // facility could repeat or vanish between pages.
             ->orderBy('name')
@@ -43,6 +54,8 @@ class FacilityService
     public function summary(): array
     {
         $facilities = Facility::query()
+            ->operational()
+            ->withExists(self::activeLinkExists())
             ->withCount([
                 'residents as occupied_beds_count' => fn (Builder $query) => $query->whereIn('status', ResidentStatus::occupiesBed()),
                 'employees as active_employees_count' => fn (Builder $query) => $query->where('status', Status::Active->value),
@@ -55,7 +68,7 @@ class FacilityService
 
         return [
             'total' => $facilities->count(),
-            'active' => $facilities->filter(fn (Facility $facility) => $facility->status === Status::Active)->count(),
+            'in_use' => $facilities->filter(fn (Facility $facility) => self::hasActiveLinks($facility))->count(),
             'headquarters' => $facilities->filter(fn (Facility $facility) => $facility->unit_type === FacilityUnitType::Headquarters)->count(),
             'branches' => $facilities->filter(fn (Facility $facility) => $facility->unit_type === FacilityUnitType::Branch)->count(),
             'bed_capacity' => $capacity,
@@ -107,6 +120,9 @@ class FacilityService
     public function update(Facility $facility, array $data): Facility
     {
         return DB::transaction(function () use ($facility, $data) {
+            // A closed facility is read-only, including its CNPJ.
+            $facility = Facility::query()->operational()->lockForUpdate()->findOrFail($facility->id);
+
             try {
                 $facility->update(Arr::except($data, ['attach_wing_ids', 'detach_wing_ids']));
             } catch (UniqueConstraintViolationException) {
@@ -115,7 +131,7 @@ class FacilityService
             $this->updateWings($facility, $data);
 
             return $facility->refresh();
-        });
+        }, attempts: 3);
     }
 
     /** @return Collection<int, Wing> */
@@ -191,8 +207,126 @@ class FacilityService
         throw ValidationException::withMessages(['cnpj' => [FacilityRequest::duplicateCnpjMessage()]]);
     }
 
-    public function delete(Facility $facility): void
+    /**
+     * What the admin reviews before closing: the active links block it, the
+     * rest is only a warning and stays with the closed facility.
+     *
+     * @return array{active_links: array<string, int>, warnings: array<string, int>}
+     */
+    public function closingReview(Facility $facility): array
     {
-        $facility->delete();
+        return [
+            'active_links' => Arr::map(
+                self::activeLinks(),
+                fn (Closure $active, string $relation) => $facility->{$relation}()->where($active)->count(),
+            ),
+            'warnings' => [
+                'staff_shifts' => StaffShift::query()->where('facility_id', $facility->id)->count(),
+                'on_call_shifts' => OnCallShift::query()->where('facility_id', $facility->id)->where('ends_at', '>', now())->count(),
+                'schedule_cycles' => StaffScheduleCycle::query()->where('facility_id', $facility->id)->count(),
+                'medications_in_stock' => Medication::query()->where('facility_id', $facility->id)->where('stock_quantity', '>', 0)->count(),
+                'wings' => Wing::query()->where('facility_id', $facility->id)->count(),
+                'storage_locations' => StorageLocation::query()->where('facility_id', $facility->id)->where('is_active', true)->count(),
+            ],
+        ];
+    }
+
+    /**
+     * Closes the facility for good. Its record, id and history stay in the
+     * database; nothing else is moved or deleted.
+     *
+     * @throws FacilityInUse
+     */
+    public function close(Facility $facility): Facility
+    {
+        return DB::transaction(function () use ($facility) {
+            // Same row as lockForAssignment: a record cannot enter the facility
+            // between this check and the closing. The review screen may be
+            // stale, so the links are checked again here.
+            $facility = Facility::query()->operational()->lockForUpdate()->findOrFail($facility->id);
+
+            if ($this->isInUse($facility)) {
+                throw new FacilityInUse;
+            }
+
+            $facility->forceFill(['closed_at' => now()])->save();
+
+            return $facility;
+        }, attempts: 3);
+    }
+
+    /**
+     * Relations that keep a facility in use, with only their active records.
+     *
+     * @return array<string, Closure>
+     */
+    private static function activeLinks(): array
+    {
+        return [
+            'residents' => fn (Builder $query) => $query->whereIn('status', ResidentStatus::keepsWing()),
+            'employees' => fn (Builder $query) => $query->where('status', Status::Active->value),
+            'users' => fn (Builder $query) => $query->where('status', Status::Active->value),
+        ];
+    }
+
+    /** @return array<string, Closure> */
+    private static function activeLinkExists(): array
+    {
+        return Arr::mapWithKeys(
+            self::activeLinks(),
+            fn (Closure $active, string $relation) => ["{$relation} as has_active_{$relation}" => $active],
+        );
+    }
+
+    /** Reads the flags loaded by activeLinkExists(). */
+    public static function hasActiveLinks(Facility $facility): bool
+    {
+        return (bool) ($facility->has_active_residents || $facility->has_active_employees || $facility->has_active_users);
+    }
+
+    /** Must run after locking the facility. */
+    private function isInUse(Facility $facility): bool
+    {
+        foreach (self::activeLinks() as $relation => $active) {
+            // Locking read: a plain one could use a snapshot older than the
+            // facility lock and miss a record saved while waiting for it.
+            if ($facility->{$relation}()->where($active)->sharedLock()->first(['id']) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** "Active" and "in use" come from the active links; there is no stored status. */
+    private function applyStatus(Builder $query, string $status): void
+    {
+        $inUse = function (Builder $query) {
+            foreach (self::activeLinks() as $relation => $active) {
+                $query->orWhereHas($relation, $active);
+            }
+        };
+
+        $status === 'in_use' ? $query->where($inUse) : $query->whereNot($inUse);
+    }
+
+    /**
+     * Keep the facility from being closed until the record assigned to it is
+     * saved. A closed facility receives no record, active or not. Must run
+     * inside a transaction.
+     */
+    public static function lockForAssignment(?int $facilityId): void
+    {
+        if ($facilityId === null) {
+            return;
+        }
+
+        $facility = Facility::query()->whereKey($facilityId)->sharedLock()->first(['id', 'closed_at']);
+        if ($facility === null) {
+            throw ValidationException::withMessages(['facility_id' => 'The selected facility id is invalid.']);
+        }
+        if ($facility->isClosed()) {
+            throw ValidationException::withMessages(['facility_id' => self::CLOSED_MESSAGE]);
+        }
     }
 }

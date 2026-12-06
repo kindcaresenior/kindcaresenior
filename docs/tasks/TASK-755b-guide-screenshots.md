@@ -1,6 +1,6 @@
 # TASK-755b — Capturas do guia de uso
 
-**Status:** Planejada, para review. Decisões na [TASK-755](TASK-755-documentation-page.md).\
+**Status:** Commitada. Decisões na [TASK-755](TASK-755-documentation-page.md).\
 **Branch:** `feature/TASK-755b-guide-screenshots`\
 **Depende de:** [TASK-755a](TASK-755a-guide-foundation.md).
 
@@ -22,10 +22,24 @@
 | Equipe e instituição | Funcionários, usuários, escala semanal, alas |
 | Relatórios | Central de relatórios e um relatório aberto |
 
+## Como refazer as capturas
+
+Com a imagem Docker da API construída e `api/vendor` instalado (o que o ambiente local já tem), em `web/`:
+
+```bash
+npm run guide:screenshots                # todas
+npm run guide:screenshots -- emergency   # só as áreas informadas
+```
+
+- `web/scripts/guide-stack.mjs` sobe uma API e um MariaDB próprios, em rede separada, com o banco só na memória. Não usa `api/.env` nem configuração em cache do checkout e confere a conexão efetiva antes de migrar. Os nomes são únicos por execução, e cada uma remove só o que criou.
+- `GuideScreenshotsSeeder` cria as pessoas fictícias e recusa qualquer banco que não seja o `guide_screenshots`.
+- `web/scripts/guide-screenshots.mjs` tem a lista de capturas. Se uma tela mostrar erro, carregamento, "Indisponível" ou passar de 150 KB, a imagem anterior é mantida e o comando termina com falha.
+- Rode à tarde: os números do dia (doses, refeições) dependem do horário.
+
 ## Critérios de aceite
 
-- [ ] Todas as capturas da tabela existem, são da versão atual e foram conferidas uma a uma.
-- [ ] Nenhuma mostra erro, "Indisponível", carregamento, dado real ou nome de teste.
-- [ ] O script recusa banco e endereço que não sejam os descartáveis locais, e o banco é removido no fim.
-- [ ] A área Emergência usa as suas imagens nas duas páginas.
-- [ ] O build passa, e as imagens não são baixadas por quem abre só a página inicial.
+- [x] Todas as capturas da tabela existem, são da versão atual e foram conferidas uma a uma.
+- [x] Nenhuma mostra erro, "Indisponível", carregamento, dado real ou nome de teste.
+- [x] O script recusa banco e endereço que não sejam os descartáveis locais, e o banco é removido no fim.
+- [x] A área Emergência usa as suas imagens nas duas páginas.
+- [x] O build passa, e as imagens não são baixadas por quem abre só a página inicial.

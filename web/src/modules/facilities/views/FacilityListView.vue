@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
-import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useToast } from "@/shared/composables/useToast";
 import { extractApiErrorLocalized } from "@/shared/errors";
@@ -9,6 +8,7 @@ import { useLocale, useTranslator } from "@/i18n";
 import { FEDERATIVE_UNITS } from "../constants";
 import { formatCnpj } from "../cnpj";
 import { useFacilitiesStore } from "../store";
+import FacilityCloseDialog from "../components/FacilityCloseDialog.vue";
 import type { Facility } from "../api";
 
 const router = useRouter();
@@ -20,9 +20,19 @@ const { push } = useToast();
 
 /* ---------- Helpers ---------- */
 
+/** "Ativa" ou "Em uso" vêm dos vínculos ativos: não há status gravado. */
+function shownStatus(facility: Facility): "active" | "in_use" {
+  return facility.in_use ? "in_use" : "active";
+}
+
+function statusBadge(facility: Facility): string {
+  return shownStatus(facility) === "in_use" ? "badge badge-warning" : "badge badge-success";
+}
+
 // Rótulo de enum com queda para o valor cru: status novo da API não pode virar
 // caminho de chave na tela.
-function statusLabel(status: string): string {
+function statusLabel(facility: Facility): string {
+  const status = shownStatus(facility);
   const key = `facilities.status.${status}`;
   return te(key) ? t(key) : status;
 }
@@ -154,28 +164,30 @@ function onDocumentClick() {
   closeMenu();
 }
 
-/* ---------- Delete ---------- */
+/* ---------- Close ---------- */
 
-const pendingDelete = ref<Facility | null>(null);
+const closing = ref<Facility | null>(null);
+const closeDialog = ref<InstanceType<typeof FacilityCloseDialog> | null>(null);
 
-function askDelete(facility: Facility) {
-  pendingDelete.value = facility;
+function askClose(facility: Facility) {
+  closing.value = facility;
 }
 
-async function confirmDelete() {
-  const facility = pendingDelete.value;
-  pendingDelete.value = null;
-  if (!facility) return;
-
+/**
+ * The dialog stays open on a refusal and shows why; success closes it. The
+ * answer only touches the dialog if it still shows the same facility: the
+ * admin may have dismissed it and opened another one meanwhile.
+ */
+async function confirmClose(facility: Facility) {
+  const stillOpen = () => closing.value?.id === facility.id;
   try {
-    await store.remove(facility.id);
-    push(t("facilities.messages.deleted"), "success");
+    await store.close(facility.id);
+    if (stillOpen()) closing.value = null;
+    push(t("facilities.messages.closed"), "success");
   } catch (e) {
-    // The row stays in the list: nothing was removed from the state.
-    push(
-      extractApiErrorLocalized(translator, e, "facilities.messages.deleteFailed"),
-      "error",
-    );
+    // With the dialog gone, the failure still has to be told.
+    if (stillOpen()) closeDialog.value?.fail(e);
+    else push(extractApiErrorLocalized(translator, e, "facilities.messages.closeFailed"), "error");
   }
 }
 
@@ -257,7 +269,7 @@ onUnmounted(() => {
             {{ n(store.summary.total) }}
           </p>
           <p class="text-xs text-on-surface-variant mt-0.5">
-            {{ t("facilities.list.summary.totalActive", { count: n(store.summary.active) }) }}
+            {{ t("facilities.list.summary.totalInUse", { count: n(store.summary.in_use) }) }}
           </p>
           <p class="text-xs text-on-surface-variant mt-0.5">
             {{
@@ -368,7 +380,7 @@ onUnmounted(() => {
         >
           <option value="">{{ t("facilities.list.filters.allStatuses") }}</option>
           <option value="active">{{ t("facilities.list.filters.activeOnly") }}</option>
-          <option value="inactive">{{ t("facilities.list.filters.inactiveOnly") }}</option>
+          <option value="in_use">{{ t("facilities.status.in_use") }}</option>
         </select>
       </div>
     </section>
@@ -544,13 +556,13 @@ onUnmounted(() => {
                 <td class="px-6 py-4">
                   <span
                     data-test="row-status"
-                    :class="facility.status === 'active' ? 'badge badge-success' : 'badge badge-muted'"
+                    :class="statusBadge(facility)"
                   >
                     <span
-                      v-if="facility.status === 'active'"
+                      v-if="shownStatus(facility) === 'active'"
                       class="w-1.5 h-1.5 rounded-full bg-primary mr-1.5"
                     ></span>
-                    {{ statusLabel(facility.status) }}
+                    {{ statusLabel(facility) }}
                   </span>
                 </td>
 
@@ -588,11 +600,11 @@ onUnmounted(() => {
                         type="button"
                         role="menuitem"
                         class="w-full min-h-[44px] px-4 flex items-center gap-2 text-left text-sm text-secondary hover:bg-surface-container-low transition-colors"
-                        :data-test="`delete-facility-${facility.id}`"
-                        @click="closeMenu(); askDelete(facility)"
+                        :data-test="`close-facility-${facility.id}`"
+                        @click="closeMenu(); askClose(facility)"
                       >
-                        <span class="material-symbols-outlined text-lg">delete</span>
-                        {{ t("facilities.list.actions.delete") }}
+                        <span class="material-symbols-outlined text-lg">lock</span>
+                        {{ t("facilities.list.actions.close") }}
                       </button>
                     </div>
                   </div>
@@ -629,9 +641,9 @@ onUnmounted(() => {
             </div>
             <span
               data-test="row-status"
-              :class="facility.status === 'active' ? 'badge badge-success' : 'badge badge-muted'"
+              :class="statusBadge(facility)"
             >
-              {{ statusLabel(facility.status) }}
+              {{ statusLabel(facility) }}
             </span>
           </div>
 
@@ -665,11 +677,11 @@ onUnmounted(() => {
             <button
               type="button"
               class="btn-tertiary min-h-[44px]"
-              :aria-label="t('facilities.list.actions.deleteAria', { name: facility.name })"
-              :data-test="`delete-facility-card-${facility.id}`"
-              @click="askDelete(facility)"
+              :aria-label="t('facilities.list.actions.closeAria', { name: facility.name })"
+              :data-test="`close-facility-card-${facility.id}`"
+              @click="askClose(facility)"
             >
-              {{ t("facilities.list.actions.delete") }}
+              {{ t("facilities.list.actions.close") }}
             </button>
           </div>
         </div>
@@ -745,15 +757,12 @@ onUnmounted(() => {
       </div>
     </template>
 
-    <!-- Confirmação de exclusão -->
-    <AppConfirmDialog
-      :open="pendingDelete !== null"
-      :title="t('facilities.list.actions.deleteTitle')"
-      :message="
-        t('facilities.list.actions.deleteMessage', { name: pendingDelete?.name ?? '' })
-      "
-      @close="pendingDelete = null"
-      @confirm="confirmDelete"
+    <!-- Conferência e confirmação do fechamento -->
+    <FacilityCloseDialog
+      ref="closeDialog"
+      :facility="closing"
+      @close="closing = null"
+      @confirm="confirmClose"
     />
   </section>
 </template>

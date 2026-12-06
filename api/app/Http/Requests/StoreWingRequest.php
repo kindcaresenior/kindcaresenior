@@ -30,7 +30,7 @@ class StoreWingRequest extends FormRequest
             // without a facility must name one, or the wing would have none.
             // Other roles always create in their own facility.
             'facility_id' => $this->user()->hasRole('admin')
-                ? [Rule::requiredIf($this->user()->facility_id === null), 'integer', 'exists:facilities,id']
+                ? [Rule::requiredIf($this->user()->facility_id === null), 'integer', Rule::exists('facilities', 'id')->whereNull('closed_at')]
                 : ['exclude'],
         ];
     }

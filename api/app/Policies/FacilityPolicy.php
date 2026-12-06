@@ -27,7 +27,7 @@ class FacilityPolicy
         return $user->hasRole('admin');
     }
 
-    public function delete(User $user, Facility $facility): bool
+    public function close(User $user, Facility $facility): bool
     {
         return $user->hasRole('admin');
     }

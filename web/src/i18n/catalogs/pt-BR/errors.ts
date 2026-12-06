@@ -15,6 +15,9 @@ export default {
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
       employeeEmailExists: "Já existe um funcionário com este e-mail.",
+      facilityInUse:
+        "Não é possível fechar: a instituição tem residentes, funcionários ou usuários ativos.",
+      facilityClosed: "A instituição está fechada. Escolha outra.",
       wingFacilityRequired:
         "Escolha a unidade da ala: no formulário de funcionário, selecione a unidade e use o botão “Nova Ala”.",
       linkOwnUser: "Você não pode vincular o seu próprio usuário. Peça a outro administrador.",

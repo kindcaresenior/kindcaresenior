@@ -3,10 +3,19 @@
 use App\Enums\Status;
 use App\Models\Employee;
 use App\Models\Facility;
+use App\Models\Medication;
+use App\Models\OnCallShift;
 use App\Models\Resident;
+use App\Models\StaffScheduleCycle;
+use App\Models\StaffShift;
+use App\Models\StorageLocation;
 use App\Models\User;
 use App\Models\Wing;
+use App\Services\EmployeeService;
 use App\Services\FacilityService;
+use App\Services\ResidentService;
+use App\Services\UserService;
+use App\Services\WingService;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -89,7 +98,8 @@ it('allows admin to create a facility', function () {
 
     $response->assertStatus(201);
     expect($response->json('data.name'))->toBe('Repouso São Lucas')
-        ->and($response->json('data.status'))->toBe('active')
+        ->and($response->json('data.in_use'))->toBeNull()
+        ->and($response->json())->not->toHaveKey('data.status')
         ->and(Facility::where('name', 'Repouso São Lucas')->exists())->toBeTrue();
 });
 
@@ -116,12 +126,13 @@ it('allows admin to update a facility', function () {
 
     $response = $this->actingAs($admin)->putJson("/api/facilities/{$facility->id}", [
         'name' => 'Novo Nome',
-        'status' => 'inactive',
+        'cnpj' => '11.222.333/0001-81',
     ]);
 
+    // An open facility can be corrected, including its CNPJ.
     $response->assertStatus(200);
     expect($response->json('data.name'))->toBe('Novo Nome')
-        ->and($facility->refresh()->status)->toBe(Status::Inactive);
+        ->and($facility->refresh()->cnpj)->toBe('11222333000181');
 });
 
 it('forbids non-admin roles from updating a facility', function (string $role) {
@@ -144,25 +155,252 @@ it('allows non-admin roles to view their own facility but not others', function 
     $this->actingAs($user)->getJson("/api/facilities/{$otherFacility->id}")->assertStatus(403);
 })->with(['nurse', 'caregiver', 'familiar']);
 
-it('soft deletes a facility as admin', function () {
+dataset('active links', [
+    'active resident' => [Resident::class, 'active'],
+    'resident on leave' => [Resident::class, 'leave'],
+    'hospitalized resident' => [Resident::class, 'hospitalized'],
+    'resident in pre-admission' => [Resident::class, 'pre_admission'],
+    'active employee' => [Employee::class, 'active'],
+    'active user' => [User::class, 'active'],
+]);
+
+dataset('past links', [
+    'discharged resident' => [Resident::class, 'discharged'],
+    'transferred resident' => [Resident::class, 'transferred'],
+    'deceased resident' => [Resident::class, 'deceased'],
+    'inactive employee' => [Employee::class, 'inactive'],
+    'inactive user' => [User::class, 'inactive'],
+]);
+
+it('refuses to close a facility in use', function (string $model, string $status) {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create();
+    $model::factory()->create(['facility_id' => $facility->id, 'status' => $status]);
+
+    $this->actingAs($admin)->postJson("/api/facilities/{$facility->id}/close")
+        ->assertStatus(409)
+        ->assertExactJson([
+            'code' => 'FACILITY_IN_USE',
+            'message' => 'The facility has active residents, employees or users and cannot be closed.',
+        ]);
+
+    expect($facility->refresh()->closed_at)->toBeNull();
+})->with('active links');
+
+it('refuses to close the facility of the admin closing it', function () {
+    $admin = User::factory()->withRole('admin')->create();
+
+    $this->actingAs($admin)->postJson("/api/facilities/{$admin->facility_id}/close")->assertStatus(409);
+    expect($admin->facility->refresh()->closed_at)->toBeNull();
+});
+
+it('closes a facility without active links, keeping its record and history', function (string $model, string $status) {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create();
+    $record = $model::factory()->create(['facility_id' => $facility->id, 'status' => $status]);
+    $medication = Medication::factory()->create(['facility_id' => $facility->id]);
+
+    $this->actingAs($admin)->postJson("/api/facilities/{$facility->id}/close")
+        ->assertOk()
+        ->assertJsonPath('message', 'Facility closed.');
+
+    // The record stays, and the history still reaches it through its relations.
+    expect($facility->refresh()->closed_at)->not->toBeNull()
+        ->and($record->refresh()->facility->is($facility))->toBeTrue()
+        ->and($medication->refresh()->facility_id)->toBe($facility->id);
+
+    // It leaves the operational list and is never opened, edited or reopened.
+    expect($this->getJson('/api/facilities')->json('data.*.id'))->not->toContain($facility->id);
+    $this->getJson("/api/facilities/{$facility->id}")->assertNotFound();
+    $this->putJson("/api/facilities/{$facility->id}", ['name' => 'X', 'cnpj' => '11.222.333/0001-81'])->assertNotFound();
+    $this->getJson("/api/facilities/{$facility->id}/closing-review")->assertNotFound();
+    $this->postJson("/api/facilities/{$facility->id}/close")->assertNotFound();
+    expect($facility->refresh()->name)->not->toBe('X');
+})->with('past links');
+
+it('lists what blocks the closing and what only warns', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create();
+    Resident::factory()->create(['facility_id' => $facility->id, 'status' => 'active']);
+    Resident::factory()->create(['facility_id' => $facility->id, 'status' => 'discharged']);
+    Employee::factory()->count(2)->create(['facility_id' => $facility->id, 'status' => 'active']);
+    $former = User::factory()->withRole('nurse')->create(['facility_id' => $facility->id, 'status' => 'inactive']);
+    StaffShift::factory()->create(['facility_id' => $facility->id, 'user_id' => $former->id]);
+    StaffScheduleCycle::factory()->create(['facility_id' => $facility->id, 'user_id' => $former->id]);
+    OnCallShift::factory()->create(['facility_id' => $facility->id, 'starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(12)]);
+    OnCallShift::factory()->create(['facility_id' => $facility->id, 'starts_at' => now()->subDays(2), 'ends_at' => now()->subDay()]);
+    Medication::factory()->create(['facility_id' => $facility->id, 'stock_quantity' => 5]);
+    Medication::factory()->create(['facility_id' => $facility->id, 'stock_quantity' => 0]);
+    Wing::factory()->create(['facility_id' => $facility->id]);
+    StorageLocation::factory()->create(['facility_id' => $facility->id]);
+
+    $this->actingAs($admin)->getJson("/api/facilities/{$facility->id}/closing-review")
+        ->assertOk()
+        ->assertExactJson(['data' => [
+            'active_links' => ['residents' => 1, 'employees' => 2, 'users' => 0],
+            'warnings' => [
+                'staff_shifts' => 1,
+                'on_call_shifts' => 1,
+                'schedule_cycles' => 1,
+                'medications_in_stock' => 1,
+                'wings' => 1,
+                'storage_locations' => 1,
+            ],
+        ]]);
+});
+
+it('closes a facility that only has warnings, without moving or deleting them', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create();
+    $former = User::factory()->withRole('nurse')->create(['facility_id' => $facility->id, 'status' => 'inactive']);
+    $shift = StaffShift::factory()->create(['facility_id' => $facility->id, 'user_id' => $former->id]);
+    $wing = Wing::factory()->create(['facility_id' => $facility->id]);
+    $medication = Medication::factory()->create(['facility_id' => $facility->id, 'stock_quantity' => 5]);
+
+    $this->actingAs($admin)->postJson("/api/facilities/{$facility->id}/close")->assertOk();
+
+    expect($shift->refresh()->facility_id)->toBe($facility->id)
+        ->and($wing->refresh()->facility_id)->toBe($facility->id)
+        ->and((float) $medication->refresh()->stock_quantity)->toBe(5.0);
+});
+
+it('forbids non-admin roles from closing or reviewing a facility', function (string $role) {
+    $facility = Facility::factory()->create();
+    $user = User::factory()->withRole($role)->create(['facility_id' => $facility->id]);
+    $facility->users()->update(['status' => 'inactive']);
+
+    $this->actingAs($user)->getJson("/api/facilities/{$facility->id}/closing-review")->assertStatus(403);
+    $this->actingAs($user)->postJson("/api/facilities/{$facility->id}/close")->assertStatus(403);
+    expect($facility->refresh()->closed_at)->toBeNull();
+})->with(['nurse', 'caregiver', 'familiar']);
+
+it('has no route to delete a facility', function () {
     $admin = User::factory()->withRole('admin')->create();
     $facility = Facility::factory()->create();
 
-    $response = $this->actingAs($admin)->deleteJson("/api/facilities/{$facility->id}");
-
-    $response->assertStatus(200);
-    expect(Facility::find($facility->id))->toBeNull()
-        ->and(Facility::withTrashed()->find($facility->id))->not->toBeNull()
-        ->and(Facility::withTrashed()->find($facility->id)->deleted_at)->not->toBeNull();
+    $this->actingAs($admin)->deleteJson("/api/facilities/{$facility->id}")->assertStatus(405);
+    expect(Facility::find($facility->id))->not->toBeNull();
 });
 
-it('forbids non-admin roles from deleting a facility', function (string $role) {
-    $user = User::factory()->withRole($role)->create();
-    $facility = Facility::factory()->create();
+it('shows and filters the facilities in use by their active links', function () {
+    $admin = User::factory()->withRole('admin')->create(['facility_id' => Facility::factory()->create(['name' => 'A used'])->id]);
+    $free = Facility::factory()->create(['name' => 'B free']);
+    Resident::factory()->create(['facility_id' => $free->id, 'status' => 'discharged']);
+    Facility::factory()->closed()->create(['name' => 'C closed']);
+    $used = Facility::factory()->create(['name' => 'D used']);
+    Employee::factory()->create(['facility_id' => $used->id, 'status' => 'active']);
 
-    $this->actingAs($user)->deleteJson("/api/facilities/{$facility->id}")->assertStatus(403);
-    expect(Facility::find($facility->id))->not->toBeNull();
-})->with(['nurse', 'caregiver', 'familiar']);
+    $list = fn (string $query = '') => $this->actingAs($admin)->getJson('/api/facilities'.$query);
+
+    expect($list()->assertOk()->json('data.*.name'))->toBe(['A used', 'B free', 'D used'])
+        ->and($list()->json('data.*.in_use'))->toBe([true, false, true])
+        ->and($list('?status=active')->json('data.*.name'))->toBe(['B free'])
+        ->and($list('?status=in_use')->json('data.*.name'))->toBe(['A used', 'D used']);
+    $list('?status=inactive')->assertUnprocessable()->assertJsonValidationErrors('status');
+});
+
+it('refuses to reactivate a person of a closed facility', function (string $model, string $endpoint) {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create();
+    $record = $model === User::class
+        ? User::factory()->withRole('caregiver')->create(['facility_id' => $facility->id, 'status' => 'inactive'])
+        : Employee::factory()->create(['facility_id' => $facility->id, 'status' => 'inactive']);
+    $this->actingAs($admin)->postJson("/api/facilities/{$facility->id}/close")->assertOk();
+
+    $this->actingAs($admin)->putJson("/api/{$endpoint}/{$record->id}", ['status' => 'active'])
+        ->assertStatus(422)
+        ->assertJsonPath('errors.facility_id.0', 'The facility is closed. Choose another one.');
+    expect($record->refresh()->status)->toBe(Status::Inactive);
+
+    // Moving to an open facility brings the person back.
+    $this->actingAs($admin)
+        ->putJson("/api/{$endpoint}/{$record->id}", ['status' => 'active', 'facility_id' => $admin->facility_id])
+        ->assertOk();
+})->with([
+    'user' => [User::class, 'users'],
+    'employee' => [Employee::class, 'employees'],
+]);
+
+it('rejects a closed facility as the destination of a record', function (string $method, Closure $url) {
+    $admin = User::factory()->withRole('admin')->create();
+    $closed = Facility::factory()->closed()->create();
+
+    $this->actingAs($admin)
+        ->json($method, $url($admin), ['facility_id' => $closed->id])
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('facility_id');
+
+    expect(User::where('facility_id', $closed->id)->exists())->toBeFalse()
+        ->and(Employee::where('facility_id', $closed->id)->exists())->toBeFalse()
+        ->and(Wing::where('facility_id', $closed->id)->exists())->toBeFalse();
+})->with([
+    'new user' => ['POST', fn () => '/api/users'],
+    'moved user' => ['PUT', fn ($admin) => '/api/users/'.User::factory()->withRole('nurse')->create(['facility_id' => $admin->facility_id])->id],
+    'inactive user' => ['PUT', fn ($admin) => '/api/users/'.User::factory()->withRole('nurse')->create(['facility_id' => $admin->facility_id, 'status' => 'inactive'])->id],
+    'new employee' => ['POST', fn () => '/api/employees'],
+    'moved employee' => ['PUT', fn ($admin) => '/api/employees/'.Employee::factory()->create(['facility_id' => $admin->facility_id])->id],
+    'new wing' => ['POST', fn () => '/api/wings'],
+    'wing options' => ['GET', fn () => '/api/facilities/wing-options'],
+]);
+
+it('refuses the assignment when the facility is closed after the validation', function (Closure $assign) {
+    $admin = User::factory()->withRole('admin')->create();
+    $closed = Facility::factory()->create();
+    $reactivated = Resident::factory()->create(['facility_id' => $closed->id, 'status' => 'discharged']);
+    $closed->forceFill(['closed_at' => now()])->save();
+
+    // The services receive data that was already validated.
+    expect(fn () => $assign($admin, $closed->id, $reactivated))->toThrow(ValidationException::class, 'The facility is closed.');
+    expect(User::where('facility_id', $closed->id)->exists())->toBeFalse()
+        ->and(Employee::where('facility_id', $closed->id)->exists())->toBeFalse()
+        ->and(Wing::where('facility_id', $closed->id)->exists())->toBeFalse()
+        ->and(Resident::where('facility_id', $closed->id)->pluck('status')->map->value->all())->toBe(['discharged']);
+})->with([
+    'new user' => fn ($admin, $id) => app(UserService::class)->create($admin, [
+        'name' => 'New', 'email' => 'new@example.com', 'password' => 'password123', 'role' => 'nurse', 'facility_id' => $id,
+    ]),
+    'moved user' => fn ($admin, $id) => app(UserService::class)->update(
+        $admin, User::factory()->withRole('nurse')->create(['facility_id' => $admin->facility_id]), ['facility_id' => $id],
+    ),
+    'new employee' => fn ($admin, $id) => app(EmployeeService::class)->create($admin, [
+        ...Employee::factory()->make()->only(['name', 'email', 'cpf']), 'status' => 'active', 'facility_id' => $id,
+    ]),
+    'moved employee' => fn ($admin, $id) => app(EmployeeService::class)->update(
+        $admin, Employee::factory()->create(['facility_id' => $admin->facility_id]), ['facility_id' => $id],
+    ),
+    'new resident' => fn ($admin, $id) => app(ResidentService::class)->create(
+        Resident::factory()->make(['facility_id' => $id])->getAttributes(),
+    ),
+    'reactivated resident' => fn ($admin, $id, $resident) => app(ResidentService::class)->update($resident, ['status' => 'active']),
+    'new wing' => fn ($admin, $id) => app(WingService::class)->create(
+        Wing::factory()->make(['facility_id' => $id])->getAttributes(),
+    ),
+]);
+
+it('keeps the cnpj of a closed facility out of new records', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $closed = Facility::factory()->closed()->create(['cnpj' => '11222333000181']);
+
+    $this->actingAs($admin)
+        ->postJson('/api/facilities', ['name' => 'Reopened home', 'cnpj' => '11.222.333/0001-81'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('cnpj');
+    $this->putJson("/api/facilities/{$admin->facility_id}", ['cnpj' => '11.222.333/0001-81'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('cnpj');
+
+    expect($closed->refresh()->cnpj)->toBe('11222333000181');
+});
+
+it('closes an unused facility that only has wings', function () {
+    $admin = User::factory()->withRole('admin')->create();
+    $facility = Facility::factory()->create();
+    Wing::factory()->create(['facility_id' => $facility->id]);
+
+    $this->actingAs($admin)->postJson("/api/facilities/{$facility->id}/close")->assertOk();
+
+    expect($facility->refresh()->isClosed())->toBeTrue();
+});
 
 it('creates a facility with only a name and can edit it without the new fields', function () {
     $admin = User::factory()->withRole('admin')->create();
@@ -482,7 +720,8 @@ it('filters facilities by search, state and status', function () {
     $admin->facility->update(['name' => 'Unidade Base', 'city' => 'Brasília', 'state' => 'SP']);
     $sp = Facility::factory()->create(['name' => 'Casa Aurora', 'city' => 'Sorocaba', 'state' => 'SP']);
     Facility::factory()->create(['name' => 'Casa Bela Vista', 'city' => 'Niterói', 'state' => 'RJ']);
-    Facility::factory()->inactive()->create(['name' => 'Casa Serena', 'city' => 'Santos', 'state' => 'SP']);
+    $serena = Facility::factory()->create(['name' => 'Casa Serena', 'city' => 'Santos', 'state' => 'SP']);
+    Employee::factory()->create(['facility_id' => $serena->id, 'status' => 'active']);
 
     $this->actingAs($admin)->getJson('/api/facilities?search=Aurora')
         ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $sp->id);
@@ -490,8 +729,8 @@ it('filters facilities by search, state and status', function () {
     $this->actingAs($admin)->getJson('/api/facilities?state=RJ')
         ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Casa Bela Vista');
 
-    $this->actingAs($admin)->getJson('/api/facilities?status=inactive')
-        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Casa Serena');
+    $this->actingAs($admin)->getJson('/api/facilities?state=SP&status=active')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'Casa Aurora');
 });
 
 it('searches facilities by legal name, city and by the cnpj with and without mask', function () {
@@ -641,7 +880,7 @@ it('counts occupied beds by resident status and ignores soft deletes', function 
 it('summarizes the facility network for admin', function () {
     $admin = User::factory()->withRole('admin')->create();
     $hq = Facility::factory()->create(['unit_type' => 'headquarters', 'bed_capacity' => 10]);
-    $branch = Facility::factory()->create(['unit_type' => 'branch', 'bed_capacity' => 8, 'status' => Status::Inactive]);
+    Facility::factory()->create(['unit_type' => 'branch', 'bed_capacity' => 8]);
     Resident::factory()->create(['facility_id' => $hq->id, 'status' => 'active']);
     Resident::factory()->create(['facility_id' => $hq->id, 'status' => 'active']);
     Resident::factory()->create(['facility_id' => $hq->id, 'status' => 'discharged']);
@@ -651,7 +890,7 @@ it('summarizes the facility network for admin', function () {
     $response = $this->actingAs($admin)->getJson('/api/facilities/summary')->assertOk();
 
     $response->assertJsonPath('data.total', 3)
-        ->assertJsonPath('data.active', 2)
+        ->assertJsonPath('data.in_use', 2)
         ->assertJsonPath('data.headquarters', 1)
         ->assertJsonPath('data.branches', 1)
         ->assertJsonPath('data.bed_capacity', 18)
@@ -685,10 +924,9 @@ it('returns a null occupancy rate when no facility declares a capacity', functio
         ->and($response->json('data.occupancy_rate'))->toBeNull();
 });
 
-it('excludes soft deleted facilities from the summary', function () {
+it('excludes closed facilities from the summary', function () {
     $admin = User::factory()->withRole('admin')->create();
-    $deleted = Facility::factory()->create(['unit_type' => 'branch', 'bed_capacity' => 30]);
-    $deleted->delete();
+    Facility::factory()->closed()->create(['unit_type' => 'branch', 'bed_capacity' => 30]);
 
     $response = $this->actingAs($admin)->getJson('/api/facilities/summary')->assertOk();
 

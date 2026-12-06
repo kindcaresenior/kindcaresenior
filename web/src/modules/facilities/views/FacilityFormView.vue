@@ -40,10 +40,9 @@ const sections = [
   { key: "institution", icon: "domain", fields: ["name", "unit_type", "cnpj", "legal_name", "health_license", "tax_registration"] },
   { key: "location", icon: "location_on", fields: ["zip", "address", "address_complement", "neighborhood", "city", "state"] },
   { key: "communication", icon: "call", fields: ["phone", "whatsapp", "email", "technical_manager"] },
-  { key: "operation", icon: "bed", fields: ["bed_capacity", "status"] },
+  { key: "operation", icon: "bed", fields: ["bed_capacity"] },
 ] as const;
 const unitTypes = ["headquarters", "branch"] as const;
-const statuses = ["active", "inactive"] as const;
 const masks: Record<string, typeof maskCnpj> = { cnpj: maskCnpj, zip: maskZip, phone: maskPhoneBR, whatsapp: maskPhoneBR };
 const maxLengths: Record<string, number> = { cnpj: 18, zip: 9, phone: 15, whatsapp: 15 };
 
@@ -51,7 +50,7 @@ function emptyForm(): FacilityPayload {
   return {
     name: "", unit_type: null, cnpj: null, legal_name: null, health_license: null, tax_registration: null,
     zip: null, address: null, address_complement: null, neighborhood: null, city: null, state: null,
-    phone: null, whatsapp: null, email: null, technical_manager: null, bed_capacity: null, status: "active",
+    phone: null, whatsapp: null, email: null, technical_manager: null, bed_capacity: null,
   };
 }
 
@@ -191,9 +190,6 @@ watch(facilityId, load, { immediate: true });
                 <option :value="null">{{ t("facilities.form.fields.statePlaceholder") }}</option>
                 <option v-if="form.state && !FEDERATIVE_UNITS.some((uf) => uf === form.state)" :value="form.state">{{ form.state }}</option>
                 <option v-for="uf in FEDERATIVE_UNITS" :key="uf" :value="uf">{{ uf }}</option>
-              </select>
-              <select v-else-if="field === 'status'" id="status" v-model="form.status" name="status" class="field min-h-11" :aria-describedby="errors[field] ? `${field}-error` : undefined">
-                <option v-for="status in statuses" :key="status" :value="status">{{ t(`facilities.status.${status}`) }}</option>
               </select>
               <input
                 v-else-if="field === 'bed_capacity'"

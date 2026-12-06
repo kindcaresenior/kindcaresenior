@@ -299,9 +299,9 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — aguardando conteúdo | `feature/TASK-754a-terms-of-use` |
 | [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
 | [TASK-755](TASK-755-documentation-page.md) | **Web:** guia de uso público em `/documentacao`, também em `/ajuda` | Dividida em 755a, 755b e 755c, para review | — |
-| [TASK-755a](TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Planejada, para review | `feature/TASK-755a-guide-foundation` |
-| [TASK-755b](TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Planejada, para review — após a 755a | `feature/TASK-755b-guide-screenshots` |
-| [TASK-755c](TASK-755c-guide-content.md) | **Web:** conteúdo das outras seis áreas, por agentes Haiku com revisão | Planejada, para review — após a 755b | `feature/TASK-755c-guide-content` |
+| [TASK-755a](TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Implementada, para review | `feature/TASK-755a-guide-foundation` |
+| [TASK-755b](TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Commitada | `feature/TASK-755b-guide-screenshots` |
+| [TASK-755c](TASK-755c-guide-content.md) | **Web:** conteúdo das outras seis áreas, por agentes Haiku com revisão | Em andamento — sete áreas prontas, em revisão | `feature/TASK-755c-guide-content` |
 | [TASK-756](completed/TASK-756-change-own-password.md) | **API + Web:** alterar a própria senha em Configurações | Concluída (na `develop`, `d101b01`) | `feature/TASK-756-change-own-password` |
 | [TASK-757](completed/TASK-757-forgot-password.md) | **API + Web:** recuperar a senha por e-mail a partir do login | Concluída (na `develop`, `2705382`) | `feature/TASK-757-forgot-password` |
 | [TASK-758a](completed/TASK-758a-login-code-basic.md) | **API + Web:** código por e-mail no login depois do primeiro erro de senha, um login aberto por conta ([visão geral](completed/TASK-758-login-code-after-failure.md)) | Concluída (na `develop`, `420fb5e`) | `feature/TASK-758a-login-code-basic` |
@@ -310,6 +310,13 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-758d](completed/TASK-758d-session-management.md) | **API + Web:** ver e encerrar as próprias sessões em Configurações | Concluída (na `develop`, `f74d7e6`) | `feature/TASK-758d-session-management` |
 | [TASK-759](completed/TASK-759-faster-api-tests.md) | **API:** testes mais leves, com o banco migrado uma vez por processo e execução em paralelo | Concluída (na `develop`, `f987bd4`) | `feature/TASK-759-faster-api-tests` |
 | [TASK-760](completed/TASK-760-admin-password-change-ends-sessions.md) | **API + Web:** encerrar as sessões da pessoa quando o administrador troca a senha dela | Concluída (na `develop`, `6eaa6cf`) | `feature/TASK-760-admin-password-change-ends-sessions` |
+| [TASK-761](TASK-761-caregiver-storage-locations-error.md) | **Web:** cuidador vê erro de permissão nas telas de medicamentos | Commitada | `fix/TASK-761-caregiver-storage-locations-error` |
+| [TASK-762](TASK-762-pharmacy-edit-and-wing-label.md) | **Web:** esconder o editar da Farmácia de quem não pode editar, corrigir o texto do estoque nos cartões e corrigir "Ala Ala A" na ficha do residente | Commitada | `fix/TASK-762-pharmacy-edit-and-wing-label` |
+| [TASK-764](TASK-764-suspend-prescription-error.md) | **API:** erro 500 ao suspender medicamento com horário fixo no MariaDB | Implementada, para review | `fix/TASK-764-suspend-prescription-error` |
+| [TASK-765](TASK-765-facility-delete-protection.md) | **API + Web:** fechar instituição sem vínculos ativos, preservando o histórico | Implementada, para review — ajustes do review aplicados; falta conferir a concorrência em MariaDB | `fix/TASK-765-facility-delete-protection` |
+| [TASK-768](TASK-768-deleted-facility-history-report.md) | **API + Web:** consultar o histórico de instituições fechadas no relatório de Evoluções de Enfermagem (piloto) | Planejada, para review — aguarda a 765 e a decisão de quem consulta | `feature/TASK-768-deleted-facility-history-report` |
+| [TASK-769](TASK-769-resident-transfer.md) | **API + Web:** transferir residente para outra unidade, com a casa de cada data nos relatórios (769a, 769b e 769c) | Adiada — retomar quando a transferência for necessária ao piloto | `feature/TASK-769a-resident-transfer-api` e seguintes |
+| [TASK-770](TASK-770-doses-after-resident-exit.md) | **API + Web:** bloquear doses de residente que saiu (alta, transferência externa ou óbito) | Planejada — decisões tomadas (1A, 2A, 3B, 3.1A, 4A, 5), pronta para implementar | `fix/TASK-770-doses-after-resident-exit` |
 
 #### Dependências
 

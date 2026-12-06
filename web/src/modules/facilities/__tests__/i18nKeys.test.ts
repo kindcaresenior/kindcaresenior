@@ -53,7 +53,7 @@ describe("chaves de catálogo citadas no módulo facilities", () => {
   });
 
   it("toda chave montada por template literal existe para cada valor de enum", () => {
-    const dynamic = ["active", "inactive"].map(
+    const dynamic = ["active", "in_use"].map(
       (value) => `${NAMESPACE}.status.${value}`,
     );
 
@@ -62,10 +62,10 @@ describe("chaves de catálogo citadas no módulo facilities", () => {
 
   it("traduz o rótulo de status nos dois idiomas", () => {
     expect(testI18n.global.t("facilities.status.active")).toBe("Ativa");
-    expect(testI18n.global.t("facilities.status.inactive")).toBe("Inativa");
+    expect(testI18n.global.t("facilities.status.in_use")).toBe("Em uso");
 
     setTestLocale("en");
     expect(testI18n.global.t("facilities.status.active")).toBe("Active");
-    expect(testI18n.global.t("facilities.status.inactive")).toBe("Inactive");
+    expect(testI18n.global.t("facilities.status.in_use")).toBe("In use");
   });
 });

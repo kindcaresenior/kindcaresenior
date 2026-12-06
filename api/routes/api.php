@@ -90,7 +90,9 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
     // Core resources
     Route::get('facilities/wing-options', [FacilityController::class, 'wingOptions']);
     Route::get('facilities/summary', [FacilityController::class, 'summary']);
-    Route::apiResource('facilities', FacilityController::class);
+    Route::get('facilities/{facility}/closing-review', [FacilityController::class, 'closingReview']);
+    Route::post('facilities/{facility}/close', [FacilityController::class, 'close']);
+    Route::apiResource('facilities', FacilityController::class)->except('destroy');
     Route::apiResource('users', UserController::class);
     Route::prefix('users/{user}')->group(function () {
         Route::post('photo', [UserPhotoController::class, 'upload']);

@@ -1,7 +1,7 @@
 import { ref } from "vue";
 import { defineStore } from "pinia";
 import {
-  deleteFacility,
+  closeFacility,
   fetchFacility,
   fetchFacilityPage,
   fetchFacilitySummary,
@@ -123,13 +123,13 @@ export const useFacilitiesStore = defineStore("facilities", () => {
   };
 
   /**
-   * Deletes and then reloads the current page plus the summary. When the
-   * deleted facility was the last one on the page, the listing steps one
-   * page back instead of showing an empty page. A failure throws and leaves
-   * the row in place.
+   * Closes and then reloads the current page plus the summary: a closed
+   * facility leaves the list. When it was the last one on the page, the
+   * listing steps one page back instead of showing an empty page. A failure
+   * throws and leaves the row in place.
    */
-  const remove = async (id: number) => {
-    await deleteFacility(id);
+  const close = async (id: number) => {
+    await closeFacility(id);
 
     items.value = items.value.filter((item) => item.id !== id);
     await loadAll();
@@ -156,6 +156,6 @@ export const useFacilitiesStore = defineStore("facilities", () => {
     clearFilters,
     setPage,
     loadOne,
-    remove,
+    close,
   };
 });

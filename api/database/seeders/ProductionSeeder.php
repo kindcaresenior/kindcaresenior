@@ -38,9 +38,9 @@ class ProductionSeeder extends Seeder
             $admin = User::query()->where('email', $email)->first();
 
             if ($admin === null) {
-                $facility = Facility::query()->firstOrCreate(
+                $facility = Facility::query()->operational()->firstOrCreate(
                     ['name' => config('app.admin.facility_name')],
-                    ['email' => $email, 'status' => Status::Active->value],
+                    ['email' => $email],
                 );
 
                 $admin = User::query()->create([

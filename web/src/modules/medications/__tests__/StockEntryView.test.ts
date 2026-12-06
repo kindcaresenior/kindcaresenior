@@ -407,4 +407,19 @@ describe("StockEntryView", () => {
 
     expect(listStorageLocations).toHaveBeenCalledTimes(1);
   });
+
+  it.each([
+    ["medications", listMedications],
+    ["storage locations", listStorageLocations],
+  ])("shows the error when the %s fail to load (TASK-761)", async (_, failing) => {
+    listMedications.mockResolvedValue(medications);
+    listStorageLocations.mockResolvedValue(storageLocations);
+    failing.mockRejectedValue({
+      response: { status: 403, data: { message: "This action is unauthorized." } },
+    });
+
+    const { wrapper } = await mountWithUser(["nurse"]);
+
+    expect(wrapper.get("[data-test='stock-entry-error']").text()).toContain("Você não tem permissão");
+  });
 });

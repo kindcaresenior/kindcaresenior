@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\ResidentStatus;
 use App\Models\Resident;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -11,6 +12,7 @@ class ResidentService
     public function create(array $data): Resident
     {
         return DB::transaction(function () use ($data) {
+            FacilityService::lockForAssignment($data['facility_id']);
             if (isset($data['wing_id'])) {
                 WingAssignment::validate(WingAssignment::lock((int) $data['wing_id']), $data['facility_id'], requiresActive: true);
             }
@@ -22,6 +24,11 @@ class ResidentService
     public function update(Resident $resident, array $data): Resident
     {
         return DB::transaction(function () use ($resident, $data) {
+            // Reactivating keeps the facility from closing until saved.
+            if (in_array($data['status'] ?? null, ResidentStatus::keepsWing(), true)) {
+                FacilityService::lockForAssignment($resident->facility_id);
+            }
+
             // The final facility is the reloaded record's (residents never move).
             [$resident, $data] = WingAssignment::lockForUpdate($resident, $data);
             $resident->fill($data);
