@@ -54,7 +54,7 @@ Em qualquer opção, as doses pendentes já geradas não são apagadas: nada é 
 - `generateForDate()` ignora as prescrições de residentes de unidade fechada.
 - A checagem fica só na geração diária, não em `appliesOn()`. Uma sincronização que achasse a prescrição sem efeito apagaria as doses pendentes, e o fechamento não move nem apaga nada.
 - Há teste em `MedicationScheduleGeneratorTest`.
-- A situação do residente que saiu precisa de task própria. Ela ainda não foi aberta.
+- A situação do residente que saiu foi para a [TASK-770](TASK-770-doses-after-resident-exit.md).
 
 ### 2. P2 · O formulário de funcionário oferece alas de unidade fechada
 
