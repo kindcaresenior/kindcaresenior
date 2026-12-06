@@ -1,6 +1,6 @@
 # TASK-771 — Teste instável do roteador: volta à tela anterior após o login
 
-**Status:** Planejada. Decisão: opção A (06/12/2026).\
+**Status:** Implementada, para review. Decisão: opção A (06/12/2026).\
 **Branch:** `test/TASK-771-flaky-router-login-redirect`\
 **Referências:** `web/src/router/__tests__/router.test.ts` (`loginFrom` e o teste "volta à tela anterior após o login, com os filtros"), `web/src/router/index.ts` (rota `resident-evolution-report`), `web/src/modules/reports/views/ResidentEvolutionReportView.vue`.
 
@@ -46,10 +46,23 @@ O review apontou que a opção A original, só com o mock, mantinha a espera de 
 - Mudar o roteador, a tela do relatório ou a configuração do Vitest.
 - Procurar outros testes instáveis fora deste arquivo.
 
+## Implementação (06/12/2026)
+
+- **Causa confirmada:**
+  - Com a máquina livre, 12 rodadas da suíte completa passaram.
+  - Com carga (duas suítes completas e a do roteador ao mesmo tempo), a falha apareceu já na primeira rodada: `AssertionError: expected 'login' not to be 'login'`, no `vi.waitFor` de `loginFrom`.
+  - O limite de 1 segundo esgotou antes do fim da navegação.
+- **Correção, em `router.test.ts`:**
+  - `ResidentEvolutionReportView.vue` foi substituída por um componente vazio com `vi.mock`.
+  - `loginFrom` espera o fim da navegação que sai do login com `router.afterEach`, registrado antes de enviar o formulário. Não há mais o limite de 1 segundo.
+  - Os três testes que usam `loginFrom` continuam conferindo a rota final, inclusive `resident_id=3`.
+- **Outras telas:** só esse teste usava `loginFrom` com uma tela carregada sob demanda. Os outros dois terminam no `/dashboard`, importado direto. Os demais testes do arquivo usam `await router.push`, que já espera a navegação inteira.
+- **Verificação:** com a mesma carga, 5 rodadas passaram, com 10 suítes completas e 5 do roteador.
+
 ## Critérios de aceite
 
-- [ ] A causa foi confirmada pela mensagem de erro, ou a task foi revista.
-- [ ] O teste continua conferindo que o login volta a `/reports/resident-evolution?resident_id=3`.
-- [ ] Com a opção A, `loginFrom` não depende de um limite curto de tempo: espera o fim da navegação, registrado antes do envio.
-- [ ] Como verificação complementar, a suíte completa passa em 10 rodadas seguidas.
-- [ ] Vitest, lint e build passam.
+- [x] A causa foi confirmada pela mensagem de erro, ou a task foi revista.
+- [x] O teste continua conferindo que o login volta a `/reports/resident-evolution?resident_id=3`.
+- [x] Com a opção A, `loginFrom` não depende de um limite curto de tempo: espera o fim da navegação, registrado antes do envio.
+- [x] Como verificação complementar, a suíte completa passa em 10 rodadas seguidas.
+- [x] Vitest, lint e build passam.
