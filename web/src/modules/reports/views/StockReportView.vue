@@ -6,7 +6,6 @@ import { useReportsStore } from "../store";
 import { useLocale } from "@/i18n";
 import { parseDate } from "@/shared/utils";
 import { stockLevelLabelKey, stockLevelClasses } from "../domain";
-import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
 import ReportKpiCard from "../components/ReportKpiCard.vue";
 import ReportTable, { type ReportColumn } from "../components/ReportTable.vue";
 import ReportPagination from "../components/ReportPagination.vue";
@@ -17,8 +16,9 @@ import { useReportPagination } from "../composables/useReportPagination";
  * Posição de estoque (TASK-312).
  *
  * O backend trata como snapshot: `from`/`to` não filtram linhas, só
- * validam/nomeiam o CSV. Os filtros abaixo são os que realmente reduzem a
- * tabela (`below_minimum`, `controlled`, `expiring_in_days`, `search`).
+ * validam/nomeiam o CSV, por isso a tela não mostra filtro de período
+ * (TASK-763): o store envia o período padrão. Os filtros abaixo são os que
+ * reduzem a tabela (`below_minimum`, `controlled`, `expiring_in_days`, `search`).
  */
 const store = useReportsStore();
 const stock = store.stock;
@@ -59,11 +59,6 @@ function resetFilters() {
   searchDraft.value = "";
   expiringDraft.value = "";
   stock.resetFilters();
-  stock.load();
-}
-
-function onPeriodApply(period: { from: string; to: string }) {
-  stock.patchFilters(period);
   stock.load();
 }
 
@@ -205,13 +200,7 @@ onMounted(() => {
       {{ stock.exportError }}
     </div>
 
-    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
-      <ReportPeriodFilter
-        :from="filters.from ?? ''"
-        :to="filters.to ?? ''"
-        :loading="stock.loading"
-        @apply="onPeriodApply"
-      />
+    <div class="flex flex-wrap items-end justify-end gap-4 mb-6">
       <ReportExportButton
         :loading="stock.exporting"
         :disabled="stock.loading || !data"

@@ -50,9 +50,10 @@ vi.mock("@/modules/home/store", () => ({
   useDashboardStore: () => dashboardStore,
 }));
 
-// Só a rota que a tela consulta por `canAccess`, com os papéis de `router/index.ts`.
+// Só as rotas que a tela consulta por `canAccess`, com os papéis de `router/index.ts`.
 const getRoutes = () => [
   { name: "nutrition-intake-register", meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] } },
+  { name: "resident-new", meta: { requiresAuth: true, roles: ["admin", "nurse"] } },
 ];
 
 vi.mock("vue-router", () => ({
@@ -157,7 +158,8 @@ describe("Dashboard (HomeView)", () => {
 
       expect(wrapper.find("[data-test='area-card']").exists()).toBe(false);
       expect(wrapper.find("[data-test='active-card']").exists()).toBe(true);
-      expect(wrapper.find("[data-test='new-record-btn']").exists()).toBe(true);
+      // "Novo Registro" opens the resident form: only admin and nurse (TASK-763).
+      expect(wrapper.find("[data-test='new-record-btn']").exists()).toBe(!roles.includes("caregiver"));
       expect(residentsStore.fetchActiveCount).toHaveBeenCalled();
       expect(dashboardStore.loadAttention).toHaveBeenCalled();
       expect(dashboardStore.loadAlerts).toHaveBeenCalled();

@@ -172,7 +172,7 @@ export const ptBR = {
       quick30: "30 dias",
       quick90: "90 dias",
       generatedAt: "Gerado em",
-      snapshot: "Foto do momento — não depende do período",
+      snapshot: "Foto do momento",
       invalidOrder: "A data inicial precisa ser igual ou anterior à data final.",
       tooLong: "Para essa data inicial, a data final pode ir até {date}.",
     },
@@ -274,7 +274,7 @@ export const ptBR = {
     occupancy: {
       title: "Relatório de Ocupação",
       subtitle:
-        "Retrato atual da população da instituição. Não há taxa de ocupação: o modelo não guarda capacidade de leitos.",
+        "Residentes da instituição hoje, com admissões e altas do período.",
       table: {
         resident: "Residente",
         room: "Quarto",
@@ -626,7 +626,7 @@ export const en: typeof ptBR = {
       quick30: "30 days",
       quick90: "90 days",
       generatedAt: "Generated on",
-      snapshot: "Point-in-time snapshot — does not depend on the period",
+      snapshot: "Point-in-time snapshot",
       invalidOrder: "The start date must be on or before the end date.",
       tooLong: "For this start date, the end date can be up to {date}.",
     },
@@ -728,7 +728,7 @@ export const en: typeof ptBR = {
     occupancy: {
       title: "Occupancy Report",
       subtitle:
-        "Current snapshot of the facility population. There is no occupancy rate: the model does not store bed capacity.",
+        "Residents of the facility today, with the admissions and discharges of the period.",
       table: {
         resident: "Resident",
         room: "Room",

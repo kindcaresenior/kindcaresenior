@@ -138,7 +138,8 @@ onMounted(() => {
           type="button"
           class="btn-icon"
           @click="goBack"
-          :aria-label="t('home.history.prevPage')"
+          :aria-label="t('home.history.backToHome')"
+          data-test="history-back"
         >
           <span class="material-symbols-outlined">arrow_back</span>
         </button>

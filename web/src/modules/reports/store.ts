@@ -55,6 +55,11 @@ function createReportSlice<T, F extends object>(
   slug: ReportSlug,
   fetcher: (filters: F) => Promise<T>,
   defaults: F,
+  /**
+   * Monta os parâmetros de cada carga ou exportação a partir dos filtros.
+   * Não altera `filters`: a tela observa esse objeto e voltaria à página 1.
+   */
+  requestParams: (filters: F) => F = (filters) => filters,
 ) {
   return reactive({
     data: null as T | null,
@@ -68,7 +73,7 @@ function createReportSlice<T, F extends object>(
       this.loading = true;
       this.error = null;
       try {
-        this.data = await fetcher(this.filters);
+        this.data = await fetcher(requestParams(this.filters));
       } catch (e) {
         this.data = null;
         this.error = extractApiErrorLocalized(
@@ -94,7 +99,7 @@ function createReportSlice<T, F extends object>(
       this.exporting = true;
       this.exportError = null;
       try {
-        await downloadReportCsv(slug, this.filters as Record<string, FilterValue>);
+        await downloadReportCsv(slug, requestParams(this.filters) as Record<string, FilterValue>);
       } catch (e) {
         this.exportError = extractApiErrorLocalized(
           translator,
@@ -118,8 +123,11 @@ export const useReportsStore = defineStore("reportsModule", () => {
    * Ocupação e adesão só aceitam período (+ filtros específicos).
    *
    * O estoque ignora o período nas linhas (é um snapshot), mas o
-   * `DateRangeRequest` do backend ainda exige as datas para validar e nomear
-   * o CSV — por isso herdam o mesmo default.
+   * `DateRangeRequest` do backend usa as datas para validar e nomear o CSV.
+   * Como a tela não tem filtro de período, as datas são as de hoje no momento
+   * de cada carga ou exportação: uma sessão aberta de um dia para o outro não
+   * nomeia o CSV com a data anterior (TASK-763). Não omitimos as datas porque
+   * o default da API usa o dia em UTC, não o do fuso do sistema.
    */
   const occupancy = createReportSlice<OccupancyReport, OccupancyFilters>(
     "occupancy",
@@ -142,6 +150,7 @@ export const useReportsStore = defineStore("reportsModule", () => {
       expiring_in_days: undefined,
       search: "",
     },
+    (filters) => ({ ...filters, ...defaultPeriod() }),
   );
 
   const nutrition = createReportSlice<NutritionReport, NutritionFilters>(

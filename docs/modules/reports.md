@@ -119,7 +119,9 @@ Filtros: `from`, `to` (ISO). Resposta (`data`):
 }
 ```
 
-- **Não há taxa de ocupação**: o modelo não guarda capacidade de leitos.
+- **O relatório não exibe taxa de ocupação.** A capacidade de leitos existe no
+  cadastro da instituição, e a taxa aparece no resumo das unidades; trazê-la
+  para este relatório é função nova, fora da TASK-763.
 - 5 faixas etárias fixas: `0-59`, `60-69`, `70-79`, `80-89`, `90+`; idade =
   anos completos na data `to` (nula quando `birth_date` ausente).
 - Residentes com soft-delete são excluídos.

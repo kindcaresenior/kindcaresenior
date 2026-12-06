@@ -260,7 +260,11 @@ describe("HistoryView", () => {
     });
     await flushPromises();
 
-    await wrapper.find("button[aria-label='Página anterior']").trigger("click");
+    // Its own accessible name, different from the pagination button (TASK-763).
+    const back = wrapper.get("[data-test='history-back']");
+    expect(back.attributes("aria-label")).toBe("Voltar para a página inicial");
+    expect(wrapper.findAll("button[aria-label='Voltar para a página inicial']")).toHaveLength(1);
+    await back.trigger("click");
     expect(push).toHaveBeenCalledWith({ name: "dashboard" });
   });
 });

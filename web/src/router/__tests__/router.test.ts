@@ -254,6 +254,19 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
+  // Same roles as the AuditLogPolicy behind the data (TASK-763).
+  it.each([["admin"], ["nurse"], ["head_nurse", "nurse"], ["caregiver"]])("permite o histórico de atividades para %s", async (...roles) => {
+    loginAs(roles);
+    await router.push("/dashboard/history");
+    expect(router.currentRoute.value.name).toBe("dashboard-history");
+  });
+
+  it.each(["nutritionist", "kitchen", "doctor", "familiar"])("restringe o histórico de atividades para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/dashboard/history");
+    expect(router.currentRoute.value.name).not.toBe("dashboard-history");
+  });
+
   it("redireciona usuário não autenticado de /instituicoes para /login (rota de admin protegida)", async () => {
     await router.push("/instituicoes");
     expect(router.currentRoute.value.name).toBe("login");

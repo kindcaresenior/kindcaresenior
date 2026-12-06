@@ -134,6 +134,27 @@ describe("useReportsStore", () => {
     expect(store.stock.exportError).toBeNull();
   });
 
+  it("estoque envia as datas de hoje em cada carga e exportação, mesmo com a sessão aberta desde ontem", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026, 11, 4, 23, 50));
+      const store = useReportsStore();
+      fetchStockReport.mockResolvedValue(stockReport);
+      downloadReportCsv.mockResolvedValue(undefined);
+      store.stock.patchFilters({ search: "losartana" });
+
+      vi.setSystemTime(new Date(2026, 11, 5, 8, 0));
+      await store.stock.load();
+      await store.stock.exportCsv();
+
+      for (const params of [fetchStockReport.mock.calls[0][0], downloadReportCsv.mock.calls[0][1]]) {
+        expect(params).toMatchObject({ from: "2026-11-06", to: "2026-12-05", search: "losartana" });
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("exportCsv registra erro traduzido e propaga a exceção", async () => {
     downloadReportCsv.mockRejectedValue({
       response: { status: 500, data: { message: "Server error." } },
