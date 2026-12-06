@@ -83,6 +83,7 @@ export default {
       description: "Description",
       diagnosed_at: "Diagnosed on",
       discharge_date: "Discharge date",
+      discharged_at: "Exit date and time",
       dosage: "Dosage",
       email: "Email",
       emergency_contact_id: "Doctor",

@@ -24,6 +24,7 @@ class Resident extends Model
         'cpf',
         'admission_date',
         'discharge_date',
+        'discharged_at',
         'room',
         'wing_id',
         'status',
@@ -39,6 +40,7 @@ class Resident extends Model
             'birth_date' => 'date',
             'admission_date' => 'date',
             'discharge_date' => 'date',
+            'discharged_at' => 'datetime',
             'status' => ResidentStatus::class,
             'care_status' => ResidentCareStatus::class,
         ];

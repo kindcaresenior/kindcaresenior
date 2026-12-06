@@ -1066,3 +1066,18 @@ it('update accepts re-sending current medication even after discontinued', funct
         ])
         ->assertStatus(200);
 });
+
+it('never reopens a closed prescription, with or without an exit', function () {
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->residentA->id, 'medication_id' => $this->medicationA->id, 'status' => 'closed',
+    ]);
+    $url = "/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}";
+
+    $this->actingAs($this->nurseA)->putJson($url, ['status' => 'active'])
+        ->assertConflict()->assertJsonPath('code', 'PRESCRIPTION_CLOSED');
+    // Sending closed again or editing other fields keeps working.
+    $this->actingAs($this->nurseA)->putJson($url, ['status' => 'closed', 'instructions' => 'History note'])->assertOk();
+
+    expect($prescription->fresh()->status->value)->toBe('closed')
+        ->and(MedicationSchedule::where('prescription_id', $prescription->id)->count())->toBe(0);
+});

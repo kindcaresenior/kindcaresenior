@@ -118,7 +118,7 @@ class ResidentController extends Controller
 
         $validated = $request->validated();
 
-        $resident = $this->service->update($resident, $validated);
+        $resident = $this->service->update($resident, $validated, $request->user());
 
         return new ResidentResource($resident->load('wing'));
     }

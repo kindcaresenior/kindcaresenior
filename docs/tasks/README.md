@@ -316,7 +316,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-765](TASK-765-facility-delete-protection.md) | **API + Web:** fechar instituição sem vínculos ativos, preservando o histórico | Implementada, para review — ajustes do review aplicados; falta conferir a concorrência em MariaDB | `fix/TASK-765-facility-delete-protection` |
 | [TASK-768](TASK-768-deleted-facility-history-report.md) | **API + Web:** consultar o histórico de instituições fechadas no relatório de Evoluções de Enfermagem (piloto) | Planejada, para review — aguarda a 765 e a decisão de quem consulta | `feature/TASK-768-deleted-facility-history-report` |
 | [TASK-769](TASK-769-resident-transfer.md) | **API + Web:** transferir residente para outra unidade, com a casa de cada data nos relatórios (769a, 769b e 769c) | Adiada — retomar quando a transferência for necessária ao piloto | `feature/TASK-769a-resident-transfer-api` e seguintes |
-| [TASK-770](TASK-770-doses-after-resident-exit.md) | **API + Web:** bloquear doses de residente que saiu (alta, transferência externa ou óbito) | Planejada — decisões tomadas (1A, 2A, 3B, 3.1A, 4A, 5), pronta para implementar | `fix/TASK-770-doses-after-resident-exit` |
+| [TASK-770](TASK-770-doses-after-resident-exit.md) | **API + Web:** bloquear doses de residente que saiu (alta, transferência externa ou óbito) | Implementada, para review — decisão 6A aplicada; falta conferir a concorrência em MariaDB | `fix/TASK-770-doses-after-resident-exit` |
 
 #### Dependências
 

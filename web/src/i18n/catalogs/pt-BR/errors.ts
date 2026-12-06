@@ -18,6 +18,9 @@ export default {
       facilityInUse:
         "Não é possível fechar: a instituição tem residentes, funcionários ou usuários ativos.",
       facilityClosed: "A instituição está fechada. Escolha outra.",
+      prescriptionClosed: "Uma prescrição encerrada não pode ser reaberta. Cadastre uma nova.",
+      residentDischarged:
+        "O residente saiu da instituição. Não é possível cadastrar nem reativar prescrições.",
       wingFacilityRequired:
         "Escolha a unidade da ala: no formulário de funcionário, selecione a unidade e use o botão “Nova Ala”.",
       linkOwnUser: "Você não pode vincular o seu próprio usuário. Peça a outro administrador.",

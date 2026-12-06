@@ -27,7 +27,7 @@ export const ptBR = {
         "Para pôr ou trocar a foto, clique em “Upload” ou em “Alterar”, ao lado da foto.",
         "Clique em “Salvar”. Ao terminar, a lista volta a aparecer.",
       ],
-      tip: "Ao cadastrar, o status começa como “Ativo”. A data de alta é opcional e precisa ser posterior à data de admissão. A foto deve ser JPEG, PNG ou WebP, de até 5 MB.",
+      tip: "Ao cadastrar, o status começa como “Ativo”. Ao escolher “Alta / Demitido”, “Transferido” ou “Óbito”, informe a “Data e hora da saída”: ao salvar, as prescrições são encerradas e as doses a partir da saída são canceladas. Se o residente voltar, cadastre prescrições novas. A foto deve ser JPEG, PNG ou WebP, de até 5 MB.",
     },
     page: {
       title: "Abrir a ficha do residente",
@@ -134,7 +134,7 @@ export const en: typeof ptBR = {
         "To add or change the photo, click “Upload” or “Change” next to the photo.",
         "Click “Save”. When you finish, the list opens again.",
       ],
-      tip: "When registering, the status starts as “Active”. The discharge date is optional and must be after the admission date. The photo must be JPEG, PNG or WebP, up to 5 MB.",
+      tip: "When registering, the status starts as “Active”. When you choose “Discharged”, “Transferred” or “Deceased”, fill in the “Exit date and time”: when you save, the prescriptions are closed and the doses from the exit on are cancelled. If the resident returns, register new prescriptions. The photo must be JPEG, PNG or WebP, up to 5 MB.",
     },
     page: {
       title: "Open the resident record",

@@ -376,7 +376,7 @@ it('keeps the resident wing when changing to a status that does not keep it', fu
         'status' => 'active',
     ]);
 
-    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['status' => 'discharged'])
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['status' => 'discharged', 'discharged_at' => now()->subMinute()->toIso8601String()])
         ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
 
     expect($resident->refresh()->wing_id)->toBe($this->wingA->id);
