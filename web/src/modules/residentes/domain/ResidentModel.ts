@@ -31,6 +31,7 @@ export interface ResidentModel {
   cpf: string | null;
   admission_date: string;
   discharge_date: string | null;
+  discharged_at: string | null;
   room: string | null;
   status: ResidentStatus;
   care_status: ResidentCareStatus;
@@ -64,3 +65,12 @@ export const defaultResidentCareStatusMap: Record<ResidentCareStatus["value"], R
   under_observation: { value: "under_observation", labelKey: "residents.careStatus.under_observation", cssClass: "badge badge-warning" },
   special_care: { value: "special_care", labelKey: "residents.careStatus.special_care", cssClass: "badge badge-danger" },
 };
+/**
+ * Statuses of a resident who left for good (discharge, external transfer or
+ * death), same as the API's `ResidentStatus::exits()` (TASK-770).
+ */
+export const EXIT_STATUSES: ReadonlyArray<ResidentStatus["value"]> = ["discharged", "transferred", "deceased"];
+
+export function isExitStatus(status: string | null | undefined): boolean {
+  return EXIT_STATUSES.includes(status as ResidentStatus["value"]);
+}

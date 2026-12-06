@@ -36,6 +36,8 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "An employee with this email already exists.": "errors.api.employeeEmailExists",
   "The facility has active residents, employees or users and cannot be closed.": "errors.api.facilityInUse",
   "The facility is closed. Choose another one.": "errors.api.facilityClosed",
+  "A closed prescription cannot be reopened. Register a new one.": "errors.api.prescriptionClosed",
+  "The resident has left the facility. Prescriptions cannot be created or reactivated.": "errors.api.residentDischarged",
   "Choose the facility of the wing.": "errors.api.wingFacilityRequired",
   "You cannot link your own user. Ask another administrator.": "errors.api.linkOwnUser",
   "This email belongs to a deleted user.": "errors.api.linkDeletedUser",

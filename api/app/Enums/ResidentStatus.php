@@ -23,6 +23,20 @@ enum ResidentStatus: string
         return [self::Active->value, self::Leave->value, self::Hospitalized->value, self::PreAdmission->value];
     }
 
+    /**
+     * Residents with these statuses left the facility for good: their
+     * prescriptions are closed and they receive no new dose (TASK-770).
+     */
+    public static function exits(): array
+    {
+        return [self::Discharged->value, self::Transferred->value, self::Deceased->value];
+    }
+
+    public function isExit(): bool
+    {
+        return in_array($this->value, self::exits(), true);
+    }
+
     /** Residents with these statuses occupy a bed. */
     public static function occupiesBed(): array
     {

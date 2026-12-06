@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\ResidentCareStatus;
 use App\Enums\ResidentStatus;
+use App\Http\Requests\Concerns\ValidatesResidentExit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,6 +15,13 @@ class UpdateResidentRequest extends FormRequest
         return true;
     }
 
+    use ValidatesResidentExit;
+
+    protected function prepareForValidation(): void
+    {
+        $this->normalizeDischargedAt();
+    }
+
     public function rules(): array
     {
         return [
@@ -21,7 +29,6 @@ class UpdateResidentRequest extends FormRequest
             'birth_date' => ['sometimes', 'required', 'date', 'before_or_equal:today'],
             'cpf' => ['sometimes', 'nullable', 'string', 'max:14', 'regex:/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$/'],
             'admission_date' => ['sometimes', 'date', 'before_or_equal:today'],
-            'discharge_date' => ['sometimes', 'nullable', 'date'],
             'status' => ['sometimes', 'in:'.implode(',', ResidentStatus::values())],
             'care_status' => ['sometimes', 'in:'.implode(',', ResidentCareStatus::values())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
@@ -31,6 +38,7 @@ class UpdateResidentRequest extends FormRequest
             'wing_id' => ['sometimes', 'nullable', 'integer', ...$this->wingRule()],
             'emergency_contact_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            ...$this->exitRules($this->route('resident')),
         ];
     }
 

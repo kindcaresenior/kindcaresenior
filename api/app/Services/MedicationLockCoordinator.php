@@ -2,10 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\MedicationScheduleStatus;
+use App\Enums\PrescriptionStatus;
 use App\Exceptions\MedicationDataChanged;
 use App\Exceptions\StaleMedicationLock;
 use App\Models\Medication;
+use App\Models\MedicationSchedule;
 use App\Models\Prescription;
+use Carbon\Carbon;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +18,11 @@ use Illuminate\Support\Facades\DB;
  * Single place that implements the module's lock order:
  *
  *   medications (ascending id)  ->  prescription  ->  schedules (ascending id)
+ *   ->  resident
+ *
+ * The resident row comes last: a resident's exit locks it for update after
+ * everything else, and the writes that must respect the exit read it with a
+ * shared lock after their own locks (TASK-770).
  *
  * Reads done before locking only discover which ids to lock. Everything is
  * reloaded and validated again under lock. If the prescription's medication
@@ -78,6 +87,62 @@ class MedicationLockCoordinator
         }
 
         throw new MedicationDataChanged;
+    }
+
+    /**
+     * Run $callback in one transaction holding, in order, the locks on the
+     * medications of the resident's open prescriptions and of the doses to
+     * cancel, on those prescriptions and on those doses. The callback then
+     * locks the resident row itself. If a prescription or dose with a
+     * medication not locked shows up meanwhile, it restarts.
+     *
+     * @param  Closure(Collection<int, Prescription>, Collection<int, MedicationSchedule>): mixed  $callback
+     *
+     * @throws MedicationDataChanged when the ids kept changing
+     */
+    public function withResidentExit(int $residentId, Carbon $from, Closure $callback): mixed
+    {
+        $prescriptions = fn () => Prescription::query()
+            ->where('resident_id', $residentId)
+            ->whereIn('status', [PrescriptionStatus::Active->value, PrescriptionStatus::Suspended->value]);
+        $schedules = fn () => MedicationSchedule::query()
+            ->where('resident_id', $residentId)
+            ->whereIn('status', [MedicationScheduleStatus::Pending->value, MedicationScheduleStatus::Late->value])
+            ->where('scheduled_at', '>=', $from->copy()->utc());
+
+        for ($attempt = 1; $attempt <= self::ATTEMPTS; $attempt++) {
+            $discovered = $this->discoverExitMedicationIds($prescriptions, $schedules);
+
+            try {
+                return DB::transaction(function () use ($prescriptions, $schedules, $discovered, $callback) {
+                    $this->lockMedications($discovered);
+                    $lockedPrescriptions = $prescriptions()->orderBy('id')->lockForUpdate()->get();
+                    $lockedSchedules = $schedules()->orderBy('id')->lockForUpdate()->get();
+
+                    $needed = $lockedPrescriptions->pluck('medication_id')->merge($lockedSchedules->pluck('medication_id'));
+                    if ($needed->contains(fn ($id) => ! in_array((int) $id, $discovered, true))) {
+                        throw new StaleMedicationLock;
+                    }
+
+                    return $callback($lockedPrescriptions, $lockedSchedules);
+                }, self::ATTEMPTS);
+            } catch (StaleMedicationLock) {
+                continue;
+            }
+        }
+
+        throw new MedicationDataChanged;
+    }
+
+    /**
+     * Read, without locking, the medication ids of an exit. Protected so
+     * tests can simulate a prescription created between discovery and lock.
+     *
+     * @return array<int, int>
+     */
+    protected function discoverExitMedicationIds(Closure $prescriptions, Closure $schedules): array
+    {
+        return $prescriptions()->pluck('medication_id')->merge($schedules()->pluck('medication_id'))->map(fn ($id) => (int) $id)->all();
     }
 
     /**

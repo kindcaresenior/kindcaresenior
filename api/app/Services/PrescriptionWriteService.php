@@ -5,9 +5,12 @@ namespace App\Services;
 use App\Enums\MedicationStatus;
 use App\Enums\PrescriptionFrequencyType;
 use App\Enums\PrescriptionStatus;
+use App\Enums\ResidentStatus;
 use App\Events\RecordModified;
 use App\Exceptions\DoseQuantityReviewRequired;
 use App\Exceptions\MedicationNotEligible;
+use App\Exceptions\PrescriptionClosed;
+use App\Exceptions\ResidentDischarged;
 use App\Exceptions\StockUnitChanged;
 use App\Models\Medication;
 use App\Models\Prescription;
@@ -40,6 +43,7 @@ class PrescriptionWriteService
 
             $this->assertEligible($medication, $resident);
             $this->assertExpectedUnit($data, $medication);
+            $this->assertResidentStayed($resident->id);
 
             $prescription = $resident->prescriptions()->create([
                 'medication_id' => $data['medication_id'],
@@ -82,6 +86,18 @@ class PrescriptionWriteService
                 $target = $medications->get($targetId);
                 $changed = $targetId !== $prescription->medication_id;
 
+                // Closed is final, checked on the locked copy: a resident who
+                // returns gets new prescriptions, never the closed ones.
+                if ($prescription->status === PrescriptionStatus::Closed
+                    && isset($data['status']) && $data['status'] !== PrescriptionStatus::Closed->value) {
+                    throw new PrescriptionClosed;
+                }
+
+                if (($data['status'] ?? null) === PrescriptionStatus::Active->value
+                    && $prescription->status !== PrescriptionStatus::Active) {
+                    $this->assertResidentStayed($prescription->resident_id);
+                }
+
                 if ($changed) {
                     $this->assertEligible($target, $prescription->resident);
 
@@ -119,6 +135,21 @@ class PrescriptionWriteService
             $this->generator->syncForPrescription($prescription, null, $user->id);
             $this->auditAfterCommit($prescription, $user, 'delete');
         });
+    }
+
+    /**
+     * A resident who left gets no new or reactivated prescription. Read last,
+     * with a shared lock, after the medication and prescription locks: the
+     * exit locks the resident for update after the same locks, so one of the
+     * two always sees the other (TASK-770).
+     */
+    private function assertResidentStayed(int $residentId): void
+    {
+        $status = Resident::withTrashed()->whereKey($residentId)->sharedLock()->value('status');
+
+        if ($status !== null && in_array($status instanceof ResidentStatus ? $status->value : $status, ResidentStatus::exits(), true)) {
+            throw new ResidentDischarged;
+        }
     }
 
     /**

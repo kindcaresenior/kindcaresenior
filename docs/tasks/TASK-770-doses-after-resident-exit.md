@@ -1,6 +1,6 @@
 # TASK-770 — Doses geradas para residente que saiu
 
-**Status:** Planejada, pronta para implementar. Especificação revista duas vezes em 05/12 depois dos reviews. Decisões tomadas em 05/12: 1A, 2A, 3B, 3.1A, 4A e 5 (com 2A).\
+**Status:** Implementada, para review. Decisão 6A aplicada. Falta a conferência de concorrência em MariaDB. Especificação revista duas vezes em 05/12 depois dos reviews. Decisões tomadas em 05/12: 1A, 2A, 3B, 3.1A, 4A e 5 (com 2A).\
 **Branch:** `fix/TASK-770-doses-after-resident-exit`\
 **Prioridade:** alta. A agenda e a Adesão à Medicação ficam erradas em qualquer unidade.\
 **Origem:** review da [TASK-765](TASK-765-facility-delete-protection.md) (05/12/2026). A 765 resolveu só o caso da unidade fechada (decisão A1).
@@ -128,18 +128,65 @@ Uma prescrição nova tem outro ID, então o índice único não esbarra nos hor
 
 **Fora do escopo:** transferência entre unidades (TASK-769) e doses de unidade fechada, já tratadas na TASK-765.
 
+## Implementação (05/12/2026)
+
+**API:**
+- **Campo novo:** `residents.discharged_at`, em UTC.
+  - A resposta devolve o campo no fuso do sistema. Os 16 primeiros caracteres são o valor do campo da tela.
+  - Um valor sem fuso é lido no fuso do sistema.
+  - `discharge_date` passa a ser o dia dele no fuso do sistema, e o cliente não envia mais `discharge_date` (422).
+  - A volta do residente, ou salvar um residente que não saiu, limpa os dois.
+- **Saída (`ResidentService::update()`):** na mesma transação, encerra as prescrições ativas e suspensas e cancela as doses `pending`/`late` com horário igual ou posterior à saída. Auditoria com `RecordModified`.
+  - Uma correção do momento cancela a partir do novo momento. Uma dose cancelada não volta.
+- **Travas:** `MedicationLockCoordinator::withResidentExit()` trava, em ordem, os medicamentos, as prescrições, as doses e, por último, o residente.
+  - Se aparecer uma prescrição ou dose com outro medicamento entre a descoberta e a trava, a saída recomeça.
+  - O cadastro e a reativação de prescrição leem o residente com trava compartilhada depois das próprias travas e respondem 409 `RESIDENT_DISCHARGED`.
+  - Não foi preciso mexer no SOS nem na checagem da agenda: a prescrição encerrada e a dose cancelada já os recusam sob a trava do medicamento, que a saída também segura.
+- **Admissão padrão:** passou a ser o dia no fuso do sistema. Antes era o dia em UTC, e uma saída à noite no mesmo dia da entrada era recusada como anterior à admissão. Encontrado na conferência no navegador.
+
+**Web:**
+- No formulário do residente, o campo "Data e hora da saída" aparece só para "Alta / Demitido", "Transferido" e "Óbito".
+  - Ele é obrigatório e aceita o dia da admissão.
+  - Um aviso diz que as prescrições serão encerradas e as doses a partir da saída serão canceladas.
+  - Saiu o campo "Data de alta" e o aviso da alta antiga.
+- Mensagem para `RESIDENT_DISCHARGED` no catálogo de erros, em pt-BR e en, e dica no guia do residente.
+
+**Testes:**
+- `tests/Feature/ResidentExitTest.php`:
+  - saída registrada depois do fato, para os três status;
+  - auditoria;
+  - cada caminho que cria dose;
+  - cadastro e reativação recusados;
+  - os três casos de checagem;
+  - volta no mesmo dia;
+  - correção do momento;
+  - permissão e isolamento entre unidades;
+  - recomeço da trava.
+- Datas em `ResidentApiTest` e no formulário (`ResidentFormView.test.ts`).
+- Conferido no navegador a 1280 e 360 px.
+
+**Ainda pendente:**
+- Conferência de concorrência real em MariaDB. Os testes usam SQLite, onde as travas não têm efeito; o recomeço da trava foi testado por simulação.
+
+**Decisão 6 — reabrir prescrição encerrada (escolhida: A, 05/12/2026):**
+- `closed` passou a ser final para todas as prescrições, como `cancelled` nas doses.
+- Mudar o status de uma prescrição encerrada responde 409 `PRESCRIPTION_CLOSED`, com mensagem traduzida na tela. A recusa vale com ou sem saída do residente.
+- Reenviar `closed` ou editar outros campos continua permitido.
+- A alternativa descartada (B) era marcar com uma coluna nova só as prescrições encerradas pela saída.
+- Testes em `ResidentExitTest` e `PrescriptionApiTest`.
+
 ## Critérios de aceite
 
-- [ ] Depois da saída, nenhum caminho cria dose nova para o residente: geração, comando, sincronização, SOS, cadastro de prescrição e reativação pela edição (409 `RESIDENT_DISCHARGED` nos dois últimos).
-- [ ] As doses `pending`/`late` a partir do instante da saída ficam canceladas. As anteriores e as administradas não mudam.
-- [ ] Checagem de dose da agenda, três casos distintos:
+- [x] Depois da saída, nenhum caminho cria dose nova para o residente: geração, comando, sincronização, SOS, cadastro de prescrição e reativação pela edição (409 `RESIDENT_DISCHARGED` nos dois últimos).
+- [x] As doses `pending`/`late` a partir do instante da saída ficam canceladas. As anteriores e as administradas não mudam.
+- [x] Checagem de dose da agenda, três casos distintos:
   - dose programada **antes** da saída, checada depois dela: permitida, com uma única baixa no estoque;
   - dose programada **depois** da saída, cancelada pela saída antes da checagem: a checagem é recusada (a transição a partir de `cancelled` não existe) e não há baixa;
   - dose **já administrada** quando a saída é registrada: ela e a baixa são preservadas.
-- [ ] Cadastro de prescrição simultâneo à saída: ou a saída encerra a prescrição nova, ou o cadastro é recusado. Nunca fica prescrição ativa para residente saído.
-- [ ] A Agenda mostra as canceladas, e a Adesão e o CSV corrigem a taxa (decisão 4).
-- [ ] Uma saída simultânea a uma geração, sincronização ou administração SOS não deixa dose nova depois da saída nem baixa dupla no estoque.
-- [ ] Saída no mesmo dia da admissão aceita; `discharge_date` enviado pelo cliente com status de saída responde 422.
-- [ ] Na volta, nada é gerado até a equipe cadastrar prescrições novas, que seguem a regra atual de geração (decisão 5).
-- [ ] Testes de política, auditoria e isolamento entre unidades.
-- [ ] Pest, Pint, Vitest, lint e build passam.
+- [x] Cadastro de prescrição simultâneo à saída: ou a saída encerra a prescrição nova, ou o cadastro é recusado. Nunca fica prescrição ativa para residente saído.
+- [x] A Agenda mostra as canceladas, e a Adesão e o CSV corrigem a taxa (decisão 4).
+- [ ] (falta conferir em MariaDB) Uma saída simultânea a uma geração, sincronização ou administração SOS não deixa dose nova depois da saída nem baixa dupla no estoque.
+- [x] Saída no mesmo dia da admissão aceita; `discharge_date` enviado pelo cliente com status de saída responde 422.
+- [x] Na volta, nada é gerado até a equipe cadastrar prescrições novas, que seguem a regra atual de geração (decisão 5).
+- [x] Testes de política, auditoria e isolamento entre unidades.
+- [x] Pest, Pint, Vitest, lint e build passam.

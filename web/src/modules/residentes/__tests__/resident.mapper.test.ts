@@ -224,7 +224,6 @@ describe("toApiPayload", () => {
       care_status: "stable",
       emergency_contact_name: "Maria Silva",
       emergency_contact_phone: "(11) 98765-4321",
-      discharge_date: null,
       wing_id: null,
     });
   });
@@ -261,7 +260,7 @@ describe("toApiPayload", () => {
     const payload = toApiPayload(model);
 
     expect(payload.cpf).toBeNull();
-    expect(payload.discharge_date).toBeNull();
+    expect(payload).not.toHaveProperty("discharge_date");
     expect(payload.emergency_contact_name).toBeNull();
     expect(payload.emergency_contact_phone).toBeNull();
   });

@@ -225,44 +225,76 @@ describe("ResidentFormView", () => {
     expect(push).toHaveBeenCalledWith({ name: "resident-list" });
   });
 
-  it("opens a legacy discharge date empty, names it in the notice and validates a new one", async () => {
-    setUser({ id: 1, name: "Admin", email: "admin@test.com", facility_id: 1, status: "active", roles: ["admin"] });
-    routeParams.id = "17";
+  describe("exit moment (TASK-770)", () => {
     const resident = {
       id: 17, name: "Residente", birth_date: "1950-01-01", cpf: null,
-      admission_date: "2023-07-16", discharge_date: "2013-09-05T00:00:00.000000Z",
+      admission_date: "2026-11-25T00:00:00.000000Z", discharge_date: null, discharged_at: null,
       room: "12", status: "active", care_status: "stable", photo_url: null,
       emergency_contact_name: null, emergency_contact_phone: null,
     };
-    getResident.mockResolvedValue(resident);
-    updateResident.mockResolvedValue(resident);
-    const wrapper = mount(ResidentFormView, { global: { plugins: [pinia] } });
-    await flushPromises();
+    const mountEdit = async (overrides = {}) => {
+      setUser({ id: 1, name: "Enf", email: "e@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+      routeParams.id = "17";
+      getResident.mockResolvedValue({ ...resident, ...overrides });
+      updateResident.mockResolvedValue({ ...resident, ...overrides });
+      const wrapper = mount(ResidentFormView, { global: { plugins: [pinia] } });
+      await flushPromises();
+      return wrapper;
+    };
 
-    const discharge = wrapper.get<HTMLInputElement>("#data-alta");
-    expect(discharge.element.value).toBe("");
-    expect(wrapper.get("#alta-validacao").text()).toBe("A alta cadastrada \"05/09/2013\" não é posterior à admissão! Preencher corretamente!");
-    expect(discharge.attributes("min")).toBe("2023-07-17");
-    await wrapper.get("#quarto").setValue("13");
+    it("asks the exit moment only for an exit status, warns about the effects and sends it", async () => {
+      const wrapper = await mountEdit();
+      expect(wrapper.find("#data-saida").exists()).toBe(false);
 
-    for (const invalid of ["2023-07-15", "2023-07-16"]) {
-      await discharge.setValue(invalid);
-      expect(wrapper.get("#alta-validacao").text()).toContain("posterior a Data de admissão");
+      await wrapper.get("#status").setValue("hospitalized");
+      expect(wrapper.find("#data-saida").exists()).toBe(false);
+      await wrapper.get("#status").setValue("deceased");
+      const exit = wrapper.get<HTMLInputElement>("#data-saida");
+      expect(exit.attributes("required")).toBeDefined();
+      // Same day as the admission is allowed.
+      expect(exit.attributes("min")).toBe("2026-11-25T00:00");
+      expect(wrapper.get("[data-test=\"exit-effects\"]").text()).toBe(
+        "Ao salvar, as prescrições do residente serão encerradas e as doses a partir da saída serão canceladas.",
+      );
+
+      await exit.setValue("2026-11-24T23:00");
+      expect(wrapper.get("#saida-validacao").text()).toBe("A saída não pode ser antes da data de admissão.");
       await wrapper.get("form").trigger("submit");
       expect(updateResident).not.toHaveBeenCalled();
-    }
 
-    await discharge.setValue("2023-07-20");
-    expect(wrapper.find("#alta-validacao").exists()).toBe(false);
-    await wrapper.get("form").trigger("submit");
-    await flushPromises();
-    expect(updateResident).toHaveBeenLastCalledWith(17, expect.objectContaining({ room: "13", discharge_date: "2023-07-20" }));
-    expect(updateResident.mock.lastCall?.[1]).not.toHaveProperty("admission_date");
+      await exit.setValue("2026-11-25T14:00");
+      await wrapper.get("form").trigger("submit");
+      await flushPromises();
+      expect(updateResident).toHaveBeenCalledWith(17, expect.objectContaining({ status: "deceased", discharged_at: "2026-11-25T14:00" }));
+      expect(updateResident.mock.lastCall?.[1]).not.toHaveProperty("discharge_date");
+    });
 
-    await discharge.setValue("");
-    await wrapper.get("form").trigger("submit");
-    await flushPromises();
-    expect(updateResident).toHaveBeenLastCalledWith(17, expect.objectContaining({ discharge_date: null }));
+    it("shows a saved exit in the system time zone and sends it again only when corrected", async () => {
+      const wrapper = await mountEdit({ status: "discharged", discharged_at: "2026-11-25T14:00:00-03:00" });
+      expect(wrapper.get<HTMLInputElement>("#data-saida").element.value).toBe("2026-11-25T14:00");
+      expect(wrapper.find("[data-test=\"exit-effects\"]").exists()).toBe(false);
+
+      await wrapper.get("#quarto").setValue("13");
+      await wrapper.get("form").trigger("submit");
+      await flushPromises();
+      expect(updateResident.mock.lastCall?.[1]).not.toHaveProperty("discharged_at");
+
+      await wrapper.get("#data-saida").setValue("2026-11-25T11:00");
+      await wrapper.get("form").trigger("submit");
+      await flushPromises();
+      expect(updateResident).toHaveBeenLastCalledWith(17, expect.objectContaining({ discharged_at: "2026-11-25T11:00" }));
+    });
+
+    it("sends no exit moment when the resident returns", async () => {
+      const wrapper = await mountEdit({ status: "discharged", discharged_at: "2026-11-25T14:00:00-03:00" });
+
+      await wrapper.get("#status").setValue("active");
+      expect(wrapper.find("#data-saida").exists()).toBe(false);
+      await wrapper.get("form").trigger("submit");
+      await flushPromises();
+      expect(updateResident).toHaveBeenLastCalledWith(17, expect.objectContaining({ status: "active" }));
+      expect(updateResident.mock.lastCall?.[1]).not.toHaveProperty("discharged_at");
+    });
   });
 
   it("normalizes ISO date fields to YYYY-MM-DD when editing", async () => {
@@ -310,7 +342,7 @@ describe("ResidentFormView", () => {
     );
   });
 
-  it("does not carry over a previous edit's discharge_date when creating", async () => {
+  it("does not carry over a previous edit's exit moment when creating", async () => {
     setUser({
       id: 1,
       name: "Admin",
@@ -320,7 +352,7 @@ describe("ResidentFormView", () => {
       roles: ["admin"],
     });
 
-    // Primeiro: edita um residente que possui discharge_date preenchido.
+    // Primeiro: edita um residente que saiu, com o momento da saída preenchido.
     routeParams.id = "1";
     getResident.mockResolvedValue({
       id: 1,
@@ -329,6 +361,7 @@ describe("ResidentFormView", () => {
       cpf: null,
       admission_date: "2000-01-01T00:00:00.000000Z",
       discharge_date: "2024-01-01T00:00:00.000000Z",
+      discharged_at: "2024-01-01T10:00:00-03:00",
       room: "1",
       status: "discharged",
       care_status: "stable",
@@ -354,9 +387,9 @@ describe("ResidentFormView", () => {
     await wrapper.find("form").trigger("submit");
     await flushPromises();
 
-    expect(createResident).toHaveBeenCalledWith(
-      expect.objectContaining({ discharge_date: null }),
-    );
+    expect(createResident).toHaveBeenCalledWith(expect.objectContaining({ status: "active" }));
+    expect(createResident.mock.lastCall?.[0]).not.toHaveProperty("discharged_at");
+    expect(createResident.mock.lastCall?.[0]).not.toHaveProperty("discharge_date");
   });
 
   it("masks CPF and phone fields via imask", async () => {

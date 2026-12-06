@@ -26,6 +26,8 @@ export interface Resident {
   cpf: string | null;
   admission_date: string;
   discharge_date: string | null;
+  /** Exit moment in the system time zone (ISO 8601 with offset), TASK-770. */
+  discharged_at?: string | null;
   room: string | null;
   status: ResidentStatus;
   care_status: ResidentCareStatus;
@@ -35,7 +37,10 @@ export interface Resident {
   wing?: ResidentWing | null;
 }
 
-export type ResidentPayload = Omit<Resident, "id" | "photo_url" | "care_status" | "wing"> & {
+// The discharge date is derived by the API from `discharged_at`, which is
+// wall-clock time ("YYYY-MM-DDTHH:mm") of the system time zone (TASK-770).
+export type ResidentPayload = Omit<Resident, "id" | "photo_url" | "care_status" | "wing" | "discharge_date" | "discharged_at"> & {
+  discharged_at?: string;
   care_status?: ResidentCareStatus;
   wing_id?: number | null;
   photo_url?: string | null;

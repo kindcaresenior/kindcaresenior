@@ -7,6 +7,9 @@ export default {
       facilityInUse:
         "It cannot be closed: the facility has active residents, employees or users.",
       facilityClosed: "The facility is closed. Choose another one.",
+      prescriptionClosed: "A closed prescription cannot be reopened. Register a new one.",
+      residentDischarged:
+        "The resident has left the facility. Prescriptions cannot be created or reactivated.",
       wingFacilityRequired:
         "Choose the wing's facility: in the employee form, select the facility and use the “New wing” button.",
       linkOwnUser: "You cannot link your own user. Ask another administrator.",

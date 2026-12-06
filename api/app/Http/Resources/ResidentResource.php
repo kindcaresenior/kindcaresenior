@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Services\AvatarService;
+use App\Services\SystemSettingsService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -17,6 +18,9 @@ class ResidentResource extends JsonResource
             'birth_date' => $this->birth_date?->toISO8601String(),
             'admission_date' => $this->admission_date?->toISO8601String(),
             'discharge_date' => $this->discharge_date?->toISO8601String(),
+            // In the system time zone, so its first 16 characters are the
+            // wall-clock time a form field shows and sends back.
+            'discharged_at' => $this->discharged_at?->copy()->setTimezone(app(SystemSettingsService::class)->timezone())->toIso8601String(),
             'cpf' => $this->cpf,
             'room' => $this->room,
             'wing' => $this->wing ? [
