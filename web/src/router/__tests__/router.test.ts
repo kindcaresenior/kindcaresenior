@@ -23,6 +23,9 @@ vi.mock("@/modules/nursing-notes/views/DailyEvolutionView.vue", () => ({
   default: { template: "<div>daily-evolution</div>" },
 }));
 vi.mock("@/modules/reports/views/NursingEvolutionReportView.vue", () => ({ default: { template: "<div />" } }));
+// The login redirect test lands here: loading the real report (four charts)
+// under a busy full suite made the navigation slow (TASK-771).
+vi.mock("@/modules/reports/views/ResidentEvolutionReportView.vue", () => ({ default: { template: "<div />" } }));
 
 // Evita carregar o componente real (com store/api) na navegação ao /medicamentos
 vi.mock("@/modules/medications/views/MedicationsHubView.vue", () => ({
@@ -175,10 +178,20 @@ describe("router navigation guards", () => {
       token: "new-session",
       user: userWithRoles(roles),
     });
+    // Wait for the real end of the navigation that leaves the login page, with
+    // no short time limit: if it never ends, the test timeout stops it.
+    // Registered before the submit so the navigation cannot be missed (TASK-771).
+    const leftLogin = new Promise<void>((resolve) => {
+      const stop = router.afterEach((to) => {
+        if (to.name === "login") return;
+        stop();
+        resolve();
+      });
+    });
     const wrapper = mount(LoginView, { global: { plugins: [router] } });
     try {
       await wrapper.get("[data-test='login-form']").trigger("submit");
-      await vi.waitFor(() => expect(router.currentRoute.value.name).not.toBe("login"));
+      await leftLogin;
       // Unmounting the last app resets the current route: read it first.
       return router.currentRoute.value.fullPath;
     } finally {
