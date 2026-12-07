@@ -321,7 +321,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-769](TASK-769-resident-transfer.md) | **API + Web:** transferir residente para outra unidade, com a casa de cada data nos relatórios (769a, 769b e 769c) | Adiada — retomar quando a transferência for necessária ao piloto | `feature/TASK-769a-resident-transfer-api` e seguintes |
 | [TASK-770](completed/TASK-770-doses-after-resident-exit.md) | **API + Web:** bloquear doses de residente que saiu (alta, transferência externa ou óbito) | Concluída (na `develop`, `bae57c2`); concorrência conferida em MariaDB (TASK-772) | `fix/TASK-770-doses-after-resident-exit` |
 | [TASK-771](completed/TASK-771-flaky-router-login-redirect-test.md) | **Web:** teste instável do roteador "volta à tela anterior após o login" na suíte completa | Concluída (na `develop`, `7c9ed76`) | `test/TASK-771-flaky-router-login-redirect` |
-| [TASK-772](TASK-772-mariadb-concurrency-check.md) | **API:** conferir em MariaDB as travas da saída do residente (TASK-770) e do fechamento da instituição (TASK-765) | Executada, todos os cenários passaram (opção A, sem CI); aguarda commit | `test/TASK-772-mariadb-concurrency-check` |
+| [TASK-772](completed/TASK-772-mariadb-concurrency-check.md) | **API:** conferir em MariaDB as travas da saída do residente (TASK-770) e do fechamento da instituição (TASK-765) | Concluída (na `develop`, `d3b4aa1`) | `test/TASK-772-mariadb-concurrency-check` |
 
 #### Dependências
 

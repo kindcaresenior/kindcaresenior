@@ -1,6 +1,6 @@
 # TASK-765 — Fechar uma instituição sem vínculos ativos
 
-**Status:** Concluída (na `develop`, `b81a938`). Concorrência conferida em MariaDB pela [TASK-772](../TASK-772-mariadb-concurrency-check.md).\
+**Status:** Concluída (na `develop`, `b81a938`). Concorrência conferida em MariaDB pela [TASK-772](TASK-772-mariadb-concurrency-check.md).\
 **Branch:** `fix/TASK-765-facility-delete-protection`\
 **Prioridade:** alta.
 
@@ -162,7 +162,7 @@ No MVP, o banco pode ser recriado, então não há conversão de `inactive` lega
 - [x] O fechamento é definitivo: nenhuma chamada à API reabre ou edita a unidade.
 - [x] O cadastro, o ID e os registros vinculados permanecem no banco e continuam acessíveis pelas relações. A unidade sai da lista operacional e do resumo da rede.
 - [x] A unidade fechada é recusada como destino e em reativações: usuário, funcionário, residente e ala.
-- [x] Em MariaDB, cadastro, movimentação ou reativação simultâneos ao fechamento preservam a regra: ou o vínculo é gravado e o fechamento é recusado, ou o fechamento acontece e o vínculo é recusado. Conferência automatizada pelo harness `api/tests/Concurrency/run.php` e executada manualmente, sem CI, em 07/12/2026 ([TASK-772](../TASK-772-mariadb-concurrency-check.md#resultado)), em MariaDB 12.3.4 com `READ-COMMITTED`. Cadastro, reativação e movimentação de residente, funcionário e usuário, mais criação e vínculo de ala, nas duas ordens: todas as rodadas passaram, com espera pela trava observada. A ala fica vinculada à unidade fechada quando foi gravada antes do fechamento.
+- [x] Em MariaDB, cadastro, movimentação ou reativação simultâneos ao fechamento preservam a regra: ou o vínculo é gravado e o fechamento é recusado, ou o fechamento acontece e o vínculo é recusado. Conferência automatizada pelo harness `api/tests/Concurrency/run.php` e executada manualmente, sem CI, em 07/12/2026 ([TASK-772](TASK-772-mariadb-concurrency-check.md#resultado)), em MariaDB 12.3.4 com `READ-COMMITTED`. Cadastro, reativação e movimentação de residente, funcionário e usuário, mais criação e vínculo de ala, nas duas ordens: todas as rodadas passaram, com espera pela trava observada. A ala fica vinculada à unidade fechada quando foi gravada antes do fechamento.
 - [x] Selos, filtros e confirmações em pt-BR e en, conferidos em computador e celular. A tela foi conferida em pt-BR; o inglês, pelos testes de troca de idioma e de paridade das chaves.
 - [x] O guia descreve o fechamento.
 - [x] Pest, Pint, Vitest, lint e build passam.

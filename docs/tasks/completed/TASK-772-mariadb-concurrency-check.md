@@ -1,9 +1,9 @@
 # TASK-772 — Conferência de concorrência em MariaDB (TASK-765 e TASK-770)
 
-**Status:** Executada em 07/12/2026, todos os cenários passaram (ver [Resultado](#resultado)). Opção A escolhida: sem passo na CI. Aguarda revisão e commit.\
+**Status:** Concluída (na `develop`, `d3b4aa1`). Executada em 07/12/2026, todos os cenários passaram (ver [Resultado](#resultado)). Opção A: sem passo na CI.\
 **Branch:** `test/TASK-772-mariadb-concurrency-check`\
 **Banco de teste:** banco descartável na hospedagem, cedido pelo usuário e excluído após o teste.\
-**Referências:** `api/tests/Concurrency/` (`run.php`, `child.php`, `bootstrap.php`), `api/app/Services/MedicationLockCoordinator.php` (`withResidentExit`), `api/app/Services/ResidentService.php`, `api/app/Services/FacilityService.php`, `api/app/Services/WingAssignment.php`, [TASK-765](completed/TASK-765-facility-delete-protection.md), [TASK-770](completed/TASK-770-doses-after-resident-exit.md).
+**Referências:** `api/tests/Concurrency/` (`run.php`, `child.php`, `bootstrap.php`), `api/app/Services/MedicationLockCoordinator.php` (`withResidentExit`), `api/app/Services/ResidentService.php`, `api/app/Services/FacilityService.php`, `api/app/Services/WingAssignment.php`, [TASK-765](TASK-765-facility-delete-protection.md), [TASK-770](TASK-770-doses-after-resident-exit.md).
 
 ## Contexto
 

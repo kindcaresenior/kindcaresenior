@@ -1,6 +1,6 @@
 # TASK-770 — Doses geradas para residente que saiu
 
-**Status:** Concluída (na `develop`, `bae57c2`). Concorrência conferida em MariaDB pela [TASK-772](../TASK-772-mariadb-concurrency-check.md).\
+**Status:** Concluída (na `develop`, `bae57c2`). Concorrência conferida em MariaDB pela [TASK-772](TASK-772-mariadb-concurrency-check.md).\
 **Branch:** `fix/TASK-770-doses-after-resident-exit`\
 **Prioridade:** alta. A agenda e a Adesão à Medicação ficam erradas em qualquer unidade.\
 **Origem:** review da [TASK-765](TASK-765-facility-delete-protection.md) (05/12/2026). A 765 resolveu só o caso da unidade fechada (decisão A1).
@@ -166,7 +166,7 @@ Uma prescrição nova tem outro ID, então o índice único não esbarra nos hor
 - Conferido no navegador a 1280 e 360 px.
 
 **Conferência em MariaDB (TASK-772, 07/12/2026):**
-- Feita com o harness `api/tests/Concurrency/run.php` em MariaDB 12.3.4 com `READ-COMMITTED`: saída contra geração, sincronização (edição da prescrição e do medicamento), SOS e cadastro de prescrição, nas duas ordens, e o recomeço com outro medicamento entre a descoberta e a trava. Todas as rodadas passaram. Resultado por rodada na [TASK-772](../TASK-772-mariadb-concurrency-check.md#resultado).
+- Feita com o harness `api/tests/Concurrency/run.php` em MariaDB 12.3.4 com `READ-COMMITTED`: saída contra geração, sincronização (edição da prescrição e do medicamento), SOS e cadastro de prescrição, nas duas ordens, e o recomeço com outro medicamento entre a descoberta e a trava. Todas as rodadas passaram. Resultado por rodada na [TASK-772](TASK-772-mariadb-concurrency-check.md#resultado).
 
 **Decisão 6 — reabrir prescrição encerrada (escolhida: A, 05/12/2026):**
 - `closed` passou a ser final para todas as prescrições, como `cancelled` nas doses.
@@ -185,7 +185,7 @@ Uma prescrição nova tem outro ID, então o índice único não esbarra nos hor
   - dose **já administrada** quando a saída é registrada: ela e a baixa são preservadas.
 - [x] Cadastro de prescrição simultâneo à saída: ou a saída encerra a prescrição nova, ou o cadastro é recusado. Nunca fica prescrição ativa para residente saído.
 - [x] A Agenda mostra as canceladas, e a Adesão e o CSV corrigem a taxa (decisão 4).
-- [x] Uma saída simultânea a uma geração, sincronização ou administração SOS não deixa dose nova depois da saída nem baixa dupla no estoque. Conferido em MariaDB nas duas ordens ([TASK-772](../TASK-772-mariadb-concurrency-check.md#resultado)).
+- [x] Uma saída simultânea a uma geração, sincronização ou administração SOS não deixa dose nova depois da saída nem baixa dupla no estoque. Conferido em MariaDB nas duas ordens ([TASK-772](TASK-772-mariadb-concurrency-check.md#resultado)).
 - [x] Saída no mesmo dia da admissão aceita; `discharge_date` enviado pelo cliente com status de saída responde 422.
 - [x] Na volta, nada é gerado até a equipe cadastrar prescrições novas, que seguem a regra atual de geração (decisão 5).
 - [x] Testes de política, auditoria e isolamento entre unidades.
