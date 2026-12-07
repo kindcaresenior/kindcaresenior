@@ -469,11 +469,11 @@ it('never exposes or touches schedules of another facility', function (string $r
 
     // Cannot change, delete or sync them.
     $this->actingAs($actor)->putJson("/api/staff-shifts/{$foreignShift->id}", ['notes' => 'hacked'])
-        ->assertStatus(403);
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     $this->actingAs($actor)->deleteJson("/api/staff-shifts/{$foreignShift->id}")
-        ->assertStatus(403);
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     $this->actingAs($actor)->putJson("/api/users/{$foreignEmployee->id}/weekly-schedule", ['blocks' => []])
-        ->assertStatus(403);
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 
     $foreignShift->refresh();
     expect($foreignShift->notes)->not->toBe('hacked')

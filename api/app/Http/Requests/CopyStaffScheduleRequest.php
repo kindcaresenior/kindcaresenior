@@ -17,8 +17,8 @@ class CopyStaffScheduleRequest extends FormRequest
             return false;
         }
 
-        // Employees of another facility are forbidden (403), not "invalid".
-        // `Gate::before` lets admins bypass Policies, so it is checked here.
+        // The policy only receives the actor. Check both employees here to
+        // return a 403 before validation when either belongs to another facility.
         $ids = collect([$this->input('source_user_id'), $this->input('target_user_id')])
             // Malformed values (arrays, objects...) are skipped, never cast:
             // the rules below turn them into a 422.

@@ -168,7 +168,8 @@ it('shows, updates and soft deletes a period', function () {
         ->assertJsonPath('message', 'On-call shift deleted.');
 
     $this->assertSoftDeleted($shift);
-    $this->actingAs($admin)->getJson("/api/on-call-shifts/{$shift->id}")->assertNotFound();
+    $this->actingAs($admin)->getJson("/api/on-call-shifts/{$shift->id}")
+        ->assertNotFound()->assertJsonPath('message', 'Resource not found.');
 });
 
 it('lists periods touching the requested days, in order and paginated', function () {
@@ -205,9 +206,12 @@ it('never exposes or changes periods of another facility', function (string $rol
     expect($this->actingAs($user)->getJson('/api/on-call-shifts')->assertOk()->json('data'))->toBe([]);
 
     $this->actingAs($user)->getJson('/api/on-call-shifts/current')->assertOk()->assertJsonPath('data', null);
-    $this->actingAs($user)->getJson("/api/on-call-shifts/{$foreign->id}")->assertForbidden();
-    $this->actingAs($user)->patchJson("/api/on-call-shifts/{$foreign->id}", ['ends_at' => '2026-11-21 18:00'])->assertForbidden();
-    $this->actingAs($user)->deleteJson("/api/on-call-shifts/{$foreign->id}")->assertForbidden();
+    $this->actingAs($user)->getJson("/api/on-call-shifts/{$foreign->id}")
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+    $this->actingAs($user)->patchJson("/api/on-call-shifts/{$foreign->id}", ['ends_at' => '2026-11-21 18:00'])
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+    $this->actingAs($user)->deleteJson("/api/on-call-shifts/{$foreign->id}")
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 
     expect($foreign->refresh()->trashed())->toBeFalse();
 })->with(['admin', 'head_nurse']);
