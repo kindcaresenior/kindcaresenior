@@ -322,6 +322,8 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-770](completed/TASK-770-doses-after-resident-exit.md) | **API + Web:** bloquear doses de residente que saiu (alta, transferência externa ou óbito) | Concluída (na `develop`, `bae57c2`); concorrência conferida em MariaDB (TASK-772) | `fix/TASK-770-doses-after-resident-exit` |
 | [TASK-771](completed/TASK-771-flaky-router-login-redirect-test.md) | **Web:** teste instável do roteador "volta à tela anterior após o login" na suíte completa | Concluída (na `develop`, `7c9ed76`) | `test/TASK-771-flaky-router-login-redirect` |
 | [TASK-772](completed/TASK-772-mariadb-concurrency-check.md) | **API:** conferir em MariaDB as travas da saída do residente (TASK-770) e do fechamento da instituição (TASK-765) | Concluída (na `develop`, `d3b4aa1`) | `test/TASK-772-mariadb-concurrency-check` |
+| [TASK-773](TASK-773-dead-auth-provider-and-handler.md) | **API:** apagar o `AuthServiceProvider` morto (bypass de admin pronto para ser ligado) e o `Handler.php` sem uso; tirar checagens de instituição repetidas | Planejada — opção B escolhida | `fix/TASK-773-dead-auth-provider-and-handler` |
+| [TASK-774](TASK-774-api-authorization-and-validation-cleanup.md) | **API:** padronizar autorização (Gate × `app(Policy)` + `abort(403)`), FormRequests das listagens, métodos copiados e `auth()->user()` | Planejada — opção B escolhida; depende da 773 | `refactor/TASK-774-api-authorization-and-validation-cleanup` |
 
 #### Dependências
 
