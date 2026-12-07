@@ -73,9 +73,6 @@ class OnCallShiftController extends Controller
 
     public function show(OnCallShift $onCallShift): OnCallShiftResource
     {
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        abort_unless($onCallShift->facility_id === auth()->user()->facility_id, 403);
         $this->authorize('view', $onCallShift);
 
         return OnCallShiftResource::make($onCallShift->load('emergencyContact'));
@@ -90,7 +87,6 @@ class OnCallShiftController extends Controller
 
     public function destroy(OnCallShift $onCallShift): JsonResponse
     {
-        abort_unless($onCallShift->facility_id === auth()->user()->facility_id, 403);
         $this->authorize('delete', $onCallShift);
 
         $this->service->delete($onCallShift);

@@ -187,7 +187,7 @@ it('returns 404 when viewed prescription does not belong to resident of URL', fu
     $response = $this->actingAs($this->adminA)
         ->getJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}");
 
-    $response->assertStatus(404);
+    $response->assertNotFound()->assertJsonPath('message', '');
 });
 
 it('dispatches RecordAccessed on prescription view', function () {

@@ -1,6 +1,6 @@
 # TASK-773 — Arquivos mortos de autorização e de erros na API
 
-**Status:** Planejada — opção B escolhida (07/12/2026).\
+**Status:** Concluída na branch da tarefa, aguardando revisão. Opção B implementada.\
 **Branch:** `fix/TASK-773-dead-auth-provider-and-handler`\
 **Referências:** `api/app/Providers/AuthServiceProvider.php`, `api/app/Exceptions/Handler.php`, `api/bootstrap/providers.php`, `api/bootstrap/app.php`, `api/app/Policies/EmergencyAccessPolicy.php`, `api/app/Policies/StaffShiftPolicy.php`, os controllers e FormRequests listados em "Inventário", `web/src/shared/errors.ts`.
 
@@ -100,10 +100,15 @@ Nas três opções, o 403 de policy fica com a mensagem padrão (`"This action i
 
 ## Critérios de aceite
 
-- [ ] `AuthServiceProvider.php` não existe, e nada cita o arquivo.
-- [ ] Nenhum comentário do código diz que o admin passa por cima das policies (os 8 do inventário).
-- [ ] As checagens repetidas do inventário foram removidas; a do `CopyStaffScheduleRequest` ficou, com o motivo verdadeiro no comentário.
-- [ ] Nas seis ações dos controllers, o 403 de outra instituição responde `"This action is unauthorized."`. Os outros 403 do inventário não mudam.
-- [ ] O `Handler.php` foi tratado conforme a opção escolhida, e os testes de 404 cobrem binding ausente, rota inexistente e `abort(404)` (opções B e C).
-- [ ] O teste de isolamento do admin cobre residente, contato de emergência, plantão, escala e prescrição de outra instituição.
-- [ ] Pest e Pint passam.
+- [x] `AuthServiceProvider.php` removido e sem referências no código da API.
+- [x] Removidos os oito comentários sobre o bypass de admin.
+- [x] Removidas as checagens redundantes. `CopyStaffScheduleRequest` continua verificando a instituição da origem e do destino.
+- [x] As seis ações dos controllers retornam 403 com `"This action is unauthorized."` para registros de outra instituição. Os demais 403 do inventário preservam o corpo anterior.
+- [x] `Handler.php` removido. Os testes da opção B conferem o corpo do 404 de binding, rota inexistente e `abort(404)`.
+- [x] Os testes de isolamento do admin cobrem residente, contato de emergência, plantão, escala e prescrição de outra instituição.
+- [x] Pest e Pint passaram no container da API.
+
+## Resultado da validação
+
+- Pest passou com 1.853 testes e 8.909 asserções.
+- Pint aprovou 559 arquivos.

@@ -10,11 +10,7 @@ class UpdateOnCallShiftRequest extends OnCallShiftRequest
     {
         $shift = $this->route('on_call_shift');
 
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        return $shift instanceof OnCallShift
-            && $shift->facility_id === $this->user()->facility_id
-            && $this->user()->can('update', $shift);
+        return $shift instanceof OnCallShift && $this->user()->can('update', $shift);
     }
 
     /** The resulting period is checked by OnCallShiftService. */

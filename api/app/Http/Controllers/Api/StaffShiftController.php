@@ -97,9 +97,6 @@ class StaffShiftController extends Controller
 
     public function destroy(StaffShift $staffShift): JsonResponse
     {
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        abort_unless($staffShift->facility_id === auth()->user()->facility_id, 403);
         $this->authorize('delete', $staffShift);
 
         $this->service->delete($staffShift);
@@ -125,9 +122,6 @@ class StaffShiftController extends Controller
     /** The employee's schedule cycle (1 week: 5x2, 6x1...; 2 weeks: 12x36). */
     public function cycle(User $user): JsonResponse
     {
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        abort_unless($user->facility_id === auth()->user()->facility_id, 403);
         $this->authorize('viewCycle', [StaffShift::class, $user]);
 
         return response()->json(['data' => $this->service->cycleSummary($user)]);

@@ -295,9 +295,12 @@ it('never exposes or changes contacts of another facility', function (string $ro
 
     expect($this->actingAs($user)->getJson('/api/emergency-contacts')->assertOk()->json('data'))->toBe([]);
 
-    $this->actingAs($user)->getJson("/api/emergency-contacts/{$foreign->id}")->assertForbidden();
-    $this->actingAs($user)->patchJson("/api/emergency-contacts/{$foreign->id}", ['name' => 'Hacked'])->assertForbidden();
-    $this->actingAs($user)->deleteJson("/api/emergency-contacts/{$foreign->id}")->assertForbidden();
+    $this->actingAs($user)->getJson("/api/emergency-contacts/{$foreign->id}")
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+    $this->actingAs($user)->patchJson("/api/emergency-contacts/{$foreign->id}", ['name' => 'Hacked'])
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+    $this->actingAs($user)->deleteJson("/api/emergency-contacts/{$foreign->id}")
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 
     expect($foreign->refresh()->name)->not->toBe('Hacked')
         ->and($foreign->trashed())->toBeFalse();
