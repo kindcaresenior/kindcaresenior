@@ -1,6 +1,6 @@
 # TASK-773 — Arquivos mortos de autorização e de erros na API
 
-**Status:** Concluída na branch da tarefa, aguardando revisão. Opção B implementada.\
+**Status:** Concluída (na `develop`, `24cc992`). Opção B.\
 **Branch:** `fix/TASK-773-dead-auth-provider-and-handler`\
 **Referências:** `api/app/Providers/AuthServiceProvider.php`, `api/app/Exceptions/Handler.php`, `api/bootstrap/providers.php`, `api/bootstrap/app.php`, `api/app/Policies/EmergencyAccessPolicy.php`, `api/app/Policies/StaffShiftPolicy.php`, os controllers e FormRequests listados em "Inventário", `web/src/shared/errors.ts`.
 
