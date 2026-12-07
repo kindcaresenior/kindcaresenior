@@ -1,6 +1,6 @@
 # TASK-774 — Padronizar autorização e validação nos controllers da API
 
-**Status:** Concluída na branch da tarefa, aguardando revisão. Opção B.\
+**Status:** Concluída (na `develop`, `1bf4ecf`). Opção B.\
 **Branch:** `refactor/TASK-774-api-authorization-and-validation-cleanup`\
 **Referências:** controllers em `api/app/Http/Controllers/Api/`: `AllergyController`, `HealthRecordController`, `NursingNoteController`, `PrescriptionController`, `HydrationLogController`, `MealIngestionLogController`, `NutritionalPrescriptionController`, `MedicationController`, `MedicationScheduleController`, `MedicationStockAlertController`, `ResidentController`, `AuditLogController`, `DashboardSummaryController`, `KitchenProductionController`, `SeniorNutriDashboardController`. Também os FormRequests citados abaixo e `web/src/shared/errors.ts`.
 
