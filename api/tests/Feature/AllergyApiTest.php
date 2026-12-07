@@ -45,7 +45,8 @@ it('lists the global catalog for writers without accessing resident records', fu
     }
 
     foreach ([$this->caregiverA, $this->familiar] as $user) {
-        $this->actingAs($user)->getJson('/api/allergy-catalog')->assertForbidden();
+        $this->actingAs($user)->getJson('/api/allergy-catalog')
+            ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     }
     Event::assertNotDispatched(RecordAccessed::class);
 });

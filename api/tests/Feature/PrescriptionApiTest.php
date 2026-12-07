@@ -443,6 +443,7 @@ it('admin of facility A updates facility A prescription', function () {
     $prescription = Prescription::factory()->create([
         'resident_id' => $this->residentA->id,
         'medication_id' => $this->medicationA->id,
+        'status' => PrescriptionStatus::Active->value,
     ]);
 
     $response = $this->actingAs($this->adminA)
@@ -568,7 +569,43 @@ it('caregiver CANNOT update prescription (403)', function () {
     $response = $this->actingAs($this->caregiverA)
         ->putJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", ['dosage' => 'Hackeado']);
 
-    $response->assertStatus(403);
+    $response->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+});
+
+it('validates a prescription update before checking the write role', function () {
+    $prescription = Prescription::factory()->create(['resident_id' => $this->residentA->id]);
+
+    $this->actingAs($this->caregiverA)
+        ->patchJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", ['status' => 'invalid'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('status');
+});
+
+it('validates a bound prescription update before checking resident ownership', function () {
+    $prescription = Prescription::factory()->create(['resident_id' => $this->residentB->id]);
+
+    $this->actingAs($this->adminA)
+        ->patchJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", ['status' => 'invalid'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('status');
+});
+
+it('returns the binding error for a missing prescription before validating the update', function () {
+    $missingId = Prescription::withTrashed()->max('id') + 1;
+
+    $this->actingAs($this->adminA)
+        ->patchJson("/api/residents/{$this->residentA->id}/prescriptions/{$missingId}", ['status' => 'invalid'])
+        ->assertNotFound()
+        ->assertJsonPath('message', 'Resource not found.');
+});
+
+it('checks the write role before prescription ownership', function () {
+    $prescription = Prescription::factory()->create(['resident_id' => $this->residentB->id]);
+
+    $this->actingAs($this->caregiverA)
+        ->patchJson("/api/residents/{$this->residentA->id}/prescriptions/{$prescription->id}", ['dosage' => '10mg'])
+        ->assertForbidden()
+        ->assertJsonPath('message', 'This action is unauthorized.');
 });
 
 it('family member CANNOT update prescription (403)', function () {

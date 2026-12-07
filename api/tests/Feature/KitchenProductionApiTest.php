@@ -230,8 +230,10 @@ it('isolates data by facility on the three endpoints', function () {
 
 it('returns 403 for profiles without access to the kitchen endpoints', function () {
     foreach (kitchenEndpoints() as $uri) {
-        $this->actingAs($this->caregiverA)->getJson($uri)->assertStatus(403);
-        $this->actingAs($this->familiarA)->getJson($uri)->assertStatus(403);
+        $this->actingAs($this->caregiverA)->getJson($uri)
+            ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+        $this->actingAs($this->familiarA)->getJson($uri)
+            ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     }
 });
 

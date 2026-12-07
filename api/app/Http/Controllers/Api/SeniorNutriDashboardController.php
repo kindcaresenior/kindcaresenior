@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Policies\SeniorNutriDashboardPolicy;
 use App\Services\NutritionDashboardService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +13,7 @@ class SeniorNutriDashboardController extends Controller
     {
         $user = $request->user();
 
-        if (! app(SeniorNutriDashboardPolicy::class)->viewAny($user)) {
-            abort(403);
-        }
+        $this->authorize('senior-nutri-dashboard.view');
 
         $facilityId = (int) $user->facility_id;
 

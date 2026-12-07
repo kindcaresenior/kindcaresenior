@@ -93,7 +93,16 @@ it('caregiver can list but not write', function () {
         ->postJson("/api/residents/{$this->residentA->id}/health-records", [
             'condition' => 'Asma',
         ]);
-    $create->assertStatus(403);
+    $create->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+});
+
+it('validates a health record update before checking the write role', function () {
+    $record = HealthRecord::factory()->create(['resident_id' => $this->residentA->id]);
+
+    $this->actingAs($this->caregiverA)
+        ->patchJson("/api/residents/{$this->residentA->id}/health-records/{$record->id}", ['category' => 'invalid'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('category');
 });
 
 it('family member does not access health records', function () {
