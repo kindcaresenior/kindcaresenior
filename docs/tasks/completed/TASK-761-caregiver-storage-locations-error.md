@@ -1,6 +1,6 @@
 # TASK-761 — Cuidador vê erro de permissão nas telas de medicamentos
 
-**Status:** Commitada.\
+**Status:** Concluída (na `develop`, `62f0c73`).\
 **Branch:** `fix/TASK-761-caregiver-storage-locations-error`\
 **Depende de:** nada pendente. Encontrada ao gerar as capturas da [TASK-755b](TASK-755b-guide-screenshots.md).\
 **Referências:** `web/src/modules/medications/store.ts` (`loadStockAndCatalog`), `web/src/modules/medications/views/`, `api/app/Policies/StorageLocationPolicy.php`.

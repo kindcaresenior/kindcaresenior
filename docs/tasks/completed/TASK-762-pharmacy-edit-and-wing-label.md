@@ -1,6 +1,6 @@
 # TASK-762 — Ajustes na Farmácia e no nome da ala da ficha do residente
 
-**Status:** Commitada.\
+**Status:** Concluída (na `develop`, `0c70532`).\
 **Branch:** `fix/TASK-762-pharmacy-edit-and-wing-label`\
 **Depende de:** [TASK-761](TASK-761-caregiver-storage-locations-error.md), que altera o mesmo arquivo de testes da Farmácia.\
 **Referências:** `web/src/modules/medications/views/MedicationPharmacyView.vue`, `web/src/modules/residentes/components/ResidentDetailHeader.vue`, `web/src/modules/residentes/messages.ts`.

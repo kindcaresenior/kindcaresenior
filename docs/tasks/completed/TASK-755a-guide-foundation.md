@@ -1,6 +1,6 @@
 # TASK-755a — Base do guia de uso
 
-**Status:** Implementada, para review. Decisões na [TASK-755](TASK-755-documentation-page.md).\
+**Status:** Concluída (na `develop`, `b58fdfd`). Decisões na [TASK-755](TASK-755-documentation-page.md).\
 **Branch:** `feature/TASK-755a-guide-foundation`\
 **Referências:** `web/src/modules/help/`, `web/src/router/index.ts`, `web/src/router/access.ts`, `web/src/App.vue`, `web/src/modules/landing/views/LandingView.vue`, `web/src/i18n/catalogs/*/index.ts`.
 

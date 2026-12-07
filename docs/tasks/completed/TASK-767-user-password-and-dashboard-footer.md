@@ -3,7 +3,7 @@
 **Status:** Concluída (na `develop`, `455beff`).\
 **Branch:** `fix/TASK-767-user-password-and-dashboard-footer`
 
-Dois ajustes pequenos do frontend, encontrados ao conferir o guia de uso ([TASK-755c](../TASK-755c-guide-content.md)).
+Dois ajustes pequenos do frontend, encontrados ao conferir o guia de uso ([TASK-755c](TASK-755c-guide-content.md)).
 
 ## Itens
 

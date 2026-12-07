@@ -1,7 +1,7 @@
 # TASK-755 — Guia de uso: `/documentacao` e `/ajuda`
 
-**Status:** Dividida em três recortes, para review.\
-**Depende de:** [TASK-752](completed/TASK-752-landing-fixes.md) e [TASK-753](completed/TASK-753-landing-content.md), concluídas.
+**Status:** Concluída (na `develop`): 755a, 755b e 755c.\
+**Depende de:** [TASK-752](TASK-752-landing-fixes.md) e [TASK-753](TASK-753-landing-content.md), concluídas.
 
 | Recorte | Entrega | Quem executa |
 |---|---|---|
@@ -25,4 +25,4 @@ A página inicial não tem link para documentação, porque a página não exist
 
 ## Fora do escopo
 
-Documentação de API, busca no guia, vídeos, tutoriais interativos, perguntas frequentes, canal de suporte, privacidade e termos ([TASK-754a](TASK-754a-terms-of-use-page.md) e [TASK-754b](TASK-754b-privacy-page.md)).
+Documentação de API, busca no guia, vídeos, tutoriais interativos, perguntas frequentes, canal de suporte, privacidade e termos ([TASK-754a](../TASK-754a-terms-of-use-page.md) e [TASK-754b](../TASK-754b-privacy-page.md)).

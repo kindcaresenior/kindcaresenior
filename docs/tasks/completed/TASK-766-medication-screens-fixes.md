@@ -3,7 +3,7 @@
 **Status:** Concluída (na `develop`, `a954731`).\
 **Branch:** `fix/TASK-766-medication-screens-fixes`
 
-Defeitos encontrados ao conferir o guia de uso ([TASK-755c](../TASK-755c-guide-content.md)). São só do frontend: a API já está correta.
+Defeitos encontrados ao conferir o guia de uso ([TASK-755c](TASK-755c-guide-content.md)). São só do frontend: a API já está correta.
 
 ## Itens
 

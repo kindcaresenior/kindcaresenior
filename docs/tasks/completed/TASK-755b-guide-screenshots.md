@@ -1,6 +1,6 @@
 # TASK-755b — Capturas do guia de uso
 
-**Status:** Commitada. Decisões na [TASK-755](TASK-755-documentation-page.md).\
+**Status:** Concluída (na `develop`, `dfcbf0b`). Decisões na [TASK-755](TASK-755-documentation-page.md).\
 **Branch:** `feature/TASK-755b-guide-screenshots`\
 **Depende de:** [TASK-755a](TASK-755a-guide-foundation.md).
 

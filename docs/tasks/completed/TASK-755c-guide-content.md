@@ -1,6 +1,6 @@
 # TASK-755c — Conteúdo do guia por área
 
-**Status:** Em andamento. As sete áreas estão prontas e os links da página inicial estão ligados. Aguarda a revisão do responsável. Decisões na [TASK-755](TASK-755-documentation-page.md).\
+**Status:** Concluída (na `develop`, `25f6f76`). Revisão do responsável concluída (07/12/2026). Decisões na [TASK-755](TASK-755-documentation-page.md).\
 **Branch:** `feature/TASK-755c-guide-content`\
 **Depende de:** [TASK-755a](TASK-755a-guide-foundation.md) e [TASK-755b](TASK-755b-guide-screenshots.md).
 
@@ -40,7 +40,7 @@ Um agente Haiku por área. A ordem da tabela é a do guia. Emergência já vem p
 ## Critérios de aceite
 
 - [x] As sete áreas aparecem no guia, em pt-BR e en, com as imagens da 755b.
-- [ ] Todo passo foi conferido contra o sistema e nenhum descreve função que não existe.
+- [x] Todo passo foi conferido contra o sistema e nenhum descreve função que não existe (revisão do responsável concluída em 07/12/2026).
 - [x] Os nomes de botões e menus são os da tela, nos dois idiomas.
 - [x] O menu e o rodapé da página inicial apontam para `/documentacao`.
 - [x] Vitest, lint e build passam.
