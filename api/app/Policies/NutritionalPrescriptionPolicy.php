@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\NutritionalPrescription;
+use App\Models\Resident;
 use App\Models\User;
 
 class NutritionalPrescriptionPolicy extends BasePolicy
@@ -25,6 +26,11 @@ class NutritionalPrescriptionPolicy extends BasePolicy
     public function create(User $user): bool
     {
         return $this->hasRole($user, self::WRITE_ROLES);
+    }
+
+    public function createForResident(User $user, Resident $resident): bool
+    {
+        return $this->create($user) && $resident->facility_id === $user->facility_id;
     }
 
     public function update(User $user, NutritionalPrescription $prescription): bool

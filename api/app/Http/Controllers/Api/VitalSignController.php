@@ -18,7 +18,7 @@ class VitalSignController extends Controller
     {
         $vitalSigns = $service->paginate($resident, $request->validated('from'), $request->validated('to'));
 
-        RecordAccessed::dispatch(VitalSign::class, null, $resident->id, auth()->id(), 'view');
+        RecordAccessed::dispatch(VitalSign::class, null, $resident->id, $request->user()->id, 'view');
 
         return VitalSignResource::collection($vitalSigns)->response();
     }
@@ -27,7 +27,7 @@ class VitalSignController extends Controller
     {
         $vitalSign = $service->latest($resident);
 
-        RecordAccessed::dispatch(VitalSign::class, null, $resident->id, auth()->id(), 'view');
+        RecordAccessed::dispatch(VitalSign::class, null, $resident->id, $request->user()->id, 'view');
 
         return response()->json([
             'data' => $vitalSign ? (new VitalSignResource($vitalSign))->resolve() : null,

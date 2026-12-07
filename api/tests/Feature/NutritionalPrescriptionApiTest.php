@@ -158,7 +158,7 @@ it('family member does NOT list prescriptions (403)', function () {
     $response = $this->actingAs($this->familiar)
         ->getJson('/api/nutritional-prescriptions');
 
-    $response->assertStatus(403);
+    $response->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 });
 
 it('admin of facility A does NOT list facility B prescriptions (isolation)', function () {
@@ -372,6 +372,16 @@ it('rejects resident_id from another facility (422)', function () {
 
     $response->assertStatus(422)
         ->assertJsonValidationErrors(['resident_id']);
+});
+
+it('checks permission to create a nutritional prescription before looking up a soft-deleted resident', function () {
+    $this->residentA->delete();
+    $payload = ($this->validPayload)($this->residentA->id);
+
+    $this->actingAs($this->caregiverA)->postJson('/api/nutritional-prescriptions', $payload)
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+    $this->actingAs($this->adminA)->postJson('/api/nutritional-prescriptions', $payload)
+        ->assertNotFound()->assertJsonPath('message', 'Resource not found.');
 });
 
 it('missing required fields return 422', function () {

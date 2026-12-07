@@ -7,7 +7,6 @@ use App\Http\Requests\AuditLogHistoryRequest;
 use App\Http\Resources\AuditLogResource;
 use App\Models\AuditLog;
 use App\Models\User;
-use App\Policies\AuditLogPolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,9 +17,7 @@ class AuditLogController extends Controller
     {
         $user = $request->user();
 
-        if (! app(AuditLogPolicy::class)->viewAny($user)) {
-            abort(403);
-        }
+        $this->authorize('viewAny', AuditLog::class);
 
         // The dashboard feed shows what people did. Reads ("view") are access
         // noise and system events (no user, e.g. the overdue sweep) are
@@ -39,9 +36,7 @@ class AuditLogController extends Controller
     {
         $user = $request->user();
 
-        if (! app(AuditLogPolicy::class)->viewAny($user)) {
-            abort(403);
-        }
+        $this->authorize('viewAny', AuditLog::class);
 
         $query = $this->facilityScopedQuery($user);
 

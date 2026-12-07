@@ -90,7 +90,7 @@ it('familiar cannot list (403)', function () {
     $response = $this->actingAs($this->familiar)
         ->getJson('/api/medication-schedules');
 
-    $response->assertStatus(403);
+    $response->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 });
 
 it('facility isolation on index', function () {
@@ -230,7 +230,7 @@ it('familiar cannot PATCH (403)', function () {
     $response = $this->actingAs($this->familiar)
         ->patchJson("/api/medication-schedules/{$schedule->id}", ['status' => 'administered']);
 
-    $response->assertStatus(403);
+    $response->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 });
 
 it('PATCH on schedule from another facility returns 403', function () {
@@ -253,7 +253,7 @@ it('PATCH on schedule from another facility returns 403', function () {
     $response = $this->actingAs($this->adminA)
         ->patchJson("/api/medication-schedules/{$scheduleFromB->id}", ['status' => 'administered']);
 
-    $response->assertStatus(403);
+    $response->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 });
 
 it('dispatches RecordAccessed on index', function () {

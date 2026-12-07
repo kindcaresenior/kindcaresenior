@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Events\RecordAccessed;
+use App\Http\Controllers\Concerns\ChecksResidentRecordOwnership;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexNursingNoteRequest;
 use App\Http\Requests\StoreNursingNoteRequest;
@@ -10,18 +11,19 @@ use App\Http\Requests\UpdateNursingNoteRequest;
 use App\Http\Resources\NursingNoteResource;
 use App\Models\NursingNote;
 use App\Models\Resident;
-use App\Models\User;
-use App\Policies\NursingNotePolicy;
 use App\Services\NursingNoteWriteService;
 use App\Services\SystemSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class NursingNoteController extends Controller
 {
+    use ChecksResidentRecordOwnership;
+
     public function index(IndexNursingNoteRequest $request, Resident $resident, SystemSettingsService $settings): JsonResponse
     {
-        $this->authorizeResident('view', $resident, auth()->user());
+        $this->authorize('view', [NursingNote::class, $resident]);
 
         $query = $resident->nursingNotes()->with(['author', 'vitalSign' => fn ($query) => $query->withTrashed()]);
         if ($request->filled('date')) {
@@ -36,7 +38,7 @@ class NursingNoteController extends Controller
             NursingNote::class,
             null,
             $resident->id,
-            auth()->id(),
+            $request->user()->id,
             'view'
         );
 
@@ -45,9 +47,9 @@ class NursingNoteController extends Controller
 
     public function store(StoreNursingNoteRequest $request, Resident $resident, NursingNoteWriteService $service): JsonResponse
     {
-        $this->authorizeResident('create', $resident, auth()->user());
+        $this->authorize('create', [NursingNote::class, $resident]);
 
-        $note = $service->create($resident, auth()->user(), $request->validated());
+        $note = $service->create($resident, $request->user(), $request->validated());
 
         return (new NursingNoteResource($note))
             ->response()
@@ -56,35 +58,21 @@ class NursingNoteController extends Controller
 
     public function update(UpdateNursingNoteRequest $request, Resident $resident, NursingNote $nursingNote, NursingNoteWriteService $service): JsonResponse
     {
-        $this->authorizeResident('update', $resident, auth()->user());
+        $this->authorize('update', [NursingNote::class, $resident]);
         $this->assertOwned($resident, $nursingNote);
 
-        $note = $service->update($resident, $nursingNote, auth()->user(), $request->validated());
+        $note = $service->update($resident, $nursingNote, $request->user(), $request->validated());
 
         return (new NursingNoteResource($note))->response();
     }
 
-    public function destroy(Resident $resident, NursingNote $nursingNote, NursingNoteWriteService $service): JsonResponse
+    public function destroy(Request $request, Resident $resident, NursingNote $nursingNote, NursingNoteWriteService $service): JsonResponse
     {
-        $this->authorizeResident('delete', $resident, auth()->user());
+        $this->authorize('delete', [NursingNote::class, $resident]);
         $this->assertOwned($resident, $nursingNote);
 
-        $service->delete($resident, $nursingNote, auth()->user());
+        $service->delete($resident, $nursingNote, $request->user());
 
         return response()->json(['message' => 'Nursing note deleted.'], 200);
-    }
-
-    protected function assertOwned(Resident $resident, NursingNote $nursingNote): void
-    {
-        if ($nursingNote->resident_id !== $resident->id) {
-            abort(404);
-        }
-    }
-
-    protected function authorizeResident(string $ability, Resident $resident, User $user): void
-    {
-        if (! app(NursingNotePolicy::class)->{$ability}($user, $resident)) {
-            abort(403);
-        }
     }
 }

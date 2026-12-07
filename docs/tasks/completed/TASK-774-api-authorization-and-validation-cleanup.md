@@ -1,6 +1,6 @@
 # TASK-774 — Padronizar autorização e validação nos controllers da API
 
-**Status:** Planejada — opção B escolhida (07/12/2026). Depende da TASK-773.\
+**Status:** Concluída na branch da tarefa, aguardando revisão. Opção B.\
 **Branch:** `refactor/TASK-774-api-authorization-and-validation-cleanup`\
 **Referências:** controllers em `api/app/Http/Controllers/Api/`: `AllergyController`, `HealthRecordController`, `NursingNoteController`, `PrescriptionController`, `HydrationLogController`, `MealIngestionLogController`, `NutritionalPrescriptionController`, `MedicationController`, `MedicationScheduleController`, `MedicationStockAlertController`, `ResidentController`, `AuditLogController`, `DashboardSummaryController`, `KitchenProductionController`, `SeniorNutriDashboardController`. Também os FormRequests citados abaixo e `web/src/shared/errors.ts`.
 
@@ -138,21 +138,32 @@ Há 32 usos de `auth()->user()` ou `auth()->id()` em controllers: `MealIngestion
 - Mudar o que cada papel pode fazer.
 - Mudar a ordem 422 antes de 403 das escritas clínicas.
 - `scopeBindings()` nas rotas aninhadas no residente.
-- Trocar `abort(404)` por `ModelNotFoundException`: a resposta é a mesma, então não há ganho. É o item 7 da análise original.
+- Trocar o `abort(404)` de vínculo por `ModelNotFoundException`. A TASK-773 padroniza a mensagem do 404 de model ausente, e as respostas de vínculo preservam o corpo anterior.
 - Raw queries, comentários em português e `down()` das migrations: não se confirmaram (ver TASK-773).
 - Novos endpoints.
 
 ## Critérios de aceite
 
-- [ ] Nenhum `index` de controller chama `$request->validate()`. A autorização das quatro listagens roda no `authorize()` do FormRequest.
-- [ ] `authorizeResident`, `assertOwned`, `ensureSameFacility` e `authorizeAbility` não estão mais copiados em vários controllers.
-- [ ] Nenhum controller da API usa `auth()->user()` ou `auth()->id()`.
-- [ ] A autorização segue a opção escolhida:
+- [x] Nenhum `index` de controller chama `$request->validate()`. A autorização das quatro listagens roda no `authorize()` do FormRequest.
+- [x] `authorizeResident`, `assertOwned`, `ensureSameFacility` e `authorizeAbility` não estão mais copiados em vários controllers.
+- [x] Nenhum controller da API usa `auth()->user()` ou `auth()->id()`.
+- [x] A autorização segue a opção escolhida:
   - na **A**, nenhum `app(XPolicy::class)` na camada HTTP, e a `ReportPolicy` também está registrada no Gate;
   - na **B**, nenhum `app(XPolicy::class)` + `abort(403)` em controllers;
   - na **C**, `app(XPolicy::class)` + `abort(403)` só dentro do helper único.
-- [ ] Nas opções A e B, um 403 de policy responde `"This action is unauthorized."` em todos os controllers alterados. Em todas as opções, também nas listagens de horários e de alertas de estoque.
-- [ ] Nas opções A e B, as policies sem model estão registradas com um nome de ability por recurso (`dashboard.view`, `kitchen-production.view`, `senior-nutri-dashboard.view`).
-- [ ] As precedências da tabela "Regra desta task" continuam iguais, com teste para cada uma.
-- [ ] Os testes de RBAC, de isolamento entre instituições e de auditoria dos endpoints clínicos passam sem mudança.
-- [ ] Pest e Pint passam.
+- [x] Nas opções A e B, um 403 de policy responde `"This action is unauthorized."` em todos os controllers alterados. Em todas as opções, também nas listagens de horários e de alertas de estoque.
+- [x] Nas opções A e B, as policies sem model estão registradas com um nome de ability por recurso (`dashboard.view`, `kitchen-production.view`, `senior-nutri-dashboard.view`).
+- [x] As precedências da tabela "Regra desta task" continuam iguais, com teste para cada uma.
+- [x] Os testes de RBAC, de isolamento entre instituições e de auditoria dos endpoints clínicos passam. Os testes de 403 foram ampliados para conferir a mensagem padrão.
+- [x] Pest e Pint passam.
+
+## Implementação
+
+- As três escritas de nutrição mantêm a checagem do papel antes da busca do residente. Depois da busca, a policy confere a instituição. Os testes cobrem a precedência de 403 para papel sem permissão e 404 para papel autorizado quando o residente foi excluído logicamente.
+- `HealthRecordController`, `NursingNoteController` e `PrescriptionController` compartilham `ChecksResidentRecordOwnership`. Os pontos de chamada foram preservados após a autorização.
+- O teste `admin of facility A updates facility A prescription` passou a criar a prescrição com status `active`. A factory sorteava o status e podia gerar uma prescrição `closed`, cuja alteração é recusada com `PrescriptionClosed`. O teste continua verificando que o admin pode editar uma prescrição ativa da própria instituição.
+
+## Resultado da validação
+
+- Pest passou com 1.866 testes e 8.982 asserções.
+- Pint aprovou 565 arquivos.

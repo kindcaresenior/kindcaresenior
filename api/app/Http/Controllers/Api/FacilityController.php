@@ -21,7 +21,7 @@ class FacilityController extends Controller
 
     public function index(IndexFacilityRequest $request): AnonymousResourceCollection
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         if (! $user->hasRole('admin')) {
             return FacilityResource::collection(

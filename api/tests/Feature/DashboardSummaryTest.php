@@ -106,7 +106,8 @@ it('allows admin, nurse and caregiver and refuses the other roles', function () 
 
     foreach (['familiar', 'doctor', 'nutritionist', 'kitchen'] as $role) {
         $user = User::factory()->withRole($role)->create(['facility_id' => $this->facilityA->id]);
-        $this->actingAs($user)->getJson('/api/dashboard/summary')->assertForbidden();
+        $this->actingAs($user)->getJson('/api/dashboard/summary')
+            ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     }
 });
 
