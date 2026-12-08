@@ -84,11 +84,24 @@ describe("LandingView", () => {
   it.each(["", "https://github.com/example/kindcaresenior/"])("uses the repository setting %j for community participation", async (url) => {
     vi.stubEnv("VITE_REPOSITORY_URL", url);
     const wrapper = await mountLanding();
+    const about = wrapper.get("#sobre");
+    expect(about.element.previousElementSibling?.id).toBe("funcionalidades");
+    expect(about.element.nextElementSibling?.id).toBe(url ? "comunidade" : undefined);
     expect(wrapper.find("#comunidade").exists()).toBe(Boolean(url));
     expect(wrapper.find("a[href='#comunidade']").exists()).toBe(Boolean(url));
     if (url) {
       expect(wrapper.get("#comunidade a").attributes("href")).toBe(url + "issues");
     }
+  });
+
+  it("links to the About section with the approved Portuguese copy", async () => {
+    const wrapper = await mountLanding();
+    expect(wrapper.get("header a[href='#sobre']").text()).toBe("Sobre");
+    expect(wrapper.get("#sobre h2").text()).toBe("Tecnologia que devolve tempo para o que importa.");
+    expect(wrapper.findAll("#sobre p").map((paragraph) => paragraph.text())).toEqual([
+      "Quando a rotina está organizada, sobra tempo para conversar, ouvir e estar junto.",
+      "As famílias confiam o que têm de mais precioso. O Kalea Senior ajuda a equipe a honrar essa confiança todos os dias.",
+    ]);
   });
 
   it("changes the language from the header menu", async () => {
@@ -113,6 +126,9 @@ describe("LandingView", () => {
 
     await wrapper.get("[data-test='landing-locale-en']").trigger("click");
     expect(wrapper.get("h1").text()).toContain("Care stays on track");
+    expect(wrapper.get("header a[href='#sobre']").text()).toBe("About");
+    expect(wrapper.get("#sobre h2").text()).toBe("Technology that gives time back to what matters.");
+    expect(wrapper.get("#sobre").text()).toContain("Kalea Senior helps the team honor that trust every day.");
     expect(button.attributes("aria-label")).toBe("Language: English");
     expect(button.get("img.language-flag").attributes("src")).toBe(flagUS);
     expect(button.attributes("aria-expanded")).toBe("false");

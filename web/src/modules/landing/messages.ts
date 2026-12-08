@@ -18,7 +18,8 @@ const ptBR = {
     nav: {
       docs: "Documentação",
       features: "Funcionalidades",
-      about: "Na prática",
+      inPractice: "Na prática",
+      about: "Sobre",
       github: "GitHub",
       cta: "Entrar",
       label: "Navegação principal",
@@ -55,6 +56,11 @@ const ptBR = {
         text: "Organize turnos, coberturas e alas da instituição com visibilidade clara da operação.",
       },
     },
+    about: {
+      title: "Tecnologia que devolve tempo para o que importa.",
+      timeTogether: "Quando a rotina está organizada, sobra tempo para conversar, ouvir e estar junto.",
+      familyTrust: "As famílias confiam o que têm de mais precioso. O @:{'common.brand'} ajuda a equipe a honrar essa confiança todos os dias.",
+    },
     community: {
       title: "Comunidade",
       subtitle:
@@ -89,7 +95,8 @@ const en: LandingMessages = {
     nav: {
       docs: "Documentation",
       features: "Features",
-      about: "In practice",
+      inPractice: "In practice",
+      about: "About",
       github: "GitHub",
       cta: "Sign in",
       label: "Main navigation",
@@ -125,6 +132,11 @@ const en: LandingMessages = {
         title: "Staff schedules and facilities",
         text: "Organize shifts, coverage, and wings with a clear view of daily operations.",
       },
+    },
+    about: {
+      title: "Technology that gives time back to what matters.",
+      timeTogether: "When daily routines are organized, there’s more time to talk, listen, and simply be together.",
+      familyTrust: "Families entrust their loved ones to the care team. @:{'common.brand'} helps the team honor that trust every day.",
     },
     community: {
       title: "Community",
