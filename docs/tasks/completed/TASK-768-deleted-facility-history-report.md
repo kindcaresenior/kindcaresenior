@@ -1,10 +1,10 @@
 # TASK-768 — Consultar o histórico de instituições fechadas nos relatórios
 
-**Status:** Decidida (07/12/2026) e dividida em [768a](completed/TASK-768a-closed-facility-history-api.md) (API) e [768b](TASK-768b-closed-facility-history-web.md) (Web), para review.\
+**Status:** Concluída (na `develop`): [768a](TASK-768a-closed-facility-history-api.md) (`9f9ecf6`) e [768b](TASK-768b-closed-facility-history-web.md) (`0b8f11e`). Os critérios de aceite abaixo foram cumpridos pelas duas partes.\
 **Branch:** `feature/TASK-768-deleted-facility-history-report`\
-**Depende de:** [TASK-765](completed/TASK-765-facility-delete-protection.md), que define como identificar uma unidade fechada.
+**Depende de:** [TASK-765](TASK-765-facility-delete-protection.md), que define como identificar uma unidade fechada.
 
-**Sem transferências internas**, o piloto usa os vínculos existentes. A unidade de uma evolução é a do residente (`residents.facility_id`). Se a [TASK-769](TASK-769-resident-transfer.md) entrar depois, ela precisa preservar a atribuição das evoluções à unidade em que ocorreram, conforme a decisão de histórico que ainda será confirmada lá (decisão 1 da 769). Esse ajuste e o aceite integrado pertencem à 769.
+**Sem transferências internas**, o piloto usa os vínculos existentes. A unidade de uma evolução é a do residente (`residents.facility_id`). Se a [TASK-769](../TASK-769-resident-transfer.md) entrar depois, ela precisa preservar a atribuição das evoluções à unidade em que ocorreram, conforme a decisão de histórico que ainda será confirmada lá (decisão 1 da 769). Esse ajuste e o aceite integrado pertencem à 769.
 
 ## Objetivo
 
@@ -56,7 +56,7 @@ Hoje o evento é `RecordAccessed::dispatch('report.nursing-evolutions', null, nu
 
 ## Escopo
 
-A task foi dividida em [768a (API)](completed/TASK-768a-closed-facility-history-api.md) e [768b (Web)](TASK-768b-closed-facility-history-web.md), com a API primeiro. O escopo abaixo é o geral; cada recorte detalha o seu.
+A task foi dividida em [768a (API)](TASK-768a-closed-facility-history-api.md) e [768b (Web)](TASK-768b-closed-facility-history-web.md), com a API primeiro. O escopo abaixo é o geral; cada recorte detalha o seu.
 
 **API**
 
@@ -84,15 +84,15 @@ A task foi dividida em [768a (API)](completed/TASK-768a-closed-facility-history-
 
 ## Critérios de aceite
 
-- [ ] Uma pessoa autorizada consulta as evoluções de uma instituição fechada no período escolhido, na tela e no CSV.
-- [ ] Sem autorização, a unidade não aparece no seletor, e a API recusa o ID enviado diretamente na busca de residentes, na consulta e na exportação. Há teste por papel.
-- [ ] Com duas unidades com registros no mesmo período, a busca de residentes, o resumo, a tabela, a paginação e o CSV mostram só a selecionada.
-- [ ] Se a decisão 1 permitir o piloto a uma pessoa sem unidade vinculada, o seletor abre sem consulta. A API recusa busca de residentes, consulta e exportação sem instituição, sem registrar uma consulta na auditoria.
-- [ ] Toda linha do CSV traz ID e nome da instituição, e as colunas anteriores mantêm a ordem.
-- [ ] O filtro recusa um residente de outra unidade, pelo vínculo atual (`residents.facility_id`). A atribuição por período fica para a TASK-769.
-- [ ] Instituição autorizada sem registros mostra o estado vazio. Consulta recusada mostra a mensagem de acesso.
-- [ ] A auditoria identifica a pessoa, a ação e a instituição, com teste dos eventos.
-- [ ] A unidade fechada fica disponível somente em consulta. Consultar ou exportar não a reabre nem permite editá-la. O aceite integrado com a transferência (residente transferido, origem fechada, evoluções do período da origem) pertence à TASK-769.
-- [ ] A consulta da própria unidade continua igual para todos os papéis.
-- [ ] Guia, documentação do módulo, `AGENTS.md` e textos em pt-BR e en refletem a regra.
-- [ ] Pest, Pint, Vitest, lint e build passam. Tela conferida a 360 e 1280 px.
+- [x] Uma pessoa autorizada consulta as evoluções de uma instituição fechada no período escolhido, na tela e no CSV.
+- [x] Sem autorização, a unidade não aparece no seletor, e a API recusa o ID enviado diretamente na busca de residentes, na consulta e na exportação. Há teste por papel.
+- [x] Com duas unidades com registros no mesmo período, a busca de residentes, o resumo, a tabela, a paginação e o CSV mostram só a selecionada.
+- [x] Se a decisão 1 permitir o piloto a uma pessoa sem unidade vinculada, o seletor abre sem consulta. A API recusa busca de residentes, consulta e exportação sem instituição, sem registrar uma consulta na auditoria.
+- [x] Toda linha do CSV traz ID e nome da instituição, e as colunas anteriores mantêm a ordem.
+- [x] O filtro recusa um residente de outra unidade, pelo vínculo atual (`residents.facility_id`). A atribuição por período fica para a TASK-769.
+- [x] Instituição autorizada sem registros mostra o estado vazio. Consulta recusada mostra a mensagem de acesso.
+- [x] A auditoria identifica a pessoa, a ação e a instituição, com teste dos eventos.
+- [x] A unidade fechada fica disponível somente em consulta. Consultar ou exportar não a reabre nem permite editá-la. O aceite integrado com a transferência (residente transferido, origem fechada, evoluções do período da origem) pertence à TASK-769.
+- [x] A consulta da própria unidade continua igual para todos os papéis.
+- [x] Guia, documentação do módulo, `AGENTS.md` e textos em pt-BR e en refletem a regra.
+- [x] Pest, Pint, Vitest, lint e build passam. Tela conferida a 360 e 1280 px.

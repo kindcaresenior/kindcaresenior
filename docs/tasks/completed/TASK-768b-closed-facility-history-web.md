@@ -1,6 +1,6 @@
 # TASK-768b — Web: seletor de instituição no relatório de Evoluções de Enfermagem
 
-**Status:** Implementada na branch, aguardando revisão. Depende da [TASK-768a](completed/TASK-768a-closed-facility-history-api.md).\
+**Status:** Concluída (na `develop`, `0b8f11e`).\
 **Branch:** `feature/TASK-768b-closed-facility-history-web`\
 **Tarefa-mãe:** [TASK-768](TASK-768-deleted-facility-history-report.md), com as decisões de 07/12/2026.\
 **Referências:** a tela do relatório de Evoluções de Enfermagem em `web/src/modules/reports/`, o store e o serviço que ela usa, `web/src/modules/help/guide/areas/team.messages.ts` (dica de "Cadastrar e editar instituições"), o guia de uso (`/documentacao`), `docs/modules/reports.md`.
