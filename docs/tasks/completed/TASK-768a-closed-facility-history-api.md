@@ -1,8 +1,8 @@
 # TASK-768a — API: consultar o histórico de instituições fechadas (Evoluções de Enfermagem)
 
-**Status:** Implementada na branch, aguardando revisão.\
+**Status:** Concluída (na `develop`, `9f9ecf6`).\
 **Branch:** `feature/TASK-768a-closed-facility-history-api`\
-**Tarefa-mãe:** [TASK-768](TASK-768-deleted-facility-history-report.md), com as decisões de 07/12/2026.\
+**Tarefa-mãe:** [TASK-768](../TASK-768-deleted-facility-history-report.md), com as decisões de 07/12/2026.\
 **Referências:** `api/app/Policies/ReportPolicy.php`, `api/app/Http/Requests/Reports/NursingEvolutionReportRequest.php`, `api/app/Services/Reports/NursingEvolutionReportService.php`, `api/app/Http/Controllers/Api/Reports/NursingEvolutionReportController.php`, `api/app/Models/Facility.php` (`closed_at`, `operational()`), `api/routes/api.php` (grupo `reports`), `docs/modules/reports.md`, `AGENTS.md`.
 
 ## Decisões que esta task aplica

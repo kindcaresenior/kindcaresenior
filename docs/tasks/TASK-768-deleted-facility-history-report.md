@@ -1,6 +1,6 @@
 # TASK-768 — Consultar o histórico de instituições fechadas nos relatórios
 
-**Status:** Decidida (07/12/2026) e dividida em [768a](TASK-768a-closed-facility-history-api.md) (API) e [768b](TASK-768b-closed-facility-history-web.md) (Web), para review.\
+**Status:** Decidida (07/12/2026) e dividida em [768a](completed/TASK-768a-closed-facility-history-api.md) (API) e [768b](TASK-768b-closed-facility-history-web.md) (Web), para review.\
 **Branch:** `feature/TASK-768-deleted-facility-history-report`\
 **Depende de:** [TASK-765](completed/TASK-765-facility-delete-protection.md), que define como identificar uma unidade fechada.
 
@@ -56,7 +56,7 @@ Hoje o evento é `RecordAccessed::dispatch('report.nursing-evolutions', null, nu
 
 ## Escopo
 
-A task foi dividida em [768a (API)](TASK-768a-closed-facility-history-api.md) e [768b (Web)](TASK-768b-closed-facility-history-web.md), com a API primeiro. O escopo abaixo é o geral; cada recorte detalha o seu.
+A task foi dividida em [768a (API)](completed/TASK-768a-closed-facility-history-api.md) e [768b (Web)](TASK-768b-closed-facility-history-web.md), com a API primeiro. O escopo abaixo é o geral; cada recorte detalha o seu.
 
 **API**
 
