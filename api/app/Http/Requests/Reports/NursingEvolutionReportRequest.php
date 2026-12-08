@@ -3,7 +3,7 @@
 namespace App\Http\Requests\Reports;
 
 use App\Enums\Shift;
-use App\Policies\ReportPolicy;
+use App\Http\Requests\Reports\Concerns\SelectsNursingEvolutionFacility;
 use App\Services\SystemSettingsService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,11 +12,13 @@ use Illuminate\Validation\Validator;
 
 class NursingEvolutionReportRequest extends FormRequest
 {
+    use SelectsNursingEvolutionFacility;
+
     private ?string $reportTimezone = null;
 
     public function authorize(): bool
     {
-        return app(ReportPolicy::class)->viewNursingEvolutions($this->user());
+        return $this->authorizeFacilitySelection();
     }
 
     protected function prepareForValidation(): void
@@ -33,9 +35,10 @@ class NursingEvolutionReportRequest extends FormRequest
     public function rules(): array
     {
         return [
+            ...$this->facilityRules(),
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'resident_id' => ['sometimes', 'integer', Rule::exists('residents', 'id')->where('facility_id', $this->user()->facility_id)->whereNull('deleted_at')],
+            'resident_id' => $this->residentRule(),
             'shift' => ['sometimes', Rule::in(Shift::values())],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['prohibited'],

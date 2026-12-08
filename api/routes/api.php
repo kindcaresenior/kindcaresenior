@@ -180,6 +180,8 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('resident-evolution/medication', [ResidentEvolutionReportController::class, 'medication'])->name('resident-evolution.medication');
         Route::get('resident-evolution/export', [ResidentEvolutionReportController::class, 'export'])->name('resident-evolution.export');
         Route::get('nursing-evolutions', [NursingEvolutionReportController::class, 'index'])->name('nursing-evolutions');
+        Route::get('nursing-evolutions/facilities', [NursingEvolutionReportController::class, 'facilities'])->name('nursing-evolutions.facilities');
+        Route::get('nursing-evolutions/residents', [NursingEvolutionReportController::class, 'residents'])->name('nursing-evolutions.residents');
         Route::get('nursing-evolutions/export', [NursingEvolutionReportController::class, 'export'])->name('nursing-evolutions.export');
         Route::get('occupancy', [OccupancyReportController::class, 'index'])->name('occupancy');
         Route::get('occupancy/export', [OccupancyReportController::class, 'export'])->name('occupancy.export');

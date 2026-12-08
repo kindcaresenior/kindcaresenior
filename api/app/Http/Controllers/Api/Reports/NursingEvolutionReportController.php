@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api\Reports;
 
 use App\Events\RecordAccessed;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Reports\NursingEvolutionFacilityOptionsRequest;
 use App\Http\Requests\Reports\NursingEvolutionReportRequest;
+use App\Http\Requests\Reports\NursingEvolutionResidentOptionsRequest;
 use App\Http\Resources\NursingEvolutionReportRowResource;
 use App\Services\Reports\CsvReportExporter;
 use App\Services\Reports\NursingEvolutionReportService;
@@ -18,8 +20,10 @@ class NursingEvolutionReportController extends Controller
         $summary = $service->summary($request);
         $page = $service->paginate($request);
         $this->audit($request, 'view');
+        $facility = $request->facility();
 
         return response()->json(['data' => [
+            'facility' => ['id' => $facility->id, 'name' => $facility->name, 'closed' => $facility->isClosed()],
             'period' => ['from' => $request->input('from'), 'to' => $request->input('to'), 'timezone' => $request->timezone()],
             'summary' => $summary,
             'rows' => NursingEvolutionReportRowResource::collection($page->items())->resolve($request),
@@ -32,12 +36,25 @@ class NursingEvolutionReportController extends Controller
         $this->audit($request, 'export');
 
         return $exporter->download('nursing-evolutions', $request->input('to'),
-            ['note_id', 'recorded_at', 'resident_id', 'resident_name', 'shift', 'author_id', 'author_name'],
+            ['note_id', 'recorded_at', 'resident_id', 'resident_name', 'shift', 'author_id', 'author_name', 'facility_id', 'facility_name'],
             $service->rowsForCsv($request));
     }
 
+    /** Facility selector options; not audited (no clinical data beyond names). */
+    public function facilities(NursingEvolutionFacilityOptionsRequest $request, NursingEvolutionReportService $service): JsonResponse
+    {
+        return response()->json(['data' => $service->facilityOptions($request->user())]);
+    }
+
+    /** Resident filter options of the selected facility; not audited. */
+    public function residents(NursingEvolutionResidentOptionsRequest $request, NursingEvolutionReportService $service): JsonResponse
+    {
+        return response()->json(['data' => $service->residentOptions($request->facility(), $request->validated('search'))]);
+    }
+
+    /** The audited model is the selected facility, own facility included. */
     private function audit(NursingEvolutionReportRequest $request, string $action): void
     {
-        RecordAccessed::dispatch('report.nursing-evolutions', null, null, (string) $request->user()->id, $action);
+        RecordAccessed::dispatch('report.nursing-evolutions', (string) $request->facility()->id, null, (string) $request->user()->id, $action);
     }
 }

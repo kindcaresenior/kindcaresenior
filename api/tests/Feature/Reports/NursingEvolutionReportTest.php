@@ -28,21 +28,30 @@ beforeEach(function () {
     ]);
 });
 
-it('scopes the report and audits reads and exports', function () {
+it('scopes the report to the own facility and audits reads and exports with its id', function () {
     $own = ($this->note)($this->resident);
     $foreign = Resident::factory()->create(['facility_id' => $this->otherFacility->id]);
     ($this->note)($foreign);
     Event::fake([RecordAccessed::class]);
-    $this->actingAs($this->user)->getJson($this->url.'?facility_id='.$this->otherFacility->id)
+    $this->actingAs($this->user)->getJson($this->url)
         ->assertOk()->assertJsonPath('data.summary.total_notes', 1)
         ->assertJsonPath('data.rows.0.id', $own->id)
-        ->assertJsonPath('data.period.timezone', 'America/Sao_Paulo');
+        ->assertJsonPath('data.period.timezone', 'America/Sao_Paulo')
+        ->assertJsonPath('data.facility', ['id' => $this->facility->id, 'name' => $this->facility->name, 'closed' => false]);
     $this->actingAs($this->user)->get($this->url.'/export')->assertOk()->streamedContent();
     foreach (['view', 'export'] as $action) {
         Event::assertDispatched(RecordAccessed::class, fn ($event) => $event->modelClass === 'report.nursing-evolutions'
-            && $event->action === $action && $event->modelId === null && $event->residentId === null);
+            && $event->action === $action && $event->modelId === (string) $this->facility->id && $event->residentId === null);
     }
     $this->actingAs($this->user)->getJson($this->url.'?resident_id='.$foreign->id)->assertUnprocessable();
+});
+
+it('refuses the id of another operational facility', function () {
+    Event::fake([RecordAccessed::class]);
+    $this->actingAs($this->user)->getJson($this->url.'?facility_id='.$this->otherFacility->id)
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+    $this->actingAs($this->user)->get($this->url.'/export?facility_id='.$this->otherFacility->id)->assertForbidden();
+    Event::assertNotDispatched(RecordAccessed::class);
 });
 
 it('validates dates and applies local day boundaries', function () {
@@ -74,7 +83,7 @@ it('exports every row across the 500 row boundary in stable order', function () 
     fwrite($stream, $csv);
     rewind($stream);
     $header = fgetcsv($stream, 0, ';', '"', '');
-    expect($header)->toBe(["\xEF\xBB\xBFnote_id", 'recorded_at', 'resident_id', 'resident_name', 'shift', 'author_id', 'author_name']);
+    expect($header)->toBe(["\xEF\xBB\xBFnote_id", 'recorded_at', 'resident_id', 'resident_name', 'shift', 'author_id', 'author_name', 'facility_id', 'facility_name']);
     $ids = [];
     while (($row = fgetcsv($stream, 0, ';', '"', '')) !== false) {
         $ids[] = (int) $row[0];
@@ -146,7 +155,7 @@ it('uses the configured local period and returns empty CSV headers', function ()
             ->assertOk()->assertJsonPath('data.period.from', $from);
     }
     $csv = $this->actingAs($this->user)->get($this->url.'/export')->streamedContent();
-    expect($csv)->toBe("\xEF\xBB\xBFnote_id;recorded_at;resident_id;resident_name;shift;author_id;author_name\n");
+    expect($csv)->toBe("\xEF\xBB\xBFnote_id;recorded_at;resident_id;resident_name;shift;author_id;author_name;facility_id;facility_name\n");
     $note = ($this->note)($this->resident, '2026-11-25 01:00:00');
     $this->actingAs($this->user)->getJson($this->url.'?from=2026-11-24&to=2026-11-24')
         ->assertOk()->assertJsonPath('data.rows.0.id', $note->id)->assertJsonPath('data.rows.0.recorded_at', '2026-11-24T22:00:00-03:00');

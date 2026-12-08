@@ -1,6 +1,6 @@
 # TASK-768a — API: consultar o histórico de instituições fechadas (Evoluções de Enfermagem)
 
-**Status:** Planejada, para review.\
+**Status:** Implementada na branch, aguardando revisão.\
 **Branch:** `feature/TASK-768a-closed-facility-history-api`\
 **Tarefa-mãe:** [TASK-768](TASK-768-deleted-facility-history-report.md), com as decisões de 07/12/2026.\
 **Referências:** `api/app/Policies/ReportPolicy.php`, `api/app/Http/Requests/Reports/NursingEvolutionReportRequest.php`, `api/app/Services/Reports/NursingEvolutionReportService.php`, `api/app/Http/Controllers/Api/Reports/NursingEvolutionReportController.php`, `api/app/Models/Facility.php` (`closed_at`, `operational()`), `api/routes/api.php` (grupo `reports`), `docs/modules/reports.md`, `AGENTS.md`.
@@ -142,18 +142,34 @@ O `prepareForValidation` atual já lê o fuso horário das configurações; isso
 
 ## Critérios de aceite
 
-- [ ] A permissão existe por migration e no seeder. O comando concede só a admin ativo e revoga de qualquer usuário existente.
-- [ ] A policy exige a permissão direta, e a regra da unidade fechada vem antes da regra da unidade própria.
-- [ ] Uma única regra na `ReportPolicy` decide a lista de unidades, a busca de residentes, a consulta e o CSV.
-- [ ] Admin com a permissão consulta e exporta as evoluções de uma unidade fechada; sem a permissão, ou sem o papel admin, recebe 403.
-- [ ] Unidade inexistente, em operação de outra pessoa ou fechada sem permissão: a mesma recusa.
-- [ ] Sem unidade e sem `facility_id`, com acesso ao piloto: 422 no campo `facility_id`, sem auditoria. Sem acesso ao piloto: 403.
-- [ ] O `authorize()` e a validação usam o mesmo critério de inteiro. Malformado dá 422; bem formado e não permitido dá o mesmo 403; o serviço usa só a unidade resolvida pelo request.
-- [ ] Respostas 403 e 422 não geram auditoria; a consulta e o CSV da própria unidade sem `facility_id` geram.
-- [ ] Com duas unidades no mesmo período, tudo mostra só a selecionada.
-- [ ] O CSV traz `facility_id` e `facility_name` no fim de toda linha, sem mudar as colunas anteriores.
-- [ ] A auditoria grava o ID da unidade selecionada em `model_id`, na consulta e no CSV, com teste do evento e da linha em `audit_logs`.
-- [ ] Os dois testes do contrato antigo foram atualizados como descrito.
-- [ ] A consulta da própria unidade continua igual para todos os papéis.
-- [ ] `docs/modules/reports.md` e `AGENTS.md` descrevem a exceção.
-- [ ] Pest e Pint passam.
+- [x] A permissão existe por migration e no seeder. O comando concede só a admin ativo e revoga de qualquer usuário existente.
+- [x] A policy exige a permissão direta, e a regra da unidade fechada vem antes da regra da unidade própria.
+- [x] Uma única regra na `ReportPolicy` decide a lista de unidades, a busca de residentes, a consulta e o CSV.
+- [x] Admin com a permissão consulta e exporta as evoluções de uma unidade fechada; sem a permissão, ou sem o papel admin, recebe 403.
+- [x] Unidade inexistente, em operação de outra pessoa ou fechada sem permissão: a mesma recusa.
+- [x] Sem unidade e sem `facility_id`, com acesso ao piloto: 422 no campo `facility_id`, sem auditoria. Sem acesso ao piloto: 403.
+- [x] O `authorize()` e a validação usam o mesmo critério de inteiro. Malformado dá 422; bem formado e não permitido dá o mesmo 403; o serviço usa só a unidade resolvida pelo request.
+- [x] Respostas 403 e 422 não geram auditoria; a consulta e o CSV da própria unidade sem `facility_id` geram.
+- [x] Com duas unidades no mesmo período, tudo mostra só a selecionada.
+- [x] O CSV traz `facility_id` e `facility_name` no fim de toda linha, sem mudar as colunas anteriores.
+- [x] A auditoria grava o ID da unidade selecionada em `model_id`, na consulta e no CSV, com teste do evento e da linha em `audit_logs`.
+- [x] Os dois testes do contrato antigo foram atualizados como descrito.
+- [x] A consulta da própria unidade continua igual para todos os papéis.
+- [x] `docs/modules/reports.md` e `AGENTS.md` descrevem a exceção.
+- [x] Pest e Pint passam.
+
+## Implementação
+
+- A permissão `view closed facility history` (guard `web`) é criada pela migration `2026_12_07_000001_create_view_closed_facility_history_permission` e pelo `PermissionSeeder`. O nome fica em `ReportPolicy::CLOSED_FACILITY_HISTORY_PERMISSION`.
+- O comando `reports:closed-history-access` (`ClosedFacilityHistoryAccess`) concede só a admin ativo e revoga de qualquer usuário existente. A revogação também alcança uma conta excluída logicamente, para que uma restauração não traga a concessão de volta. Ao fim, limpa o cache do Spatie e lista quem tem a permissão, inclusive contas excluídas que ainda a tenham (ajuste da revisão).
+- A `ReportPolicy` ganhou `viewNursingEvolutionsReport` (acesso de entrada), `viewNursingEvolutionsOf` (unidade fechada primeiro, depois a própria em operação) e `viewClosedFacilityHistory` (papel `admin` e `hasDirectPermission`).
+- A seleção da unidade fica no trait `Requests/Reports/Concerns/SelectsNursingEvolutionFacility`, usado pela consulta, pelo CSV e pela busca de residentes. O `authorize()` só busca a unidade quando `filter_var(..., FILTER_VALIDATE_INT)` passa e o valor é maior que zero; a validação usa `integer` e `min:1`, e `required` quando a pessoa não tem unidade. O request expõe `facility()`, e o `resident_id` é validado nessa unidade.
+- O serviço e o controller usam só `$request->facility()`. A consulta devolve `data.facility`, o CSV ganha `facility_id` e `facility_name` no fim e a auditoria grava o ID da unidade em `model_id`.
+- Endpoints novos: `GET /api/reports/nursing-evolutions/facilities` (lista filtrada pela mesma regra da policy) e `GET /api/reports/nursing-evolutions/residents` (até 20, por nome). Nenhum dos dois audita.
+- Testes: os dois testes do contrato antigo foram atualizados, os cabeçalhos de CSV esperados ganharam as colunas novas, e foram criados `ClosedFacilityHistoryReportTest` e `ClosedFacilityHistoryAccessCommandTest`.
+- Documentação: `docs/modules/reports.md` e `AGENTS.md`.
+
+## Resultado da validação
+
+- Pest passou com 1.890 testes e 9.274 asserções (`--parallel --processes=4`).
+- Pint aprovou 572 arquivos.

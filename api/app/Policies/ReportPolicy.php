@@ -2,7 +2,9 @@
 
 namespace App\Policies;
 
+use App\Models\Facility;
 use App\Models\User;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 /**
  * Authorization for the read-only reports module (TASK-312).
@@ -16,6 +18,12 @@ use App\Models\User;
  */
 class ReportPolicy extends BasePolicy
 {
+    /**
+     * Direct user permission (never granted to a role) that lets an admin read
+     * the nursing evolutions of closed facilities (TASK-768a).
+     */
+    public const CLOSED_FACILITY_HISTORY_PERMISSION = 'view closed facility history';
+
     public function viewAny(User $user): bool
     {
         return $this->hasFacility($user)
@@ -26,6 +34,50 @@ class ReportPolicy extends BasePolicy
     {
         return $this->hasFacility($user)
             && $this->hasRole($user, ['admin', 'nurse', 'caregiver']);
+    }
+
+    /**
+     * Entry access to the nursing evolutions report: the own-facility rule, or
+     * the closed facility history (the only way in for a user without facility).
+     */
+    public function viewNursingEvolutionsReport(User $user): bool
+    {
+        return $this->viewNursingEvolutions($user) || $this->viewClosedFacilityHistory($user);
+    }
+
+    /**
+     * The single rule for the facility a nursing evolutions request selects.
+     * A closed facility always needs the closed history access, even when it is
+     * the user's own: a leftover link to it never skips the permission.
+     */
+    public function viewNursingEvolutionsOf(User $user, Facility $facility): bool
+    {
+        if ($facility->isClosed()) {
+            return $this->viewClosedFacilityHistory($user);
+        }
+
+        if ($user->facility_id !== null && (int) $facility->id === (int) $user->facility_id) {
+            return $this->viewNursingEvolutions($user);
+        }
+
+        return false;
+    }
+
+    /**
+     * Admin role plus the permission granted directly to the user. The usual
+     * Spatie check would also accept the permission through a role.
+     */
+    public function viewClosedFacilityHistory(User $user): bool
+    {
+        if (! $this->hasRole($user, 'admin')) {
+            return false;
+        }
+
+        try {
+            return $user->hasDirectPermission(self::CLOSED_FACILITY_HISTORY_PERMISSION);
+        } catch (PermissionDoesNotExist) {
+            return false;
+        }
     }
 
     public function viewResidentEvolution(User $user): bool
