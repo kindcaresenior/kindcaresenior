@@ -9,6 +9,7 @@
 // traduz o valor `admin` do UserRole.
 export default {
   common: {
+    brand: "Kalea Senior",
     actions: {
       add: "Adicionar",
       back: "Voltar",

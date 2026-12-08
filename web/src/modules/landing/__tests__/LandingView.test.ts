@@ -31,12 +31,12 @@ describe("LandingView", () => {
     vi.unstubAllEnvs();
   });
 
-  it("shows the KindCareSenior mark next to the name", async () => {
+  it("shows the Kalea Senior mark next to the name", async () => {
     const wrapper = await mountLanding();
 
     const brand = wrapper.find(".nav-brand");
     expect(brand.find("svg.nav-logo").exists()).toBe(true);
-    expect(brand.text()).toBe("KindCareSenior");
+    expect(brand.text()).toBe("Kalea Senior");
   });
 
   it.each([undefined, "", "   "])("hides the GitHub links when the repository URL is %j", async (url) => {
@@ -74,7 +74,7 @@ describe("LandingView", () => {
   it("leads with care continuity and shows four practical benefits", async () => {
     const wrapper = await mountLanding();
     expect(wrapper.get("h1").text()).toContain("Cuidado em dia, em todos os turnos.");
-    expect(wrapper.get("#como-ajuda").text()).toContain("Com o KindCareSenior");
+    expect(wrapper.get("#como-ajuda").text()).toContain("Com o Kalea Senior");
     expect(wrapper.findAll("#funcionalidades article")).toHaveLength(4);
     expect(wrapper.findAll("#como-ajuda article").map((side) => side.findAll("li").length)).toEqual([3, 3]);
     expect(wrapper.get("#funcionalidades").text()).toContain("alas da instituição");

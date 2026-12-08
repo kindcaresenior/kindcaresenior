@@ -1,4 +1,4 @@
-# Roadmap — Repouso Care
+# Roadmap — Kalea Senior
 
 Cada fase tem tarefas detalhadas em `docs/agent-tasks/fase-N-*/`. Uma fase só deve
 começar quando a fase anterior tiver os critérios de aceite atendidos — isso mantém

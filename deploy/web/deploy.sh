@@ -26,7 +26,7 @@ if [ -n "$(git -C "$ROOT_DIR" status --porcelain -- web 2>/dev/null)" ]; then
   echo "⚠️  web/ has uncommitted changes: they will be deployed as they are on disk."
 fi
 
-echo "🚀 Building the KindCareSenior SPA ($REVISION) for $WEB_DOMAIN (API: $API_URL)"
+echo "🚀 Building the Kalea Senior SPA ($REVISION) for $WEB_DOMAIN (API: $API_URL)"
 cd "$ROOT_DIR/web"
 npm ci
 # A variable already in the environment wins over web/.env (Vite rule).

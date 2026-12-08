@@ -1,6 +1,6 @@
 # Relatórios — Módulo de Indicadores (TASK-312)
 
-> Documentação técnica dos relatórios de leitura do KindCareSenior, com
+> Documentação técnica dos relatórios de leitura do Kalea Senior, com
 > exportação CSV auditada e acesso pelo hub. O relatório de movimentações de
 > estoque (API na TASK-733b, tela na TASK-733c) lê só o histórico gravado.
 

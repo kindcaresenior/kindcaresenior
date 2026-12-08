@@ -73,7 +73,7 @@ const goToLogin = () => {
       <div class="nav-inner">
         <div class="nav-brand">
           <BrandMark class="nav-logo" />
-          <span class="nav-title">{{ t("landing.nav.brand") }}</span>
+          <span class="nav-title">{{ t("common.brand") }}</span>
         </div>
 
         <div class="nav-actions">
@@ -192,7 +192,7 @@ const goToLogin = () => {
 
     <footer class="footer">
       <div class="footer-inner">
-        <span class="footer-title">{{ t("landing.footer.brand") }}</span>
+        <span class="footer-title">{{ t("common.brand") }}</span>
         <div class="footer-links">
           <RouterLink v-if="GUIDE_PUBLISHED" class="footer-link" :to="{ name: 'documentation' }">{{ t("landing.footer.docs") }}</RouterLink>
           <a v-if="issuesUrl" class="footer-link" href="#comunidade">{{ t("landing.community.title") }}</a>

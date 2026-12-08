@@ -21,7 +21,7 @@ const language = computed({
       <div class="mx-auto flex min-h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
         <RouterLink :to="{ name: 'landing' }" :aria-label="t('help.homePage')" class="flex items-center gap-2 text-primary" data-test="documentation-home">
           <BrandMark class="size-9" />
-          <span class="hidden text-lg font-bold sm:inline">{{ t("landing.nav.brand") }}</span>
+          <span class="hidden text-lg font-bold sm:inline">{{ t("common.brand") }}</span>
         </RouterLink>
         <div class="flex items-center gap-2">
           <select

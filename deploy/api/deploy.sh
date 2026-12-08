@@ -16,7 +16,7 @@ if [ -n "$(git -C "$ROOT_DIR" status --porcelain -- api 2>/dev/null)" ]; then
   echo "⚠️  api/ has uncommitted changes: they will be deployed as they are on disk."
 fi
 
-echo "🚀 Deploying the KindCareSenior API ($REVISION) to $API_DOMAIN"
+echo "🚀 Deploying the Kalea Senior API ($REVISION) to $API_DOMAIN"
 
 RSYNC_FLAGS=(-az --delete --exclude-from="$DEPLOY_DIR/api/rsync-exclude.txt" -e "$SSH_CMD")
 if $DRY_RUN; then
