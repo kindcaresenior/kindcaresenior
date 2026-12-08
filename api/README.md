@@ -1,6 +1,6 @@
-# Repouso Care - API Backend
+# Kalea Senior - API Backend
 
-Este diretório contém a API backend do Repouso Care, desenvolvida em Laravel 12/13.
+Este diretório contém a API backend do Kalea Senior, desenvolvida em Laravel 12/13.
 
 ## Requisitos
 *   [Docker](https://www.docker.com/)

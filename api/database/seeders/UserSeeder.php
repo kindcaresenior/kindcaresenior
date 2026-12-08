@@ -16,7 +16,7 @@ class UserSeeder extends Seeder
         $admin_email = env('ADMIN_EMAIL', '[EMAIL_ADDRESS]');
         $admin_password = env('ADMIN_PASSWORD', '[EMAIL_PASSWORD]');
         $facility = Facility::factory()->create([
-            'name' => 'Kind Care Senior',
+            'name' => 'Kalea Senior',
             'address' => 'Rua das Flores, 123',
             'city' => 'São Paulo',
             'state' => 'SP',

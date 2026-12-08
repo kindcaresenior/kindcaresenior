@@ -11,7 +11,6 @@ const SRC_ROOT = join(__dirname, "..");
 
 const ALLOWLIST_FILES = [
   "shared/errors.ts",
-  "shared/stores/main.ts",
   "test/literal-scan.test.ts",
 ];
 
@@ -213,7 +212,6 @@ const isAttributeText = (text: string) => hasWord(text) || /[()/-]/.test(text);
 
 // Textos que não são traduzidos: marcas e siglas/unidades universais.
 const TEMPLATE_TEXT_ALLOWLIST = new Set([
-  "KindCareSenior", // marca do produto
   "SeniorNutri", // marca do módulo de nutrição
   "SOS", // sigla universal do alerta de emergência
   "+ ml", // `+{{ ml }}ml`: unidade de medida

@@ -10,7 +10,7 @@ export const ptBR = {
   help: {
     title: "Ajuda",
     documentationTitle: "Documentação",
-    description: "Como usar o KindCareSenior no dia a dia, por área do sistema.",
+    description: "Como usar o @:{'common.brand'} no dia a dia, por área do sistema.",
     index: "Nesta página",
     whoCanUse: "Quem acessa:",
     everyoneSignedIn: "todas as pessoas com acesso ao sistema",
@@ -19,7 +19,7 @@ export const ptBR = {
     language: "Idioma",
     signIn: "Entrar",
     backToApp: "Voltar ao sistema",
-    homePage: "KindCareSenior, página inicial",
+    homePage: "@:{'common.brand'}, página inicial",
     guide: {
       areas: {
         gettingStarted: gettingStartedPtBR,
@@ -38,7 +38,7 @@ export const en: typeof ptBR = {
   help: {
     title: "Help",
     documentationTitle: "Documentation",
-    description: "How to use KindCareSenior day to day, by area of the system.",
+    description: "How to use @:{'common.brand'} day to day, by area of the system.",
     index: "On this page",
     whoCanUse: "Who can use it:",
     everyoneSignedIn: "everyone with access to the system",
@@ -47,7 +47,7 @@ export const en: typeof ptBR = {
     language: "Language",
     signIn: "Sign in",
     backToApp: "Back to the system",
-    homePage: "KindCareSenior, home page",
+    homePage: "@:{'common.brand'}, home page",
     guide: {
       areas: {
         gettingStarted: gettingStartedEn,

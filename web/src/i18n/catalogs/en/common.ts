@@ -5,6 +5,7 @@
 // o teste falha. É isso que torna "adicionar um novo idioma" previsível.
 export default {
   common: {
+    brand: "Kalea Senior",
     actions: {
       add: "Add",
       back: "Back",

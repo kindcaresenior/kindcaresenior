@@ -7,7 +7,7 @@ const ptBR = {
     comparison: {
       title: "Menos ruído na troca de turno",
       before: "Antes (rotina fragmentada)",
-      after: "Com o KindCareSenior (rotina conectada)",
+      after: "Com o @:{'common.brand'} (rotina conectada)",
       recordsBefore: "Registros divididos entre papel, cadernos e planilhas soltas.",
       recordsAfter: "Histórico clínico e evoluções centralizados no prontuário do residente.",
       dosesBefore: "Incerteza na passagem de plantão sobre doses aplicadas ou pendentes.",
@@ -17,7 +17,6 @@ const ptBR = {
     },
     nav: {
       docs: "Documentação",
-      brand: "KindCareSenior",
       features: "Funcionalidades",
       about: "Na prática",
       github: "GitHub",
@@ -63,12 +62,11 @@ const ptBR = {
       issues: "Compartilhar uma sugestão",
     },
     footer: {
-      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentação",
       privacy: "Privacidade",
       terms: "Termos de Uso",
-      copyright: "© {year} KindCareSenior",
+      copyright: "© {year} @:{'common.brand'}",
     },
   },
 };
@@ -80,7 +78,7 @@ const en: LandingMessages = {
     comparison: {
       title: "Less noise at shift handover",
       before: "Before (fragmented routine)",
-      after: "With KindCareSenior (connected routine)",
+      after: "With @:{'common.brand'} (connected routine)",
       recordsBefore: "Records split across paper, notebooks, and loose spreadsheets.",
       recordsAfter: "Clinical history and nursing notes centralized in the resident record.",
       dosesBefore: "Uncertainty at shift handover about which doses were given or are pending.",
@@ -90,7 +88,6 @@ const en: LandingMessages = {
     },
     nav: {
       docs: "Documentation",
-      brand: "KindCareSenior",
       features: "Features",
       about: "In practice",
       github: "GitHub",
@@ -136,12 +133,11 @@ const en: LandingMessages = {
       issues: "Share a suggestion",
     },
     footer: {
-      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentation",
       privacy: "Privacy",
       terms: "Terms of Use",
-      copyright: "© {year} KindCareSenior",
+      copyright: "© {year} @:{'common.brand'}",
     },
   },
 };

@@ -1,4 +1,6 @@
-# Repouso Care — Software Livre para Gestão de Casas de Repouso
+# Kalea Senior — Software Livre para Gestão de Casas de Repouso
+
+**KindCareSenior** é o codinome técnico do projeto.
 
 Sistema open-source para gestão de instituições de longa permanência para idosos (ILPIs),
 cobrindo prontuário eletrônico, gestão de medicamentos, escalas de cuidadores e portal
@@ -19,7 +21,7 @@ de comunicação com familiares.
 ## Estrutura do repositório
 
 ```
-repouso-care/
+kindcaresenior/
 ├── api/                        # Laravel — API REST
 │   ├── app/
 │   │   ├── Models/

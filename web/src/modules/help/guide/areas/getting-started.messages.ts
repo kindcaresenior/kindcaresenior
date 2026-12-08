@@ -4,7 +4,7 @@ export const ptBR = {
   topics: {
     signIn: {
       title: "Entrar no sistema",
-      imageAlt: "Tela de entrada do KindCareSenior, com os campos E-mail e Senha, o botão Entrar e o link Esqueci minha senha.",
+      imageAlt: "Tela de entrada do @:{'common.brand'}, com os campos E-mail e Senha, o botão Entrar e o link Esqueci minha senha.",
       steps: [
         "Abra o endereço do sistema e, na página inicial, clique em “Entrar”.",
         "Digite seu e-mail no campo “E-mail”.",
@@ -96,7 +96,7 @@ export const en: typeof ptBR = {
   topics: {
     signIn: {
       title: "Sign in to the system",
-      imageAlt: "KindCareSenior sign-in screen, with the Email and Password fields, the Sign in button and the Forgot password link.",
+      imageAlt: "@:{'common.brand'} sign-in screen, with the Email and Password fields, the Sign in button and the Forgot password link.",
       steps: [
         "Open the system address and, on the home page, click “Sign in”.",
         "Type your email in the “Email” field.",

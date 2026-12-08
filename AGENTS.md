@@ -1,4 +1,4 @@
-# AGENTS.md — KindCareSenior
+# AGENTS.md — Kalea Senior
 
 ## Quickstart
 

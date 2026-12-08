@@ -41,13 +41,13 @@ describe("AppTopbar breadcrumb", () => {
     const text = wrapper.find("[data-test='topbar-breadcrumb']").text();
     expect(text).toContain(label);
     expect(text).toContain(icon);
-    expect(text).not.toContain("KindCareSenior");
+    expect(text).not.toContain("Kalea Senior");
   });
 
   it("falls back to the product name without a menu icon", async () => {
     const wrapper = await mountAt("/unmapped");
     const crumb = wrapper.find("[data-test='topbar-breadcrumb']");
-    expect(crumb.text()).toBe("KindCareSenior");
+    expect(crumb.text()).toBe("Kalea Senior");
     expect(crumb.find(".material-symbols-outlined").exists()).toBe(false);
   });
 
@@ -55,7 +55,7 @@ describe("AppTopbar breadcrumb", () => {
     const wrapper = await mountAt("/dashboard");
     const brand = wrapper.find("[data-test='topbar-brand']");
     expect(brand.find("svg").exists()).toBe(true);
-    expect(brand.text()).toBe("KindCareSenior");
+    expect(brand.text()).toBe("Kalea Senior");
   });
 });
 

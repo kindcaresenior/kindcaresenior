@@ -1,6 +1,6 @@
 # Deploy na Hostinger (SSH + rsync)
 
-Scripts para publicar o KindCareSenior na hospedagem compartilhada da Hostinger (plano Business), sem GitHub: os arquivos saem desta máquina por `rsync` sobre SSH. O plano completo, com o que muda no código e o checklist, está na [TASK-729](../docs/tasks/completed/TASK-729-hostinger-deploy.md).
+Scripts para publicar o Kalea Senior na hospedagem compartilhada da Hostinger (plano Business), sem GitHub: os arquivos saem desta máquina por `rsync` sobre SSH. O plano completo, com o que muda no código e o checklist, está na [TASK-729](../docs/tasks/completed/TASK-729-hostinger-deploy.md).
 
 | Arquivo | Para quê |
 |---|---|
@@ -26,6 +26,7 @@ Os scripts rodam a partir de qualquer pasta. Use uma chave SSH (hPanel → Avan�
 
 ## Cuidados
 
+- O nome do produto nos e-mails vem do `.env` de cada instalação: `APP_NAME="Kalea Senior"` no assunto e no corpo, e `MAIL_FROM_NAME` no remetente (sem ele, herda o `APP_NAME`). Ao instalar ou alterar esses valores, publique, deixe o deploy refazer os caches e confira um e-mail de recuperação de senha ou de código de acesso.
 - O `.env` do servidor vem de `api/.env.production` só na primeira vez. Depois disso, altere-o direto no servidor (`nano` via SSH) e rode `deploy/api/deploy.sh` para refazer os caches.
 - `api/deploy.sh` coloca a API em manutenção (`artisan down`) antes de enviar os arquivos e a retira no fim. Se algum passo falhar, ela continua em manutenção até o problema ser corrigido e o deploy rodar de novo (ou `php artisan up` no servidor).
 - No deploy da TASK-733a, suspenda as operações de estoque e de administração de doses e deixe as requisições iniciadas com a versão antiga terminar antes de publicar. Com a API em manutenção, a migração trava os medicamentos em ordem de ID, aguarda transações que já estejam gravando e registra os saldos com um horário de corte comum. Se o modo de manutenção falhar, o script aborta antes do rsync. Se a migração falhar, mantenha a manutenção e rode o deploy novamente. O preenchimento dos saldos iniciais pode ser retomado sem duplicar registros.

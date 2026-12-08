@@ -1,6 +1,6 @@
-# Tarefas do KindCareSenior
+# Tarefas do Kalea Senior
 
-Bem-vindo ao repositório de tarefas do **KindCareSenior**. Este diretório contém as specificações de todas as tarefas do projeto, organizadas por funcionalidade.
+Bem-vindo ao repositório de tarefas do **Kalea Senior**. Este diretório contém as specificações de todas as tarefas do projeto, organizadas por funcionalidade.
 
 ## Sumário
 
@@ -326,6 +326,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-772](completed/TASK-772-mariadb-concurrency-check.md) | **API:** conferir em MariaDB as travas da saída do residente (TASK-770) e do fechamento da instituição (TASK-765) | Concluída (na `develop`, `d3b4aa1`) | `test/TASK-772-mariadb-concurrency-check` |
 | [TASK-773](completed/TASK-773-dead-auth-provider-and-handler.md) | **API:** remover o provider e o handler sem uso, eliminar checagens de instituição redundantes e padronizar o 404 de model ausente | Concluída (na `develop`, `24cc992`) | `fix/TASK-773-dead-auth-provider-and-handler` |
 | [TASK-774](completed/TASK-774-api-authorization-and-validation-cleanup.md) | **API:** padronizar autorização nos controllers e validação das listagens preservando a precedência das respostas | Concluída (na `develop`, `1bf4ecf`) | `refactor/TASK-774-api-authorization-and-validation-cleanup` |
+| [TASK-775](TASK-775-rename-to-kalea-senior.md) | **API + Web + Docs:** novo nome do produto, Kalea Senior, na interface, e-mails e documentação | Implementada — validação local concluída | `feat/TASK-775-rename-kalea-senior` |
 
 #### Dependências
 

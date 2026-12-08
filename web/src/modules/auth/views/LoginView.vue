@@ -178,7 +178,7 @@ onUnmounted(() => {
           <BrandMark data-test="login-brand" class="w-20 h-20 mb-3 text-primary" />
 
           <h1 class="headline-lg text-primary text-center m-0">
-            KindCareSenior
+            {{ t("common.brand") }}
           </h1>
 
           <p class="body-md text-on-surface-variant text-center mt-1">

@@ -11,7 +11,7 @@ vi.mock("@/modules/auth/api", () => ({
 }));
 
 describe("LoginView", () => {
-  it("shows the KindCareSenior mark", async () => {
+  it("shows the Kalea Senior mark", async () => {
     setActivePinia(createPinia());
     const router = createRouter({
       history: createMemoryHistory(),
@@ -26,7 +26,7 @@ describe("LoginView", () => {
 
     expect(wrapper.find("[data-test='login-brand']").element.tagName.toLowerCase()).toBe("svg");
     expect(wrapper.get("a").attributes("href")).toBe("/esqueci-senha");
-    expect(wrapper.find("h1").text()).toBe("KindCareSenior");
+    expect(wrapper.find("h1").text()).toBe("Kalea Senior");
   });
 
   it("shows the reset confirmation once on arrival at login", async () => {

@@ -17,7 +17,7 @@ watch(hasSearch, (value) => {
 
 // Migalhas de pão por rota: apenas o ícone (não traduzível) e a chave de
 // tradução do texto. Rotas não mapeadas mostram só o nome do produto.
-const BRAND_NAME = "KindCareSenior";
+const brand = computed(() => t("common.brand"));
 
 const breadcrumbMap: Record<
   string,
@@ -175,11 +175,11 @@ const breadcrumbMap: Record<
 const breadcrumb = computed(() => {
   const entry = breadcrumbMap[route.name as string];
   if (!entry) {
-    return { icon: "", crumb: BRAND_NAME, sub: "" };
+    return { icon: "", crumb: brand.value, sub: "" };
   }
   return {
     icon: entry.icon,
-    crumb: entry.crumbKey ? t(entry.crumbKey) : BRAND_NAME,
+    crumb: entry.crumbKey ? t(entry.crumbKey) : brand.value,
     sub: entry.subKey ? t(entry.subKey) : "",
   };
 });
@@ -199,10 +199,10 @@ const breadcrumb = computed(() => {
         <div
           data-test="topbar-brand"
           class="md:hidden p-1 flex items-center shrink-0"
-          :title="BRAND_NAME"
+          :title="brand"
         >
           <BrandMark class="w-8 h-8 text-primary" />
-          <span class="sr-only">{{ BRAND_NAME }}</span>
+          <span class="sr-only">{{ brand }}</span>
         </div>
 
         <div
