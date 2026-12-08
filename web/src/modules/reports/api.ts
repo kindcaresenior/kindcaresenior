@@ -258,12 +258,24 @@ export interface NursingEvolutionRow extends NoteVitalsSource {
 }
 
 export interface NursingEvolutionFilters extends Partial<ReportPeriod> {
+  /** Selected facility (TASK-768b). Without it the API uses the user's own. */
+  facility_id?: number;
   resident_id?: number;
   shift?: string;
   page?: number;
 }
 
+/** A facility the user may select in the report (TASK-768a). */
+export interface NursingEvolutionFacilityOption {
+  id: number;
+  name: string;
+  closed: boolean;
+  closed_at: string | null;
+  is_own: boolean;
+}
+
 export interface NursingEvolutionReport {
+  facility: { id: number; name: string; closed: boolean };
   period: ReportPeriod & { timezone: string };
   summary: { total_notes: number; residents_with_notes: number };
   rows: NursingEvolutionRow[];
@@ -276,6 +288,25 @@ export async function fetchNursingEvolutions(
   const { data } = await api.get<{ data: NursingEvolutionReport }>(
     "/reports/nursing-evolutions",
     { params: filters },
+  );
+  return data.data;
+}
+
+export async function fetchNursingEvolutionFacilities(): Promise<NursingEvolutionFacilityOption[]> {
+  const { data } = await api.get<{ data: NursingEvolutionFacilityOption[] }>(
+    "/reports/nursing-evolutions/facilities",
+  );
+  return data.data;
+}
+
+/** Up to 20 residents of the selected facility, by name. */
+export async function fetchNursingEvolutionResidents(
+  facilityId: number,
+  search: string,
+): Promise<Array<{ id: number; name: string }>> {
+  const { data } = await api.get<{ data: Array<{ id: number; name: string }> }>(
+    "/reports/nursing-evolutions/residents",
+    { params: { facility_id: facilityId, ...(search.trim() ? { search: search.trim() } : {}) } },
   );
   return data.data;
 }

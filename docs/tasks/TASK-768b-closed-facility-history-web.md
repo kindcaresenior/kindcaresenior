@@ -1,6 +1,6 @@
 # TASK-768b — Web: seletor de instituição no relatório de Evoluções de Enfermagem
 
-**Status:** Planejada, para review. Depende da [TASK-768a](completed/TASK-768a-closed-facility-history-api.md).\
+**Status:** Implementada na branch, aguardando revisão. Depende da [TASK-768a](completed/TASK-768a-closed-facility-history-api.md).\
 **Branch:** `feature/TASK-768b-closed-facility-history-web`\
 **Tarefa-mãe:** [TASK-768](TASK-768-deleted-facility-history-report.md), com as decisões de 07/12/2026.\
 **Referências:** a tela do relatório de Evoluções de Enfermagem em `web/src/modules/reports/`, o store e o serviço que ela usa, `web/src/modules/help/guide/areas/team.messages.ts` (dica de "Cadastrar e editar instituições"), o guia de uso (`/documentacao`), `docs/modules/reports.md`.
@@ -66,10 +66,36 @@
 
 ## Critérios de aceite
 
-- [ ] Admin com a permissão escolhe uma unidade fechada, vê as evoluções do período e exporta o CSV.
-- [ ] Sem a permissão, as unidades fechadas não aparecem, e a tela da própria unidade fica igual a hoje.
-- [ ] Admin sem unidade vinculada vê o seletor vazio e só consulta depois de escolher.
-- [ ] Trocar de unidade nunca mostra dados da anterior.
-- [ ] Em outra unidade, não há ação de escrita nem link para a ficha.
-- [ ] Guia, dica da equipe, `docs/modules/reports.md` e textos em pt-BR e en refletem a regra.
-- [ ] Vitest, lint e build passam. Tela conferida a 360 e 1280 px.
+- [x] Admin com a permissão escolhe uma unidade fechada, vê as evoluções do período e exporta o CSV.
+- [x] Sem a permissão, as unidades fechadas não aparecem, e a tela da própria unidade fica igual a hoje.
+- [x] Admin sem unidade vinculada vê o seletor vazio e só consulta depois de escolher.
+- [x] Trocar de unidade nunca mostra dados da anterior.
+- [x] Em outra unidade, não há ação de escrita nem link para a ficha.
+- [x] Guia, dica da equipe, `docs/modules/reports.md` e textos em pt-BR e en refletem a regra.
+- [x] Vitest, lint e build passam. Tela conferida a 360 e 1280 px.
+
+## Implementação
+
+- `api.ts`: `facility_id` em `NursingEvolutionFilters`, `facility` na resposta da consulta, tipo `NursingEvolutionFacilityOption` e as chamadas `fetchNursingEvolutionFacilities` e `fetchNursingEvolutionResidents` (`facility_id` e `search`).
+- `NursingEvolutionReportView.vue`: carrega a lista de unidades antes de consultar. O seletor "Instituição" aparece com mais de uma opção ou sem a própria (`is_own`); fechadas como "Nome (Fechada)". Seleção inicial: o `facility_id` da URL, se estiver na lista, senão a própria; um ID fora da lista sai da URL. Sem seleção, nada é consultado nem buscado, a exportação fica desativada, a busca e o residente ficam desativados e a tela pede a escolha; filtros mudados antes da escolha esperam por ela.
+- Troca de unidade (`selectFacility`): grava `facility_id` na URL com `router.replace`, limpa o relatório na tela, o residente, a busca e as opções, volta à página 1 e invalida as respostas pendentes (versão da consulta e da busca; a busca confere também a unidade). A chave de filtros inclui `facility_id`.
+- Busca de residentes por `GET /api/reports/nursing-evolutions/residents` com o `facility_id` selecionado; sai o "Carregar mais", porque a API devolve até 20 por busca sem paginação (a chave `reports.evolution.more` foi removida).
+- Consulta e CSV enviam sempre o `facility_id` selecionado, inclusive o da própria unidade.
+- Acima dos indicadores, o nome de `data.facility`, a etiqueta "Fechada" quando for o caso e o período. Em outra unidade, "Nova evolução" some e `NursingEvolutionRow` recebe `hide-resident-link` (prop nova) para esconder "Ver ficha do residente".
+- 403 (consulta, CSV ou lista de unidades) mostra `errors.api.unauthorized`; 422 em `facility_id` volta ao pedido de escolha, sem mensagem da API. Falha ao carregar a lista mostra um aviso com "Tentar novamente".
+- Textos novos em `reports/messages.ts` (pt-BR e en). Guia: tópico novo "Consultar as evoluções de uma instituição fechada" em Relatórios (`roles: ["admin"]`). A dica de "Cadastrar e editar instituições" aponta para o relatório. `docs/modules/reports.md` ganhou a parte da tela na seção 7.
+- Testes: `NursingEvolutionReportView.test.ts` passou a montar com um router em memória e a separar as respostas de lista de unidades, busca de residentes e consulta; os testes antigos foram ajustados (`facility_id` na consulta e no CSV, busca de residentes no lugar do "Carregar mais") e foi criado o bloco "facility selection".
+
+### Ajustes da revisão
+
+- **422 sem saída:** o seletor também aparece quando não há unidade escolhida. Antes, com só a própria unidade na lista, um 422 em `facility_id` mostrava "Escolha uma instituição" sem seletor.
+- **Erro de CSV da unidade anterior:** a exportação ganhou contador de versão, que a troca de unidade invalida. Um erro de uma exportação pendente da unidade anterior não aparece mais na nova.
+- **Unidade própria fechada:** "Nova evolução" e o link da ficha só aparecem na própria unidade **em operação**. Um vínculo residual com uma unidade fechada (`is_own` e `closed`) fica só para leitura.
+- Um teste para cada ajuste; os três falham sem a correção.
+
+## Resultado da validação
+
+- Vitest: 156 arquivos e 2.437 testes passaram (`npm run test`), inclusive a paridade de chaves e os testes do guia.
+- Lint (`npm run lint`) sem erros e build (`npm run build`, com `vue-tsc`) concluído.
+- Tela conferida no Chromium do Playwright, com a API simulada (a stack Docker não estava no ar), a 360 e a 1280 px: própria unidade com seletor, unidade fechada e admin sem unidade. Sem rolagem horizontal. O E2E não foi executado.
+

@@ -1,17 +1,26 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useLocale, useTranslator } from "@/i18n";
-import { extractApiErrorLocalized } from "@/shared/errors";
-import { listResidents } from "@/modules/residentes/api";
+import { extractApiErrorLocalized, type ApiErrorLike } from "@/shared/errors";
 import { SHIFT_OPTION_LABEL_KEYS } from "@/modules/nursing-notes/domain/labels";
-import { downloadReportCsv, fetchNursingEvolutions, type NursingEvolutionFilters as Filters, type NursingEvolutionReport } from "../api";
+import {
+  downloadReportCsv,
+  fetchNursingEvolutionFacilities,
+  fetchNursingEvolutionResidents,
+  fetchNursingEvolutions,
+  type NursingEvolutionFacilityOption,
+  type NursingEvolutionFilters as Filters,
+  type NursingEvolutionReport,
+} from "../api";
 import NursingEvolutionRow from "../components/NursingEvolutionRow.vue";
 import ReportPeriodFilter from "../components/ReportPeriodFilter.vue";
 import ReportPagination from "../components/ReportPagination.vue";
 
-const { t, n } = useLocale();
+const { t, d, n } = useLocale();
 const translator = useTranslator();
+const route = useRoute();
+const router = useRouter();
 const data = ref<NursingEvolutionReport | null>(null);
 // The system time zone does not depend on the filters, so any successful
 // response sets it. The period filter works out "today" in it on each click.
@@ -22,23 +31,65 @@ let lastRequest: Filters = {};
 // other filters is pending, the previous totals and records are hidden so
 // they are not read as the result of the new filters.
 const shownKey = ref<string | null>(null);
-const filterKey = ({ from, to, resident_id, shift }: Filters) =>
-  JSON.stringify([from ?? null, to ?? null, resident_id ?? null, shift ?? null]);
+const filterKey = ({ facility_id, from, to, resident_id, shift }: Filters) =>
+  JSON.stringify([facility_id ?? null, from ?? null, to ?? null, resident_id ?? null, shift ?? null]);
 const selectedResident = ref<{ id: number; name: string } | null>(null);
-const loading = ref(false);
+// Starts loading: nothing is queried before the facility list arrives.
+const loading = ref(true);
 const error = ref<string | null>(null);
 const exportError = ref<string | null>(null);
 const exporting = ref(false);
 const expanded = ref<number | null>(null);
 const search = ref("");
 const residents = ref<Array<{ id: number; name: string }>>([]);
-const residentPage = ref(1);
-const residentLastPage = ref(1);
 const residentError = ref<string | null>(null);
+// Facilities the user may select (TASK-768b): their own and, with the
+// closed facility history access, the closed ones.
+const facilities = ref<NursingEvolutionFacilityOption[]>([]);
+const facilitiesLoaded = ref(false);
+const facilitiesError = ref<string | null>(null);
+const facilityId = ref<number | null>(null);
+const selectedFacility = computed(
+  () => facilities.value.find((item) => item.id === facilityId.value) ?? null
+);
+// Only the user's own operational facility is a working place: another one,
+// or a closed own facility (a leftover link), is read only, without the
+// write action and the record link.
+const isOwnFacility = computed(
+  () => selectedFacility.value?.is_own === true && !selectedFacility.value.closed
+);
+// Until the list arrives the header stays as it always was.
+const canWrite = computed(() => !facilitiesLoaded.value || isOwnFacility.value);
+// Also shown whenever nothing is selected (e.g. after a 422 on facility_id),
+// so the screen never asks for a choice it does not offer.
+const showFacilitySelector = computed(
+  () =>
+    facilitiesLoaded.value &&
+    (facilities.value.length > 1 ||
+      !facilities.value.some((item) => item.is_own) ||
+      facilityId.value === null)
+);
+const needsFacility = computed(
+  () => facilitiesLoaded.value && !facilitiesError.value && facilityId.value === null
+);
 let reportVersion = 0;
 let residentVersion = 0;
+let exportVersion = 0;
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
+
+const statusOf = (e: unknown) => (e as ApiErrorLike | undefined)?.response?.status;
+// A 422 on facility_id means there is no facility to fall back on: the
+// screen asks for a choice instead of showing the validation message.
+function missingFacility(e: unknown): boolean {
+  const response = (e as ApiErrorLike | undefined)?.response;
+  const errors = response?.data?.errors;
+  return response?.status === 422 && !!errors && !Array.isArray(errors) && "facility_id" in errors;
+}
+const accessError = (e: unknown, fallbackKey: string) =>
+  statusOf(e) === 403 ? t("errors.api.unauthorized") : extractApiErrorLocalized(translator, e, fallbackKey);
+
 async function load(next: Filters) {
+  if (next.facility_id === undefined) return;
   lastRequest = next;
   filters.value = { ...next };
   const current = ++reportVersion;
@@ -53,8 +104,12 @@ async function load(next: Filters) {
     shownKey.value = filterKey(filters.value);
     expanded.value = null;
   } catch (e) {
-    if (current === reportVersion)
-      error.value = extractApiErrorLocalized(translator, e, "reports.states.error");
+    if (current !== reportVersion) return;
+    if (missingFacility(e)) {
+      selectFacility(null);
+      return;
+    }
+    error.value = accessError(e, "reports.states.error");
   } finally {
     if (current === reportVersion) loading.value = false;
   }
@@ -63,24 +118,29 @@ const stale = computed(() => loading.value && filterKey(filters.value) !== shown
 function apply(next: Partial<Filters>) {
   if ("resident_id" in next)
     selectedResident.value = residents.value.find((item) => item.id === next.resident_id) ?? null;
+  // Without a facility nothing is queried; the filters wait for the choice.
+  if (facilityId.value === null) {
+    filters.value = { ...filters.value, ...next, page: undefined };
+    return;
+  }
   void load({ ...filters.value, ...next, page: 1 });
 }
-async function findResidents(page = 1) {
+async function findResidents() {
+  const facility = facilityId.value;
+  if (facility === null) return;
   const current = ++residentVersion;
   residentError.value = null;
   try {
-    const result = await listResidents(page, { search: search.value });
-    if (current !== residentVersion) return;
-    residents.value = page === 1 ? result.data : [...residents.value, ...result.data];
-    if (
-      selectedResident.value &&
-      !residents.value.some((item) => item.id === selectedResident.value?.id)
-    )
+    const result = await fetchNursingEvolutionResidents(facility, search.value);
+    // A late answer for another search or another facility is dropped.
+    if (current !== residentVersion || facility !== facilityId.value) return;
+    residents.value = result;
+    if (selectedResident.value && !result.some((item) => item.id === selectedResident.value?.id))
       residents.value.unshift(selectedResident.value);
-    residentPage.value = page;
-    residentLastPage.value = result.last_page;
-  } catch {
-    if (current === residentVersion) residentError.value = t("reports.evolution.searchError");
+  } catch (e) {
+    if (current !== residentVersion) return;
+    if (missingFacility(e)) selectFacility(null);
+    else residentError.value = t("reports.evolution.searchError");
   }
 }
 function onSearch() {
@@ -88,25 +148,92 @@ function onSearch() {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => void findResidents(), 250);
 }
+// Changing the facility drops everything that belonged to the previous one:
+// the report on screen, the resident choice and options, the page, and any
+// pending report or resident answer (their versions no longer match).
+function selectFacility(id: number | null) {
+  facilityId.value = id;
+  reportVersion++;
+  exportVersion++;
+  residentVersion++;
+  clearTimeout(searchTimer);
+  data.value = null;
+  shownKey.value = null;
+  error.value = null;
+  exportError.value = null;
+  expanded.value = null;
+  selectedResident.value = null;
+  residents.value = [];
+  search.value = "";
+  residentError.value = null;
+  const next = { ...filters.value, facility_id: id ?? undefined, resident_id: undefined, page: undefined };
+  if (id === null) {
+    filters.value = next;
+    loading.value = false;
+    return;
+  }
+  void load(next);
+  void findResidents();
+}
+function onFacilityChange(value: string) {
+  const id = Number(value) || null;
+  selectFacility(id);
+  void router.replace({ query: { ...route.query, facility_id: id === null ? undefined : String(id) } });
+}
+function facilityFromQuery(): number | null {
+  const raw = route.query.facility_id;
+  const value = Number(Array.isArray(raw) ? raw[0] : raw);
+  return Number.isInteger(value) && value > 0 ? value : null;
+}
+async function loadFacilities() {
+  facilitiesError.value = null;
+  loading.value = true;
+  try {
+    const list = await fetchNursingEvolutionFacilities();
+    facilities.value = list;
+    facilitiesLoaded.value = true;
+    // The address keeps the choice across a reload; an id that is not in
+    // the list leaves the address and the own facility is used instead.
+    const fromQuery = facilityFromQuery();
+    const chosen = list.find((item) => item.id === fromQuery);
+    if (fromQuery !== null && !chosen)
+      void router.replace({ query: { ...route.query, facility_id: undefined } });
+    selectFacility((chosen ?? list.find((item) => item.is_own))?.id ?? null);
+  } catch (e) {
+    loading.value = false;
+    facilitiesError.value =
+      statusOf(e) === 403 ? t("errors.api.unauthorized") : t("reports.evolution.facilitiesError");
+  }
+}
 async function exportCsv() {
+  // A pending export of the previous facility must not show its error on
+  // the new one: selectFacility bumps the version.
+  const current = ++exportVersion;
   exporting.value = true;
   exportError.value = null;
   try {
     const { page: _page, ...applied } = filters.value;
     await downloadReportCsv("nursing-evolutions", applied);
   } catch (e) {
-    exportError.value = extractApiErrorLocalized(translator, e, "reports.states.exportError");
+    if (current === exportVersion) exportError.value = accessError(e, "reports.states.exportError");
   } finally {
     exporting.value = false;
   }
 }
 const rows = computed(() => stale.value ? [] : (data.value?.rows ?? []));
+const facilityLabel = (item: { name: string; closed: boolean }) =>
+  item.closed ? t("reports.evolution.closedOption", { name: item.name }) : item.name;
+const periodLabel = computed(() => {
+  if (!data.value) return "";
+  const format = (iso: string) =>
+    d(new Date(`${iso}T12:00:00`), { day: "2-digit", month: "2-digit", year: "numeric" });
+  return t("reports.period.summary", { from: format(data.value.period.from), to: format(data.value.period.to) });
+});
 function toggle(id: number) {
   expanded.value = expanded.value === id ? null : id;
 }
 onMounted(() => {
-  void load({});
-  void findResidents();
+  void loadFacilities();
 });
 onBeforeUnmount(() => {
   reportVersion++;
@@ -131,7 +258,7 @@ onBeforeUnmount(() => {
         </h1>
         <p class="body-sm md:body-md text-on-surface-variant max-w-2xl">{{ t("reports.evolution.subtitle") }}</p>
       </div>
-      <div class="grid grid-cols-2 gap-2 md:flex md:items-center">
+      <div class="grid gap-2 md:flex md:items-center" :class="canWrite ? 'grid-cols-2' : 'grid-cols-1'">
         <button
           type="button"
           class="inline-flex items-center justify-center gap-1.5 px-4 min-h-11 bg-surface-container text-primary hover:bg-surface-container-high rounded-xl label-md shadow-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
@@ -149,6 +276,7 @@ onBeforeUnmount(() => {
           {{ exporting ? t("reports.actions.exporting") : t("reports.actions.export") }}
         </button>
         <RouterLink
+          v-if="canWrite"
           :to="{ name: 'daily-evolution' }"
           class="inline-flex items-center justify-center gap-1.5 px-4 min-h-11 bg-primary text-on-primary hover:opacity-90 rounded-xl label-md shadow-sm transition-opacity"
           data-test="new-evolution"
@@ -162,6 +290,23 @@ onBeforeUnmount(() => {
 
     <!-- Filtros -->
     <section class="bg-surface-container-lowest rounded-2xl p-4 md:p-6 shadow-sm space-y-3 md:space-y-4">
+      <label
+        v-if="showFacilitySelector"
+        class="flex flex-col gap-1.5 label-md text-on-surface-variant sm:max-w-md"
+      >
+        {{ t("reports.evolution.facility") }}
+        <select
+          :value="facilityId ?? ''"
+          class="w-full px-3 min-h-11 bg-surface-container-low text-on-surface body-md rounded-xl cursor-pointer focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary"
+          data-test="facility-filter"
+          @change="onFacilityChange(($event.target as HTMLSelectElement).value)"
+        >
+          <option value="" disabled>{{ t("reports.evolution.facilityPlaceholder") }}</option>
+          <option v-for="item in facilities" :key="item.id" :value="item.id">
+            {{ facilityLabel(item) }}
+          </option>
+        </select>
+      </label>
       <ReportPeriodFilter
         plain
         quick-first
@@ -186,7 +331,8 @@ onBeforeUnmount(() => {
               v-model="search"
               type="search"
               :placeholder="t('reports.evolution.searchPlaceholder')"
-              class="w-full pl-9 pr-3 min-h-11 bg-surface-container-low text-on-surface placeholder:text-outline body-md rounded-xl focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary"
+              class="w-full pl-9 pr-3 min-h-11 bg-surface-container-low text-on-surface placeholder:text-outline body-md rounded-xl focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
+              :disabled="facilityId === null"
               data-test="resident-search"
               @input="onSearch"
             />
@@ -196,7 +342,8 @@ onBeforeUnmount(() => {
           {{ t("reports.filters.resident") }}
           <select
             :value="filters.resident_id ?? ''"
-            class="w-full px-3 min-h-11 bg-surface-container-low text-on-surface body-md rounded-xl cursor-pointer focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary"
+            :disabled="facilityId === null"
+            class="w-full px-3 min-h-11 bg-surface-container-low text-on-surface body-md rounded-xl cursor-pointer focus:bg-surface-container focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
             data-test="resident-filter"
             @change="
               apply({ resident_id: Number(($event.target as HTMLSelectElement).value) || undefined })
@@ -207,14 +354,6 @@ onBeforeUnmount(() => {
               {{ resident.name }}
             </option>
           </select>
-          <button
-            v-if="residentPage < residentLastPage"
-            type="button"
-            class="self-start min-h-8 -mb-1 label-sm text-primary underline underline-offset-2"
-            @click="findResidents(residentPage + 1)"
-          >
-            {{ t("reports.evolution.more") }}
-          </button>
         </label>
         <label class="flex flex-col gap-1.5 label-md text-on-surface-variant">
           {{ t("reports.evolution.shift") }}
@@ -233,6 +372,46 @@ onBeforeUnmount(() => {
       </div>
       <p v-if="residentError" role="alert" class="body-sm text-error">{{ residentError }}</p>
     </section>
+
+    <!-- Instituição e período do relatório na tela -->
+    <p
+      v-if="data && !stale && !error"
+      class="flex flex-wrap items-center gap-x-2 gap-y-1 body-sm md:body-md text-on-surface-variant"
+      data-test="report-scope"
+    >
+      <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">domain</span>
+      <span class="font-semibold text-on-surface">{{ data.facility.name }}</span>
+      <span
+        v-if="data.facility.closed"
+        class="inline-flex items-center px-2 py-0.5 rounded-lg bg-surface-container-high text-on-surface-variant label-sm font-semibold"
+        data-test="facility-closed"
+        >{{ t("reports.evolution.closed") }}</span
+      >
+      <span class="hidden sm:inline" aria-hidden="true">·</span>
+      <span class="w-full sm:w-auto">{{ periodLabel }}</span>
+    </p>
+
+    <!-- Instituições indisponíveis -->
+    <div
+      v-if="facilitiesError"
+      role="alert"
+      class="bg-error-container/40 text-on-surface rounded-2xl p-4 space-y-2"
+      data-test="facilities-error"
+    >
+      <p class="body-md">{{ facilitiesError }}</p>
+      <button type="button" class="min-h-11 label-md text-primary underline" @click="loadFacilities">
+        {{ t("reports.evolution.retry") }}
+      </button>
+    </div>
+
+    <!-- Nenhuma instituição escolhida -->
+    <p
+      v-else-if="needsFacility"
+      class="bg-surface-container-lowest rounded-2xl shadow-sm p-6 body-md text-on-surface-variant"
+      data-test="choose-facility"
+    >
+      {{ t("reports.evolution.chooseFacility") }}
+    </p>
 
     <!-- Indicadores -->
     <section
@@ -283,7 +462,7 @@ onBeforeUnmount(() => {
 
     <!-- Lista de evoluções -->
     <section
-      v-else
+      v-else-if="!facilitiesError && !needsFacility"
       class="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden"
       :aria-busy="loading"
       data-test="evolution-list"
@@ -324,6 +503,7 @@ onBeforeUnmount(() => {
             :note="row"
             :timezone="data!.period.timezone"
             :expanded="expanded === row.id"
+            :hide-resident-link="!isOwnFacility"
             @toggle="toggle(row.id)"
           />
         </li>

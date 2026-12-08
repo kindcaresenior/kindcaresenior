@@ -10,6 +10,7 @@ export const reports: GuideArea = {
     { key: "hub", route: "reports", image: { src: hubImage, ...DESKTOP_IMAGE } },
     { key: "residentEvolution", route: "resident-evolution-report" },
     { key: "nursingEvolutions", route: "reports-nursing-evolutions" },
+    { key: "closedFacilities", route: "reports-nursing-evolutions", roles: ["admin"] },
     { key: "occupancy", route: "reports-occupancy", image: { src: occupancyImage, ...DESKTOP_IMAGE } },
     { key: "medicationAdherence", route: "reports-medication-adherence" },
     { key: "stock", route: "reports-stock" },
