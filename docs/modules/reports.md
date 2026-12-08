@@ -562,6 +562,27 @@ evento nova foi criada.** O `action = export` foi adicionado ao enum aceito por
   URL se não voltar na resposta. O estado vazio depende só de
   `pagination.total`, nunca de `history_started_at`. Todos os nomes exibidos são
   os gravados no movimento; o saldo inicial aparece com autor "Sistema".
+- **Evoluções de Enfermagem: seletor de instituição** (`NursingEvolutionReportView`,
+  TASK-768b): ao abrir, a tela carrega `GET .../nursing-evolutions/facilities` e
+  só então consulta. O seletor "Instituição" aparece quando a lista tem mais de
+  uma opção ou não tem a própria (`is_own`), isto é, para quem não tem unidade
+  vinculada; com só a própria, a tela fica como antes, sem seletor. As fechadas
+  aparecem como "Nome (Fechada)". A seleção inicial é o `facility_id` da URL, se
+  estiver na lista, senão a própria; um ID fora da lista sai da URL. Sem
+  seleção, nada é consultado nem buscado, a exportação fica desativada e a tela
+  pede a escolha; filtros mudados nesse meio-tempo esperam a escolha. A troca
+  de unidade vai para a URL (`router.replace`, `facility_id`), limpa o residente,
+  a busca e as opções, volta à página 1 e esconde o relatório anterior até a
+  resposta nova; respostas atrasadas da unidade anterior (consulta e busca de
+  residentes) são descartadas pela versão da requisição. Consulta, CSV e busca
+  de residentes enviam sempre o `facility_id` selecionado, inclusive o da
+  própria unidade. O filtro de residente usa `GET .../nursing-evolutions/residents`
+  (até 20 por busca, sem "Carregar mais"), não mais `GET /api/residents`. Acima
+  dos indicadores ficam o nome da unidade de `data.facility`, com "Fechada"
+  quando for o caso, e o período. Em outra unidade (não `is_own`), "Nova
+  evolução" e "Ver ficha do residente" somem. Um 403 mostra
+  `errors.api.unauthorized`; um 422 em `facility_id` volta para o pedido de
+  escolha, sem mostrar a mensagem da API.
 
 - **Dados de demonstração (seed)**: o relatório de **Nutrição e Hidratação**
   chega vazio na base do `db:seed` base (só cria papéis + admin + residentes).

@@ -36,6 +36,16 @@ export const ptBR = {
       ],
       tip: "“Ver ficha do residente” aparece dentro de cada registro aberto e leva à ficha do residente.",
     },
+    closedFacilities: {
+      title: "Consultar as evoluções de uma instituição fechada",
+      steps: [
+        "Abra “Relatórios” e clique em “Evoluções de Enfermagem”.",
+        "Em “Instituição”, no topo dos filtros, escolha a instituição. As fechadas aparecem com “(Fechada)”.",
+        "Escolha o período, o residente e o turno, como na sua instituição. O nome da instituição e o período aparecem acima dos registros.",
+        "Para baixar os registros da instituição escolhida, clique em “Exportar CSV”.",
+      ],
+      tip: "Só um administrador com a permissão de consultar o histórico de instituições fechadas vê as instituições fechadas. A permissão é concedida por quem administra o servidor do sistema, não por uma tela do aplicativo. A consulta de outra instituição é só leitura: não mostra “Nova evolução” nem “Ver ficha do residente”. O seletor só aparece quando há mais de uma instituição para escolher ou quando o administrador não tem instituição vinculada; nesse caso, ele escolhe uma antes de ver o relatório.",
+    },
     occupancy: {
       title: "Ver a ocupação da instituição",
       imageAlt: "Relatório de Ocupação no computador, com o período, o botão Exportar CSV, os indicadores e as barras por status, nível de cuidado e faixa etária.",
@@ -136,6 +146,16 @@ export const en: typeof ptBR = {
         "To record a new evolution, click “New evolution”.",
       ],
       tip: "“View resident record” appears inside each opened record and opens the resident's record.",
+    },
+    closedFacilities: {
+      title: "View the nursing evolutions of a closed facility",
+      steps: [
+        "Open “Reports” and click “Nursing Evolutions”.",
+        "In “Facility”, at the top of the filters, choose the facility. Closed ones show “(Closed)”.",
+        "Choose the period, the resident and the shift, as in your own facility. The facility name and the period appear above the records.",
+        "To download the records of the chosen facility, click “Export CSV”.",
+      ],
+      tip: "Only an administrator with the permission to view the history of closed facilities sees the closed facilities. The permission is granted by whoever runs the system's server, not on a screen of the app. Viewing another facility is read only: it does not show “New evolution” or “View resident record”. The selector only appears when there is more than one facility to choose from or when the administrator has no linked facility; in that case, they choose one before seeing the report.",
     },
     occupancy: {
       title: "See the facility occupancy",

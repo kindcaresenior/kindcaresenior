@@ -18,6 +18,8 @@ const props = defineProps<{
   timezone: string;
   expanded: boolean;
   hideResident?: boolean;
+  /** Another facility's record (TASK-768b): no link to the resident record. */
+  hideResidentLink?: boolean;
 }>();
 const emit = defineEmits<{ toggle: [] }>();
 const { t, d, n } = useLocale();
@@ -298,7 +300,7 @@ function chip(
         </p>
       </div>
 
-      <div v-if="!hideResident" class="flex justify-end">
+      <div v-if="!hideResident && !hideResidentLink" class="flex justify-end">
         <RouterLink
           :to="{ name: 'resident-detail', params: { id: row.resident.id } }"
           class="inline-flex items-center gap-1.5 px-4 min-h-11 bg-primary text-on-primary rounded-xl label-md shadow-sm hover:opacity-90 transition-opacity"

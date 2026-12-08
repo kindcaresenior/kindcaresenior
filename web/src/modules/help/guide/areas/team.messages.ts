@@ -88,7 +88,7 @@ export const ptBR = {
         "Clique em “Salvar” no fim do formulário.",
         "Para fechar, use “Fechar instituição” no menu “Ações da unidade” ou no cartão. Confira a lista e confirme em “Fechar definitivamente”.",
       ],
-      tip: "O endereço cadastrado é usado no painel SOS e nas emergências. Enquanto a instituição estiver aberta, todos os dados podem ser corrigidos, inclusive o CNPJ. Uma instituição “Em uso” tem residentes, funcionários ou usuários ativos e não pode ser fechada. O fechamento é definitivo: a instituição sai da lista, não pode mais ser editada nem reaberta, e o CNPJ dela não pode ser usado em outro cadastro. Os registros e o histórico ficam guardados, mas o aplicativo ainda não tem uma tela para consultá-los.",
+      tip: "O endereço cadastrado é usado no painel SOS e nas emergências. Enquanto a instituição estiver aberta, todos os dados podem ser corrigidos, inclusive o CNPJ. Uma instituição “Em uso” tem residentes, funcionários ou usuários ativos e não pode ser fechada. O fechamento é definitivo: a instituição sai da lista, não pode mais ser editada nem reaberta, e o CNPJ dela não pode ser usado em outro cadastro. Os registros e o histórico ficam guardados. As evoluções de enfermagem de uma instituição fechada podem ser consultadas no relatório “Evoluções de Enfermagem”, por um administrador com a permissão de consultar o histórico de instituições fechadas.",
     },
   },
 };
@@ -183,7 +183,7 @@ export const en: typeof ptBR = {
         "Click “Save facility” at the end of the form.",
         "To close it, use “Close facility” in the “Facility actions” menu or on the card. Review the list and confirm with “Close permanently”.",
       ],
-      tip: "The registered address is used in the SOS panel and in emergencies. While the facility is open, all its data can be corrected, including the CNPJ. A facility “In use” has active residents, employees or users and cannot be closed. Closing is permanent: the facility leaves the list, can no longer be edited or reopened, and its CNPJ cannot be used by another record. Its records and history are kept, but the app does not yet have a screen for viewing them.",
+      tip: "The registered address is used in the SOS panel and in emergencies. While the facility is open, all its data can be corrected, including the CNPJ. A facility “In use” has active residents, employees or users and cannot be closed. Closing is permanent: the facility leaves the list, can no longer be edited or reopened, and its CNPJ cannot be used by another record. Its records and history are kept. The nursing evolutions of a closed facility can be viewed in the “Nursing Evolutions” report, by an administrator with the permission to view the history of closed facilities.",
     },
   },
 };
