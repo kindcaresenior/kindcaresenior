@@ -1,6 +1,6 @@
 # TASK-768 — Consultar o histórico de instituições fechadas nos relatórios
 
-**Status:** Planejada, em revisão. Aguarda a [TASK-765](completed/TASK-765-facility-delete-protection.md) definir como a unidade fecha e as decisões 1 a 4 abaixo. A decisão 1 (quem consulta) bloqueia a implementação.\
+**Status:** Decidida (07/12/2026) e dividida em [768a](TASK-768a-closed-facility-history-api.md) (API) e [768b](TASK-768b-closed-facility-history-web.md) (Web), para review.\
 **Branch:** `feature/TASK-768-deleted-facility-history-report`\
 **Depende de:** [TASK-765](completed/TASK-765-facility-delete-protection.md), que define como identificar uma unidade fechada.
 
@@ -31,36 +31,32 @@ O relatório já tem período, filtro por residente e exportação CSV. Ele vali
 | Auditoria (`audit_logs`) | Grava pessoa, relatório e ação. Não há coluna de instituição, e `model_id` fica vazio nesse relatório. | Hoje não dá para saber qual unidade foi consultada (decisão 4). |
 | Regra do projeto | `docs/modules/reports.md` diz que nenhum relatório aceita `facility_id` do cliente. | Documentar a exceção ali e no `AGENTS.md`. |
 
-## Decisões pendentes
+## Decisões (07/12/2026)
 
-### 1. Quem pode consultar
+### 1. Quem pode consultar: permissão por pessoa
 
-**Pendente. Bloqueia a implementação.** Definir quais pessoas podem consultar quais unidades. A proposta anterior de autorizar todo administrador (04/12) foi reaberta em 05/12. Ter o papel de administrador, por si só, é insuficiente para conceder acesso clínico a outra unidade. A mesma autorização vale para o seletor de instituições, a busca de residentes, a consulta e o CSV. A consulta da própria unidade segue a política atual. Decidir como conceder o acesso histórico e se pessoas sem unidade vinculada poderão abrir o piloto. Se puderem, devem escolher uma unidade autorizada antes de consultar ou exportar.
+- Uma permissão nova do Spatie, `view closed facility history`, concedida a pessoas específicas. Ela exige **também** o papel `admin`: a permissão sozinha não abre nada, e o papel sozinho também não.
+- Vale para **todas** as unidades fechadas. Não há concessão por unidade.
+- No piloto não há tela para conceder: um comando artisan concede e revoga, e registra quem recebeu.
+- Pela TASK-765, uma unidade só fecha sem usuários ativos. Então quem consulta é sempre alguém de fora dela.
+- **Pessoa sem unidade vinculada (admin root):** pode usar o piloto se tiver a permissão. Ela escolhe a unidade antes de consultar; sem escolha, a API responde 422 no campo `facility_id`.
+- A consulta da própria unidade continua com a regra atual (`ReportPolicy::viewNursingEvolutions`), para todos os papéis.
 
-### 2. Quais instituições aparecem no seletor
+### 2. Seletor: a própria unidade e as fechadas (opção A)
 
-| Opção | Consequência |
-|---|---|
-| **A (recomendada)** A própria e as fechadas, conforme a autorização | Atende ao piloto de consulta histórica. |
-| **B** Incluir também outras unidades em operação | Amplia o acesso clínico para além do piloto de unidades fechadas. |
+O seletor mostra a própria unidade, se a pessoa tiver uma, e as unidades fechadas, se ela tiver a permissão. Outras unidades em operação nunca aparecem.
 
-### 3. Quais registros entram
+### 3. Registros: os mesmos de hoje (opção A)
 
-| Opção | Consequência |
-|---|---|
-| **A (recomendada)** Os mesmos de hoje | Entram residentes que saíram, se o cadastro não foi excluído. Residentes e evoluções excluídos ficam fora. |
-| **B** Também residentes e evoluções excluídos | Exige definir a indicação na tela e no CSV. Uma evolução pode ter sido excluída por engano de registro. |
+Entram os mesmos registros da consulta atual, inclusive de residentes que saíram. Residentes e evoluções excluídos ficam fora.
 
-### 4. Como a auditoria identifica a instituição
+### 4. Auditoria: ID da instituição em `model_id` (opção A)
 
-| Opção | Consequência |
-|---|---|
-| **A (recomendada)** Gravar o ID da instituição em `model_id` | O campo já existe e está vazio nesse relatório. Sem migration nem evento novo. |
-| **B** Criar a coluna `facility_id` em `audit_logs` | Serve a todos os registros, mas exige migration e mudança no evento e no listener comuns. |
+Hoje o evento é `RecordAccessed::dispatch('report.nursing-evolutions', null, null, $userId, $action)`. O ID da instituição consultada passa para `model_id`, inclusive na consulta da própria unidade. Sem migration nem evento novo.
 
 ## Escopo
 
-Conforme a convenção do projeto, depois das decisões a task é dividida em **768a (API)** e **768b (Web)**, com a API primeiro.
+A task foi dividida em [768a (API)](TASK-768a-closed-facility-history-api.md) e [768b (Web)](TASK-768b-closed-facility-history-web.md), com a API primeiro. O escopo abaixo é o geral; cada recorte detalha o seu.
 
 **API**
 
