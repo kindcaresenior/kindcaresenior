@@ -91,7 +91,73 @@ Rotas (todas com `requiresAuth` e `roles` em inglês, espelhando a policy):
 ## 3. Contratos dos endpoints
 
 Todos sob `Authorization: Bearer`. **Nenhum aceita `facility_id` do cliente** —
-a instituição vem sempre do usuário autenticado.
+a instituição vem sempre do usuário autenticado. **Exceção:** Evoluções de
+Enfermagem (TASK-768a), descrita abaixo.
+
+### Evoluções de Enfermagem: seleção da instituição (TASK-768a)
+
+`GET /api/reports/nursing-evolutions`, `.../export` e `.../residents` aceitam
+`facility_id` como **seleção a autorizar**: o valor nunca amplia o acesso. A
+regra única é `ReportPolicy::viewNursingEvolutionsOf(User, Facility)`, nesta
+ordem:
+
+1. **unidade fechada:** exige `viewClosedFacilityHistory` (papel `admin` **e** a
+   permissão direta `view closed facility history`), mesmo que seja a unidade da
+   pessoa;
+2. **própria unidade em operação:** a regra de sempre, `viewNursingEvolutions`;
+3. qualquer outro caso: recusa.
+
+O acesso de entrada é `viewNursingEvolutions || viewClosedFacilityHistory`; quem
+não passa recebe 403 (inclusive o admin sem unidade e sem a permissão).
+
+| `facility_id` | Resposta |
+|---|---|
+| ausente ou vazio (`facility_id=`) | usa a unidade da pessoa; sem unidade (com acesso de entrada): **422** em `facility_id` |
+| malformado (array, texto, `1.0`, zero, negativo) | **422** em `facility_id`, sem buscar a unidade |
+| inexistente, em operação de outra pessoa ou fechada sem a permissão | o mesmo **403** `"This action is unauthorized."` |
+| permitido | segue para as outras regras |
+
+O `authorize()` usa o mesmo teste da regra `integer` (`FILTER_VALIDATE_INT`) e
+só resolve a unidade quando ele passa. Serviço e controller usam só a unidade
+resolvida pelo request (`$request->facility()`). `resident_id` é validado na
+unidade selecionada. A resposta da consulta traz `data.facility`
+(`{ id, name, closed }`). A unidade fechada continua só para leitura.
+
+A permissão é criada por migration e pelo `PermissionSeeder`, sempre concedida
+direto ao usuário (nenhum papel a recebe), pelo comando:
+
+```bash
+php artisan reports:closed-history-access <email>           # concede: só admin ativo
+php artisan reports:closed-history-access <email> --revoke  # revoga de qualquer usuário existente
+```
+
+O comando limpa o cache de permissões do Spatie e lista quem tem a permissão. A
+revogação vale para conta inativa ou que deixou de ser admin, porque inativar
+ou trocar papéis não remove permissões diretas.
+
+### `GET /api/reports/nursing-evolutions/facilities`
+
+Unidades que a pessoa pode selecionar: a própria (se a regra atual permitir) e
+as fechadas (com a permissão), a própria primeiro e as demais por nome. Cada
+item: `id`, `name`, `closed`, `closed_at` (ISO ou `null`) e `is_own`. Sem acesso
+de entrada: 403. Não audita. `GET /api/facilities` não muda.
+
+### `GET /api/reports/nursing-evolutions/residents`
+
+Filtros: `facility_id` (mesma seleção acima) e `search` (nome, parcial). Devolve
+até 20 itens `{ id, name }` da unidade selecionada, ordenados por nome, com
+residentes que saíram e sem os excluídos. Não audita. `GET /api/residents` não
+muda.
+
+### `GET /api/reports/nursing-evolutions/export`
+
+Mesmos filtros da consulta, arquivo `nursing-evolutions-<to>.csv`. Colunas, na
+ordem (`facility_id` e `facility_name` no fim de toda linha desde a TASK-768a,
+inclusive na exportação da própria unidade):
+
+```text
+note_id;recorded_at;resident_id;resident_name;shift;author_id;author_name;facility_id;facility_name
+```
 
 ### `GET /api/reports/occupancy`
 
@@ -396,13 +462,18 @@ Mesmos filtros do relatório correspondente. Resposta:
 | `viewMedicationAdherence` | admin, nurse |
 | `viewStock` (Estoque e os três endpoints de Movimentações de Estoque) | admin, nurse |
 | `viewNutrition` | admin, nutritionist, nurse |
+| `viewClosedFacilityHistory` (Evoluções de Enfermagem de unidades fechadas) | admin com a permissão direta `view closed facility history` |
 
-- Todas as capacidades exigem `facility_id` não nulo (senão 403).
+- Todas as capacidades exigem `facility_id` não nulo (senão 403), exceto
+  `viewClosedFacilityHistory`: o admin sem unidade abre Evoluções de
+  Enfermagem só com a permissão.
 - Exportação reusa a capacidade do relatório correspondente.
 - `caregiver` acessa o hub e só os relatórios de Evoluções de Enfermagem e
   Evolução do Residente;
   `kitchen` e `familiar` não acessam nenhum relatório.
 - **`facility_id` sempre derivado do usuário autenticado** — nunca do payload.
+  Exceção: Evoluções de Enfermagem aceita `facility_id` como seleção autorizada
+  por `viewNursingEvolutionsOf` (seção 3).
 - No frontend, o hub e a sidebar filtram itens por papel
   (`usePermission().hasRole`) — conveniência de UX, não segurança.
 
@@ -424,8 +495,10 @@ new RecordAccessed(
 ```
 
 Evoluções de Enfermagem (TASK-722a) audita consulta e exportação com
-`modelClass: 'report.nursing-evolutions'`, `modelId: null` e ação `view` ou
-`export`. Evolução do Residente (TASK-724a) usa
+`modelClass: 'report.nursing-evolutions'` e ação `view` ou `export`. Desde a
+TASK-768a, `modelId` é o ID da instituição consultada (a selecionada, inclusive
+a própria), gravado em `audit_logs.model_id`. Respostas 403 e 422 não auditam,
+nem a lista de unidades e a busca de residentes do relatório. Evolução do Residente (TASK-724a) usa
 `modelClass: 'report.resident-evolution'`, `modelId: null` e o `residentId`
 preenchido, com ação `view` ou `export`.
 Movimentações de Estoque (TASK-733b) audita consulta e exportação com

@@ -179,6 +179,14 @@ so they see the real route roles.
     creating wings (TASK-741; required for an admin without a facility). For
     other roles the value is ignored. Changing the facility of a user or
     employee moves the linked record too.
+  - **Exception (TASK-768a):** the Nursing Evolutions report
+    (`/api/reports/nursing-evolutions*`) accepts `facility_id` as a selection
+    to authorize, never as a scope widener. `ReportPolicy::viewNursingEvolutionsOf`
+    allows the own operational facility (current rule) and closed facilities
+    only for an `admin` holding the **direct** permission
+    `view closed facility history` (`php artisan reports:closed-history-access`).
+    Malformed → 422; missing, another operational or closed without permission
+    → the same 403. Services use only the facility resolved by the request.
 - Auditoria: `HealthRecord`/`Allergy`/`NursingNote`/`Medication*` writes
   trigger `RecordAccessed`/`RecordModified` events asynchronously, consumed
   by the listener created in TASK-107
