@@ -4,6 +4,7 @@
 // depender de parâmetro passado pela tela.
 import { describe, expect, it } from "vitest";
 import { SUPPORTED_LOCALES, createI18nInstance } from "@/i18n";
+import { messages as en } from "@/i18n/catalogs/en";
 import { messages as ptBR } from "@/i18n/catalogs/pt-BR";
 
 type Messages = { [key: string]: string | string[] | Messages };
@@ -18,6 +19,14 @@ function keysCitingBrand(source: Messages | string[], prefix = ""): string[] {
 
 const BRAND_KEYS = keysCitingBrand(ptBR as Messages);
 
+function keysWithBrandParam(source: Messages | string[], prefix = ""): string[] {
+  return Object.entries(source).flatMap(([key, value]) => {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (typeof value === "string") return value.includes("{brand}") ? [path] : [];
+    return keysWithBrandParam(value, path);
+  });
+}
+
 describe("product name", () => {
   it("is cited by the expected messages", () => {
     expect(BRAND_KEYS).toEqual(expect.arrayContaining([
@@ -27,7 +36,14 @@ describe("product name", () => {
       "help.description",
       "help.homePage",
       "help.guide.areas.gettingStarted.topics.signIn.imageAlt",
+      "landing.about.familyTrust",
     ]));
+  });
+
+  // Um parâmetro `{brand}` depende de cada tela passar o nome; sem ele, o
+  // vue-i18n deixa o lugar vazio sem erro.
+  it.each([["pt-BR", ptBR], ["en", en]])("is never a {brand} parameter (%s)", (_locale, catalog) => {
+    expect(keysWithBrandParam(catalog as Messages)).toEqual([]);
   });
 
   it.each(SUPPORTED_LOCALES.map((option) => option.code))("renders in every message that cites it (%s)", (locale) => {

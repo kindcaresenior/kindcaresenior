@@ -73,15 +73,16 @@ const goToLogin = () => {
       <div class="nav-inner">
         <div class="nav-brand">
           <BrandMark class="nav-logo" />
-          <span class="nav-title">{{ t("common.brand") }}</span>
+          <span class="nav-title sr-only md:not-sr-only">{{ t("common.brand") }}</span>
         </div>
 
         <div class="nav-actions">
           <nav class="nav-links" :aria-label="t('landing.nav.label')">
-            <a class="nav-link" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
-            <a class="nav-link" href="#como-ajuda">{{ t("landing.nav.about") }}</a>
-            <RouterLink v-if="GUIDE_PUBLISHED" class="nav-link" :to="{ name: 'documentation' }">{{ t("landing.nav.docs") }}</RouterLink>
-            <a v-if="repositoryUrl" class="nav-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
+            <a class="nav-link hidden md:block" href="#funcionalidades">{{ t("landing.nav.features") }}</a>
+            <a class="nav-link hidden md:block" href="#como-ajuda">{{ t("landing.nav.inPractice") }}</a>
+            <a class="nav-link" href="#sobre">{{ t("landing.nav.about") }}</a>
+            <RouterLink v-if="GUIDE_PUBLISHED" class="nav-link hidden md:block" :to="{ name: 'documentation' }">{{ t("landing.nav.docs") }}</RouterLink>
+            <a v-if="repositoryUrl" class="nav-link hidden md:block" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.nav.github") }}</a>
           </nav>
 
           <div ref="languagePicker" class="language" @keydown.escape="closeLanguageMenuOnEscape">
@@ -181,6 +182,12 @@ const goToLogin = () => {
         </div>
       </section>
 
+      <section id="sobre" class="about container" aria-labelledby="about-title">
+        <h2 id="about-title" class="section-title">{{ t("landing.about.title") }}</h2>
+        <p>{{ t("landing.about.timeTogether") }}</p>
+        <p>{{ t("landing.about.familyTrust") }}</p>
+      </section>
+
       <section v-if="issuesUrl" id="comunidade" class="community container">
         <h2 class="section-title">{{ t("landing.community.title") }}</h2>
         <p class="features-subtitle">{{ t("landing.community.subtitle") }}</p>
@@ -209,6 +216,7 @@ const goToLogin = () => {
 
 <style scoped>
 .landing {
+  --landing-header-height: 72px;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -246,7 +254,7 @@ const goToLogin = () => {
 }
 
 .nav-inner {
-  height: 72px;
+  height: var(--landing-header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -282,9 +290,9 @@ const goToLogin = () => {
 }
 
 .nav-links {
-  display: none;
+  display: flex;
   align-items: center;
-  gap: 1.5rem;
+  gap: 1rem;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-on-surface-variant);
@@ -292,6 +300,7 @@ const goToLogin = () => {
 
 .nav-link {
   padding-block: 0.25rem;
+  white-space: nowrap;
   transition: color 0.2s;
 }
 
@@ -322,6 +331,7 @@ const goToLogin = () => {
 }
 
 .nav-cta {
+  white-space: nowrap;
   padding: 0.5rem 0.875rem;
   font-size: 0.75rem;
 }
@@ -474,6 +484,7 @@ const goToLogin = () => {
 /* Sections */
 .comparison,
 .features,
+.about,
 .community {
   padding-top: 2.5rem;
   padding-bottom: 2.5rem;
@@ -497,7 +508,8 @@ const goToLogin = () => {
   text-align: center;
 }
 
-.features-subtitle {
+.features-subtitle,
+.about p {
   margin: 0.625rem 0 0;
   font-size: 0.875rem;
   color: var(--color-on-surface-variant);
@@ -603,6 +615,12 @@ const goToLogin = () => {
   font-size: 1.5rem;
 }
 
+.about {
+  max-width: 42rem;
+  scroll-margin-top: var(--landing-header-height);
+}
+
+.about,
 .community {
   text-align: center;
 }
@@ -656,14 +674,7 @@ const goToLogin = () => {
   color: var(--color-outline);
 }
 
-/* Abaixo de 360 px, o nome encolhe para caber ao lado do idioma e de "Entrar". */
-@media (max-width: 359px) {
-  .nav-title {
-    font-size: 1rem;
-  }
-}
-
-/* Abaixo de 400 px, a marca, o idioma e "Entrar" só cabem sem os ícones. */
+/* Mantém o cabeçalho compacto nos celulares mais estreitos. */
 @media (max-width: 399px) {
   .nav-cta .material-symbols-outlined,
   .language-chevron {
@@ -719,6 +730,7 @@ const goToLogin = () => {
   }
 
   .comparison,
+  .about,
   .community {
     padding-top: 3rem;
     padding-bottom: 3rem;
@@ -734,6 +746,7 @@ const goToLogin = () => {
   }
 
   .features-subtitle,
+  .about p,
   .comparison-list {
     font-size: 1rem;
   }
@@ -752,10 +765,6 @@ const goToLogin = () => {
 }
 
 @media (min-width: 768px) {
-  .nav-links {
-    display: flex;
-  }
-
   .card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -766,6 +775,10 @@ const goToLogin = () => {
   .nav-inner,
   .footer-inner {
     padding-inline: 2.5rem;
+  }
+
+  .nav-links {
+    gap: 1.5rem;
   }
 
   .hero-title {
