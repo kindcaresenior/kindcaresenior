@@ -1,6 +1,6 @@
 # TASK-769 — Transferir residente para outra unidade
 
-**Status:** Adiada. Retomar quando a transferência interna for uma necessidade do piloto. As decisões abaixo continuam em aberto.\
+**Status:** Adiada. Retomar quando a transferência interna for uma necessidade do piloto. As decisões abaixo continuam em aberto. Em 07/12/2026, a transferência manual atendia todos os recursos e não havia necessidade no piloto.\
 **Branch:** `feature/TASK-769a-resident-transfer-api`, `feature/TASK-769b-resident-transfer-reports`, `feature/TASK-769c-resident-transfer-web`\
 **Depende de:** [TASK-765](completed/TASK-765-facility-delete-protection.md), que define como a unidade fecha e qual trava recusa destinos fechados.
 
