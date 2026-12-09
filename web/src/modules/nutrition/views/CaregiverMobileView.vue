@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
 import {
   useCaregiverNutritionStore,
   UNKNOWN_FLOOR,
@@ -9,6 +10,7 @@ import CaregiverResidentCard from "../components/caregiver/CaregiverResidentCard
 import MealIngestionModal from "../components/caregiver/MealIngestionModal.vue";
 import HydrationTrackerModal from "../components/caregiver/HydrationTrackerModal.vue";
 import { getSystemDay, type MealIngestionLogPayload } from "../api";
+import { INTAKE_KIND_QUERY, NUTRITION_ROUTES, intakeKindFrom } from "../constants";
 import { useLocale } from "@/i18n";
 import { useToast } from "@/shared/composables/useToast";
 
@@ -21,6 +23,16 @@ import { useToast } from "@/shared/composables/useToast";
 const { t } = useLocale();
 const { push: toast } = useToast();
 const store = useCaregiverNutritionStore();
+const route = useRoute();
+
+// Record chosen in the dashboard quick access (TASK-779). Changing only the
+// query keeps this screen mounted: nothing is loaded again.
+const onlyKind = computed(() => intakeKindFrom(route.query[INTAKE_KIND_QUERY]));
+const showBoth = computed(() => {
+  const query = { ...route.query };
+  delete query[INTAKE_KIND_QUERY];
+  return { name: NUTRITION_ROUTES.intakeRegister, query };
+});
 
 const mealOpen = ref(false);
 const hydrationOpen = ref(false);
@@ -114,11 +126,19 @@ async function onHydrationSubmit(amountMl: number) {
           SeniorNutri
         </p>
         <h1 class="headline-lg text-on-surface m-0" data-test="page-title">
-          {{ t("nutrition.caregiver.title") }}
+          {{ onlyKind ? t(`nutrition.caregiver.titleByKind.${onlyKind}`) : t("nutrition.caregiver.title") }}
         </h1>
         <p class="body-lg text-on-surface-variant mt-2" data-test="page-subtitle">
           {{ t("nutrition.caregiver.subtitle") }}
         </p>
+        <RouterLink
+          v-if="onlyKind"
+          :to="showBoth"
+          class="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold text-primary hover:underline"
+          data-test="caregiver-show-both"
+        >
+          {{ t("nutrition.caregiver.showBoth") }}
+        </RouterLink>
       </header>
 
       <!-- Busca + pavimento: alvos grandes, no topo para reach de polegar -->
@@ -251,6 +271,7 @@ async function onHydrationSubmit(amountMl: number) {
             <CaregiverResidentCard
               :card="card"
               :today-ml="store.dailyTotals[card.resident.id] ?? null"
+              :only="onlyKind"
               @register-meal="openMeal(card)"
               @register-hydration="openHydration(card)"
             />

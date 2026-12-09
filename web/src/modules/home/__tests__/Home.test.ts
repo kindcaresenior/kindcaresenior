@@ -52,6 +52,8 @@ vi.mock("@/modules/home/store", () => ({
 
 // Só as rotas que a tela consulta por `canAccess`, com os papéis de `router/index.ts`.
 const getRoutes = () => [
+  { name: "daily-evolution", meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] } },
+  { name: "medications-schedule", meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] } },
   { name: "nutrition-intake-register", meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] } },
   { name: "resident-new", meta: { requiresAuth: true, roles: ["admin", "nurse"] } },
 ];
@@ -162,23 +164,17 @@ describe("Dashboard (HomeView)", () => {
     expect(dashboardStore.loadActivity).not.toHaveBeenCalled();
   });
 
-  // TASK-737: refeição e hidratação em 2 toques a partir do início.
-  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["nutritionist"]]])(
-    "%j vê o atalho de refeição e hidratação, que abre o registro de ingestão",
-    async (roles) => {
-      setUser({ ...authedUser, roles });
-      const wrapper = mountHome();
-
-      const shortcut = wrapper.get("[data-test='intake-shortcut']");
-      expect(shortcut.text()).toContain("Refeição e hidratação");
-      await shortcut.trigger("click");
-      expect(push).toHaveBeenCalledWith({ name: "nutrition-intake-register" });
-    },
-  );
-
-  it.each([[["kitchen"]], [["familiar"]], [["doctor"]]])("%j não vê o atalho de refeição e hidratação", (roles) => {
+  // TASK-779: o menu "Acesso rápido" substitui o botão "Refeição e hidratação" (TASK-737).
+  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["nutritionist"]]])("%j vê o menu de acesso rápido", (roles) => {
     setUser({ ...authedUser, roles });
-    expect(mountHome().find("[data-test='intake-shortcut']").exists()).toBe(false);
+    const wrapper = mountHome();
+    expect(wrapper.find("[data-test='quick-access-button']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='intake-shortcut']").exists()).toBe(false);
+  });
+
+  it.each([[["kitchen"]], [["familiar"]], [["doctor"]]])("%j não vê o menu de acesso rápido", (roles) => {
+    setUser({ ...authedUser, roles });
+    expect(mountHome().find("[data-test='quick-access']").exists()).toBe(false);
   });
 
   it.each([[["admin"]], [["head_nurse", "nurse"]], [["nurse"]], [["caregiver"]], [["kitchen", "nurse"]]])(

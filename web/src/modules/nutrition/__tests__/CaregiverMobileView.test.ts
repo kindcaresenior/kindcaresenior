@@ -39,6 +39,7 @@ function allergyAnswer(ids: number[]) {
 }
 
 import CaregiverMobileView from "../views/CaregiverMobileView.vue";
+import { createAppTestRouter } from "@/test/appRouter";
 import { useToast } from "@/shared/composables/useToast";
 
 const baseResident = {
@@ -91,9 +92,18 @@ function prescriptionsWithMeals(...items: (typeof prescriptions[number] & { meal
 
 // Reusing `pinia` mounts the screen again over the same store, as leaving
 // and coming back does in the app.
-function mountView(pinia = createPinia()) {
+function mountView(pinia = createPinia(), router = createAppTestRouter()) {
   setActivePinia(pinia);
-  return mount(CaregiverMobileView, { global: { plugins: [pinia] } });
+  return mount(CaregiverMobileView, { global: { plugins: [pinia, router] } });
+}
+
+// Opens the screen at `/nutrition/caregiver` with the quick access filter (TASK-779).
+async function mountWithQuery(query: Record<string, string> = {}) {
+  const router = createAppTestRouter();
+  await router.push({ name: "nutrition-intake-register", query });
+  const wrapper = mountView(createPinia(), router);
+  await flushPromises();
+  return { wrapper, router };
 }
 
 async function mountAndLoad() {
@@ -661,6 +671,79 @@ describe("CaregiverMobileView", () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  // TASK-779: the dashboard quick access opens the screen with one record only.
+  describe("filtro do acesso rápido", () => {
+    const buttons = (wrapper: ReturnType<typeof mountView>) => ({
+      meal: wrapper.findAll("[data-test='caregiver-card-register-meal']").length,
+      hydration: wrapper.findAll("[data-test='caregiver-card-register-hydration']").length,
+    });
+
+    it("sem filtro mostra os dois registros e o título de sempre", async () => {
+      const { wrapper } = await mountWithQuery();
+      expect(buttons(wrapper)).toEqual({ meal: 3, hydration: 3 });
+      expect(wrapper.get("[data-test='page-title']").text()).toBe("Registro do Cuidador");
+      expect(wrapper.find("[data-test='caregiver-show-both']").exists()).toBe(false);
+    });
+
+    it.each([
+      ["hydration", { meal: 0, hydration: 3 }, "Registrar hidratação"],
+      ["meal", { meal: 3, hydration: 0 }, "Registrar refeição"],
+    ])("com registro=%s mostra só esse botão e o título do registro", async (kind, expected, title) => {
+      const { wrapper } = await mountWithQuery({ registro: kind });
+      expect(buttons(wrapper)).toEqual(expected);
+      expect(wrapper.get("[data-test='page-title']").text()).toBe(title);
+    });
+
+    it("valor desconhecido mostra os dois registros", async () => {
+      const { wrapper } = await mountWithQuery({ registro: "snack" });
+      expect(buttons(wrapper)).toEqual({ meal: 3, hydration: 3 });
+      expect(wrapper.find("[data-test='caregiver-show-both']").exists()).toBe(false);
+    });
+
+    it("o link tira só o filtro e volta a mostrar os dois registros", async () => {
+      const { wrapper, router } = await mountWithQuery({ registro: "hydration", origem: "painel" });
+      const link = wrapper.get("[data-test='caregiver-show-both']");
+      expect(link.text()).toBe("Mostrar os dois registros");
+      expect(link.attributes("href")).toBe("/nutrition/caregiver?origem=painel");
+
+      await link.trigger("click");
+      await flushPromises();
+      expect(router.currentRoute.value.query).toEqual({ origem: "painel" });
+      expect(buttons(wrapper)).toEqual({ meal: 3, hydration: 3 });
+    });
+
+    it("trocar só a query atualiza título e botões sem carregar a lista de novo", async () => {
+      const { wrapper, router } = await mountWithQuery({ registro: "hydration" });
+      const calls = {
+        residents: listResidents.mock.calls.length,
+        prescriptions: listNutritionalPrescriptions.mock.calls.length,
+        allergies: listAllergyNames.mock.calls.length,
+      };
+
+      await router.push({ name: "nutrition-intake-register", query: { registro: "meal" } });
+      await flushPromises();
+      expect(buttons(wrapper)).toEqual({ meal: 3, hydration: 0 });
+      expect(wrapper.get("[data-test='page-title']").text()).toBe("Registrar refeição");
+
+      expect(listResidents.mock.calls.length).toBe(calls.residents);
+      expect(listNutritionalPrescriptions.mock.calls.length).toBe(calls.prescriptions);
+      expect(listAllergyNames.mock.calls.length).toBe(calls.allergies);
+      expect(getHydrationDailyTotal).not.toHaveBeenCalled();
+    });
+
+    it("mantém o total de hidratação já buscado no filtro de refeição", async () => {
+      const { wrapper, router } = await mountWithQuery({ registro: "hydration" });
+      await wrapper.find("[data-test='caregiver-card-register-hydration']").trigger("click");
+      await flushPromises();
+      expect(getHydrationDailyTotal).toHaveBeenCalledTimes(1);
+
+      await router.push({ name: "nutrition-intake-register", query: { registro: "meal" } });
+      await flushPromises();
+      expect(wrapper.find("[data-test='caregiver-card-today-ml']").exists()).toBe(true);
+      expect(getHydrationDailyTotal).toHaveBeenCalledTimes(1);
     });
   });
 });
