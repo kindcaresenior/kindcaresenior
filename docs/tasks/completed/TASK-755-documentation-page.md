@@ -25,4 +25,4 @@ A página inicial não tem link para documentação, porque a página não exist
 
 ## Fora do escopo
 
-Documentação de API, busca no guia, vídeos, tutoriais interativos, perguntas frequentes, canal de suporte, privacidade e termos ([TASK-754a](../TASK-754a-terms-of-use-page.md) e [TASK-754b](../TASK-754b-privacy-page.md)).
+Documentação de API, busca no guia, vídeos, tutoriais interativos, perguntas frequentes, canal de suporte, privacidade e termos ([TASK-754a](TASK-754a-terms-of-use-page.md) e [TASK-754b](../TASK-754b-privacy-page.md)).

@@ -1,9 +1,9 @@
 # TASK-754a — Página pública de Termos de Uso
 
-**Status:** Implementada — validação local concluída, aguardando revisão.\
+**Status:** Concluída (na `develop`, `4c0e38f`).\
 **Branch:** `feature/TASK-754a-terms-of-use`\
 **Depende de:** TASK-775 (nome Kalea Senior em `common.brand`), TASK-777 (licença AGPL-3.0 publicada).\
-**Referências:** [texto sugerido](assets/TASK-754a-terms-draft.md), `web/src/router/index.ts`, `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/home/views/Home.vue`, `web/src/modules/help/views/DocumentationView.vue` (modelo de página pública).
+**Referências:** [texto sugerido](../assets/TASK-754a-terms-draft.md), `web/src/router/index.ts`, `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/home/views/Home.vue`, `web/src/modules/help/views/DocumentationView.vue` (modelo de página pública).
 
 ## Escopo
 
@@ -17,7 +17,7 @@
 
 ### D1 — Texto base — **decidida** (08/12/2026)
 
-O texto em português está em [`assets/TASK-754a-terms-draft.md`](assets/TASK-754a-terms-draft.md). Ele partiu da "versão de cima" do rascunho original e já aplica as decisões D1 a D6 e as correções abaixo, conferidas no código em 08/12/2026. A implementação usa esse texto como fonte da versão em português, escreve a versão em inglês a partir dele e confere de novo os papéis nas policies antes de publicar.
+O texto em português está em [`assets/TASK-754a-terms-draft.md`](../assets/TASK-754a-terms-draft.md). Ele partiu da "versão de cima" do rascunho original e já aplica as decisões D1 a D6 e as correções abaixo, conferidas no código em 08/12/2026. A implementação usa esse texto como fonte da versão em português, escreve a versão em inglês a partir dele e confere de novo os papéis nas policies antes de publicar.
 
 As correções ficam registradas aqui para a revisão do PR:
 
