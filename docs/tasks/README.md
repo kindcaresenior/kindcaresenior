@@ -296,7 +296,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-751](completed/TASK-751-landing-repository-url.md) | **Web:** URL do repositório na página inicial por `VITE_REPOSITORY_URL`, com os links ocultos sem ela | Concluída (mergeada na `develop`, `01c9642`) | `fix/TASK-751-landing-repository-url` |
 | [TASK-752](completed/TASK-752-landing-fixes.md) | **Web:** página inicial sem links mortos no rodapé (ocultos até a 754/755), "Acessar Portal" como botão principal, textos dos cards fiéis ao sistema, `<header>`/`<main>`/`aria-expanded` e descrição + Open Graph no `index.html` (`og:url`/`og:image` absolutos por `VITE_PUBLIC_URL`) | Concluída (mergeada na `develop`, `01c9642`, com a TASK-751) | `fix/TASK-751-landing-repository-url` |
 | [TASK-753](completed/TASK-753-landing-content.md) | **Web:** landing focada na rotina das casas de repouso, com comparativo antes/depois, quatro benefícios, documentação, GitHub e comunidade conforme disponibilidade | Concluída (na `develop`, `ac79089`; em produção) | `feature/TASK-753-landing-content` |
-| [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — aguardando conteúdo | `feature/TASK-754a-terms-of-use` |
+| [TASK-754a](TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Planejada — decisões tomadas; aguardando TASK-777 | `feature/TASK-754a-terms-of-use` |
 | [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
 | [TASK-755](completed/TASK-755-documentation-page.md) | **Web:** guia de uso público em `/documentacao`, também em `/ajuda` | Concluída (na `develop`, 755a, 755b e 755c) | — |
 | [TASK-755a](completed/TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Concluída (na `develop`, `b58fdfd`) | `feature/TASK-755a-guide-foundation` |
@@ -328,6 +328,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-774](completed/TASK-774-api-authorization-and-validation-cleanup.md) | **API:** padronizar autorização nos controllers e validação das listagens preservando a precedência das respostas | Concluída (na `develop`, `1bf4ecf`) | `refactor/TASK-774-api-authorization-and-validation-cleanup` |
 | [TASK-775](TASK-775-rename-to-kalea-senior.md) | **API + Web + Docs:** novo nome do produto, Kalea Senior, na interface, e-mails e documentação | Implementada — validação local concluída | `feat/TASK-775-rename-kalea-senior` |
 | [TASK-776](TASK-776-landing-about-section.md) | **Web:** seção "Sobre" na landing, ligando família e alegria à gestão da ILPI | Implementada — validação local concluída | `feature/TASK-776-landing-about` |
+| [TASK-777](TASK-777-agpl-license.md) | **Docs + Web:** licença AGPL-3.0 (`LICENSE`, `composer.json`/`package.json`, README, DCO) e link para o código-fonte nos rodapés | Planejada — pronta para iniciar (D0 confirmada, D1 = B, D2 = A, D3 = A) | `feature/TASK-777-agpl-license` |
 
 #### Dependências
 
