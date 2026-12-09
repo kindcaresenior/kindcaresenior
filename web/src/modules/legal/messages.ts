@@ -1,12 +1,16 @@
-// Catálogo do módulo Legal (`modules/legal`): Termos de Uso (TASK-754a).
+// Catálogo do módulo Legal (`modules/legal`): Termos de Uso (TASK-754a) e
+// Política de Privacidade (TASK-754b).
 //
-// Página pública — sem autenticação. O texto em português é a versão que
-// prevalece (cláusula 11.1); a fonte é docs/tasks/assets/TASK-754a-terms-draft.md.
+// Páginas públicas — sem autenticação. O texto em português é a versão que
+// prevalece (Termos 11.1, Política 11.2); as fontes são
+// docs/tasks/assets/TASK-754a-terms-draft.md e TASK-754b-privacy-draft.md.
 // O nome do produto entra sempre por `@:{'common.brand'}` (TASK-775).
 //
-// Estrutura dos Termos: `parts[].sections[].clauses[]`. Cada cláusula tem
-// `text` e, quando precisa, `items` (lista), `rows` (tabela de papéis) ou
-// `link` (rótulo do link para o texto oficial da licença).
+// Estrutura: Termos em `parts[].sections[].clauses[]`, Política em
+// `sections[].clauses[]`. Cada cláusula tem `text` e, quando precisa, `items`
+// (lista), `entries` (lista de termo e texto), `rows` (tabela) ou `link` com
+// `linkTo` (rótulo e id do destino em `LEGAL_LINKS`, constants.ts). Na
+// Política, `slot: "installation"` marca onde entram os dados da instalação.
 
 const ptBR = {
   legal: {
@@ -52,6 +56,7 @@ const ptBR = {
                 {
                   text: "2.1. O código-fonte do @:{'common.brand'} é distribuído sob a GNU Affero General Public License, versão 3 ou qualquer versão posterior (AGPL-3.0-or-later). A licença define os direitos de usar, estudar, modificar e redistribuir o código.",
                   link: "Texto oficial da licença",
+                  linkTo: "agpl",
                 },
                 { text: "2.2. Quem modificar o sistema e o oferecer a outras pessoas pela rede deve disponibilizar o código-fonte correspondente da versão modificada às pessoas que interagem com ela pela rede, como exige a licença." },
                 { text: "2.3. O software é fornecido no estado em que se encontra, sem garantia de qualquer tipo, inclusive de adequação a uma finalidade específica ou de funcionamento ininterrupto, nos termos da licença." },
@@ -100,6 +105,7 @@ const ptBR = {
                     "os demais papéis trabalham apenas na própria instituição.",
                   ],
                 },
+                { text: "4.4. O tratamento de dados pelo sistema está descrito na Política de Privacidade.", link: "Política de Privacidade", linkTo: "privacy" },
               ],
             },
             {
@@ -191,6 +197,194 @@ const ptBR = {
         },
       ],
     },
+    privacy: {
+      title: "Política de Privacidade",
+      intro: [
+        {
+          text: "Esta Política explica quais dados pessoais são usados no @:{'common.brand'}, software livre de gestão para Instituições de Longa Permanência para Idosos (ILPIs), para que servem e como você pode exercer seus direitos previstos na Lei Geral de Proteção de Dados Pessoais (LGPD).",
+          link: "Texto da LGPD (Lei nº 13.709/2018)",
+          linkTo: "lgpd",
+        },
+        { text: "O @:{'common.brand'} funciona em um ambiente de hospedagem escolhido pela instituição. Esta página acompanha a versão instalada. A instituição complementa as informações de acordo com os serviços que contratou e as práticas que adota." },
+        { text: "Esta Política complementa os Termos de Uso.", link: "Termos de Uso", linkTo: "terms" },
+      ],
+      installation: {
+        controller: "Instituição controladora",
+        contact: "Contato para assuntos de privacidade",
+        dpo: "Encarregado pelo tratamento de dados pessoais",
+        empty: "A instituição ainda não indicou nesta página sua identificação e seus canais de contato.",
+      },
+      dataTable: {
+        category: "Categoria",
+        examples: "Exemplos de dados",
+        classification: "Classificação na LGPD",
+      },
+      sections: [
+        {
+          title: "1. Quem é responsável pelos dados",
+          clauses: [
+            { text: "1.1. A instituição que opera esta instalação é a controladora dos dados pessoais tratados no sistema. Ela decide quais dados registrar, para que usá-los e por quanto tempo guardá-los, respeitando as regras aplicáveis." },
+            { text: "1.2. Os autores e colaboradores do @:{'common.brand'} fornecem o software. A instalação, por si só, não lhes dá acesso aos dados. Quando a instituição contrata serviços de hospedagem ou suporte, vale o que está descrito no item 6.2." },
+            { text: "1.3. Informações desta instalação:", slot: "installation" },
+            { text: "1.4. Procure a instituição pelo contato indicado no item 1.3. Se ele não estiver indicado, peça à instituição o canal de privacidade e, quando houver encarregado, a forma de falar com ele." },
+          ],
+        },
+        {
+          title: "2. De quem são os dados",
+          clauses: [
+            {
+              text: "O sistema trata dados de:",
+              items: [
+                "residentes da instituição;",
+                "contatos de emergência e familiares cadastrados para os residentes;",
+                "funcionários e demais pessoas com conta no sistema;",
+                "profissionais externos cadastrados como contatos de emergência, como médicos;",
+                "visitantes das páginas públicas (página inicial, documentação, Termos de Uso e esta Política).",
+              ],
+            },
+          ],
+        },
+        {
+          title: "3. Quais dados são tratados",
+          clauses: [
+            {
+              text: "3.1. Dados do cadastro, do cuidado e do uso do sistema:",
+              rows: [
+                { category: "Cadastro de residentes", examples: "Nome, data de nascimento, CPF, foto, quarto, ala, datas de admissão e saída, situação cadastral e contato de emergência.", classification: "Dados pessoais" },
+                { category: "Saúde e cuidado dos residentes", examples: "Condições de saúde, alergias, prescrições, medicamentos e doses administradas, sinais vitais, peso, altura, evoluções de enfermagem, dietas, refeições e hidratação.", classification: "Dados pessoais sensíveis" },
+                { category: "Contatos de emergência", examples: "Nome, telefone, WhatsApp, e-mail e observações de atendimento. Para médicos cadastrados, também CRM e especialidade.", classification: "Dados pessoais, quando identificam uma pessoa" },
+                { category: "Funcionários e pessoas com conta", examples: "Nome, e-mail, telefone e foto, conforme o cadastro. Para funcionários, também CPF, data de nascimento, data de admissão, cargo, registro profissional, ala e escalas. Para quem tem conta, permissões no sistema.", classification: "Dados pessoais" },
+                { category: "Sessões, segurança e auditoria", examples: "Informações do navegador, datas de login e de uso, conta e operações registradas. O endereço IP pode ser usado em controles de segurança ou registrado pela hospedagem. Na auditoria, vale a regra descrita no item 3.2.", classification: "Dados pessoais, quando vinculados a pessoa identificada ou identificável" },
+              ],
+            },
+            {
+              text: "3.2. Sessões, auditoria e segurança do acesso:",
+              entries: [
+                { term: "Sessões", text: "O sistema guarda as informações de navegador e dispositivo que o próprio navegador envia, além da data do login e do último uso." },
+                { term: "Auditoria", text: "Em operações específicas, o sistema registra a ação e a data. Quando aplicável, o registro identifica a conta e o registro consultado ou alterado. O IP de origem pode constar da auditoria quando ela é gravada durante a solicitação original. Quando a gravação ocorre em segundo plano, o IP de origem não acompanha o evento. Veja os exemplos no item 8.1." },
+                { term: "Segurança do acesso", text: "O sistema mantém contagens temporárias de tentativas de login e de uso de códigos. Algumas usam o endereço IP para limitar abusos. Para conferir senhas e códigos, o sistema guarda uma versão protegida desses valores, chamada de hash. Quando o código por e-mail está ativado, o registro técnico pode indicar que um e-mail foi colocado na fila de envio, que o login foi bloqueado após códigos errados ou que a tentativa foi encerrada, junto com a identificação da conta. O sistema usa rotação de até 14 arquivos diários para esse registro." },
+                { term: "Registro de erros", text: "O sistema mantém um registro técnico de erros e avisos, que pode conter a identificação de uma conta, como o e-mail. A rotação e o prazo de guarda desse registro dependem da configuração da instalação." },
+              ],
+            },
+            { text: "3.3. Visitantes das páginas públicas. As informações sobre navegação estão na seção 9." },
+          ],
+        },
+        {
+          title: "4. Para que os dados são usados",
+          clauses: [
+            {
+              text: "Os dados são usados para:",
+              items: [
+                "prestar e registrar o cuidado aos residentes: prontuário, medicação, nutrição, hidratação e evoluções;",
+                "garantir a continuidade do cuidado entre turnos e a segurança na administração de medicamentos;",
+                "organizar a equipe, as alas e as escalas;",
+                "acionar contatos de emergência;",
+                "controlar o acesso de cada pessoa conforme o seu papel e proteger a conta contra uso indevido;",
+                "manter a rastreabilidade clínica e legal dos registros (auditoria);",
+                "gerar relatórios para a gestão da instituição.",
+              ],
+            },
+            { text: "O sistema não usa os dados para publicidade nem os vende. As decisões clínicas e de cuidado cabem aos profissionais responsáveis. Para proteger as contas, o sistema aplica controles automáticos, como limitar tentativas e bloquear temporariamente o login após repetidos erros de código de acesso." },
+          ],
+        },
+        {
+          title: "5. Bases legais",
+          clauses: [
+            {
+              text: "A instituição define a base legal de cada tratamento conforme a finalidade e o tipo de dado.",
+              entries: [
+                { term: "Dados de saúde", text: "O art. 11 da LGPD prevê, entre outras hipóteses, o cumprimento de obrigação legal ou regulatória (inciso II, alínea “a”) e a tutela da saúde em procedimento realizado por profissionais de saúde, serviços de saúde ou autoridade sanitária (inciso II, alínea “f”). Quando o consentimento for a base aplicável, ele deve ser específico, destacado e dado para finalidades específicas pelo titular ou seu responsável legal (inciso I)." },
+                { term: "Demais dados pessoais", text: "Conforme o caso, o art. 7º da LGPD permite tratar dados para cumprir obrigação legal ou regulatória, executar contrato do qual o titular seja parte ou atender a um interesse legítimo da instituição, como a segurança do acesso, observadas as condições legais." },
+              ],
+            },
+          ],
+        },
+        {
+          title: "6. Com quem os dados são compartilhados",
+          clauses: [
+            { text: "6.1. O acesso às operações e aos relatórios do sistema depende das permissões atribuídas a cada pessoa, conforme os Termos de Uso." },
+            { text: "6.2. A instituição escolhe o ambiente de hospedagem. Fornecedores de hospedagem, e-mail, cópias de segurança ou suporte técnico contratados pela instituição podem tratar dados na medida necessária à prestação do serviço, conforme a operação e as condições aplicáveis." },
+            { text: "6.3. O sistema usa o serviço de e-mail configurado pela instituição para enviar links de recuperação de senha e, quando o recurso está ativado, códigos de acesso." },
+            { text: "6.4. Ao acionar um contato de emergência, o sistema pode abrir o discador ou um serviço de mensagens, como o WhatsApp. Ao abrir o WhatsApp, o link informa ao serviço o número do contato. A comunicação segue as regras do serviço escolhido." },
+            { text: "6.5. Os dados também podem ser fornecidos a autoridades, quando a lei exigir." },
+            {
+              // The last sentence leaves together with clause 9.3 (TASK-778).
+              text: "6.6. Transferências internacionais. Pode haver tratamento de dados fora do Brasil, conforme a localização e a operação dos serviços de hospedagem, e-mail, backup ou suporte usados pela instituição. Quando houver transferência internacional, a instituição informa os dados necessários para entendê-la, como o país de destino, a finalidade e os serviços envolvidos, e adota as garantias aplicáveis. Para as fontes e os ícones das páginas, veja a seção 9.",
+              link: "Transferência internacional de dados (LGPD, art. 33, e regulamentação da ANPD)",
+              linkTo: "anpdTransfer",
+            },
+          ],
+        },
+        {
+          title: "7. Por quanto tempo os dados são guardados",
+          clauses: [
+            { text: "7.1. Os registros clínicos e de cuidado são mantidos pelo tempo que a instituição precisa para prestar o cuidado e cumprir os prazos legais de guarda de prontuários e registros sanitários." },
+            { text: "7.2. Ao excluir uma conta, uma ficha de residente ou funcionário e determinados registros clínicos ou operacionais, o sistema retira o registro das telas de uso diário e o mantém no banco de dados. A remoção de uma foto desvincula a imagem do cadastro e solicita a exclusão do arquivo da instalação. Cópias de segurança podem conservar a imagem conforme os prazos de guarda adotados." },
+            { text: "7.3. O sistema preserva o histórico de uma instituição encerrada. A consulta às evoluções de enfermagem dessa instituição pelo relatório exige que um administrador tenha recebido uma permissão específica." },
+            { text: "7.4. O sistema programa uma limpeza diária das sessões expiradas. Para os registros de auditoria, incluindo os endereços IP que eles contenham, e para o registro de erros, a instituição define o prazo de guarda. O sistema não faz a exclusão automática dos registros de auditoria." },
+            { text: "7.5. Ao encerrar o tratamento, a instituição elimina os dados pessoais, observadas as hipóteses de conservação do art. 16 da LGPD. Quando cabível, pode adotar a anonimização, que deve impedir a identificação da pessoa pelos meios razoavelmente disponíveis. Trocar o nome por um código que ainda permite identificar a pessoa mantém o caráter pessoal dos dados." },
+          ],
+        },
+        {
+          title: "8. Segurança",
+          clauses: [
+            { text: "8.1. O sistema oferece acesso por e-mail e senha, código por e-mail quando ativado, sessões com limite de inatividade e duração máxima, e permissões por papel. As regras de separação dos dados por instituição estão na cláusula 4.3 dos Termos de Uso. O sistema registra em auditoria operações específicas, como determinadas consultas e alterações de prontuário, alergias, evoluções de enfermagem e medicamentos. Na configuração padrão, os arquivos de foto ficam em uma pasta pública do servidor: quem tiver o endereço de uma foto consegue abri-la sem entrar no sistema. Os nomes dos arquivos são gerados ao acaso e difíceis de adivinhar, mas isso não substitui um controle de acesso. Para restringir o acesso a esses arquivos, a instituição precisa configurar a proteção na hospedagem." },
+            {
+              text: "8.2. A instituição é responsável pela segurança do ambiente, incluindo servidor, rede, HTTPS, atualizações, proteção dos arquivos e cópias de segurança. Se um incidente puder causar risco ou dano relevante às pessoas afetadas, a instituição deve comunicá-lo a elas e à ANPD conforme as regras aplicáveis.",
+              link: "Regulamento de Comunicação de Incidente de Segurança (LGPD, art. 48)",
+              linkTo: "anpdIncident",
+            },
+          ],
+        },
+        {
+          title: "9. Páginas públicas e armazenamento no navegador",
+          clauses: [
+            { text: "9.1. As páginas públicas podem ser acessadas sem cadastro. O aplicativo não inclui ferramentas de análise de audiência ou de publicidade. O login do aplicativo usa uma chave de acesso (token) guardada no navegador, sem cookie de sessão para autenticar as chamadas à API." },
+            { text: "9.2. O navegador guarda no dispositivo a preferência de idioma. Para quem entra no sistema, guarda também a chave de acesso e preferências de uso, como o menu recolhido e as vias de administração de medicamentos usadas recentemente. Durante o login com código, a aba guarda temporariamente o identificador da tentativa, seu prazo e informações para reenvio. Limpar os dados do site no navegador remove essas informações do dispositivo." },
+            {
+              // Leaves when the installation serves its own fonts (TASK-778),
+              // together with the last sentence of clause 6.6.
+              text: "9.3. Nesta versão, as páginas usam o Google Fonts para exibir textos e ícones. Ao solicitar esses recursos, o navegador envia ao Google seu endereço IP e informações técnicas. Esses dados podem ser tratados fora do Brasil (veja o item 6.6).",
+              link: "Política de Privacidade do Google",
+              linkTo: "googlePrivacy",
+            },
+            { text: "9.4. O servidor que hospeda a instalação pode registrar dados técnicos de acesso, como endereço IP, data e hora, conforme a configuração de quem opera a instalação." },
+          ],
+        },
+        {
+          title: "10. Direitos dos titulares",
+          clauses: [
+            {
+              text: "10.1. Os arts. 17 a 22 da LGPD permitem que você exerça, entre outros, os seguintes direitos:",
+              entries: [
+                { term: "Confirmar e acessar", text: "Saber se a instituição trata seus dados pessoais e pedir acesso a eles." },
+                { term: "Corrigir", text: "Pedir a correção de dados incompletos, incorretos ou desatualizados." },
+                { term: "Pedir anonimização, bloqueio ou eliminação", text: "Fazer esse pedido quando os dados forem desnecessários, excessivos ou tratados em desacordo com a LGPD." },
+                { term: "Pedir portabilidade", text: "Solicitar a transferência dos dados a outro fornecedor, conforme a regulamentação aplicável e respeitados os segredos comercial e industrial." },
+                { term: "Saber com quem os dados foram compartilhados", text: "Pedir a identificação das entidades públicas e privadas que receberam os dados em compartilhamento." },
+                { term: "Decidir sobre o consentimento", text: "Saber se pode recusar o consentimento e quais são as consequências da recusa. Quando o tratamento se baseia no consentimento, você pode revogá-lo e pedir a eliminação dos dados, observadas as hipóteses legais de conservação." },
+                { term: "Opor-se ao tratamento", text: "Apresentar oposição quando a instituição estiver tratando dados com dispensa de consentimento e em desacordo com a LGPD." },
+              ],
+            },
+            { text: "10.2. Faça o pedido pelo canal de contato da instituição indicado na seção 1. Para confirmação ou acesso aos dados, o art. 19 da LGPD prevê resposta imediata em formato simplificado ou, no caso de declaração completa, resposta em até 15 dias a partir do pedido. Os demais pedidos seguem as regras e os prazos aplicáveis a cada direito." },
+            {
+              text: "10.3. Se você já procurou a instituição e entende que seu pedido não foi atendido adequadamente, pode apresentar uma petição à ANPD.",
+              link: "Petição de titular à ANPD",
+              linkTo: "anpdPetition",
+            },
+            { text: "10.4. O titular pode fazer o pedido pessoalmente ou por meio de representante legalmente constituído." },
+          ],
+        },
+        {
+          title: "11. Revisões, idioma e contato",
+          clauses: [
+            { text: "11.1. Esta Política pode ser revisada em novas versões do sistema. Cada instalação mostra o texto que acompanha a versão instalada, identificado pela data da revisão." },
+            { text: "11.2. Esta Política tem versões em português e em inglês. Em caso de divergência, prevalece a versão em português." },
+            { text: "11.3. Dúvidas sobre o tratamento de dados devem ser enviadas à instituição que opera a instalação (seção 1)." },
+          ],
+        },
+      ],
+    },
   },
 };
 
@@ -240,6 +434,7 @@ const en: LegalMessages = {
                 {
                   text: "2.1. The source code of @:{'common.brand'} is distributed under the GNU Affero General Public License, version 3 or any later version (AGPL-3.0-or-later). The license sets out the rights to use, study, modify and redistribute the code.",
                   link: "Official text of the license",
+                  linkTo: "agpl",
                 },
                 { text: "2.2. Anyone who modifies the system and offers it to other people over a network must make the corresponding source code of the modified version available to the people who interact with it over the network, as the license requires." },
                 { text: "2.3. The software is provided as is, without warranty of any kind, including fitness for a particular purpose or uninterrupted operation, under the terms of the license." },
@@ -288,6 +483,7 @@ const en: LegalMessages = {
                     "all other roles work only in their own facility.",
                   ],
                 },
+                { text: "4.4. How the system processes data is described in the Privacy Policy.", link: "Privacy Policy", linkTo: "privacy" },
               ],
             },
             {
@@ -375,6 +571,194 @@ const en: LegalMessages = {
                 { text: "11.4. The courts of the district where the facility has its registered office are chosen to settle disputes arising from the use of the system, unless the law provides otherwise." },
               ],
             },
+          ],
+        },
+      ],
+    },
+    privacy: {
+      title: "Privacy Policy",
+      intro: [
+        {
+          text: "This Policy explains which personal data is used in @:{'common.brand'}, free software for managing long-term care facilities for older people (ILPIs, in Brazil), what it is used for and how you can exercise your rights under the Brazilian General Personal Data Protection Law (LGPD).",
+          link: "Text of the LGPD (Law No. 13,709/2018, in Portuguese)",
+          linkTo: "lgpd",
+        },
+        { text: "@:{'common.brand'} runs in a hosting environment chosen by the facility. This page comes with the installed version. The facility adds information according to the services it has contracted and the practices it follows." },
+        { text: "This Policy complements the Terms of Use.", link: "Terms of Use", linkTo: "terms" },
+      ],
+      installation: {
+        controller: "Controlling facility",
+        contact: "Contact for privacy matters",
+        dpo: "Data protection officer",
+        empty: "The facility has not yet stated its identification and contact channels on this page.",
+      },
+      dataTable: {
+        category: "Category",
+        examples: "Examples of data",
+        classification: "Classification under the LGPD",
+      },
+      sections: [
+        {
+          title: "1. Who is responsible for the data",
+          clauses: [
+            { text: "1.1. The facility that operates this installation is the controller of the personal data processed in the system. It decides which data to record, what to use it for and how long to keep it, following the applicable rules." },
+            { text: "1.2. The authors and contributors of @:{'common.brand'} provide the software. The installation, by itself, does not give them access to the data. When the facility contracts hosting or support services, item 6.2 applies." },
+            { text: "1.3. Information about this installation:", slot: "installation" },
+            { text: "1.4. Contact the facility through the channel given in item 1.3. If none is given, ask the facility for its privacy channel and, when there is a data protection officer, how to reach them." },
+          ],
+        },
+        {
+          title: "2. Whose data it is",
+          clauses: [
+            {
+              text: "The system processes data of:",
+              items: [
+                "the facility's residents;",
+                "emergency contacts and family members registered for the residents;",
+                "employees and other people with an account in the system;",
+                "outside professionals registered as emergency contacts, such as doctors;",
+                "visitors to the public pages (home page, documentation, Terms of Use and this Policy).",
+              ],
+            },
+          ],
+        },
+        {
+          title: "3. Which data is processed",
+          clauses: [
+            {
+              text: "3.1. Registration, care and system use data:",
+              rows: [
+                { category: "Resident records", examples: "Name, date of birth, CPF (Brazilian taxpayer number), photo, room, wing, admission and discharge dates, record status and emergency contact.", classification: "Personal data" },
+                { category: "Residents' health and care", examples: "Health conditions, allergies, prescriptions, medications and administered doses, vital signs, weight, height, nursing notes, diets, meals and hydration.", classification: "Sensitive personal data" },
+                { category: "Emergency contacts", examples: "Name, phone, WhatsApp, email and notes on how to reach them. For registered doctors, also their CRM (medical license number) and specialty.", classification: "Personal data, when it identifies a person" },
+                { category: "Employees and people with an account", examples: "Name, email, phone and photo, as registered. For employees, also CPF, date of birth, hiring date, position, professional license, wing and schedules. For account holders, their permissions in the system.", classification: "Personal data" },
+                { category: "Sessions, security and audit", examples: "Browser information, sign-in and usage dates, account and recorded operations. The IP address may be used in security controls or recorded by the hosting provider. For the audit log, the rule described in item 3.2 applies.", classification: "Personal data, when linked to an identified or identifiable person" },
+              ],
+            },
+            {
+              text: "3.2. Sessions, audit and access security:",
+              entries: [
+                { term: "Sessions", text: "The system keeps the browser and device information that the browser itself sends, along with the sign-in date and the date of last use." },
+                { term: "Audit", text: "For specific operations, the system records the action and the date. When applicable, the entry identifies the account and the record that was viewed or changed. The originating IP address may appear in the audit log when the entry is written during the original request. When the entry is written in the background, the originating IP address does not go with the event. See the examples in item 8.1." },
+                { term: "Access security", text: "The system keeps temporary counts of sign-in attempts and code uses. Some of them use the IP address to limit abuse. To check passwords and codes, the system keeps a protected version of these values, called a hash. When the email code is enabled, the technical log may show that an email was queued for sending, that the sign-in was blocked after wrong codes or that the attempt was ended, along with the account identification. The system rotates this log over up to 14 daily files." },
+                { term: "Error log", text: "The system keeps a technical log of errors and warnings, which may contain the identification of an account, such as the email. The rotation and retention period of this log depend on the installation's configuration." },
+              ],
+            },
+            { text: "3.3. Visitors to the public pages. Information about browsing is in section 9." },
+          ],
+        },
+        {
+          title: "4. What the data is used for",
+          clauses: [
+            {
+              text: "The data is used to:",
+              items: [
+                "provide and record the residents' care: health records, medication, nutrition, hydration and nursing notes;",
+                "ensure continuity of care between shifts and safety in medication administration;",
+                "organize the staff, the wings and the schedules;",
+                "reach emergency contacts;",
+                "control each person's access according to their role and protect accounts against misuse;",
+                "keep the clinical and legal traceability of records (audit);",
+                "produce reports for the facility's management.",
+              ],
+            },
+            { text: "The system does not use the data for advertising or sell it. Clinical and care decisions belong to the professionals in charge. To protect accounts, the system applies automatic controls, such as limiting attempts and temporarily blocking sign-in after repeated wrong access codes." },
+          ],
+        },
+        {
+          title: "5. Legal bases",
+          clauses: [
+            {
+              text: "The facility defines the legal basis of each processing activity according to its purpose and the type of data.",
+              entries: [
+                { term: "Health data", text: "Article 11 of the LGPD provides, among other cases, for compliance with a legal or regulatory obligation (item II, letter “a”) and for the protection of health in procedures carried out by health professionals, health services or health authorities (item II, letter “f”). When consent is the applicable basis, it must be specific, highlighted and given for specific purposes by the data subject or their legal representative (item I)." },
+                { term: "Other personal data", text: "Depending on the case, article 7 of the LGPD allows data to be processed to comply with a legal or regulatory obligation, to perform a contract to which the data subject is a party, or to pursue a legitimate interest of the facility, such as access security, subject to the legal conditions." },
+              ],
+            },
+          ],
+        },
+        {
+          title: "6. Who the data is shared with",
+          clauses: [
+            { text: "6.1. Access to the system's operations and reports depends on the permissions given to each person, as set out in the Terms of Use." },
+            { text: "6.2. The facility chooses the hosting environment. Hosting, email, backup or technical support providers contracted by the facility may process data as needed to provide their service, according to the operation and the applicable conditions." },
+            { text: "6.3. The system uses the email service configured by the facility to send password recovery links and, when the feature is enabled, sign-in codes." },
+            { text: "6.4. When reaching an emergency contact, the system may open the phone dialer or a messaging service, such as WhatsApp. When opening WhatsApp, the link gives the service the contact's number. The communication follows the rules of the chosen service." },
+            { text: "6.5. Data may also be provided to authorities when the law requires it." },
+            {
+              // The last sentence leaves together with clause 9.3 (TASK-778).
+              text: "6.6. International transfers. Data may be processed outside Brazil, depending on the location and operation of the hosting, email, backup or support services used by the facility. When there is an international transfer, the facility provides the information needed to understand it, such as the destination country, the purpose and the services involved, and adopts the applicable safeguards. For the fonts and icons of the pages, see section 9.",
+              link: "International data transfer (LGPD, article 33, and ANPD regulations, in Portuguese)",
+              linkTo: "anpdTransfer",
+            },
+          ],
+        },
+        {
+          title: "7. How long the data is kept",
+          clauses: [
+            { text: "7.1. Clinical and care records are kept for as long as the facility needs to provide care and to meet the legal retention periods for health records and sanitary records." },
+            { text: "7.2. When an account, a resident or employee record, or certain clinical or operational records are deleted, the system removes the record from the everyday screens and keeps it in the database. Removing a photo unlinks the image from the record and requests the deletion of the file from the installation. Backups may keep the image according to the retention periods adopted." },
+            { text: "7.3. The system preserves the history of a closed facility. Viewing that facility's nursing notes through the report requires an administrator who has been given a specific permission." },
+            { text: "7.4. The system schedules a daily cleanup of expired sessions. For audit logs, including any IP addresses they contain, and for the error log, the facility defines the retention period. The system does not delete audit logs automatically." },
+            { text: "7.5. When the processing ends, the facility deletes the personal data, subject to the retention cases in article 16 of the LGPD. Where appropriate, it may anonymize the data, which must prevent the identification of the person by reasonably available means. Replacing the name with a code that still allows the person to be identified keeps the data personal." },
+          ],
+        },
+        {
+          title: "8. Security",
+          clauses: [
+            { text: "8.1. The system offers sign-in with email and password, an email code when enabled, sessions with an inactivity limit and a maximum duration, and role-based permissions. The rules for separating data by facility are in clause 4.3 of the Terms of Use. The system records specific operations in the audit log, such as certain views and changes of health records, allergies, nursing notes and medications. In the default configuration, photo files are kept in a public folder on the server: anyone with the address of a photo can open it without signing in. File names are random and hard to guess, but this does not replace access control. To restrict access to these files, the facility needs to set up protection in the hosting environment." },
+            {
+              text: "8.2. The facility is responsible for the security of the environment, including the server, network, HTTPS, updates, file protection and backups. If an incident may cause relevant risk or harm to the people affected, the facility must notify them and the ANPD according to the applicable rules.",
+              link: "Security Incident Notification Regulation (LGPD, article 48, in Portuguese)",
+              linkTo: "anpdIncident",
+            },
+          ],
+        },
+        {
+          title: "9. Public pages and browser storage",
+          clauses: [
+            { text: "9.1. The public pages can be accessed without an account. The application includes no audience analytics or advertising tools. Signing in to the application uses an access key (token) kept in the browser, with no session cookie to authenticate API calls." },
+            { text: "9.2. The browser keeps the language preference on the device. For people who sign in, it also keeps the access key and usage preferences, such as the collapsed menu and the medication administration routes used recently. During sign-in with a code, the tab temporarily keeps the attempt identifier, its deadline and information for resending. Clearing the site data in the browser removes this information from the device." },
+            {
+              // Leaves when the installation serves its own fonts (TASK-778),
+              // together with the last sentence of clause 6.6.
+              text: "9.3. In this version, the pages use Google Fonts to display text and icons. When requesting these resources, the browser sends Google its IP address and technical information. This data may be processed outside Brazil (see item 6.6).",
+              link: "Google Privacy Policy",
+              linkTo: "googlePrivacy",
+            },
+            { text: "9.4. The server that hosts the installation may record technical access data, such as IP address, date and time, according to the configuration of whoever operates the installation." },
+          ],
+        },
+        {
+          title: "10. Data subjects' rights",
+          clauses: [
+            {
+              text: "10.1. Articles 17 to 22 of the LGPD allow you to exercise, among others, the following rights:",
+              entries: [
+                { term: "Confirm and access", text: "Know whether the facility processes your personal data and request access to it." },
+                { term: "Correct", text: "Request the correction of incomplete, inaccurate or outdated data." },
+                { term: "Request anonymization, blocking or deletion", text: "Make this request when the data is unnecessary, excessive or processed in breach of the LGPD." },
+                { term: "Request portability", text: "Request the transfer of the data to another provider, according to the applicable regulations and respecting trade and industrial secrets." },
+                { term: "Know who the data was shared with", text: "Request the identification of the public and private entities the data was shared with." },
+                { term: "Decide on consent", text: "Know whether you can refuse consent and what the consequences of refusing are. When the processing is based on consent, you can withdraw it and request the deletion of the data, subject to the legal retention cases." },
+                { term: "Object to the processing", text: "Object when the facility is processing data without consent and in breach of the LGPD." },
+              ],
+            },
+            { text: "10.2. Make your request through the facility's contact channel given in section 1. For confirmation or access to the data, article 19 of the LGPD provides for an immediate reply in a simplified format or, for a complete statement, a reply within 15 days of the request. Other requests follow the rules and deadlines that apply to each right." },
+            {
+              text: "10.3. If you have already contacted the facility and believe your request was not properly handled, you can file a petition with the ANPD.",
+              link: "Data subject petition to the ANPD (in Portuguese)",
+              linkTo: "anpdPetition",
+            },
+            { text: "10.4. The data subject can make the request in person or through a legally appointed representative." },
+          ],
+        },
+        {
+          title: "11. Revisions, language and contact",
+          clauses: [
+            { text: "11.1. This Policy may be revised in new versions of the system. Each installation shows the text that comes with the installed version, identified by the revision date." },
+            { text: "11.2. This Policy has Portuguese and English versions. In case of any discrepancy, the Portuguese version prevails." },
+            { text: "11.3. Questions about data processing should be sent to the facility that operates the installation (section 1)." },
           ],
         },
       ],

@@ -13,6 +13,7 @@ async function mountLanding(options: { attachTo?: HTMLElement } = {}) {
       { path: "/login", name: "login", component: { template: "<div />" } },
       { path: "/documentacao", name: "documentation", component: { template: "<div />" } },
       { path: "/termos", name: "terms", component: { template: "<div />" } },
+      { path: "/privacidade", name: "privacy", component: { template: "<div />" } },
     ],
   });
   await router.push("/");
@@ -54,10 +55,11 @@ describe("LandingView", () => {
     }
   });
 
-  it("links the Terms of Use in the footer", async () => {
+  it("links the Terms of Use and the Privacy Policy in the footer", async () => {
     const wrapper = await mountLanding();
-    const terms = wrapper.findAll("footer a").find((link) => link.text() === "Termos de Uso");
-    expect(terms?.attributes("href")).toBe("/termos");
+    const links = wrapper.findAll("footer a");
+    expect(links.find((link) => link.text() === "Termos de Uso")?.attributes("href")).toBe("/termos");
+    expect(links.find((link) => link.text() === "Privacidade")?.attributes("href")).toBe("/privacidade");
   });
 
   it("sends both sign-in buttons to the login page", async () => {

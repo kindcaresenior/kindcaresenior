@@ -472,10 +472,11 @@ function retryResidents() {
       </span>
       <div class="flex flex-wrap justify-center gap-x-4 gap-y-2">
         <SourceCodeLink class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors" />
-        <a
+        <RouterLink
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
-          href="#"
-        >{{ t("home.dashboard.footerPrivacy") }}</a
+          :to="{ name: 'privacy' }"
+          data-test="dashboard-privacy"
+        >{{ t("home.dashboard.footerPrivacy") }}</RouterLink
         >
         <RouterLink
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"

@@ -1,19 +1,14 @@
 <script setup lang="ts">
 import { useLocale } from "@/i18n";
+import { catalogPositions } from "../catalog";
+import LegalLink from "../components/LegalLink.vue";
 import LegalPageLayout from "../components/LegalPageLayout.vue";
-import { AGPL_URL, TERMS_IS_DRAFT, TERMS_REVISION } from "../constants";
+import { TERMS_IS_DRAFT, TERMS_REVISION } from "../constants";
 
 const { t, te, d } = useLocale();
 
 const TERMS = "legal.terms";
-
-// Positions of a list in the catalog ("a.0", "a.1", ...), read until the
-// first missing one. `leaf` points at a text inside each item.
-function positions(prefix: string, leaf = ""): string[] {
-  const keys: string[] = [];
-  while (te(`${prefix}.${keys.length}${leaf}`)) keys.push(`${prefix}.${keys.length}`);
-  return keys;
-}
+const positions = catalogPositions(te);
 
 const parts = () => positions(`${TERMS}.parts`, ".title");
 const sections = (part: string) => positions(`${part}.sections`, ".title");
@@ -77,16 +72,7 @@ const rows = (clause: string) => positions(`${clause}.rows`, ".role");
               </table>
             </div>
 
-            <a
-              v-if="te(`${clause}.link`)"
-              :href="AGPL_URL"
-              target="_blank"
-              rel="noopener"
-              class="inline-flex min-h-11 items-center font-semibold text-primary hover:underline"
-              data-test="terms-license"
-            >
-              {{ t(`${clause}.link`) }}
-            </a>
+            <LegalLink v-if="te(`${clause}.link`)" :to="t(`${clause}.linkTo`)" :label="t(`${clause}.link`)" />
           </div>
         </section>
       </section>

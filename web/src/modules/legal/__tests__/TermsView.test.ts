@@ -88,7 +88,7 @@ describe("Terms of Use content", () => {
     const wrapper = await mountTerms();
     expect(wrapper.get("h1").text()).toBe("Termos de Uso");
     expect(wrapper.get("[data-test='terms-draft']").text()).toContain("Rascunho");
-    expect(wrapper.get("[data-test='terms-revision']").text()).toBe("Revisão de 8 de dezembro de 2026");
+    expect(wrapper.get("[data-test='terms-revision']").text()).toBe("Revisão de 9 de dezembro de 2026");
   });
 
   it("shows the two parts, the final provisions and every section", async () => {
@@ -102,10 +102,18 @@ describe("Terms of Use content", () => {
     expect(wrapper.findAll("[data-test='terms-roles'] tbody tr")).toHaveLength(8);
   });
 
-  it("links the official text of the license", async () => {
-    const link = (await mountTerms()).get("[data-test='terms-license']");
+  it("links the official text of the license in a new tab", async () => {
+    const link = (await mountTerms()).get("[data-link='agpl']");
     expect(link.attributes("href")).toBe(AGPL_URL);
-    expect(link.attributes("rel")).toBe("noopener");
+    expect(link.attributes("target")).toBe("_blank");
+    expect(link.attributes("rel")).toBe("noopener noreferrer");
+  });
+
+  it("links the Privacy Policy from clause 4.4 in the same tab", async () => {
+    const link = (await mountTerms()).get("[data-link='privacy']");
+    expect(link.text()).toBe("Política de Privacidade");
+    expect(link.attributes("href")).toBe("/privacidade");
+    expect(link.attributes("target")).toBeUndefined();
   });
 
   it.each([
@@ -131,7 +139,7 @@ describe("Terms of Use content", () => {
     const wrapper = await mountTerms();
     await wrapper.get("[data-test='legal-language']").setValue("en");
     expect(wrapper.get("h1").text()).toBe("Terms of Use");
-    expect(wrapper.get("[data-test='terms-revision']").text()).toBe("Revision of December 8, 2026");
+    expect(wrapper.get("[data-test='terms-revision']").text()).toBe("Revision of December 9, 2026");
     expect(wrapper.text()).toContain("the Portuguese version prevails");
   });
 });

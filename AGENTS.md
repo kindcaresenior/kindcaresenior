@@ -94,7 +94,7 @@ The router has two route classes — **do not blur this boundary**:
 - **Public routes** (no auth required): `/` (`name: "landing"` — the
   institutional homepage, no sidebar, own top nav) and `/login`
   (`name: "login"`), `/esqueci-senha`, `/redefinir-senha`,
-  `/documentacao` and `/termos`
+  `/documentacao`, `/termos` and `/privacidade`
 - **Authenticated routes** (rendered inside the app shell — `AppSidebar`,
   `AppTopbar`, `AppBottomNav`, composed in `App.vue`): `/dashboard`
   (`name: "dashboard"` — this used to be `/`, it was renamed; if you see any
@@ -126,7 +126,7 @@ so they see the real route roles.
 `router.beforeEach` logic:
 - Authenticated user hitting a public-only route (`login`, or any route
   without `meta.requiresAuth`) → redirected to `/dashboard`, not `/`
-- Exception: `/redefinir-senha`, `/documentacao` (public user guide, also shown in `/ajuda`) and `/termos` (Terms of Use, `modules/legal`) use `meta.allowAuthenticated` to open with an active session and render without the app shell.
+- Exception: `/redefinir-senha`, `/documentacao` (public user guide, also shown in `/ajuda`) `/termos` (Terms of Use) and `/privacidade` (Privacy Policy, both in `modules/legal`) use `meta.allowAuthenticated` to open with an active session and render without the app shell.
 - Unauthenticated user hitting an authenticated route → redirected to
   `/login?redirect=<path>`
 - Admin-only routes (`/instituicoes*`, `/usuarios*`) use

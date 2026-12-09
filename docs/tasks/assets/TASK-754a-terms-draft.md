@@ -1,8 +1,8 @@
-<!-- Texto sugerido para a TASK-754a (versão em português, que prevalece), revisão de 08/12/2026. Já aplica as decisões D1 a D6 da task. -->
+<!-- Texto sugerido para a TASK-754a (versão em português, que prevalece), revisão de 09/12/2026. Já aplica as decisões D1 a D6 da task; a cláusula 4.4 entrou com a TASK-754b. -->
 
 # Termos de Uso — Kalea Senior
 
-**Rascunho — revisão de 8 de dezembro de 2026**
+**Rascunho — revisão de 9 de dezembro de 2026**
 
 Estes Termos de Uso descrevem as condições para operar e utilizar o **Kalea Senior**, software livre de gestão para Instituições de Longa Permanência para Idosos (ILPIs).
 
@@ -73,6 +73,8 @@ O texto mostrado nesta página acompanha a versão do sistema instalada. A data 
 - **cadastros de usuários e funcionários:** o administrador pode escolher a instituição ao listar, cadastrar e alterar esses cadastros, para organizar a equipe entre as unidades;
 - **alas:** o administrador pode listar e criar alas de outra instituição; consultar uma ala, alterá-la ou excluí-la só é possível na própria instituição;
 - os demais papéis trabalham apenas na própria instituição.
+
+**4.4.** O tratamento de dados pelo sistema está descrito na [Política de Privacidade](/privacidade).
 
 ## 5. Segurança e auditoria
 

@@ -116,6 +116,12 @@ describe("Dashboard (HomeView)", () => {
     expect(terms.attributes("data-to")).toBe("terms");
   });
 
+  it("links the Privacy Policy in the footer", () => {
+    const privacy = mountHome().get("[data-test='dashboard-privacy']");
+    expect(privacy.text()).toBe("Privacidade");
+    expect(privacy.attributes("data-to")).toBe("privacy");
+  });
+
   const repositoryUrl = "https://github.com/example/kalea";
   const sourceUrl = `${repositoryUrl}/tree/v1.0.0`;
   it.each([
