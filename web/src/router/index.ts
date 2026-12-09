@@ -384,6 +384,12 @@ export const routes = [
     component: () => import("@/modules/emergency/views/OnCallListView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
   },
+  {
+    path: "/:pathMatch(.*)*",
+    name: "not-found",
+    component: () => import("@/modules/not-found/views/NotFoundView.vue"),
+    meta: { requiresAuth: false, allowAuthenticated: true },
+  },
 ];
 
 const router = createRouter({

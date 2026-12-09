@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { flushPromises, mount } from "@vue/test-utils";
+import { RouterView } from "vue-router";
 import { setUser, logout } from "@/shared/stores/auth";
 import * as authApi from "@/modules/auth/api";
 import LoginView from "@/modules/auth/views/LoginView.vue";
@@ -110,6 +111,26 @@ describe("router navigation guards", () => {
     setActivePinia(createPinia());
     logout();
     await router.push("/login");
+  });
+
+  it.each([
+    { roles: [], destination: "/" },
+    { roles: ["caregiver"], destination: "/dashboard" },
+  ])("shows the 404 page for an unknown URL with roles $roles", async ({ roles, destination }) => {
+    if (roles.length) loginAs(roles);
+    const url = "/reports/pagina-inexistente?origem=menu#detalhes";
+    await router.push(url);
+
+    expect(router.currentRoute.value.name).toBe("not-found");
+    expect(router.currentRoute.value.fullPath).toBe(url);
+
+    const wrapper = mount(RouterView, { global: { plugins: [router] } });
+    try {
+      expect(wrapper.get("h1").text()).toBe("Página não encontrada");
+      expect(wrapper.get("a").attributes("href")).toBe(destination);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it("opens the reset link with an active session and keeps the request page public", async () => {

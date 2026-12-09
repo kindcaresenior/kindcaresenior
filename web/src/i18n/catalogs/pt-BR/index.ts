@@ -13,6 +13,7 @@ import { ptBR as healthRecords } from "@/modules/health-records/messages";
 import { ptBR as home } from "@/modules/home/messages";
 import { ptBR as landing } from "@/modules/landing/messages";
 import { ptBR as medications } from "@/modules/medications/messages";
+import { ptBR as notFound } from "@/modules/not-found/messages";
 import { ptBR as nursingNotes } from "@/modules/nursing-notes/messages";
 import { ptBR as nutrition } from "@/modules/nutrition/messages";
 import { ptBR as prescriptions } from "@/modules/prescriptions/messages";
@@ -47,6 +48,7 @@ export const messages = {
   ...home,
   ...landing,
   ...medications,
+  ...notFound,
   ...nursingNotes,
   ...nutrition,
   ...prescriptions,
