@@ -99,7 +99,7 @@ describe("Privacy Policy content", () => {
 
   it("opens outside sources in a new tab", async () => {
     const wrapper = await mountPrivacy();
-    for (const id of ["lgpd", "anpdTransfer", "anpdIncident", "googlePrivacy", "anpdPetition"] as const) {
+    for (const id of ["lgpd", "anpdTransfer", "anpdIncident", "anpdPetition"] as const) {
       const link = wrapper.get(`[data-link='${id}']`);
       expect(link.attributes("href"), id).toBe(LEGAL_LINKS[id]);
       expect(link.attributes("target"), id).toBe("_blank");

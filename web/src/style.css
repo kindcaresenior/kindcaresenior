@@ -1,10 +1,33 @@
-@import url("https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap");
-/* layer(base): sem isso, o `font-size: 24px` da classe do Google vem sem layer
-   e vence as utilitárias do Tailwind (text-base, text-[18px]...) em todos os
-   ícones material-symbols-outlined. */
-@import url("https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap") layer(base);
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Nunito Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/nunito-sans-regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/nunito-sans-semibold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/nunito-sans-bold.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Nunito Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/nunito-sans-italic.woff2") format("woff2");
+}
 /* ============================================================
    Design tokens — fonte de verdade: docs/system_design.md
    ============================================================ */
@@ -501,20 +524,36 @@
     margin: 0;
   }
 
+  @font-face {
+    font-family: "Material Symbols Outlined";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("./assets/fonts/material-symbols-outlined.woff2") format("woff2");
+  }
+
   .material-symbols-outlined {
     font-family: "Material Symbols Outlined";
     font-weight: normal;
     font-style: normal;
     line-height: 1;
     letter-spacing: normal;
+    overflow-wrap: normal;
     text-transform: none;
     display: inline-block;
     white-space: nowrap;
     direction: ltr;
     font-feature-settings: "liga";
     -webkit-font-feature-settings: "liga";
+    -webkit-font-smoothing: antialiased;
+    font-size: 24px;
+    /* The local file is a static instance at these values (assets/fonts/README.md):
+       the line documents them, it cannot change them. */
+    font-variation-settings: "FILL" 0, "GRAD" 0, "opsz" 24, "wght" 400;
   }
 
+  /* No effect today: FILL is fixed at 0 in the icon font, as it was with Google
+     Fonts. Filled icons need a font file that keeps the FILL axis. */
   .fill-icon {
     font-variation-settings: "FILL" 1;
   }

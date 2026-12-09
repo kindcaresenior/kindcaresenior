@@ -329,7 +329,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-775](completed/TASK-775-rename-to-kalea-senior.md) | **API + Web + Docs:** novo nome do produto, Kalea Senior, na interface, e-mails e documentação | Concluída (na `develop`, `5f07085`) | `feat/TASK-775-rename-kalea-senior` |
 | [TASK-776](completed/TASK-776-landing-about-section.md) | **Web:** seção "Sobre" na landing, ligando família e alegria à gestão da ILPI | Concluída (na `develop`, `a995e91`) | `feature/TASK-776-landing-about` |
 | [TASK-777](completed/TASK-777-agpl-license.md) | **Docs + Web:** licença AGPL-3.0 (`LICENSE`, `composer.json`/`package.json`, README, DCO) e link para o código-fonte nos rodapés | Concluída (na `develop`, `76f0321`) | `feature/TASK-777-agpl-license` |
-| [TASK-778](TASK-778-self-hosted-fonts.md) | **Web:** fontes (Nunito Sans e Material Symbols) servidas pela própria instalação, sem Google Fonts | Planejada — decisões pendentes | `feature/TASK-778-self-hosted-fonts` |
+| [TASK-778](TASK-778-self-hosted-fonts.md) | **Web:** fontes (Nunito Sans e Material Symbols) servidas pela própria instalação, sem Google Fonts | Em andamento — decisões tomadas | `feature/TASK-778-self-hosted-fonts` |
 
 #### Dependências
 
