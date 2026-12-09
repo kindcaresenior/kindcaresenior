@@ -1,8 +1,8 @@
 # TASK-780 — Cadastro de residente no menu "Acesso rápido"
 
-**Status:** Planejada — decisões tomadas, pronta para iniciar.
+**Status:** Concluída (na `develop`, `ca77390`).
 **Branch:** `feature/TASK-780-quick-access-new-resident`
-**Referências:** `web/src/modules/home/components/QuickAccessMenu.vue` e `__tests__/QuickAccessMenu.test.ts`, `web/src/modules/home/views/Home.vue` (cabeçalho, botão `new-record-btn`), `web/src/modules/home/messages.ts`, `web/src/modules/residentes/messages.ts` (`addResident`), [TASK-763](completed/TASK-763-reports-history-fixes.md) (quem pode cadastrar residente), [TASK-779](completed/TASK-779-dashboard-quick-access.md) (menu Acesso rápido).
+**Referências:** `web/src/modules/home/components/QuickAccessMenu.vue` e `__tests__/QuickAccessMenu.test.ts`, `web/src/modules/home/views/Home.vue` (cabeçalho, botão `new-record-btn`), `web/src/modules/home/messages.ts`, `web/src/modules/residentes/messages.ts` (`addResident`), [TASK-763](TASK-763-reports-history-fixes.md) (quem pode cadastrar residente), [TASK-779](TASK-779-dashboard-quick-access.md) (menu Acesso rápido).
 
 ## Contexto
 
@@ -42,12 +42,12 @@ O administrador e o enfermeiro (inclusive o enfermeiro-chefe) veem os 5 itens; o
 
 ## Critérios de aceite
 
-- [ ] O cabeçalho do dashboard não tem mais o botão **Novo Registro**.
-- [ ] Administrador e enfermeiro veem "Adicionar residente" como último item, depois de um separador, e o item abre o cadastro de residente.
-- [ ] Cuidador vê os 4 atalhos da rotina, sem separador e sem o item de cadastro; nutricionista vê só Refeição e Hidratação.
-- [ ] O botão mostra ícone e "Acesso rápido" também no celular, e o nome acessível é o texto visível.
-- [ ] As setas, Home e End pulam o separador.
-- [ ] Nenhuma referência a `home.dashboard.newRecord`, `new-record-btn` ou `goToNewResident` sobra no código.
-- [ ] Testes do `QuickAccessMenu` e do `Home` atualizados (itens por papel, ordem, separador, teclado, texto no celular); `npm run test` e `npm run lint` passam, inclusive a paridade de idiomas.
+- [x] O cabeçalho do dashboard não tem mais o botão **Novo Registro**.
+- [x] Administrador e enfermeiro veem "Adicionar residente" como último item, depois de um separador, e o item abre o cadastro de residente.
+- [x] Cuidador vê os 4 atalhos da rotina, sem separador e sem o item de cadastro; nutricionista vê só Refeição e Hidratação.
+- [x] O botão mostra ícone e "Acesso rápido" também no celular, e o nome acessível é o texto visível.
+- [x] As setas, Home e End pulam o separador.
+- [x] Nenhuma referência a `home.dashboard.newRecord`, `new-record-btn` ou `goToNewResident` sobra no código.
+- [x] Testes do `QuickAccessMenu` e do `Home` atualizados (itens por papel, ordem, separador, teclado, texto no celular); `npm run test` e `npm run lint` passam, inclusive a paridade de idiomas.
 
 **Fora do escopo:** mudar o botão da lista de residentes, o título do formulário de cadastro, os botões "Criar novo registro" do módulo de medicamentos e as capturas do guia de uso.
