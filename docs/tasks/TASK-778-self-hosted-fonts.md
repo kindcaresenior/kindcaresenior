@@ -2,7 +2,7 @@
 
 **Status:** Planejada — decisões pendentes (D1 a D3).
 **Branch:** `feature/TASK-778-self-hosted-fonts`
-**Referências:** `web/src/style.css` (linhas 1–5), [TASK-754b](TASK-754b-privacy-page.md) (seção 9.3 da Política de Privacidade).
+**Referências:** `web/src/style.css` (linhas 1–5), [TASK-754b](completed/TASK-754b-privacy-page.md) (seção 9.3 da Política de Privacidade).
 
 ## Contexto
 

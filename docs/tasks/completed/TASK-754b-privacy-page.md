@@ -1,14 +1,14 @@
 # TASK-754b — Página pública de Privacidade
 
-**Status:** Planejada — decisões tomadas, pronta para iniciar.
+**Status:** Concluída (na `develop`, `fde547b`).
 **Branch:** `feature/TASK-754b-privacy`
-**Referências:** [texto sugerido](assets/TASK-754b-privacy-draft.md), [TASK-754a](completed/TASK-754a-terms-of-use-page.md) (módulo `legal`, `LegalPageLayout`), [TASK-777](completed/TASK-777-agpl-license.md) (variáveis `VITE_*` no deploy), [TASK-778](TASK-778-self-hosted-fonts.md) (fontes locais).
+**Referências:** [texto sugerido](../assets/TASK-754b-privacy-draft.md), [TASK-754a](TASK-754a-terms-of-use-page.md) (módulo `legal`, `LegalPageLayout`), [TASK-777](TASK-777-agpl-license.md) (variáveis `VITE_*` no deploy), [TASK-778](../TASK-778-self-hosted-fonts.md) (fontes locais).
 
 ## Contexto
 
 O rodapé da landing mostra **Privacidade** sem link. Os Termos de Uso (TASK-754a) já estão em `/termos`; a seção 4 deles (dados pessoais e LGPD) ainda não cita a Política de Privacidade.
 
-O texto em português está em [`assets/TASK-754b-privacy-draft.md`](assets/TASK-754b-privacy-draft.md), revisão de 09/12/2026. Cada afirmação foi conferida no código nessa data. Ele descreve o modelo atual: o sistema é instalado no servidor de cada ILPI, que é a controladora dos dados; os autores não têm acesso a eles.
+O texto em português está em [`assets/TASK-754b-privacy-draft.md`](../assets/TASK-754b-privacy-draft.md), revisão de 09/12/2026. Cada afirmação foi conferida no código nessa data. Ele descreve o modelo atual: o sistema é instalado no servidor de cada ILPI, que é a controladora dos dados; os autores não têm acesso a eles.
 
 ## Decisões (08/12/2026)
 
@@ -37,11 +37,11 @@ O texto em português está em [`assets/TASK-754b-privacy-draft.md`](assets/TASK
 
 ## Critérios de aceite
 
-- [ ] O link **Privacidade** dos rodapés da landing e do dashboard abre `/privacidade`; os Termos e a Política se ligam um ao outro.
-- [ ] Visitantes e usuários logados abrem a página sem redirecionamento, fora do shell, no topo da página.
-- [ ] A página mostra o texto em pt-BR e en, com aviso de rascunho e data da revisão.
-- [ ] Com as variáveis configuradas, a seção 1 mostra instituição, contato e encarregado; sem elas, o item 1.3 mostra a frase genérica; linhas vazias não aparecem; o encarregado aparece com nome e e-mail ou só com o valor configurado, sem vírgula sobrando.
-- [ ] Nenhuma cláusula afirma comportamento que o sistema não tem.
-- [ ] Testes de navegação, paridade de idiomas e marca passam.
+- [x] O link **Privacidade** dos rodapés da landing e do dashboard abre `/privacidade`; os Termos e a Política se ligam um ao outro.
+- [x] Visitantes e usuários logados abrem a página sem redirecionamento, fora do shell, no topo da página.
+- [x] A página mostra o texto em pt-BR e en, com aviso de rascunho e data da revisão.
+- [x] Com as variáveis configuradas, a seção 1 mostra instituição, contato e encarregado; sem elas, o item 1.3 mostra a frase genérica; linhas vazias não aparecem; o encarregado aparece com nome e e-mail ou só com o valor configurado, sem vírgula sobrando.
+- [x] Nenhuma cláusula afirma comportamento que o sistema não tem.
+- [x] Testes de navegação, paridade de idiomas e marca passam.
 
 **Fora do escopo:** reescrever os Termos de Uso (exceto a cláusula 4.4, a data de revisão e o mecanismo de links), banner de cookies, fluxo automatizado de pedidos do titular, limpeza automática da auditoria (D2) e a troca das fontes (TASK-778).

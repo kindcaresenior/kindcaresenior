@@ -25,7 +25,7 @@ Opções avaliadas:
 
 | Opção | O que faz |
 |---|---|
-| **A (recomendada)** | Remover os três agora. "Privacidade" e "Termos" voltam com as páginas da [TASK-754a](TASK-754a-terms-of-use-page.md) e da [TASK-754b](../TASK-754b-privacy-page.md). Para ajuda, já existe o ícone **?** no topo. |
+| **A (recomendada)** | Remover os três agora. "Privacidade" e "Termos" voltam com as páginas da [TASK-754a](TASK-754a-terms-of-use-page.md) e da [TASK-754b](TASK-754b-privacy-page.md). Para ajuda, já existe o ícone **?** no topo. |
 | **B** | Como A, mas "Suporte" vira um link para `/ajuda`. |
 
 ## Implementação (05/12/2026)
