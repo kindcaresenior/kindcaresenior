@@ -68,10 +68,17 @@ Antes da TASK-742, o caso abaixo gerava duplicidade e erro 500. Foi reproduzido 
 | Desativar o usuário | A sessão ativa é encerrada (tokens apagados; middleware responde 401) | Implementada — TASK-739 |
 | Trocar a senha pela tela de usuários ou de funcionários | A pessoa perde todas as sessões e o link de redefinição pendente. Na própria conta, o administrador mantém a sessão que fez a troca | Implementada — TASK-760 |
 | Desativar usuário vinculado pela tela de usuários | O usuário perde as sessões; a ficha de funcionário mantém seu status e seus dados | Implementada — TASK-739 |
+| Criar usuário ou redefinir a senha de outra pessoa (tela de usuários, "Criar acesso" do funcionário, primeiro admin) | A senha é provisória: obriga a troca no primeiro acesso e vence em 72 horas | Planejada — TASK-781a |
+| Trocar a própria senha em Configurações ou pelo link de recuperação | A pendência de troca some e `password_changed_at` é gravado | Planejada — TASK-781a |
+| Aceitar os Termos de Uso publicados como versão final | Grava um registro imutável com revisão, idioma, hash do texto, data e hora, IP e navegador; a pendência some | Planejada — TASK-781b |
+| Criar conta por convite por e-mail (com `INVITATIONS_ENABLED`) | Usuário sem senha conhecida; a pessoa cria a senha pelo link; sem troca obrigatória | Planejada — TASK-781c |
+| Desativar, excluir ou tirar o papel do último administrador ativo | Recusado | Planejada — TASK-783 |
 
 ### Senha da própria conta
 
 Toda pessoa autenticada troca a própria senha em **Configurações** (`PUT /api/me/password`), informando a senha atual. A nova tem ao menos 8 caracteres e é diferente da atual. A sessão que fez a troca continua ativa e as demais são encerradas. São aceitas até 6 tentativas por minuto. A ficha de funcionário não muda. Implementada — TASK-756.
+
+**Planejada — TASK-781a:** a regra de senha passa a ser de 8 a 64 caracteres (até 72 bytes), sem exigir tipos de caractere, recusando senhas de uma lista de senhas comuns. Toda senha definida por outra pessoa é provisória, vence em 72 horas e precisa ser trocada na tela `/primeiro-acesso`, sem pedir a senha atual e sem aceitar a provisória como nova. **Planejada — TASK-781b:** na mesma tela, a pessoa aceita os Termos de Uso quando houver uma revisão final que ainda não aceitou.
 
 Quem esqueceu a senha pode solicitar um link na tela de login. A resposta é genérica e o link é enviado apenas para contas ativas. Ele vale por 60 minutos e só funciona uma vez. Redefinir a senha encerra todas as sessões da conta. Trocar a senha em Configurações invalida qualquer link pendente. Mudar o e-mail da conta invalida o link enviado ao endereço anterior, mesmo que ela volte a ele.
 
@@ -105,5 +112,11 @@ Em **Configurações**, o cartão **Sessões ativas** mostra a toda pessoa os di
 | [TASK-742](../tasks/completed/TASK-742-link-user-to-employee.md) | Vínculo pelo e-mail (modal), papel do funcionário, e-mail de funcionário recusado na tela de usuários |
 | [TASK-738](../tasks/completed/TASK-738-assign-nutritionist-role.md) | Papéis nas duas telas, só admin cadastra funcionário, seletor de papel único |
 | [TASK-740](../tasks/completed/TASK-740-employee-list-server-side.md) | Lista de funcionários pela API; usuário atualiza funcionário |
+| [TASK-781](../tasks/TASK-781-account-first-access.md) | Primeiro acesso: visão geral e decisões (planejada) |
+| [TASK-781a](../tasks/TASK-781a-temporary-password.md) | Senha provisória, troca obrigatória e política de senha (planejada) |
+| [TASK-781b](../tasks/TASK-781b-terms-acceptance.md) | Aceite dos Termos de Uso no primeiro acesso (planejada) |
+| [TASK-781c](../tasks/TASK-781c-email-invitation.md) | Convite por e-mail para criar a própria senha (planejada) |
+| [TASK-782](../tasks/TASK-782-two-factor-requirement.md) | Exigir segundo fator de autenticação (rascunho) |
+| [TASK-783](../tasks/TASK-783-last-admin-guard.md) | Impedir que a instalação fique sem administrador ativo (planejada) |
 
 Ordem de execução: TASK-739 → TASK-742 → TASK-738 → TASK-740.
