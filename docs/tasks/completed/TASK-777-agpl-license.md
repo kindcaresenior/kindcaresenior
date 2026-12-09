@@ -1,6 +1,6 @@
 # TASK-777 — Licença do projeto: AGPL-3.0
 
-**Status:** Implementada — validação local concluída.\
+**Status:** Concluída (na `develop`, `76f0321`).\
 **Branch:** `feature/TASK-777-agpl-license`\
 **Bloqueia:** TASK-754a (as cláusulas de licença dos Termos citam a licença publicada).\
 **Referências:** `LICENSING.md`, `deploy/web/deploy.sh`, `deploy/deploy.env.example`, `web/.env.example`, `api/composer.json`, `web/package.json`, `README.md`, `CONTRIBUTING.md`, `web/src/modules/landing/`.

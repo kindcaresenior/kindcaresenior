@@ -1,6 +1,6 @@
 # TASK-754a — Página pública de Termos de Uso
 
-**Status:** Planejada — decisões tomadas; aguardando a TASK-777 (licença).\
+**Status:** Planejada — decisões tomadas, pronta para iniciar (TASK-777 concluída).\
 **Branch:** `feature/TASK-754a-terms-of-use`\
 **Depende de:** TASK-775 (nome Kalea Senior em `common.brand`), TASK-777 (licença AGPL-3.0 publicada).\
 **Referências:** [texto sugerido](assets/TASK-754a-terms-draft.md), `web/src/router/index.ts`, `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/home/views/Home.vue`, `web/src/modules/help/views/DocumentationView.vue` (modelo de página pública).
