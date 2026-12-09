@@ -477,10 +477,11 @@ function retryResidents() {
           href="#"
         >{{ t("home.dashboard.footerPrivacy") }}</a
         >
-        <a
+        <RouterLink
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
-          href="#"
-        >{{ t("home.dashboard.footerTerms") }}</a
+          :to="{ name: 'terms' }"
+          data-test="dashboard-terms"
+        >{{ t("home.dashboard.footerTerms") }}</RouterLink
         >
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"

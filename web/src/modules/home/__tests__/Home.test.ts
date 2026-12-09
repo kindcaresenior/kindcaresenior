@@ -110,6 +110,12 @@ describe("Dashboard (HomeView)", () => {
     vi.unstubAllEnvs();
   });
 
+  it("links the Terms of Use in the footer", () => {
+    const terms = mountHome().get("[data-test='dashboard-terms']");
+    expect(terms.text()).toBe("Termos de Uso");
+    expect(terms.attributes("data-to")).toBe("terms");
+  });
+
   const repositoryUrl = "https://github.com/example/kalea";
   const sourceUrl = `${repositoryUrl}/tree/v1.0.0`;
   it.each([

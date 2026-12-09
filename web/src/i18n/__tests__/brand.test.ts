@@ -7,9 +7,9 @@ import { SUPPORTED_LOCALES, createI18nInstance } from "@/i18n";
 import { messages as en } from "@/i18n/catalogs/en";
 import { messages as ptBR } from "@/i18n/catalogs/pt-BR";
 
-type Messages = { [key: string]: string | string[] | Messages };
+type Messages = { [key: string]: string | Messages | (string | Messages)[] };
 
-function keysCitingBrand(source: Messages | string[], prefix = ""): string[] {
+function keysCitingBrand(source: Messages | (string | Messages)[], prefix = ""): string[] {
   return Object.entries(source).flatMap(([key, value]) => {
     const path = prefix ? `${prefix}.${key}` : key;
     if (typeof value === "string") return value.includes("@:{'common.brand'}") ? [path] : [];
@@ -19,7 +19,7 @@ function keysCitingBrand(source: Messages | string[], prefix = ""): string[] {
 
 const BRAND_KEYS = keysCitingBrand(ptBR as Messages);
 
-function keysWithBrandParam(source: Messages | string[], prefix = ""): string[] {
+function keysWithBrandParam(source: Messages | (string | Messages)[], prefix = ""): string[] {
   return Object.entries(source).flatMap(([key, value]) => {
     const path = prefix ? `${prefix}.${key}` : key;
     if (typeof value === "string") return value.includes("{brand}") ? [path] : [];

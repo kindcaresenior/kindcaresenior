@@ -206,9 +206,9 @@ const goToLogin = () => {
           <a v-if="issuesUrl" class="footer-link" href="#comunidade">{{ t("landing.community.title") }}</a>
           <a v-if="repositoryUrl" class="footer-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
           <SourceCodeLink class="footer-link" />
-          <!-- Viram links com as rotas da TASK-754a (Termos) e da TASK-754b (Privacidade). -->
+          <!-- Vira link com a rota da TASK-754b (Privacidade). -->
           <span>{{ t("landing.footer.privacy") }}</span>
-          <span>{{ t("landing.footer.terms") }}</span>
+          <RouterLink class="footer-link" :to="{ name: 'terms' }">{{ t("landing.footer.terms") }}</RouterLink>
         </div>
         <div class="footer-copy">{{ t("landing.footer.copyright", { year: new Date().getFullYear() }) }}</div>
       </div>
