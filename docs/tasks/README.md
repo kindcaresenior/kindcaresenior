@@ -297,7 +297,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-752](completed/TASK-752-landing-fixes.md) | **Web:** página inicial sem links mortos no rodapé (ocultos até a 754/755), "Acessar Portal" como botão principal, textos dos cards fiéis ao sistema, `<header>`/`<main>`/`aria-expanded` e descrição + Open Graph no `index.html` (`og:url`/`og:image` absolutos por `VITE_PUBLIC_URL`) | Concluída (mergeada na `develop`, `01c9642`, com a TASK-751) | `fix/TASK-751-landing-repository-url` |
 | [TASK-753](completed/TASK-753-landing-content.md) | **Web:** landing focada na rotina das casas de repouso, com comparativo antes/depois, quatro benefícios, documentação, GitHub e comunidade conforme disponibilidade | Concluída (na `develop`, `ac79089`; em produção) | `feature/TASK-753-landing-content` |
 | [TASK-754a](completed/TASK-754a-terms-of-use-page.md) | **Web:** página pública de Termos de Uso | Concluída (na `develop`, `4c0e38f`) | `feature/TASK-754a-terms-of-use` |
-| [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — aguardando conteúdo | `feature/TASK-754b-privacy` |
+| [TASK-754b](TASK-754b-privacy-page.md) | **Web:** página pública de Privacidade | Planejada — pronta para iniciar | `feature/TASK-754b-privacy` |
 | [TASK-755](completed/TASK-755-documentation-page.md) | **Web:** guia de uso público em `/documentacao`, também em `/ajuda` | Concluída (na `develop`, 755a, 755b e 755c) | — |
 | [TASK-755a](completed/TASK-755a-guide-foundation.md) | **Web:** rotas, índice, componente do guia e a área Emergência como modelo | Concluída (na `develop`, `b58fdfd`) | `feature/TASK-755a-guide-foundation` |
 | [TASK-755b](completed/TASK-755b-guide-screenshots.md) | **Web:** capturas da versão atual com dados de demonstração e o script que as gera | Concluída (na `develop`, `dfcbf0b`) | `feature/TASK-755b-guide-screenshots` |
@@ -329,6 +329,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-775](completed/TASK-775-rename-to-kalea-senior.md) | **API + Web + Docs:** novo nome do produto, Kalea Senior, na interface, e-mails e documentação | Concluída (na `develop`, `5f07085`) | `feat/TASK-775-rename-kalea-senior` |
 | [TASK-776](completed/TASK-776-landing-about-section.md) | **Web:** seção "Sobre" na landing, ligando família e alegria à gestão da ILPI | Concluída (na `develop`, `a995e91`) | `feature/TASK-776-landing-about` |
 | [TASK-777](completed/TASK-777-agpl-license.md) | **Docs + Web:** licença AGPL-3.0 (`LICENSE`, `composer.json`/`package.json`, README, DCO) e link para o código-fonte nos rodapés | Concluída (na `develop`, `76f0321`) | `feature/TASK-777-agpl-license` |
+| [TASK-778](TASK-778-self-hosted-fonts.md) | **Web:** fontes (Nunito Sans e Material Symbols) servidas pela própria instalação, sem Google Fonts | Planejada — decisões pendentes | `feature/TASK-778-self-hosted-fonts` |
 
 #### Dependências
 
