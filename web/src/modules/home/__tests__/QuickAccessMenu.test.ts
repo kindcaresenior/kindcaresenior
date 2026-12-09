@@ -39,8 +39,19 @@ afterEach(() => {
 });
 
 describe("quick access items by role", () => {
-  it.each([[["caregiver"]], [["nurse"]], [["head_nurse", "nurse"]], [["admin"]]])(
-    "%j sees the four shortcuts in order",
+  it("caregiver sees the four routine shortcuts, without separator or new resident", async () => {
+    const { wrapper } = await mountMenu(["caregiver"]);
+    expect(items(wrapper).map((item) => item.text())).toEqual([
+      "assignmentEvoluções",
+      "medicationAgenda de Medicamentos",
+      "restaurantRefeição",
+      "water_dropHidratação",
+    ]);
+    expect(wrapper.find("[data-test='quick-access-separator']").exists()).toBe(false);
+  });
+
+  it.each([[["nurse"]], [["head_nurse", "nurse"]], [["admin"]]])(
+    "%j also sees new resident last, after a separator",
     async (roles) => {
       const { wrapper } = await mountMenu(roles);
       expect(items(wrapper).map((item) => item.text())).toEqual([
@@ -48,7 +59,11 @@ describe("quick access items by role", () => {
         "medicationAgenda de Medicamentos",
         "restaurantRefeição",
         "water_dropHidratação",
+        "person_addAdicionar residente",
       ]);
+      const children = wrapper.get("[role='menu']").element.children;
+      expect(children[4].getAttribute("role")).toBe("separator");
+      expect(children[5].querySelector("[role='menuitem']")?.getAttribute("data-test")).toBe("quick-access-new-resident");
     },
   );
 
@@ -66,24 +81,26 @@ describe("quick access items by role", () => {
   });
 
   it("points each item at its screen, meal and hydration with their filter", async () => {
-    const { wrapper } = await mountMenu();
+    const { wrapper } = await mountMenu(["admin"]);
     expect(items(wrapper).map((item) => item.attributes("href"))).toEqual([
       "/evolucoes",
       "/medicamentos/agenda",
       "/nutrition/caregiver?registro=meal",
       "/nutrition/caregiver?registro=hydration",
+      "/residentes/novo",
     ]);
   });
 });
 
 describe("quick access button and menu", () => {
-  it("names the button and shows the text only from md up", async () => {
+  it("shows the text on every width, which names the button", async () => {
     const { wrapper } = await mountMenu();
     const button = wrapper.get("[data-test='quick-access-button']");
-    expect(button.attributes("aria-label")).toBe("Acesso rápido");
+    expect(button.attributes("aria-label")).toBeUndefined();
+    expect(button.text()).toBe("boltAcesso rápido");
+    expect(button.find(".hidden").exists()).toBe(false);
     expect(button.attributes("aria-haspopup")).toBe("menu");
     expect(button.attributes("aria-controls")).toBe(wrapper.get("[role='menu']").attributes("id"));
-    expect(button.get("span.hidden").classes()).toContain("md:inline");
   });
 
   it("opens with focus on the first item and closes with a second click", async () => {
@@ -131,6 +148,32 @@ describe("quick access button and menu", () => {
     expect(document.activeElement).toBe(all[3]);
     await menu.trigger("keydown", { key: "Home" });
     expect(document.activeElement).toBe(all[0]);
+  });
+
+  it("skips the separator with the arrows, Home and End", async () => {
+    const { wrapper } = await mountMenu(["nurse"]);
+    await wrapper.get("[data-test='quick-access-button']").trigger("click");
+    await flushPromises();
+    const menu = wrapper.get("[role='menu']");
+    const all = items(wrapper).map((item) => item.element);
+
+    await menu.trigger("keydown", { key: "End" });
+    expect(document.activeElement).toBe(all[4]);
+    await menu.trigger("keydown", { key: "ArrowUp" });
+    expect(document.activeElement).toBe(all[3]);
+    await menu.trigger("keydown", { key: "ArrowDown" });
+    expect(document.activeElement).toBe(all[4]);
+    await menu.trigger("keydown", { key: "ArrowDown" });
+    expect(document.activeElement).toBe(all[0]);
+  });
+
+  it("opens the resident form from the last item", async () => {
+    const { wrapper, router } = await mountMenu(["admin"]);
+    await wrapper.get("[data-test='quick-access-button']").trigger("click");
+    await flushPromises();
+    await wrapper.get("[data-test='quick-access-new-resident']").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.name).toBe("resident-new");
   });
 
   it("closes with Escape and gives the focus back to the button", async () => {
@@ -192,13 +235,14 @@ describe("quick access button and menu", () => {
 
   it("shows the labels in English", async () => {
     setTestLocale("en");
-    const { wrapper } = await mountMenu();
-    expect(wrapper.get("[data-test='quick-access-button']").attributes("aria-label")).toBe("Quick access");
+    const { wrapper } = await mountMenu(["admin"]);
+    expect(wrapper.get("[data-test='quick-access-button']").text()).toBe("boltQuick access");
     expect(items(wrapper).map((item) => item.text())).toEqual([
       "assignmentEvolutions",
       "medicationMedication schedule",
       "restaurantMeal",
       "water_dropHydration",
+      "person_addAdd resident",
     ]);
   });
 });

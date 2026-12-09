@@ -153,7 +153,7 @@ describe("Dashboard (HomeView)", () => {
     expect(card.attributes("data-area")).toBe(area);
     expect(card.text()).toContain(title);
     expect(wrapper.get("[data-test='area-link']").attributes("data-to")).toBe(routeName);
-    for (const test of ["active-card", "attention-card", "medication-card", "summary-section", "activity-card", "new-record-btn"]) {
+    for (const test of ["active-card", "attention-card", "medication-card", "summary-section", "activity-card"]) {
       expect(wrapper.find(`[data-test='${test}']`).exists()).toBe(false);
     }
     expect(wrapper.text()).not.toContain("Indisponível");
@@ -185,8 +185,8 @@ describe("Dashboard (HomeView)", () => {
 
       expect(wrapper.find("[data-test='area-card']").exists()).toBe(false);
       expect(wrapper.find("[data-test='active-card']").exists()).toBe(true);
-      // "Novo Registro" opens the resident form: only admin and nurse (TASK-763).
-      expect(wrapper.find("[data-test='new-record-btn']").exists()).toBe(!roles.includes("caregiver"));
+      // The resident form is a quick access item now (TASK-780): the menu is the only header action.
+      expect(wrapper.find("[data-test='quick-access']").exists()).toBe(true);
       expect(residentsStore.fetchActiveCount).toHaveBeenCalled();
       expect(dashboardStore.loadAttention).toHaveBeenCalled();
       expect(dashboardStore.loadAlerts).toHaveBeenCalled();
@@ -370,14 +370,6 @@ describe("Dashboard (HomeView)", () => {
     });
 
     expect(wrapper.find("[data-test=activity-empty]").exists()).toBe(true);
-  });
-
-  it("botão Novo Registro navega para o cadastro de residente", async () => {
-    const wrapper = mount(HomeView, {
-      global: { plugins: [pinia] },
-    });
-    await wrapper.find("[data-test=new-record-btn]").trigger("click");
-    expect(push).toHaveBeenCalledWith({ name: "resident-new" });
   });
 
   it("link de medicamentos não navega enquanto a rota não existir", async () => {

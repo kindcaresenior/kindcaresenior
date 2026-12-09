@@ -8,6 +8,8 @@ import { INTAKE_KIND_QUERY, NUTRITION_ROUTES } from "@/modules/nutrition/constan
 // "Acesso rápido" do dashboard (TASK-779): atalhos de navegação, sem substituir
 // o menu lateral nem a barra inferior. Cada item aparece só para quem abre a
 // rota (`meta.roles`); sem nenhum item, o componente não renderiza nada.
+// O cadastro de residente fica por último, separado dos atalhos da rotina
+// (TASK-780).
 // Teclado no padrão Menu Button da W3C: Enter/Espaço/setas abrem, setas,
 // Home e End navegam, Esc fecha e volta ao botão, Tab sai e fecha.
 const { t } = useLocale();
@@ -19,6 +21,8 @@ interface QuickAccessItem {
   icon: string;
   routeName: string;
   to: RouteLocationRaw;
+  // Administrative action, after a separator (TASK-780).
+  admin?: boolean;
 }
 
 const ALL_ITEMS: QuickAccessItem[] = [
@@ -38,9 +42,19 @@ const ALL_ITEMS: QuickAccessItem[] = [
     routeName: NUTRITION_ROUTES.intakeRegister,
     to: { name: NUTRITION_ROUTES.intakeRegister, query: { [INTAKE_KIND_QUERY]: "hydration" } },
   },
+  {
+    id: "new-resident",
+    labelKey: "home.dashboard.quickAccess.newResident",
+    icon: "person_add",
+    routeName: "resident-new",
+    to: { name: "resident-new" },
+    admin: true,
+  },
 ];
 
 const items = computed(() => ALL_ITEMS.filter((item) => canAccess(item.routeName)));
+const routineItems = computed(() => items.value.filter((item) => !item.admin));
+const adminItems = computed(() => items.value.filter((item) => item.admin));
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
@@ -138,13 +152,12 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocumentPoin
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="menuId"
-      :aria-label="t('home.dashboard.quickAccess.label')"
       data-test="quick-access-button"
       @click="toggle"
       @keydown="onButtonKeydown"
     >
       <span class="material-symbols-outlined" aria-hidden="true">bolt</span>
-      <span class="hidden md:inline">{{ t("home.dashboard.quickAccess.label") }}</span>
+      <span>{{ t("home.dashboard.quickAccess.label") }}</span>
     </button>
 
     <ul
@@ -157,7 +170,26 @@ onBeforeUnmount(() => document.removeEventListener("pointerdown", onDocumentPoin
       data-test="quick-access-menu"
       @keydown="onMenuKeydown"
     >
-      <li v-for="item in items" :key="item.id" role="none">
+      <li v-for="item in routineItems" :key="item.id" role="none">
+        <RouterLink
+          :to="item.to"
+          role="menuitem"
+          tabindex="-1"
+          class="flex min-h-11 items-center gap-3 rounded-sm px-3 text-on-surface hover:bg-surface-container-low focus:bg-surface-container-low focus:outline-none"
+          :data-test="`quick-access-${item.id}`"
+          @click="closeMenu(false)"
+        >
+          <span class="material-symbols-outlined text-primary" aria-hidden="true">{{ item.icon }}</span>
+          <span class="body-md">{{ t(item.labelKey) }}</span>
+        </RouterLink>
+      </li>
+      <li
+        v-if="routineItems.length && adminItems.length"
+        role="separator"
+        class="my-1 border-t border-outline-variant/40"
+        data-test="quick-access-separator"
+      />
+      <li v-for="item in adminItems" :key="item.id" role="none">
         <RouterLink
           :to="item.to"
           role="menuitem"
