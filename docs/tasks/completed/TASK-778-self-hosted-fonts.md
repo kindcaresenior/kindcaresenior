@@ -1,8 +1,8 @@
 # TASK-778 — Fontes servidas pela própria instalação
 
-**Status:** Em andamento — decisões tomadas (09/12/2026).
+**Status:** Concluída (na `develop`, `360f0c0`).
 **Branch:** `feature/TASK-778-self-hosted-fonts`
-**Referências:** `web/src/style.css`, [`web/src/assets/fonts/README.md`](../../web/src/assets/fonts/README.md) (origem dos arquivos e como gerá-los de novo), [TASK-754b](completed/TASK-754b-privacy-page.md) (seção 9.3 da Política de Privacidade).
+**Referências:** `web/src/style.css`, [`web/src/assets/fonts/README.md`](../../../web/src/assets/fonts/README.md) (origem dos arquivos e como gerá-los de novo), [TASK-754b](TASK-754b-privacy-page.md) (seção 9.3 da Política de Privacidade).
 
 ## Contexto
 
@@ -42,10 +42,10 @@ Servir os arquivos pela própria instalação elimina o envio ao Google e a depe
 
 ## Critérios de aceite
 
-- [ ] Nenhuma página carrega recursos do Google Fonts.
-- [ ] Texto e ícones aparecem iguais aos de hoje, inclusive o tamanho dos ícones com utilitárias do Tailwind (`text-base`, `text-[18px]`), os trechos com pesos 500, 800 e 900 e os ícones com `.fill-icon`.
-- [ ] Os arquivos de fonte entram no build e as licenças estão no repositório.
-- [ ] A Política de Privacidade não menciona mais o Google Fonts, em pt-BR e en.
-- [ ] `npm run test`, `npm run lint` e o build passam.
+- [x] Nenhuma página carrega recursos do Google Fonts.
+- [x] Texto e ícones aparecem iguais aos de hoje, inclusive o tamanho dos ícones com utilitárias do Tailwind (`text-base`, `text-[18px]`), os trechos com pesos 500, 800 e 900 e os ícones com `.fill-icon`.
+- [x] Os arquivos de fonte entram no build e as licenças estão no repositório.
+- [x] A Política de Privacidade não menciona mais o Google Fonts, em pt-BR e en.
+- [x] `npm run test`, `npm run lint` e o build passam.
 
 **Fora do escopo:** trocar as fontes ou os ícones por outros, e mudar o design.

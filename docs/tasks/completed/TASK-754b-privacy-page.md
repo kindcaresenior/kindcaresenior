@@ -2,7 +2,7 @@
 
 **Status:** Concluída (na `develop`, `fde547b`).
 **Branch:** `feature/TASK-754b-privacy`
-**Referências:** [texto sugerido](../assets/TASK-754b-privacy-draft.md), [TASK-754a](TASK-754a-terms-of-use-page.md) (módulo `legal`, `LegalPageLayout`), [TASK-777](TASK-777-agpl-license.md) (variáveis `VITE_*` no deploy), [TASK-778](../TASK-778-self-hosted-fonts.md) (fontes locais).
+**Referências:** [texto sugerido](../assets/TASK-754b-privacy-draft.md), [TASK-754a](TASK-754a-terms-of-use-page.md) (módulo `legal`, `LegalPageLayout`), [TASK-777](TASK-777-agpl-license.md) (variáveis `VITE_*` no deploy), [TASK-778](TASK-778-self-hosted-fonts.md) (fontes locais).
 
 ## Contexto
 
