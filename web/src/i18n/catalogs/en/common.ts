@@ -5,6 +5,7 @@
 // o teste falha. É isso que torna "adicionar um novo idioma" previsível.
 export default {
   common: {
+    sourceCode: "Source code (AGPL-3.0)",
     brand: "Kalea Senior",
     actions: {
       add: "Add",

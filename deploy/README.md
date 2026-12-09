@@ -33,6 +33,8 @@ Os scripts rodam a partir de qualquer pasta. Use uma chave SSH (hPanel → Avan�
 - No deploy da TASK-758c, quem estiver há mais de 12 horas sem usar o sistema, ou conectado há mais de 7 dias, precisa entrar de novo. Avise a equipe antes. Para outros prazos, defina `AUTH_SESSION_IDLE_MINUTES` e `AUTH_SESSION_MAX_MINUTES` (em minutos) no `.env` do servidor antes de publicar.
 - O `rsync --delete` remove do servidor arquivos que não existem mais no repositório, exceto os listados em `api/rsync-exclude.txt`. Antes de mexer nessa lista, rode com `--dry-run`.
 - A página inicial só mostra os links do GitHub quando `VITE_REPOSITORY_URL` está definida, em `deploy/deploy.env` ou em `web/.env` (TASK-751). Sem ela, os links somem.
+- Para o link **Código-fonte (AGPL-3.0)** nos rodapés, use `VITE_SOURCE_CODE_URL` no `deploy/deploy.env` ou no `web/.env`. Aponte para o código correspondente à versão implantada, como uma tag, um commit ou um arquivo com o código-fonte. Preserve a URL raiz em `VITE_REPOSITORY_URL`, usada pelos links do GitHub e de sugestões.
+- Sem `VITE_SOURCE_CODE_URL`, os rodapés usam `VITE_REPOSITORY_URL` como contingência. Use essa configuração apenas se a raiz der acesso ao código correspondente à versão implantada. Para versões modificadas, disponibilize esse código aos usuários da instalação. Os links de código-fonte ficam ocultos quando as duas variáveis estão vazias.
 - As prévias de link (Open Graph) usam endereços absolutos a partir de `VITE_PUBLIC_URL`, que por padrão é `https://$WEB_DOMAIN` (TASK-752). Defina-a em `deploy/deploy.env` só se o site for servido em outro endereço.
 - Os scripts publicam o que está no disco, inclusive mudanças sem commit (eles avisam). Publique a partir de um commit da `develop` ou da `main`.
 

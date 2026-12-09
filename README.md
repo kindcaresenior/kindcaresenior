@@ -18,10 +18,20 @@ de comunicação com familiares.
 - **Lint frontend**: ESLint + Prettier
 - **Integração Contínua**: GitHub Actions (backend + frontend)
 
+## Licença
+
+Copyright (C) 2026 Marcelo Nenzinho (mcneillbr).
+
+O código do Kalea Senior é distribuído sob a **GNU Affero General Public
+License, versão 3 ou qualquer versão posterior** (`AGPL-3.0-or-later`).
+Consulte o arquivo [LICENSE](LICENSE) para o texto integral da versão 3.
+A marca Kalea Senior fica fora dessa licença.
+
 ## Estrutura do repositório
 
 ```
 kindcaresenior/
+├── LICENSE                     # GNU Affero General Public License v3.0
 ├── api/                        # Laravel — API REST
 │   ├── app/
 │   │   ├── Models/
@@ -53,7 +63,6 @@ kindcaresenior/
 └── docs/
     ├── ARCHITECTURE.md
     ├── ROADMAP.md
-    ├── LICENSING.md
     ├── CONTRIBUTING.md
     └── agent-tasks/            # backlog de tarefas prontas para agentes de IA
         ├── fase-0-fundacao/

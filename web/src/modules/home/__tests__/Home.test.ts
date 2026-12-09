@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { reactive } from "vue";
@@ -105,6 +105,25 @@ describe("Dashboard (HomeView)", () => {
   // TASK-736: só os papéis da DashboardPolicy recebem os dados; os outros veem a própria área.
   const RouterLinkStub = { props: ["to"], template: "<a :data-to='to.name'><slot /></a>" };
   const mountHome = () => mount(HomeView, { global: { plugins: [pinia], stubs: { RouterLink: RouterLinkStub } } });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const repositoryUrl = "https://github.com/example/kalea";
+  const sourceUrl = `${repositoryUrl}/tree/v1.0.0`;
+  it.each([
+    [repositoryUrl, sourceUrl, sourceUrl],
+    [repositoryUrl, "   ", repositoryUrl],
+    ["", sourceUrl, sourceUrl],
+    ["", "", undefined],
+  ])("uses the expected source link with repository %j and source %j", (repository, source, expected) => {
+    vi.stubEnv("VITE_REPOSITORY_URL", repository);
+    vi.stubEnv("VITE_SOURCE_CODE_URL", source);
+    const links = mountHome().findAll("footer a")
+      .filter((link) => link.text() === "Código-fonte (AGPL-3.0)");
+    expect(links.map((link) => link.attributes("href"))).toEqual(expected ? [expected] : []);
+  });
 
   it.each([
     [["doctor"], "emergency", "emergency-contacts", "Contatos de emergência"],
