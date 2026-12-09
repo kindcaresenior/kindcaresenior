@@ -326,8 +326,8 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-772](completed/TASK-772-mariadb-concurrency-check.md) | **API:** conferir em MariaDB as travas da saída do residente (TASK-770) e do fechamento da instituição (TASK-765) | Concluída (na `develop`, `d3b4aa1`) | `test/TASK-772-mariadb-concurrency-check` |
 | [TASK-773](completed/TASK-773-dead-auth-provider-and-handler.md) | **API:** remover o provider e o handler sem uso, eliminar checagens de instituição redundantes e padronizar o 404 de model ausente | Concluída (na `develop`, `24cc992`) | `fix/TASK-773-dead-auth-provider-and-handler` |
 | [TASK-774](completed/TASK-774-api-authorization-and-validation-cleanup.md) | **API:** padronizar autorização nos controllers e validação das listagens preservando a precedência das respostas | Concluída (na `develop`, `1bf4ecf`) | `refactor/TASK-774-api-authorization-and-validation-cleanup` |
-| [TASK-775](TASK-775-rename-to-kalea-senior.md) | **API + Web + Docs:** novo nome do produto, Kalea Senior, na interface, e-mails e documentação | Implementada — validação local concluída | `feat/TASK-775-rename-kalea-senior` |
-| [TASK-776](TASK-776-landing-about-section.md) | **Web:** seção "Sobre" na landing, ligando família e alegria à gestão da ILPI | Implementada — validação local concluída | `feature/TASK-776-landing-about` |
+| [TASK-775](completed/TASK-775-rename-to-kalea-senior.md) | **API + Web + Docs:** novo nome do produto, Kalea Senior, na interface, e-mails e documentação | Concluída (na `develop`, `5f07085`) | `feat/TASK-775-rename-kalea-senior` |
+| [TASK-776](completed/TASK-776-landing-about-section.md) | **Web:** seção "Sobre" na landing, ligando família e alegria à gestão da ILPI | Concluída (na `develop`, `a995e91`) | `feature/TASK-776-landing-about` |
 | [TASK-777](TASK-777-agpl-license.md) | **Docs + Web:** licença AGPL-3.0 (`LICENSE`, `composer.json`/`package.json`, README, DCO) e link para o código-fonte nos rodapés | Planejada — pronta para iniciar (D0 confirmada, D1 = B, D2 = A, D3 = A) | `feature/TASK-777-agpl-license` |
 
 #### Dependências

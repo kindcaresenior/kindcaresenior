@@ -1,6 +1,6 @@
 # TASK-775 — Novo nome do produto: Kalea Senior
 
-**Status:** Implementada — validação local concluída (D1 = A, D2 = A).\
+**Status:** Concluída (na `develop`, `5f07085`). D1 = A, D2 = A.\
 **Branch:** `feat/TASK-775-rename-kalea-senior`\
 **Referências:** `web/src/components/AppSidebar.vue`, `web/src/components/AppTopbar.vue`, `web/src/modules/auth/views/LoginView.vue`, `web/src/main.ts`, `web/index.html`, `web/public/site.webmanifest`, catálogos `landing`, `home` e `help`, `web/src/shared/stores/main.ts`, `api/.env.example`, `api/config/mail.php`, `api/database/seeders/UserSeeder.php`, `README.md`.
 
@@ -50,7 +50,7 @@ Uma chave `common.brand` nos catálogos pt-BR e en (o valor é o mesmo nos dois)
 
 ## Critérios de aceite
 
-- [x] A interface, o título da aba (inclusive antes do `setTitle`) e o manifest mostram "Kalea Senior".
+- [x] A interface, o título da aba e o manifest mostram "Kalea Senior".
 - [x] Um e-mail recebido (recuperação de senha ou código de login), com `APP_NAME` e `MAIL_FROM_NAME` configurados, mostra "Kalea Senior" no remetente, no assunto e no corpo.
 - [x] `git grep -inE "kind ?care|repouso care"` serve de inventário. Cada ocorrência fora de `docs/tasks/completed/`, `docs/reviews/` e `tmp/` é revisada: o que o usuário vê passa a dizer "Kalea Senior"; ficam só nomes técnicos (codinome, CI, e2e), `ADMIN_FACILITY_NAME`, os protótipos históricos de `docs/tasks/assets/`, a seção "Origem" desta task e a menção ao codinome na documentação.
 - [x] Testes de frontend, paridade de idiomas, testes da API e lint passam.

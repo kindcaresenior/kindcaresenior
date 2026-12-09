@@ -1,6 +1,6 @@
 # TASK-776 — Seção "Sobre" na landing
 
-**Status:** Implementada — validação local concluída (D1, D2 = B, D3).\
+**Status:** Concluída (na `develop`, `a995e91`). D1, D2 = B, D3.\
 **Branch:** `feature/TASK-776-landing-about`\
 **Depende de:** TASK-775 (nome Kalea Senior e chave `common.brand`).\
 **Referências:** `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/landing/messages.ts`, `web/src/modules/landing/__tests__/LandingView.test.ts`.
