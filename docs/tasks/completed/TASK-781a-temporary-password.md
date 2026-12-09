@@ -1,8 +1,8 @@
 # TASK-781a — Senha provisória, troca obrigatória e política de senha
 
-**Status:** Planejada — revisada, pronta para iniciar.
+**Status:** Concluída (na `develop`, `84802e0`).
 **Branch:** `feature/TASK-781a-temporary-password`
-**Visão geral:** [TASK-781](TASK-781-account-first-access.md) (decisões D1–D19).
+**Visão geral:** [TASK-781](../TASK-781-account-first-access.md) (decisões D1–D19).
 **Referências:** `api/app/Services/UserService.php` (`create`, `update`, `changeOwnPassword`), `api/app/Services/EmployeeService.php` (validações em `create`, `update`, `requirePassword`; `linkUser`), `api/app/Services/PasswordRecoveryService.php` (`reset`), `api/app/Http/Requests/{StoreUserRequest,UpdateUserRequest,UpdateOwnPasswordRequest,ResetPasswordRequest}.php`, `api/app/Rules/PlaintextPassword.php`, `api/app/Http/Controllers/Auth/LoginController.php` e serviço de login, `api/app/Http/Middleware/EnsureActiveUser.php`, `api/routes/api.php`, seeders e `UserFactory`, `web/src/shared/stores/auth.ts`, `web/src/router/index.ts`, `web/src/App.vue`, `web/src/shared/http.ts`, telas de usuários, funcionários, Configurações e redefinição de senha.
 
 ## Contexto
@@ -47,14 +47,14 @@ Hoje quem cria a conta conhece a senha da pessoa para sempre, e a regra de senha
 
 ## Critérios de aceite
 
-- [ ] Usuário criado pela tela de usuários, por "Criar acesso" ou pelo seeder do primeiro admin entra e cai em `/primeiro-acesso`; outras chamadas autenticadas respondem 403 `password_change_required`.
-- [ ] A troca no primeiro acesso não pede a senha atual, recusa a provisória como nova senha e, depois de concluída, a provisória não entra mais.
-- [ ] Senha provisória vencida não entra, nem pelo login com código por e-mail; vencida com a tela aberta, a troca é recusada e a sessão termina; a mensagem orienta; a recuperação por e-mail resolve.
-- [ ] Se o administrador redefine a senha enquanto a pessoa está na tela de primeiro acesso, a troca dela é recusada (o token já não existe) e prevalece a senha do administrador.
-- [ ] Redefinição pelo administrador liga a pendência e o prazo; o administrador alterando a própria senha não liga; o link de recuperação desliga.
-- [ ] Vincular usuário existente a funcionário não muda nada da senha.
-- [ ] Todos os pontos que gravam senha usam a mesma regra: aceitam senha de 8 a 64 caracteres sem tipos obrigatórios, recusam 7 e 65 caracteres, mais de 72 bytes e senha da lista.
-- [ ] Testes Pest: regra (tamanho, bytes, lista, normalização), middleware, cada ponto que liga e desliga, vencimento no login com senha e com código, troca concorrente com redefinição pelo administrador, login e RBAC. Testes Vitest: guard, interceptor, tela, mensagens.
-- [ ] `docs/modules/usuarios-e-funcionarios.md` passa de "Planejada" para "Implementada".
+- [x] Usuário criado pela tela de usuários, por "Criar acesso" ou pelo seeder do primeiro admin entra e cai em `/primeiro-acesso`; outras chamadas autenticadas respondem 403 `password_change_required`.
+- [x] A troca no primeiro acesso não pede a senha atual, recusa a provisória como nova senha e, depois de concluída, a provisória não entra mais.
+- [x] Senha provisória vencida não entra, nem pelo login com código por e-mail; vencida com a tela aberta, a troca é recusada e a sessão termina; a mensagem orienta; a recuperação por e-mail resolve.
+- [x] Se o administrador redefine a senha enquanto a pessoa está na tela de primeiro acesso, a troca dela é recusada (o token já não existe) e prevalece a senha do administrador.
+- [x] Redefinição pelo administrador liga a pendência e o prazo; o administrador alterando a própria senha não liga; o link de recuperação desliga.
+- [x] Vincular usuário existente a funcionário não muda nada da senha.
+- [x] Todos os pontos que gravam senha usam a mesma regra: aceitam senha de 8 a 64 caracteres sem tipos obrigatórios, recusam 7 e 65 caracteres, mais de 72 bytes e senha da lista.
+- [x] Testes Pest: regra (tamanho, bytes, lista, normalização), middleware, cada ponto que liga e desliga, vencimento no login com senha e com código, troca concorrente com redefinição pelo administrador, login e RBAC. Testes Vitest: guard, interceptor, tela, mensagens.
+- [x] `docs/modules/usuarios-e-funcionarios.md` passa de "Planejada" para "Implementada".
 
 **Fora do escopo:** aceite dos Termos (781b), convite (781c), segundo fator (782), senha provisória gerada pelo sistema, histórico e expiração periódica.
