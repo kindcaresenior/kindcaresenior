@@ -1,8 +1,8 @@
 # TASK-779 — Menu "Acesso rápido" no dashboard
 
-**Status:** Planejada — decisões tomadas, pronta para iniciar.
+**Status:** Concluída (na `develop`, `2fb3bc3`).
 **Branch:** `feature/TASK-779-dashboard-quick-access`
-**Referências:** `web/src/modules/home/views/Home.vue` (cabeçalho, linhas 129–150), `web/src/modules/nutrition/views/CaregiverMobileView.vue` e `components/caregiver/CaregiverResidentCard.vue` (tela de registro), `web/src/router/access.ts` (`useRouteAccess`), `web/src/modules/medications/views/components/MedicationScheduleCard.vue` (menu com `aria-haspopup`, modelo), [TASK-737](completed/TASK-737-mobile-shortcuts-and-polish.md) (atalho de refeição e hidratação).
+**Referências:** `web/src/modules/home/views/Home.vue` (cabeçalho, linhas 129–150), `web/src/modules/nutrition/views/CaregiverMobileView.vue` e `components/caregiver/CaregiverResidentCard.vue` (tela de registro), `web/src/router/access.ts` (`useRouteAccess`), `web/src/modules/medications/views/components/MedicationScheduleCard.vue` (menu com `aria-haspopup`, modelo), [TASK-737](TASK-737-mobile-shortcuts-and-polish.md) (atalho de refeição e hidratação).
 
 ## Contexto
 
@@ -61,16 +61,16 @@ O cuidador, o enfermeiro (e o enfermeiro-chefe) e o administrador veem os 4 iten
 
 ## Critérios de aceite
 
-- [ ] O botão **Refeição e hidratação** não aparece mais no cabeçalho do dashboard.
-- [ ] O cuidador vê o menu com Evoluções, Agenda de Medicamentos, Refeição e Hidratação, e cada item abre a tela correta.
-- [ ] Pelo item **Hidratação**, cada cartão mostra só o botão de hidratação e o título diz "Registrar hidratação"; pelo item **Refeição**, o equivalente para refeição.
-- [ ] Sem o parâmetro, ou com valor desconhecido, a tela de registro mostra os dois botões, como hoje; o link **Mostrar os dois registros** tira o filtro.
-- [ ] Trocar só a query na mesma rota atualiza os botões e o título, sem recarregar a lista e sem novas consultas.
-- [ ] O nutricionista vê só Refeição e Hidratação; cozinha, médico e familiar não veem o botão do menu.
-- [ ] No celular o botão mostra só o ícone, com nome acessível; no desktop mostra ícone e texto.
-- [ ] Teclado: Enter/Espaço abrem o menu com foco no primeiro item; setas, Home e End navegam; Enter abre o item; Esc fecha e devolve o foco ao botão; Tab e Shift+Tab fecham o menu e seguem a ordem da página; clicar fora fecha. `aria-expanded` acompanha o estado.
-- [ ] Textos em pt-BR e en; o teste de paridade passa.
-- [ ] Testes do `Home` cobrem os itens por papel (com `createAppTestRouter()`) e a navegação de cada item, com o parâmetro certo; testes da `CaregiverMobileView` cobrem cada filtro, a ausência dele, valor desconhecido, o link que tira o filtro e a troca de filtro: `router.push` só da query na mesma rota, conferindo título e botões e que a lista não foi carregada de novo (nenhuma chamada extra ao store/API).
-- [ ] `npm run test` e `npm run lint` passam.
+- [x] O botão **Refeição e hidratação** não aparece mais no cabeçalho do dashboard.
+- [x] O cuidador vê o menu com Evoluções, Agenda de Medicamentos, Refeição e Hidratação, e cada item abre a tela correta.
+- [x] Pelo item **Hidratação**, cada cartão mostra só o botão de hidratação e o título diz "Registrar hidratação"; pelo item **Refeição**, o equivalente para refeição.
+- [x] Sem o parâmetro, ou com valor desconhecido, a tela de registro mostra os dois botões, como hoje; o link **Mostrar os dois registros** tira o filtro.
+- [x] Trocar só a query na mesma rota atualiza os botões e o título, sem recarregar a lista e sem novas consultas.
+- [x] O nutricionista vê só Refeição e Hidratação; cozinha, médico e familiar não veem o botão do menu.
+- [x] No celular o botão mostra só o ícone, com nome acessível; no desktop mostra ícone e texto.
+- [x] Teclado: Enter/Espaço abrem o menu com foco no primeiro item; setas, Home e End navegam; Enter abre o item; Esc fecha e devolve o foco ao botão; Tab e Shift+Tab fecham o menu e seguem a ordem da página; clicar fora fecha. `aria-expanded` acompanha o estado.
+- [x] Textos em pt-BR e en; o teste de paridade passa.
+- [x] Testes do `Home` cobrem os itens por papel (com `createAppTestRouter()`) e a navegação de cada item, com o parâmetro certo; testes da `CaregiverMobileView` cobrem cada filtro, a ausência dele, valor desconhecido, o link que tira o filtro e a troca de filtro: `router.push` só da query na mesma rota, conferindo título e botões e que a lista não foi carregada de novo (nenhuma chamada extra ao store/API).
+- [x] `npm run test` e `npm run lint` passam.
 
 **Fora do escopo:** outras mudanças na tela de registro além do filtro da D5 (por exemplo, abrir o registro direto, sem escolher o residente), atalhos de ação (por exemplo, começar uma evolução já com o residente escolhido), mudar o menu lateral ou a barra inferior, e renomear o botão **Novo Registro** (ele abre o cadastro de residente; o nome pode virar "Novo residente" em outra task).
