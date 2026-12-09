@@ -330,6 +330,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-776](completed/TASK-776-landing-about-section.md) | **Web:** seção "Sobre" na landing, ligando família e alegria à gestão da ILPI | Concluída (na `develop`, `a995e91`) | `feature/TASK-776-landing-about` |
 | [TASK-777](completed/TASK-777-agpl-license.md) | **Docs + Web:** licença AGPL-3.0 (`LICENSE`, `composer.json`/`package.json`, README, DCO) e link para o código-fonte nos rodapés | Concluída (na `develop`, `76f0321`) | `feature/TASK-777-agpl-license` |
 | [TASK-778](completed/TASK-778-self-hosted-fonts.md) | **Web:** fontes (Nunito Sans e Material Symbols) servidas pela própria instalação, sem Google Fonts | Concluída (na `develop`, `360f0c0`) | `feature/TASK-778-self-hosted-fonts` |
+| [TASK-779](TASK-779-dashboard-quick-access.md) | **Web:** menu "Acesso rápido" no dashboard (Evoluções, Agenda de Medicamentos, Refeição, Hidratação), por papel, no lugar do botão "Refeição e hidratação"; filtro de registro na tela do cuidador | Planejada — pronta para iniciar | `feature/TASK-779-dashboard-quick-access` |
 
 #### Dependências
 
