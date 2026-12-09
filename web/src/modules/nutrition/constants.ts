@@ -18,6 +18,17 @@ export const NUTRITION_ROUTES = {
   intakeRegister: "nutrition-intake-register",
 } as const;
 
+// Query of the intake screen that shows a single record (TASK-779): the dashboard
+// quick access opens it with `?registro=meal` or `?registro=hydration`. Without
+// it, or with another value, the screen shows both records.
+export const INTAKE_KIND_QUERY = "registro";
+export const INTAKE_KINDS = ["meal", "hydration"] as const;
+export type IntakeKind = (typeof INTAKE_KINDS)[number];
+
+export function intakeKindFrom(value: unknown): IntakeKind | null {
+  return (INTAKE_KINDS as readonly unknown[]).includes(value) ? (value as IntakeKind) : null;
+}
+
 export const NUTRITION_DASHBOARD_ROLES = ["admin", "nutritionist", "nurse", "caregiver"];
 export const NUTRITION_ENTRY_ROLES = [...NUTRITION_DASHBOARD_ROLES, "kitchen"];
 export const NUTRITION_ENTRY_PATH = "/nutrition";
