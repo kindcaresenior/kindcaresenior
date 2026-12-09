@@ -9,6 +9,7 @@
 // traduz o valor `admin` do UserRole.
 export default {
   common: {
+    sourceCode: "Código-fonte (AGPL-3.0)",
     brand: "Kalea Senior",
     actions: {
       add: "Adicionar",

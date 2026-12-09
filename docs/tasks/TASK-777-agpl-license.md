@@ -1,6 +1,6 @@
 # TASK-777 — Licença do projeto: AGPL-3.0
 
-**Status:** Planejada — decisões tomadas (D0 confirmada, D1 = B, D2 = A, D3 = A), pronta para iniciar.\
+**Status:** Implementada — validação local concluída.\
 **Branch:** `feature/TASK-777-agpl-license`\
 **Bloqueia:** TASK-754a (as cláusulas de licença dos Termos citam a licença publicada).\
 **Referências:** `LICENSING.md`, `deploy/web/deploy.sh`, `deploy/deploy.env.example`, `web/.env.example`, `api/composer.json`, `web/package.json`, `README.md`, `CONTRIBUTING.md`, `web/src/modules/landing/`.
@@ -37,6 +37,10 @@ Autorias diferentes do mantenedor no histórico (`git log --all`, 08/12/2026):
 | `54fc07b` | `Residencial Flowers Garden` | Merge do PR #1 (`kindcaresenior/develop`), sem código próprio |
 
 **Confirmação do mantenedor (08/12/2026):** o `opencode` é uma ferramenta de IA que o próprio mantenedor operou nesses dois commits, e a conta `Residencial Flowers Garden` é dele. Todo o código existente é do mantenedor, que pode publicá-lo sob a AGPL-3.0-or-later. Não há autorização de terceiros a colher.
+
+**Esclarecimento (08/12/2026):** a organização `kindcaresenior` do GitHub foi criada pelo mantenedor dentro da conta da Residencial Flowers Garden só para hospedar o projeto. Não há contrato de trabalho nem de prestação de serviço com a instituição para desenvolver o sistema, e todos os commits são do mantenedor. Onde o repositório está hospedado não define a titularidade do código.
+
+**Aviso de copyright (08/12/2026):** o README traz `Copyright (C) 2026 Marcelo Nenzinho (mcneillbr)`, o mantenedor, que é o titular do código. Se um dia os direitos forem transferidos para uma empresa (por exemplo, a MZHTI Smart Solutions), o aviso muda junto com a transferência formal.
 
 
 ### D1 — Versão da licença — **decidida: B** (08/12/2026)
@@ -77,12 +81,12 @@ A seção 13 da AGPL exige que quem **modifica** o sistema e o oferece pela rede
 
 ## Critérios de aceite
 
-- [ ] `LICENSE` na raiz com o texto integral da AGPL-3.0.
-- [ ] `api/composer.json` e `web/package.json` declaram `AGPL-3.0-or-later`. `composer validate` passa.
-- [ ] `README.md` tem a seção Licença com a ressalva da marca, e o `LICENSING.md` não existe mais.
-- [ ] `CONTRIBUTING.md` explica o DCO e pede `git commit -s`.
-- [ ] `web/.env.example`, `deploy/deploy.env.example` e `deploy/README.md` explicam `VITE_REPOSITORY_URL` (URL raiz) e `VITE_SOURCE_CODE_URL` (código da versão implantada), incluindo quando a raiz basta como contingência.
-- [ ] `deploy/web/deploy.sh` exporta `VITE_SOURCE_CODE_URL` quando definida; um build com as duas variáveis diferentes gera o link de código-fonte com a URL específica e o de sugestões com a raiz.
-- [ ] O link **Código-fonte (AGPL-3.0)** aparece nos dois rodapés: com `VITE_SOURCE_CODE_URL` aponta para ela, sem ela usa `VITE_REPOSITORY_URL`, sem as duas some. O link de sugestões continua `VITE_REPOSITORY_URL` + `/issues`. Um teste usa as duas URLs diferentes (por exemplo, a raiz e uma tag) e confere cada link. Tudo com testes, e as chaves novas existem em pt-BR e en.
+- [x] `LICENSE` na raiz com o texto integral da AGPL-3.0.
+- [x] `api/composer.json` e `web/package.json` declaram `AGPL-3.0-or-later`. `composer validate` passa.
+- [x] `README.md` tem a seção Licença com a ressalva da marca, e o `LICENSING.md` não existe mais.
+- [x] `CONTRIBUTING.md` explica o DCO e pede `git commit -s`.
+- [x] `web/.env.example`, `deploy/deploy.env.example` e `deploy/README.md` explicam `VITE_REPOSITORY_URL` (URL raiz) e `VITE_SOURCE_CODE_URL` (código da versão implantada), incluindo quando a raiz basta como contingência.
+- [x] `deploy/web/deploy.sh` exporta `VITE_SOURCE_CODE_URL` quando definida; um build com as duas variáveis diferentes gera o link de código-fonte com a URL específica e o de sugestões com a raiz.
+- [x] O link **Código-fonte (AGPL-3.0)** aparece nos dois rodapés: com `VITE_SOURCE_CODE_URL` aponta para ela, sem ela usa `VITE_REPOSITORY_URL`, sem as duas some. O link de sugestões continua `VITE_REPOSITORY_URL` + `/issues`. Um teste usa as duas URLs diferentes (por exemplo, a raiz e uma tag) e confere cada link. Tudo com testes, e as chaves novas existem em pt-BR e en.
 
 **Fora do escopo:** cabeçalho de licença em cada arquivo de código, CLA, registro da marca, Termos de Uso (TASK-754a), escolha de licença para a documentação ou para as imagens.

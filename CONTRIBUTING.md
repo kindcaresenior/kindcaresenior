@@ -29,6 +29,14 @@
 - **Frontend**: Composition API (`<script setup>`), TypeScript, ESLint + Prettier.
 - **Commits**: Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`...).
 
+## Certificado de origem das contribuições
+
+Assine cada commit enviado ao projeto com `git commit -s`. O Git inclui a
+linha `Signed-off-by:` com o nome e o e-mail configurados para o commit.
+Com ela, você declara, conforme o [Developer Certificate of Origin 1.1](https://developercertificate.org/),
+que tem o direito de enviar a contribuição sob a licença do projeto,
+a AGPL-3.0-or-later (ver [LICENSE](LICENSE)).
+
 ## Comunidade
 
 Projeto pensado para envolver tanto pessoas de tecnologia quanto profissionais

@@ -19,13 +19,6 @@ async function mountLanding(options: { attachTo?: HTMLElement } = {}) {
   return mount(LandingView, { ...options, global: { plugins: [router] } });
 }
 
-// The three GitHub links: top nav, hero and footer.
-async function repositoryLinks() {
-  const wrapper = await mountLanding();
-  return wrapper.findAll(".nav-link, .hero-actions .btn-link, .footer-link")
-    .filter((link) => link.attributes("target") === "_blank");
-}
-
 describe("LandingView", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -41,6 +34,7 @@ describe("LandingView", () => {
 
   it.each([undefined, "", "   "])("hides the GitHub links when the repository URL is %j", async (url) => {
     vi.stubEnv("VITE_REPOSITORY_URL", url);
+    vi.stubEnv("VITE_SOURCE_CODE_URL", "");
     const wrapper = await mountLanding();
 
     expect(wrapper.findAll("a[target='_blank']")).toHaveLength(0);
@@ -150,14 +144,17 @@ describe("LandingView", () => {
     wrapper.unmount();
   });
 
-  it("points the three GitHub links at the repository URL", async () => {
-    vi.stubEnv("VITE_REPOSITORY_URL", "https://github.com/example/kindcaresenior");
-    const links = await repositoryLinks();
+  it("keeps the GitHub and suggestions links separate from the deployed source", async () => {
+    const repository = "https://github.com/example/kalea";
+    const source = `${repository}/tree/v1.0.0`;
+    vi.stubEnv("VITE_REPOSITORY_URL", repository);
+    vi.stubEnv("VITE_SOURCE_CODE_URL", source);
+    const wrapper = await mountLanding();
 
-    expect(links).toHaveLength(3);
-    for (const link of links) {
-      expect(link.attributes("href")).toBe("https://github.com/example/kindcaresenior");
-      expect(link.attributes("rel")).toBe("noopener");
-    }
+    expect(wrapper.findAll(`a[href='${repository}'][target='_blank'][rel='noopener']`)).toHaveLength(3);
+    expect(wrapper.get("#comunidade a").attributes("href")).toBe(`${repository}/issues`);
+    const sourceLink = wrapper.get(`footer a[href='${source}']`);
+    expect(sourceLink.text()).toBe("Código-fonte (AGPL-3.0)");
+    expect(sourceLink.attributes("rel")).toBe("noopener");
   });
 });

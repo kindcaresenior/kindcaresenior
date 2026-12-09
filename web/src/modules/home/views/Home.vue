@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import SourceCodeLink from "@/components/SourceCodeLink.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
 import { useRouteAccess } from "@/router/access";
@@ -469,7 +470,8 @@ function retryResidents() {
       <span class="body-md text-on-surface-variant">
         {{ t("home.dashboard.footerCopyright", { year: new Date().getFullYear() }) }}
       </span>
-      <div class="flex gap-4">
+      <div class="flex flex-wrap justify-center gap-x-4 gap-y-2">
+        <SourceCodeLink class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors" />
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
           href="#"

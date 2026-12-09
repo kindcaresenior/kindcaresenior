@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useLocale, type Locale } from "@/i18n";
 import BrandMark from "@/components/BrandMark.vue";
+import SourceCodeLink from "@/components/SourceCodeLink.vue";
 import { GUIDE_PUBLISHED } from "@/modules/help/guide/published";
 import flagBR from "../assets/flag-br.svg";
 import flagUS from "../assets/flag-us.svg";
@@ -204,6 +205,7 @@ const goToLogin = () => {
           <RouterLink v-if="GUIDE_PUBLISHED" class="footer-link" :to="{ name: 'documentation' }">{{ t("landing.footer.docs") }}</RouterLink>
           <a v-if="issuesUrl" class="footer-link" href="#comunidade">{{ t("landing.community.title") }}</a>
           <a v-if="repositoryUrl" class="footer-link" :href="repositoryUrl" target="_blank" rel="noopener">{{ t("landing.footer.github") }}</a>
+          <SourceCodeLink class="footer-link" />
           <!-- Viram links com as rotas da TASK-754a (Termos) e da TASK-754b (Privacidade). -->
           <span>{{ t("landing.footer.privacy") }}</span>
           <span>{{ t("landing.footer.terms") }}</span>
