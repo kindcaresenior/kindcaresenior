@@ -308,8 +308,7 @@ const ptBR = {
             { text: "6.4. Ao acionar um contato de emergência, o sistema pode abrir o discador ou um serviço de mensagens, como o WhatsApp. Ao abrir o WhatsApp, o link informa ao serviço o número do contato. A comunicação segue as regras do serviço escolhido." },
             { text: "6.5. Os dados também podem ser fornecidos a autoridades, quando a lei exigir." },
             {
-              // The last sentence leaves together with clause 9.3 (TASK-778).
-              text: "6.6. Transferências internacionais. Pode haver tratamento de dados fora do Brasil, conforme a localização e a operação dos serviços de hospedagem, e-mail, backup ou suporte usados pela instituição. Quando houver transferência internacional, a instituição informa os dados necessários para entendê-la, como o país de destino, a finalidade e os serviços envolvidos, e adota as garantias aplicáveis. Para as fontes e os ícones das páginas, veja a seção 9.",
+              text: "6.6. Transferências internacionais. Pode haver tratamento de dados fora do Brasil, conforme a localização e a operação dos serviços de hospedagem, e-mail, backup ou suporte usados pela instituição. Quando houver transferência internacional, a instituição informa os dados necessários para entendê-la, como o país de destino, a finalidade e os serviços envolvidos, e adota as garantias aplicáveis.",
               link: "Transferência internacional de dados (LGPD, art. 33, e regulamentação da ANPD)",
               linkTo: "anpdTransfer",
             },
@@ -341,14 +340,7 @@ const ptBR = {
           clauses: [
             { text: "9.1. As páginas públicas podem ser acessadas sem cadastro. O aplicativo não inclui ferramentas de análise de audiência ou de publicidade. O login do aplicativo usa uma chave de acesso (token) guardada no navegador, sem cookie de sessão para autenticar as chamadas à API." },
             { text: "9.2. O navegador guarda no dispositivo a preferência de idioma. Para quem entra no sistema, guarda também a chave de acesso e preferências de uso, como o menu recolhido e as vias de administração de medicamentos usadas recentemente. Durante o login com código, a aba guarda temporariamente o identificador da tentativa, seu prazo e informações para reenvio. Limpar os dados do site no navegador remove essas informações do dispositivo." },
-            {
-              // Leaves when the installation serves its own fonts (TASK-778),
-              // together with the last sentence of clause 6.6.
-              text: "9.3. Nesta versão, as páginas usam o Google Fonts para exibir textos e ícones. Ao solicitar esses recursos, o navegador envia ao Google seu endereço IP e informações técnicas. Esses dados podem ser tratados fora do Brasil (veja o item 6.6).",
-              link: "Política de Privacidade do Google",
-              linkTo: "googlePrivacy",
-            },
-            { text: "9.4. O servidor que hospeda a instalação pode registrar dados técnicos de acesso, como endereço IP, data e hora, conforme a configuração de quem opera a instalação." },
+            { text: "9.3. O servidor que hospeda a instalação pode registrar dados técnicos de acesso, como endereço IP, data e hora, conforme a configuração de quem opera a instalação." },
           ],
         },
         {
@@ -686,8 +678,7 @@ const en: LegalMessages = {
             { text: "6.4. When reaching an emergency contact, the system may open the phone dialer or a messaging service, such as WhatsApp. When opening WhatsApp, the link gives the service the contact's number. The communication follows the rules of the chosen service." },
             { text: "6.5. Data may also be provided to authorities when the law requires it." },
             {
-              // The last sentence leaves together with clause 9.3 (TASK-778).
-              text: "6.6. International transfers. Data may be processed outside Brazil, depending on the location and operation of the hosting, email, backup or support services used by the facility. When there is an international transfer, the facility provides the information needed to understand it, such as the destination country, the purpose and the services involved, and adopts the applicable safeguards. For the fonts and icons of the pages, see section 9.",
+              text: "6.6. International transfers. Data may be processed outside Brazil, depending on the location and operation of the hosting, email, backup or support services used by the facility. When there is an international transfer, the facility provides the information needed to understand it, such as the destination country, the purpose and the services involved, and adopts the applicable safeguards.",
               link: "International data transfer (LGPD, article 33, and ANPD regulations, in Portuguese)",
               linkTo: "anpdTransfer",
             },
@@ -719,14 +710,7 @@ const en: LegalMessages = {
           clauses: [
             { text: "9.1. The public pages can be accessed without an account. The application includes no audience analytics or advertising tools. Signing in to the application uses an access key (token) kept in the browser, with no session cookie to authenticate API calls." },
             { text: "9.2. The browser keeps the language preference on the device. For people who sign in, it also keeps the access key and usage preferences, such as the collapsed menu and the medication administration routes used recently. During sign-in with a code, the tab temporarily keeps the attempt identifier, its deadline and information for resending. Clearing the site data in the browser removes this information from the device." },
-            {
-              // Leaves when the installation serves its own fonts (TASK-778),
-              // together with the last sentence of clause 6.6.
-              text: "9.3. In this version, the pages use Google Fonts to display text and icons. When requesting these resources, the browser sends Google its IP address and technical information. This data may be processed outside Brazil (see item 6.6).",
-              link: "Google Privacy Policy",
-              linkTo: "googlePrivacy",
-            },
-            { text: "9.4. The server that hosts the installation may record technical access data, such as IP address, date and time, according to the configuration of whoever operates the installation." },
+            { text: "9.3. The server that hosts the installation may record technical access data, such as IP address, date and time, according to the configuration of whoever operates the installation." },
           ],
         },
         {

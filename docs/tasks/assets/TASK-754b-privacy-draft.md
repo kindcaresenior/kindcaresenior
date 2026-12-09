@@ -88,7 +88,7 @@ A instituição define a base legal de cada tratamento conforme a finalidade e o
 
 **6.5.** Os dados também podem ser fornecidos a autoridades, quando a lei exigir.
 
-**6.6. Transferências internacionais.** Pode haver tratamento de dados fora do Brasil, conforme a localização e a operação dos serviços de hospedagem, e-mail, backup ou suporte usados pela instituição. Quando houver transferência internacional, a instituição informa os dados necessários para entendê-la, como o país de destino, a finalidade e os serviços envolvidos, e adota as garantias aplicáveis. Para as fontes e os ícones das páginas, veja a seção 9. <!-- Remover a frase anterior junto com o item 9.3 (TASK-778). --> [LGPD, art. 33, e regulamentação da ANPD](https://www.gov.br/anpd/pt-br/assuntos/assuntos-internacionais/transferencia-internacional-de-dados).
+**6.6. Transferências internacionais.** Pode haver tratamento de dados fora do Brasil, conforme a localização e a operação dos serviços de hospedagem, e-mail, backup ou suporte usados pela instituição. Quando houver transferência internacional, a instituição informa os dados necessários para entendê-la, como o país de destino, a finalidade e os serviços envolvidos, e adota as garantias aplicáveis. [LGPD, art. 33, e regulamentação da ANPD](https://www.gov.br/anpd/pt-br/assuntos/assuntos-internacionais/transferencia-internacional-de-dados).
 
 ## 7. Por quanto tempo os dados são guardados
 
@@ -114,9 +114,7 @@ A instituição define a base legal de cada tratamento conforme a finalidade e o
 
 **9.2.** O navegador guarda no dispositivo a preferência de idioma. Para quem entra no sistema, guarda também a chave de acesso e preferências de uso, como o menu recolhido e as vias de administração de medicamentos usadas recentemente. Durante o login com código, a aba guarda temporariamente o identificador da tentativa, seu prazo e informações para reenvio. Limpar os dados do site no navegador remove essas informações do dispositivo.
 
-**9.3.** Nesta versão, as páginas usam o **Google Fonts** para exibir textos e ícones. Ao solicitar esses recursos, o navegador envia ao Google seu endereço IP e informações técnicas. Esses dados podem ser tratados fora do Brasil (veja o item 6.6). [Política de Privacidade do Google](https://policies.google.com/privacy?hl=pt-BR). <!-- Exibir este item enquanto a versão instalada solicitar recursos ao Google Fonts. Remover na versão que efetivamente servir as fontes locais (TASK-778). -->
-
-**9.4.** O servidor que hospeda a instalação pode registrar dados técnicos de acesso, como endereço IP, data e hora, conforme a configuração de quem opera a instalação.
+**9.3.** O servidor que hospeda a instalação pode registrar dados técnicos de acesso, como endereço IP, data e hora, conforme a configuração de quem opera a instalação.
 
 ## 10. Direitos dos titulares
 
