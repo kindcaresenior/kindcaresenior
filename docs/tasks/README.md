@@ -331,6 +331,7 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-777](completed/TASK-777-agpl-license.md) | **Docs + Web:** licença AGPL-3.0 (`LICENSE`, `composer.json`/`package.json`, README, DCO) e link para o código-fonte nos rodapés | Concluída (na `develop`, `76f0321`) | `feature/TASK-777-agpl-license` |
 | [TASK-778](completed/TASK-778-self-hosted-fonts.md) | **Web:** fontes (Nunito Sans e Material Symbols) servidas pela própria instalação, sem Google Fonts | Concluída (na `develop`, `360f0c0`) | `feature/TASK-778-self-hosted-fonts` |
 | [TASK-779](completed/TASK-779-dashboard-quick-access.md) | **Web:** menu "Acesso rápido" no dashboard (Evoluções, Agenda de Medicamentos, Refeição, Hidratação), por papel, no lugar do botão "Refeição e hidratação"; filtro de registro na tela do cuidador | Concluída (na `develop`, `2fb3bc3`) | `feature/TASK-779-dashboard-quick-access` |
+| [TASK-780](TASK-780-quick-access-new-resident.md) | **Web:** cadastro de residente como item do menu "Acesso rápido" (no lugar do botão "Novo Registro") e texto do menu também no celular | Planejada — pronta para iniciar | `feature/TASK-780-quick-access-new-resident` |
 
 #### Dependências
 
