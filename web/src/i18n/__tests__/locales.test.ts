@@ -6,10 +6,10 @@ import { messages as en } from "@/i18n/catalogs/en";
 import { messages as ptBR } from "@/i18n/catalogs/pt-BR";
 
 // Listas (ex.: passos do guia) contam item a item: "a.b.0", "a.b.1".
-type Messages = { [key: string]: string | string[] | Messages };
+type Messages = { [key: string]: string | Messages | (string | Messages)[] };
 
 // Achata o catálogo em "a.b.c" -> "texto", para comparar idiomas por chave.
-function flatten(source: Messages | string[], prefix = ""): Map<string, string> {
+function flatten(source: Messages | (string | Messages)[], prefix = ""): Map<string, string> {
   const flat = new Map<string, string>();
 
   for (const [key, value] of Object.entries(source)) {

@@ -12,6 +12,8 @@ import LandingView from "@/modules/landing/views/LandingView.vue";
 export const routes = [
   // User guide (TASK-755): public page, open with or without a session.
   { path: "/documentacao", name: "documentation", component: () => import("@/modules/help/views/DocumentationView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
+  // Terms of Use (TASK-754a): public page, open with or without a session.
+  { path: "/termos", name: "terms", component: () => import("@/modules/legal/views/TermsView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
   // The same guide inside the app. Any signed-in user reaches it from the topbar.
   { path: "/ajuda", name: "help", component: () => import("@/modules/help/views/HelpView.vue"), meta: { requiresAuth: true } },
   // Settings: every signed-in user sets the language there; the global

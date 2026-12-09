@@ -1,6 +1,6 @@
 # TASK-754a — Página pública de Termos de Uso
 
-**Status:** Planejada — decisões tomadas, pronta para iniciar (TASK-777 concluída).\
+**Status:** Implementada — validação local concluída, aguardando revisão.\
 **Branch:** `feature/TASK-754a-terms-of-use`\
 **Depende de:** TASK-775 (nome Kalea Senior em `common.brand`), TASK-777 (licença AGPL-3.0 publicada).\
 **Referências:** [texto sugerido](assets/TASK-754a-terms-draft.md), `web/src/router/index.ts`, `web/src/modules/landing/views/LandingView.vue`, `web/src/modules/home/views/Home.vue`, `web/src/modules/help/views/DocumentationView.vue` (modelo de página pública).
@@ -77,13 +77,21 @@ O texto não afirma um aceite que o sistema não registra. Saíram do rascunho o
 
 Também saiu "a versão vigente estará sempre disponível…": cada instalação mostra o texto que acompanha a versão do sistema instalada, e uma instalação antiga continua mostrando o texto daquela versão. A cláusula 10.1 do texto diz isso, e a data no topo identifica a revisão mostrada.
 
+## Implementação (08/12/2026)
+
+- Módulo `web/src/modules/legal/`: `messages.ts` (texto pt-BR e en, estrutura `parts[].sections[].clauses[]` com `items`, `rows` e `link`), `constants.ts` (data da revisão, aviso de rascunho, URL da AGPL), `components/LegalPageLayout.vue` (cabeçalho e rodapé públicos, reaproveitáveis pela TASK-754b) e `views/TermsView.vue`.
+- O texto segue o asset sem os negritos do Markdown: cada cláusula é texto simples, sem `v-html`. O link da 2.1 vira o botão **Texto oficial da licença**; o rodapé da página traz o **Código-fonte** (`SourceCodeLink`, mesma regra da TASK-777).
+- Rodapé do dashboard: **Termos de Serviço** passou a **Termos de Uso** / **Terms of Use**.
+- Os testes de catálogo (`locales.test.ts`, `brand.test.ts`) passaram a aceitar listas de objetos no tipo `Messages`.
+- Revisão (08/12/2026): a página abre no topo (`window.scrollTo` ao montar, salvo endereço com âncora), porque o roteador não tem `scrollBehavior` e mantinha a rolagem do rodapé de origem; o cabeçalho quebra em duas linhas abaixo de ~360 px, com o seletor de idioma estreito no celular, sem rolagem lateral em 320 px; o logo leva ao dashboard com sessão ("Kalea Senior, painel") e à página inicial sem sessão.
+
 ## Critérios de aceite
 
-- [ ] Os links **Termos de Uso** da landing e do dashboard abrem `/termos`.
-- [ ] Visitantes e usuários logados abrem a página sem redirecionamento.
-- [ ] A página mostra o texto da D1 em pt-BR e en, com o aviso de rascunho e a data da revisão.
-- [ ] O link da licença abre o texto oficial da AGPL-3.0 em qualquer instalação; o link do código-fonte segue a regra da TASK-777.
-- [ ] Nenhuma cláusula descreve recurso que o sistema não tem; os papéis, a exclusão de contas, o isolamento por tipo de dado e a auditoria batem com o código.
-- [ ] Testes de navegação, de paridade de idiomas e do nome (`brand.test.ts`) passam.
+- [x] Os links **Termos de Uso** da landing e do dashboard abrem `/termos`.
+- [x] Visitantes e usuários logados abrem a página sem redirecionamento.
+- [x] A página mostra o texto da D1 em pt-BR e en, com o aviso de rascunho e a data da revisão.
+- [x] O link da licença abre o texto oficial da AGPL-3.0 em qualquer instalação; o link do código-fonte segue a regra da TASK-777.
+- [x] Nenhuma cláusula descreve recurso que o sistema não tem; os papéis, a exclusão de contas, o isolamento por tipo de dado e a auditoria batem com o código.
+- [x] Testes de navegação, de paridade de idiomas e do nome (`brand.test.ts`) passam.
 
 **Fora do escopo:** política de privacidade (TASK-754b), aceite obrigatório no login, revisão jurídica por advogado.
