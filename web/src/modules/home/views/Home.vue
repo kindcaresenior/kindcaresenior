@@ -4,7 +4,6 @@ import { useRouter } from "vue-router";
 import SourceCodeLink from "@/components/SourceCodeLink.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
-import { useRouteAccess } from "@/router/access";
 import { useResidentsStore } from "@/modules/residentes";
 import { useDashboardStore } from "@/modules/home";
 import DashboardStatCard from "../components/DashboardStatCard.vue";
@@ -34,7 +33,6 @@ const authStore = useAuthStore();
 const residentsStore = useResidentsStore();
 const dashboardStore = useDashboardStore();
 const { hasRole } = usePermission();
-const { canAccess } = useRouteAccess();
 
 // Só os papéis da `DashboardPolicy` recebem os dados: os outros (cozinha,
 // nutrição, médico, familiar) veem o cartão da própria área e nada é pedido à
@@ -60,13 +58,6 @@ onMounted(() => {
 const activeCount = computed(() => residentsStore.activeCount);
 const activeLoading = computed(() => residentsStore.activeCountLoading);
 const activeError = computed(() => residentsStore.activeCountError);
-
-// Same rule as the route (and the API): caregivers cannot register residents (TASK-763).
-const canCreateResident = computed(() => canAccess("resident-new"));
-
-function goToNewResident() {
-  router.push({ name: "resident-new" });
-}
 
 function goToMedications() {
   if (router.hasRoute("medications-hub")) {
@@ -121,17 +112,8 @@ function retryResidents() {
           </p>
         </div>
         <div class="flex flex-wrap gap-2 self-start md:self-auto">
-          <!-- Atalhos por papel; substitui o atalho de ingestão da TASK-737 (TASK-779) -->
+          <!-- Atalhos por papel (TASK-779), inclusive o cadastro de residente (TASK-780) -->
           <QuickAccessMenu />
-          <button
-            v-if="showDashboard && canCreateResident"
-            class="btn-primary"
-            data-test="new-record-btn"
-            @click="goToNewResident"
-          >
-            <span class="material-symbols-outlined">add</span>
-            {{ t("home.dashboard.newRecord") }}
-          </button>
         </div>
       </header>
 
