@@ -23,6 +23,12 @@ fi
 if [ -n "${VITE_SOURCE_CODE_URL:-}" ]; then
   export VITE_SOURCE_CODE_URL
 fi
+# Identification and contacts in the Privacy Policy (TASK-754b).
+for name in VITE_PRIVACY_CONTROLLER_NAME VITE_PRIVACY_CONTACT_EMAIL VITE_PRIVACY_DPO_NAME VITE_PRIVACY_DPO_EMAIL; do
+  if [ -n "${!name:-}" ]; then
+    export "$name"
+  fi
+done
 REVISION="$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 if [ -n "$(git -C "$ROOT_DIR" status --porcelain -- web 2>/dev/null)" ]; then
   echo "⚠️  web/ has uncommitted changes: they will be deployed as they are on disk."

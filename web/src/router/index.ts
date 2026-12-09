@@ -14,6 +14,8 @@ export const routes = [
   { path: "/documentacao", name: "documentation", component: () => import("@/modules/help/views/DocumentationView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
   // Terms of Use (TASK-754a): public page, open with or without a session.
   { path: "/termos", name: "terms", component: () => import("@/modules/legal/views/TermsView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
+  // Privacy Policy (TASK-754b): public page, open with or without a session.
+  { path: "/privacidade", name: "privacy", component: () => import("@/modules/legal/views/PrivacyView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
   // The same guide inside the app. Any signed-in user reaches it from the topbar.
   { path: "/ajuda", name: "help", component: () => import("@/modules/help/views/HelpView.vue"), meta: { requiresAuth: true } },
   // Settings: every signed-in user sets the language there; the global
