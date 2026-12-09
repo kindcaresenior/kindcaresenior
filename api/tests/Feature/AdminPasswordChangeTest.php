@@ -44,23 +44,27 @@ it('ends every session of the person and nobody else\'s', function (string $scre
     $tokens = [$this->user->createToken('web')->plainTextToken, $this->user->createToken('phone')->plainTextToken];
     $bystander = User::factory()->withRole('caregiver')->create()->createToken('web')->plainTextToken;
 
-    saveAccount($screen, $this->user, ['password' => 'new-password'])->assertOk();
+    saveAccount($screen, $this->user, ['password' => STRONG_PASSWORD])->assertOk();
 
     expect($this->user->tokens()->count())->toBe(0)
+        ->and($this->user->fresh()->password_must_change)->toBeTrue()
+        ->and($this->user->fresh()->temporary_password_expires_at)->not->toBeNull()
         ->and(array_map(accountStatus(...), $tokens))->toBe([401, 401])
         ->and(accountStatus($bystander))->toBe(200)
         ->and(accountStatus($this->adminToken))->toBe(200);
 
     auth()->forgetGuards();
     auth()->shouldUse('web');
-    $this->withoutToken()->postJson('/api/login', ['email' => $this->user->email, 'password' => 'new-password'])
+    $this->withoutToken()->postJson('/api/login', ['email' => $this->user->email, 'password' => STRONG_PASSWORD])
         ->assertOk()->assertJsonStructure(['token']);
 })->with('screens');
 
 it('ends the sessions even when the password sent is the current one', function (string $screen) {
     $this->user->createToken('web');
 
-    saveAccount($screen, $this->user, ['password' => 'password'])->assertOk();
+    // First change to a strong password, then try to change to the same
+    saveAccount($screen, $this->user, ['password' => STRONG_PASSWORD])->assertOk();
+    saveAccount($screen, $this->user, ['password' => STRONG_PASSWORD])->assertOk();
 
     expect($this->user->tokens()->count())->toBe(0);
 })->with('screens');
@@ -72,18 +76,20 @@ it('keeps only the session that made the change on the own account', function (s
     ]);
     $other = $this->admin->createToken('phone')->plainTextToken;
 
-    saveAccount($screen, $this->admin, ['password' => 'new-password'])->assertOk();
+    saveAccount($screen, $this->admin, ['password' => STRONG_PASSWORD])->assertOk();
 
     expect(accountStatus($this->adminToken))->toBe(200)
         ->and(accountStatus($other))->toBe(401)
-        ->and(Hash::check('new-password', $this->admin->fresh()->password))->toBeTrue();
+        ->and(Hash::check(STRONG_PASSWORD, $this->admin->fresh()->password))->toBeTrue()
+        ->and($this->admin->fresh()->password_must_change)->toBeFalse()
+        ->and($this->admin->fresh()->password_changed_at)->not->toBeNull();
 })->with('screens');
 
 it('invalidates a pending reset link, also when the email changes in the same save', function (string $screen, ?string $email) {
     $previous = $this->user->replicate();
     $link = Password::broker()->createToken($this->user);
 
-    saveAccount($screen, $this->user, ['password' => 'new-password', ...($email ? ['email' => $email] : [])])->assertOk();
+    saveAccount($screen, $this->user, ['password' => STRONG_PASSWORD, ...($email ? ['email' => $email] : [])])->assertOk();
 
     expect(Password::broker()->tokenExists($previous, $link))->toBeFalse()
         ->and($this->user->fresh()->email)->toBe($email ?? $previous->email);
@@ -94,7 +100,7 @@ it('invalidates an older link when the email goes back to the address that recei
     $link = Password::broker()->createToken($this->user);
     saveAccount($screen, $this->user, ['email' => 'new@example.com'])->assertOk();
 
-    saveAccount($screen, $this->user, ['email' => $original, 'password' => 'new-password'])->assertOk();
+    saveAccount($screen, $this->user, ['email' => $original, 'password' => STRONG_PASSWORD])->assertOk();
 
     expect($this->user->fresh()->email)->toBe($original)
         ->and(Password::broker()->tokenExists($this->user->fresh(), $link))->toBeFalse();
@@ -105,14 +111,14 @@ it('does not revive the link of a previous address after a password change made 
     $link = Password::broker()->createToken($this->user);
 
     saveAccount($screen, $this->user, ['email' => 'new@example.com'])->assertOk();
-    saveAccount($screen, $this->user, ['password' => 'new-password'])->assertOk();
+    saveAccount($screen, $this->user, ['password' => STRONG_PASSWORD])->assertOk();
     saveAccount($screen, $this->user, ['email' => $original])->assertOk();
 
     auth()->forgetGuards();
     $this->withoutToken()->postJson('/api/reset-password', [
-        'email' => $original, 'token' => $link, 'password' => 'stolen-password', 'password_confirmation' => 'stolen-password',
+        'email' => $original, 'token' => $link, 'password' => STRONG_PASSWORD, 'password_confirmation' => STRONG_PASSWORD,
     ])->assertUnprocessable()->assertJsonValidationErrors('token');
-    expect(Hash::check('new-password', $this->user->fresh()->password))->toBeTrue();
+    expect(Hash::check(STRONG_PASSWORD, $this->user->fresh()->password))->toBeTrue();
 })->with('screens');
 
 it('invalidates the link of an address saved by another request after the account was loaded', function (string $screen, bool $sendsOldEmail) {
@@ -126,7 +132,7 @@ it('invalidates the link of an address saved by another request after the accoun
         $link = Password::broker()->createToken($current);
     });
 
-    saveAccount($screen, $this->user, ['password' => 'new-password', ...($sendsOldEmail ? ['email' => $old] : [])])->assertOk();
+    saveAccount($screen, $this->user, ['password' => STRONG_PASSWORD, ...($sendsOldEmail ? ['email' => $old] : [])])->assertOk();
 
     $atCurrent = (new User)->forceFill(['email' => 'current@example.com']);
     expect($link)->not->toBeNull()
@@ -169,7 +175,7 @@ it('changes neither the password nor the sessions when the save fails', function
     };
     $screen === 'users' ? Employee::updating($fail) : User::updating($fail);
 
-    saveAccount($screen, $this->user, ['name' => 'New Name', 'password' => 'new-password'])->assertServerError();
+    saveAccount($screen, $this->user, ['name' => 'New Name', 'password' => STRONG_PASSWORD])->assertServerError();
 
     expect(Hash::check('password', $this->user->fresh()->password))->toBeTrue()
         ->and(Password::broker()->tokenExists($this->user, $link))->toBeTrue()
@@ -180,7 +186,7 @@ it('forbids everyone but the administrator, without ending sessions', function (
     $token = $this->user->createToken('web')->plainTextToken;
     $actor = User::factory()->withRole($role)->create(['facility_id' => $this->admin->facility_id]);
 
-    saveAccount($screen, $this->user, ['password' => 'new-password'], $actor->createToken('web')->plainTextToken)->assertForbidden();
+    saveAccount($screen, $this->user, ['password' => STRONG_PASSWORD], $actor->createToken('web')->plainTextToken)->assertForbidden();
 
     expect(accountStatus($token))->toBe(200)
         ->and(Hash::check('password', $this->user->fresh()->password))->toBeTrue();

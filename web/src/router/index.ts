@@ -10,6 +10,12 @@ import LandingView from "@/modules/landing/views/LandingView.vue";
 
 // Exported so tests can build a router with the real names and `meta.roles`.
 export const routes = [
+  {
+    path: "/primeiro-acesso",
+    name: "first-access",
+    component: () => import("@/modules/auth/views/FirstAccessView.vue"),
+    meta: { requiresAuth: true, hideShell: true },
+  },
   // User guide (TASK-755): public page, open with or without a session.
   { path: "/documentacao", name: "documentation", component: () => import("@/modules/help/views/DocumentationView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
   // Terms of Use (TASK-754a): public page, open with or without a session.
@@ -424,9 +430,17 @@ router.beforeEach(
         return {
           name: "login",
           query: {
-            redirect: to.fullPath,
+            redirect: to.name === "first-access" ? to.query.redirect : to.fullPath,
           },
         };
+      }
+
+      if (to.name === "first-access") {
+        return authStore.needsPasswordChange || { name: "dashboard" };
+      }
+
+      if (authStore.needsPasswordChange) {
+        return { name: "first-access", query: { redirect: to.fullPath } };
       }
 
       if (!metaAllowsUser(to.meta, hasRole)) {

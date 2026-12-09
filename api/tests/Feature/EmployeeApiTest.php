@@ -75,7 +75,9 @@ it('allows admin to create an employee with an optional linked user', function (
     $user = User::where('email', 'beto.lima@kindcaresenior.com')->first();
     expect($user)->not->toBeNull()
         ->and($user->hasRole('nurse'))->toBeTrue()
-        ->and(Hash::check('senha-segura-123', $user->password))->toBeTrue();
+        ->and(Hash::check('senha-segura-123', $user->password))->toBeTrue()
+        ->and($user->password_must_change)->toBeTrue()
+        ->and($user->temporary_password_expires_at)->not->toBeNull();
 });
 
 it('does not create a user when access is not enabled', function () {
@@ -136,7 +138,7 @@ it('allows a nurse to list and view employees from the same facility', function 
 it('supports the employee access roles and preserves the head nurse role', function () {
     $admin = User::factory()->withRole('admin')->create();
     $response = $this->actingAs($admin)->postJson('/api/employees', [
-        ...employeePayload(), 'access_enabled' => true, 'role' => 'head_nurse', 'password' => 'password123',
+        ...employeePayload(), 'access_enabled' => true, 'role' => 'head_nurse', 'password' => 'passagem de turno no jardim',
     ])->assertCreated()->assertJsonPath('data.access.role', 'head_nurse');
     $user = User::findOrFail($response->json('data.user_id'));
     expect($user->hasRole('head_nurse'))->toBeTrue()->and($user->hasRole('nurse'))->toBeTrue();
@@ -147,7 +149,7 @@ it('supports the employee access roles and preserves the head nurse role', funct
 it('creates employees with the supported access role', function (string $role) {
     $admin = User::factory()->withRole('admin')->create();
     $this->actingAs($admin)->postJson('/api/employees', [
-        ...employeePayload(), 'access_enabled' => true, 'role' => $role, 'password' => 'password123',
+        ...employeePayload(), 'access_enabled' => true, 'role' => $role, 'password' => 'passagem de turno no jardim',
     ])->assertCreated()->assertJsonPath('data.access.role', $role);
 })->with(['nurse', 'head_nurse', 'caregiver', 'nutritionist', 'kitchen', 'doctor']);
 
@@ -167,19 +169,19 @@ it('updates the access role of an employee', function (string $role) {
 it('allows a nutritionist created through an employee to sign in', function () {
     $admin = User::factory()->withRole('admin')->create();
     $this->actingAs($admin)->postJson('/api/employees', [
-        ...employeePayload(), 'access_enabled' => true, 'role' => 'nutritionist', 'password' => 'password123',
+        ...employeePayload(), 'access_enabled' => true, 'role' => 'nutritionist', 'password' => 'passagem de turno no jardim',
     ])->assertCreated();
 
     auth()->forgetGuards();
     auth()->shouldUse('web');
-    $this->postJson('/api/login', ['email' => employeePayload()['email'], 'password' => 'password123'])
+    $this->postJson('/api/login', ['email' => employeePayload()['email'], 'password' => 'passagem de turno no jardim'])
         ->assertOk()->assertJsonPath('user.roles.0', 'nutritionist');
 });
 
 it('rejects roles that cannot be assigned through employees', function (string $role) {
     $admin = User::factory()->withRole('admin')->create();
     $this->actingAs($admin)->postJson('/api/employees', [
-        ...employeePayload(), 'access_enabled' => true, 'role' => $role, 'password' => 'password123',
+        ...employeePayload(), 'access_enabled' => true, 'role' => $role, 'password' => 'passagem de turno no jardim',
     ])->assertUnprocessable()->assertJsonValidationErrors('role');
 })->with(['admin', 'familiar']);
 

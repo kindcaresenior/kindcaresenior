@@ -7,7 +7,7 @@
  *
  * Pré-requisitos (correr `npx playwright test`):
  *   - Docker Compose ativo (api/mysql/redis) em http://localhost:8000
- *   - `php artisan migrate:fresh --seed` (cria roles + admin + residentes)
+ *   - `php artisan migrate:fresh --seed --seeder=BrowserTestSeeder` (cria roles + admin + residentes)
  *
  * Setup de dados via API como admin (reaproveita endpoints existentes:
  * /login, /users, /residents, /nutritional-prescriptions — NENHUMA nova

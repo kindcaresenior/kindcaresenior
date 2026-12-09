@@ -809,3 +809,12 @@ it('does not carry a wrong code counted during a password change to the new pass
     assertCodeRefused(sendCode($challenge, wrongCode()), ended: true);
     tryLogin('new-password')->assertOk()->assertJsonStructure(['token']);
 });
+
+it('refuses a valid login code when the temporary password expires before completion', function () {
+    $this->user->update(['password_must_change' => true, 'temporary_password_expires_at' => now()->addMinute()]);
+    $challenge = openLoginCode();
+    $this->travel(2)->minutes();
+
+    sendCode($challenge, sentCode())->assertUnprocessable()->assertJsonPath('code', 'temporary_password_expired');
+    expect($this->user->tokens()->count())->toBe(0);
+});

@@ -29,6 +29,9 @@ class User extends Authenticatable
         'email',
         'phone',
         'password',
+        'password_must_change',
+        'password_changed_at',
+        'temporary_password_expires_at',
         'facility_id',
         'status',
         'photo_url',
@@ -88,12 +91,38 @@ class User extends Authenticatable
         return $this->facility_id;
     }
 
+    public static function temporaryPasswordAttributes(): array
+    {
+        return [
+            'password_must_change' => true,
+            'temporary_password_expires_at' => now()->addHours(config('auth.temporary_password_hours')),
+        ];
+    }
+
+    public static function completedPasswordAttributes(): array
+    {
+        return [
+            'password_must_change' => false,
+            'temporary_password_expires_at' => null,
+            'password_changed_at' => now(),
+        ];
+    }
+
+    public function temporaryPasswordExpired(): bool
+    {
+        return $this->password_must_change
+            && ($this->temporary_password_expires_at === null || $this->temporary_password_expires_at->lte(now()));
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => Status::class,
+            'password_must_change' => 'boolean',
+            'password_changed_at' => 'datetime',
+            'temporary_password_expires_at' => 'datetime',
         ];
     }
 

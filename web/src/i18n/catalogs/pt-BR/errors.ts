@@ -14,6 +14,8 @@ export default {
     // Mensagens de resposta da API (401/403/404/409/422) e mensagens
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
+      temporaryPasswordExpired: "A senha provisória venceu. Peça uma nova senha ao administrador.",
+      temporaryPasswordUnchanged: "Escolha uma senha diferente da provisória.",
       employeeEmailExists: "Já existe um funcionário com este e-mail.",
       facilityInUse:
         "Não é possível fechar: a instituição tem residentes, funcionários ou usuários ativos.",

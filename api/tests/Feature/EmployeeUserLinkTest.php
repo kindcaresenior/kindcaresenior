@@ -33,7 +33,9 @@ it('asks to link an existing user without a password and preserves the password 
     $this->postJson('/api/employees', [...$payload, 'link_user_id' => $user->id, 'password' => 'short'])->assertCreated()->assertJsonPath('data.user_id', $user->id);
     expect($user->refresh()->name)->toBe('Employee Name')
         ->and($user->hasRole('nurse'))->toBeTrue()
-        ->and(Hash::check('original-password', $user->password))->toBeTrue();
+        ->and(Hash::check('original-password', $user->password))->toBeTrue()
+        ->and($user->password_must_change)->toBeFalse()
+        ->and($user->temporary_password_expires_at)->toBeNull();
 });
 
 it('assigns both nursing roles when linking a head nurse', function () {
@@ -55,7 +57,7 @@ it('applies the access validation to integer boolean input', function () {
     $admin = User::factory()->withRole('admin')->create();
     $payload = [...linkEmployeePayload('new@example.com'), 'access_enabled' => 1];
     $this->actingAs($admin)->postJson('/api/employees', $payload)->assertUnprocessable()->assertJsonValidationErrors('password');
-    $this->postJson('/api/employees', [...$payload, 'password' => 'password123'])->assertCreated()->assertJsonPath('data.access.role', 'nurse');
+    $this->postJson('/api/employees', [...$payload, 'password' => 'passagem de turno no jardim'])->assertCreated()->assertJsonPath('data.access.role', 'nurse');
 });
 
 it('rejects self linking and cross facility candidates', function () {
@@ -112,13 +114,13 @@ it('rejects a user email belonging to an employee but accepts the linked employe
     Employee::factory()->create(['user_id' => $linked->id, 'email' => $linked->email]);
 
     $this->actingAs($admin)->postJson('/api/users', [
-        'name' => 'Test', 'email' => $linked->email, 'password' => 'password123', 'role' => 'caregiver',
+        'name' => 'Test', 'email' => $linked->email, 'password' => 'passagem de turno no jardim', 'role' => 'caregiver',
     ])->assertUnprocessable()->assertJsonValidationErrors('email');
     $this->putJson("/api/users/{$linked->id}", ['email' => $linked->email])->assertOk();
 
     $unlinked = Employee::factory()->create(['user_id' => null]);
     $this->postJson('/api/users', [
-        'name' => 'Test', 'email' => $unlinked->email, 'password' => 'password123', 'role' => 'caregiver',
+        'name' => 'Test', 'email' => $unlinked->email, 'password' => 'passagem de turno no jardim', 'role' => 'caregiver',
     ])->assertUnprocessable()->assertJsonPath('errors.email.0', 'An employee with this email already exists.');
 });
 
@@ -216,7 +218,7 @@ it('requires a password when enabling access for an unlinked employee with a fre
         ->assertUnprocessable()->assertJsonValidationErrors('password');
     expect($employee->refresh()->user_id)->toBeNull();
 
-    $this->putJson("/api/employees/{$employee->id}", ['access_enabled' => true, 'role' => 'nurse', 'password' => 'password123'])->assertOk();
+    $this->putJson("/api/employees/{$employee->id}", ['access_enabled' => true, 'role' => 'nurse', 'password' => 'passagem de turno no jardim'])->assertOk();
     expect($employee->refresh()->user_id)->not->toBeNull();
 });
 
@@ -266,7 +268,7 @@ it('does not block a user email that belongs to a deleted employee', function ()
     $employee->delete();
 
     $this->actingAs($admin)->postJson('/api/users', [
-        'name' => 'Test', 'email' => $employee->email, 'password' => 'password123', 'role' => 'caregiver',
+        'name' => 'Test', 'email' => $employee->email, 'password' => 'passagem de turno no jardim', 'role' => 'caregiver',
     ])->assertCreated();
 });
 

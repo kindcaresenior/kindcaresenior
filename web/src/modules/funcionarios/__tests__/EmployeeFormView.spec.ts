@@ -639,6 +639,24 @@ describe("EmployeeFormView", () => {
     expect(payload).toHaveProperty("password", "primeiro-acesso-123");
   });
 
+  it("refuses a short access password before calling the API", async () => {
+    routeParams.id = "6";
+    fetchEmployeeFn.mockResolvedValue(employeeWithoutAccess);
+
+    const wrapper = mountForm();
+    await flushPromises();
+
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+    await wrapper.get("input[type='radio'][value='nurse']").setValue(true);
+    await wrapper.find("[data-test='input-password']").setValue("curta");
+
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(updateEmployeeFn).not.toHaveBeenCalled();
+    expect(wrapper.text()).toContain("A senha deve ter pelo menos 8 caracteres.");
+  });
+
   it("submits without access fields when editing an employee without a linked user", async () => {
     routeParams.id = "6";
     fetchEmployeeFn.mockResolvedValue(employeeWithoutAccess);

@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Enums\Status;
 use App\Enums\UserRole;
 use App\Models\Employee;
+use App\Rules\PlaintextPassword;
+use App\Rules\StrongPassword;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,7 +28,7 @@ class StoreUserRequest extends FormRequest
                 }
             }],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'password' => ['required', 'string', 'min:8'],
+            'password' => ['required', 'string', new StrongPassword, new PlaintextPassword],
             'role' => ['required', Rule::in($this->validRoles())],
             'status' => ['sometimes', 'in:'.implode(',', Status::values())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],

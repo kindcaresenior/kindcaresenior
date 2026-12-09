@@ -8,7 +8,7 @@
 // router guard e renderização de componentes.
 
 import { defineStore } from "pinia";
-import { nextTick, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import type { AuthUser, LoginCredentials, LoginResponse } from "@/modules/auth/api";
 import { translateApiMessage, type Translator } from "@/shared/errors";
 import { i18n } from "@/i18n";
@@ -25,7 +25,7 @@ interface AuthError {
   response?: {
     status?: number;
     headers?: Record<string, unknown>;
-    data?: { message?: string; challenge_ended?: boolean; resend_in?: number; resends_remaining?: number };
+    data?: { code?: string; message?: string; challenge_ended?: boolean; resend_in?: number; resends_remaining?: number };
   };
 }
 
@@ -37,6 +37,8 @@ export const useAuthStore = defineStore("auth", () => {
   const hydrating = ref(true);
   // A API recusou o token: a tela de login avisa e o App leva até ela.
   const sessionExpired = ref(false);
+  const expiredTemporaryPassword = ref(false);
+  const needsPasswordChange = computed(() => user.value?.pending_actions?.includes("password_change") ?? false);
 
   // Promise cache da hidratação — escopo do setup (uma por instância do
   // store, que o Pinia mantém como singleton por aplicação). Não é reativa,
@@ -77,8 +79,8 @@ export const useAuthStore = defineStore("auth", () => {
       }
       return { success: false as const, message: "", user: null, challenge: response };
     } catch (err) {
-      // Um só texto para todo 422: não revela a causa.
-      const message = (err as AuthError)?.response?.status === 422
+      const response = (err as AuthError)?.response;
+      const message = response?.status === 422 && response.data?.code !== "temporary_password_expired"
         ? translator.t("errors.api.invalidCredentials")
         : loginErrorMessage(err);
       return { success: false as const, message, user: null };
@@ -93,9 +95,11 @@ export const useAuthStore = defineStore("auth", () => {
       }
       return await startSession(await apiLoginWithCode(challenge, code));
     } catch (err) {
+      const data = (err as AuthError)?.response?.data;
       return {
         success: false as const,
-        challengeEnded: (err as AuthError)?.response?.data?.challenge_ended === true,
+        challengeEnded: data?.challenge_ended === true,
+        temporaryPasswordExpired: data?.code === "temporary_password_expired",
         message: loginErrorMessage(err),
       };
     }
@@ -141,6 +145,7 @@ export const useAuthStore = defineStore("auth", () => {
     user.value = loggedUser;
     isAuthenticated.value = true;
     sessionExpired.value = false;
+    expiredTemporaryPassword.value = false;
     hydrating.value = false;
     // Login confirma autenticação — hidratação futura deve resolver
     // imediatamente sem chamar /me novamente.
@@ -167,6 +172,7 @@ export const useAuthStore = defineStore("auth", () => {
       isAuthenticated.value = true;
       return fetched;
     } catch {
+      if (expiredTemporaryPassword.value) return null;
       // Token inválido ou expirado — limpa estado, sem apagar o token de um
       // login feito em outra aba enquanto a resposta não chegava.
       if (sentToken !== sessionToken) return null;
@@ -236,11 +242,19 @@ export const useAuthStore = defineStore("auth", () => {
     hydrating.value = false;
     hydrationPromise = null;
     sessionExpired.value = false;
+    expiredTemporaryPassword.value = false;
   }
 
-  function expireSession() {
+  function requirePasswordChange() {
+    if (user.value && !needsPasswordChange.value) {
+      user.value = { ...user.value, pending_actions: [...(user.value.pending_actions ?? []), "password_change"] };
+    }
+  }
+
+  function expireSession(temporaryPassword = false) {
     resetAuthState();
     sessionExpired.value = true;
+    expiredTemporaryPassword.value = temporaryPassword;
   }
 
   hydrate();
@@ -250,6 +264,9 @@ export const useAuthStore = defineStore("auth", () => {
     isAuthenticated,
     hydrating,
     sessionExpired,
+    expiredTemporaryPassword,
+    needsPasswordChange,
+    requirePasswordChange,
     getSessionToken,
     syncSession,
     login,

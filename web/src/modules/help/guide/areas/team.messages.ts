@@ -43,7 +43,7 @@ export const ptBR = {
         "Para um funcionário com acesso, abra a ficha em “Funcionários” e clique no lápis. Depois clique em “Redefinir senha”, digite a “Nova senha” e a “Confirmar nova senha” e clique em “Salvar nova senha”.",
         "Para a troca valer, clique em “Salvar” no fim da tela. Na ficha de funcionário, o botão se chama “Salvar Alterações”.",
       ],
-      tip: "A senha precisa ter pelo menos 8 caracteres. Ao salvar, a pessoa é desconectada de todos os dispositivos e precisa entrar com a senha nova.",
+      tip: "Ao redefinir a senha de outra pessoa, todas as sessões dela são encerradas. A nova senha é provisória, vale por 72 horas e precisa ser trocada no primeiro acesso.",
     },
     schedule: {
       title: "Ver e montar a escala semanal",
@@ -138,7 +138,7 @@ export const en: typeof ptBR = {
         "For an employee with access, open their record in “Employees” and click the pencil. Then click “Reset password”, type the “New password” and the “Confirm new password” and click “Save new password”.",
         "For the change to take effect, click “Save” at the end of the screen. On the employee record, the button is called “Save changes”.",
       ],
-      tip: "The password must have at least 8 characters. When you save, the person is signed out of all devices and must sign in with the new password.",
+      tip: "Resetting another person's password signs them out of all devices. The temporary password is valid for 72 hours and must be changed at first sign-in.",
     },
     schedule: {
       title: "View and build the weekly schedule",

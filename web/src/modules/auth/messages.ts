@@ -4,6 +4,13 @@
 
 const ptBR = {
   auth: {
+    firstAccess: {
+      title: "Criar sua senha",
+      instructions: "Escolha sua senha pessoal para concluir o primeiro acesso.",
+      submit: "Continuar",
+      signOut: "Sair",
+      error: "Não foi possível concluir o primeiro acesso. Tente novamente.",
+    },
     messages: {
       loginFailed: "Não foi possível entrar. Verifique seus dados.",
     },
@@ -58,6 +65,13 @@ export type AuthMessages = typeof ptBR;
 
 const en: AuthMessages = {
   auth: {
+    firstAccess: {
+      title: "Create your password",
+      instructions: "Choose your personal password to complete your first sign-in.",
+      submit: "Continue",
+      signOut: "Sign out",
+      error: "Could not complete your first sign-in. Try again.",
+    },
     messages: {
       loginFailed: "Could not sign in. Check your credentials.",
     },

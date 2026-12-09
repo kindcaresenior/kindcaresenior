@@ -16,7 +16,7 @@ function userPayload(): array
     return [
         'name' => 'Maria Souza',
         'email' => 'maria@saolucas.com.br',
-        'password' => 'senha-segura-123',
+        'password' => STRONG_PASSWORD,
         'role' => 'caregiver',
         'phone' => '(11) 98765-4321',
     ];
@@ -32,11 +32,14 @@ it('allows admin to create a user with a role', function () {
 
     $response = $this->actingAs($admin)->postJson('/api/users', userPayload());
 
-    $response->assertStatus(201);
+    $response->assertStatus(201)->assertJsonMissingPath('data.pending_actions');
+    $created = User::where('email', 'maria@saolucas.com.br')->sole();
     expect($response->json('data.name'))->toBe('Maria Souza')
         ->and($response->json('data.roles'))->toContain('caregiver')
         ->and($response->json('data.facility_id'))->toBe($admin->facility_id)
-        ->and(User::where('email', 'maria@saolucas.com.br')->first()->hasRole('caregiver'))->toBeTrue();
+        ->and($created->hasRole('caregiver'))->toBeTrue()
+        ->and($created->password_must_change)->toBeTrue()
+        ->and($created->temporary_password_expires_at)->not->toBeNull();
 });
 
 it('creates a user in the production environment', function () {
@@ -356,7 +359,7 @@ it('allows phone to be omitted on create', function () {
     $response = $this->actingAs($admin)->postJson('/api/users', [
         'name' => 'Maria',
         'email' => 'maria@test.com',
-        'password' => 'senha-segura-123',
+        'password' => STRONG_PASSWORD,
         'role' => 'nurse',
     ]);
 

@@ -2,11 +2,11 @@
  * TASK-312 — Suíte E2E do módulo de Relatórios.
  *
  * Valida a jornada do hub → relatório de Estoque → exportação CSV, usando os
- * dados do seed (`migrate:fresh --seed`): admin + residentes + medicações.
+ * dados do seed (`migrate:fresh --seed --seeder=BrowserTestSeeder`): admin + residentes + medicações.
  *
  * Pré-requisitos (correr `npx playwright test e2e/reports.spec.ts`):
  *   - Docker Compose ativo (api/mysql/redis) em http://localhost:8000
- *   - `php artisan migrate:fresh --seed` (cria roles + admin + residentes)
+ *   - `php artisan migrate:fresh --seed --seeder=BrowserTestSeeder` (cria roles + admin + residentes)
  *
  * NENHUMA funcionalidade backend nova: só endpoints de relatório (TASK-312).
  */
