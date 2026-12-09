@@ -9,6 +9,14 @@
 // traduz o valor `admin` do UserRole.
 export default {
   common: {
+    passwordPolicy: {
+      help: "Use de 8 a 64 caracteres e até 72 bytes. Letras acentuadas ocupam mais espaço. Prefira uma frase fácil de lembrar.",
+      tooShort: "A senha deve ter pelo menos 8 caracteres.",
+      tooLong: "A senha deve ter no máximo 64 caracteres.",
+      tooManyBytes: "A senha deve ter até 72 bytes. Letras acentuadas ocupam mais espaço.",
+      common: "Essa senha é muito comum. Escolha uma frase fácil de lembrar.",
+      nullCharacter: "A senha não pode conter caracteres nulos.",
+    },
     sourceCode: "Código-fonte (AGPL-3.0)",
     brand: "Kalea Senior",
     actions: {

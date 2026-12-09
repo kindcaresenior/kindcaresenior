@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { passwordPolicyError } from "@/shared/password-policy";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { AVAILABLE_ROLES, usePermission } from "@/shared/composables/usePermission";
@@ -169,6 +170,10 @@ function validate(): boolean {
   }
   if (!isEditing.value && !form.password) {
     fieldErrors.password = t("users.messages.errors.password");
+  }
+  if (form.password) {
+    const policyError = passwordPolicyError(form.password);
+    if (policyError) fieldErrors.password = t(policyError);
   }
   // A new password needs a matching confirmation, also when it was left
   // empty: a typo would lock the person out (TASK-767). Both empty on edit
@@ -531,10 +536,11 @@ const goBack = () => {
                 :aria-invalid="!!fieldErrors.password"
                 :placeholder="t('users.form.fields.passwordPlaceholder')"
                 :required="!isEditing"
-                minlength="8"
+                aria-describedby="user-password-help"
                 data-test="input-password"
               />
             </div>
+            <p id="user-password-help" class="mt-1 body-sm text-on-surface-variant">{{ t("common.passwordPolicy.help") }}</p>
             <p v-if="fieldErrors.password" class="mt-1 body-sm text-error">{{ fieldErrors.password }}</p>
             <p
               v-if="isEditing && form.password"

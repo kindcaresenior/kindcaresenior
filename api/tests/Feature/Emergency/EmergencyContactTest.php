@@ -520,7 +520,7 @@ it('gives a head nurse both roles, listing head_nurse first', function () {
     $response = $this->actingAs($admin)->postJson('/api/users', [
         'name' => 'Helena Souza',
         'email' => 'helena@example.com',
-        'password' => 'password123',
+        'password' => 'passagem de turno no jardim',
         'role' => 'head_nurse',
     ])->assertCreated();
 

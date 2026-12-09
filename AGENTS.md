@@ -56,7 +56,7 @@ in-memory SQLite.
 | Dev server | `npm run dev` (from `web/`) |
 | Unit tests (Vitest) | `npm run test` |
 | Lint | `npm run lint` |
-| E2E tests (Playwright, `web/e2e/`) | `npm run test:e2e` (needs the Docker stack + `migrate:fresh --seed`) |
+| E2E tests (Playwright, `web/e2e/`) | `npm run test:e2e` (needs the Docker stack + `migrate:fresh --seed --seeder=BrowserTestSeeder` on a disposable local database) |
 | Production build | `npm run build` |
 
 ## Monorepo boundaries
@@ -127,6 +127,7 @@ so they see the real route roles.
 - Authenticated user hitting a public-only route (`login`, or any route
   without `meta.requiresAuth`) → redirected to `/dashboard`, not `/`
 - Exception: `/redefinir-senha`, `/documentacao` (public user guide, also shown in `/ajuda`) `/termos` (Terms of Use) and `/privacidade` (Privacy Policy, both in `modules/legal`) use `meta.allowAuthenticated` to open with an active session and render without the app shell.
+- `/primeiro-acesso` requires a session and uses `meta.hideShell` to render outside the app shell. The guard redirects users with a pending password change to this route before allowing access to other authenticated routes.
 - Unauthenticated user hitting an authenticated route → redirected to
   `/login?redirect=<path>`
 - Admin-only routes (`/instituicoes*`, `/usuarios*`) use

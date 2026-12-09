@@ -4,12 +4,15 @@ namespace App\Services;
 
 use App\Enums\Status;
 use App\Enums\UserRole;
+use App\Exceptions\TemporaryPasswordExpired;
 use App\Models\Employee;
 use App\Models\User;
+use App\Support\SessionLifetime;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService
 {
@@ -39,6 +42,7 @@ class UserService
                 'facility_id' => $facilityId,
                 'status' => $data['status'] ?? 'active',
                 'photo_url' => $data['photo_url'] ?? null,
+                ...User::temporaryPasswordAttributes(),
             ]);
 
             $user->assignRole(UserRole::rolesToAssign($data['role']));
@@ -68,6 +72,12 @@ class UserService
             // facility must be open until saved.
             if ($moving || ($active && $target->status !== Status::Active)) {
                 FacilityService::lockForAssignment($facilityId);
+            }
+
+            if (isset($data['password'])) {
+                $data += $actor->is($target)
+                    ? User::completedPasswordAttributes()
+                    : User::temporaryPasswordAttributes();
             }
 
             $target->update($data);
@@ -110,23 +120,47 @@ class UserService
         }, attempts: 3);
     }
 
-    /**
-     * Keeps the session that made the change and signs out all the others.
-     * The current password is checked again on the locked row: another request
-     * may have changed it after this one was validated.
-     */
-    public function changeOwnPassword(User $user, string $currentPassword, string $password): void
+    /** Check the credential and the session on the locked account before writing. */
+    public function changeOwnPassword(User $user, ?string $currentPassword, string $password): void
     {
-        DB::transaction(function () use ($user, $currentPassword, $password) {
+        $changed = DB::transaction(function () use ($user, $currentPassword, $password): bool {
             $locked = User::query()->lockForUpdate()->findOrFail($user->id);
 
-            if (! Hash::check($currentPassword, $locked->password)) {
+            if ($locked->password_must_change) {
+                $current = $user->currentAccessToken();
+                $token = $current instanceof PersonalAccessToken
+                    ? $locked->tokens()->lockForUpdate()->find($current->getKey())
+                    : null;
+                abort_if($locked->status !== Status::Active || ! $token || SessionLifetime::hasExpired($token), 401);
+
+                if ($locked->temporaryPasswordExpired()) {
+                    $locked->tokens()->delete();
+
+                    return false;
+                }
+            } elseif ($currentPassword === null) {
+                throw ValidationException::withMessages(['current_password' => 'The current password field is required.']);
+            } elseif (! Hash::check($currentPassword, $locked->password)) {
                 throw ValidationException::withMessages(['current_password' => 'The password is incorrect.']);
             }
 
-            $locked->update(['password' => $password]);
+            if (Hash::check($password, $locked->password)) {
+                throw ValidationException::withMessages([
+                    'password' => $locked->password_must_change
+                        ? 'The new password must be different from the temporary password.'
+                        : 'The password field and current password must be different.',
+                ]);
+            }
+
+            $locked->update(['password' => $password, ...User::completedPasswordAttributes()]);
             $this->sessions->endAfterPasswordChange($user, $locked);
+
+            return true;
         });
+
+        if (! $changed) {
+            throw new TemporaryPasswordExpired(403);
+        }
     }
 
     public function delete(User $user): void

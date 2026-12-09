@@ -6,9 +6,11 @@ use App\Enums\Status;
 use App\Enums\UserRole;
 use App\Models\Facility;
 use App\Models\User;
+use App\Rules\PlaintextPassword;
+use App\Rules\StrongPassword;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
 /**
@@ -38,6 +40,8 @@ class ProductionSeeder extends Seeder
             $admin = User::query()->where('email', $email)->first();
 
             if ($admin === null) {
+                Validator::validate(['password' => $password], ['password' => ['required', 'string', new StrongPassword, new PlaintextPassword]]);
+
                 $facility = Facility::query()->operational()->firstOrCreate(
                     ['name' => config('app.admin.facility_name')],
                     ['email' => $email],
@@ -46,10 +50,11 @@ class ProductionSeeder extends Seeder
                 $admin = User::query()->create([
                     'name' => 'Administrador',
                     'email' => $email,
-                    'password' => Hash::make($password),
+                    'password' => $password,
                     'facility_id' => $facility->id,
                     'status' => Status::Active,
                     'email_verified_at' => now(),
+                    ...User::temporaryPasswordAttributes(),
                 ]);
             }
 

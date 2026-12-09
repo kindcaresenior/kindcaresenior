@@ -3,10 +3,11 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Enums\Status;
+use App\Exceptions\TemporaryPasswordExpired;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginCodeRequest;
 use App\Http\Requests\LoginRequest;
-use App\Http\Resources\UserResource;
+use App\Http\Resources\AuthenticatedUserResource;
 use App\Models\User;
 use App\Services\LoginCodeService;
 use App\Services\SessionService;
@@ -14,6 +15,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class LoginController extends Controller
 {
@@ -36,13 +38,26 @@ class LoginController extends Controller
             };
         }
 
-        if (! Auth::once($credentials) || Auth::user()->status !== Status::Active) {
+        if (! Auth::once($credentials)) {
             return $this->refused();
         }
 
-        $user = Auth::user();
+        $checked = Auth::user();
 
-        return $this->loggedIn($user, $this->sessions->start($user, $request->userAgent()));
+        return DB::transaction(function () use ($checked, $request) {
+            $user = User::query()->lockForUpdate()->find($checked->id);
+            if ($user?->status !== Status::Active
+                || $user->password !== $checked->password
+                || $user->email_version !== $checked->email_version) {
+                return $this->refused();
+            }
+
+            if ($user->temporaryPasswordExpired()) {
+                throw new TemporaryPasswordExpired;
+            }
+
+            return $this->loggedIn($user, $this->sessions->start($user, $request->userAgent()));
+        });
     }
 
     public function completeWithCode(LoginCodeRequest $request): JsonResponse
@@ -77,9 +92,9 @@ class LoginController extends Controller
         ]);
     }
 
-    public function me(Request $request): UserResource
+    public function me(Request $request): AuthenticatedUserResource
     {
-        return UserResource::make($request->user()->load('roles'));
+        return AuthenticatedUserResource::make($request->user()->load('roles'));
     }
 
     private function refused(): JsonResponse
@@ -92,7 +107,7 @@ class LoginController extends Controller
         return response()->json([
             'message' => 'Login successful.',
             'token' => $token,
-            'user' => new UserResource($user->load('roles')),
+            'user' => new AuthenticatedUserResource($user->load('roles')),
         ]);
     }
 }

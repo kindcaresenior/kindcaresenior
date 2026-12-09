@@ -133,6 +133,23 @@ describe("router navigation guards", () => {
     }
   });
 
+  it("preserves the destination while requiring a temporary password change", async () => {
+    setUser({ ...userWithRoles(["nurse"]), pending_actions: ["password_change"] });
+    const nextPage = "/reports/resident-evolution?resident_id=3";
+    await router.push(nextPage);
+
+    expect(router.currentRoute.value.name).toBe("first-access");
+    expect(router.currentRoute.value.meta.hideShell).toBe(true);
+    expect(router.currentRoute.value.query.redirect).toBe(nextPage);
+
+    await router.push("/termos");
+    expect(router.currentRoute.value.name).toBe("terms");
+
+    loginAs(["nurse"]);
+    await router.push("/primeiro-acesso");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("opens the reset link with an active session and keeps the request page public", async () => {
     await router.push("/esqueci-senha");
     expect(router.currentRoute.value.name).toBe("forgot-password");

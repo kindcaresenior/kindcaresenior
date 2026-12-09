@@ -75,6 +75,13 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   // Relatórios (DateRangeRequest e TASK-733b)
   "The date range cannot exceed 366 days.": "errors.api.reportRangeTooLong",
   // Troca da própria senha (TASK-756)
+  "The password must be at least 8 characters.": "common.passwordPolicy.tooShort",
+  "The password must not exceed 64 characters.": "common.passwordPolicy.tooLong",
+  "The password must not exceed 72 bytes.": "common.passwordPolicy.tooManyBytes",
+  "The password must not contain null characters.": "common.passwordPolicy.nullCharacter",
+  "This password is too common. Choose a memorable passphrase.": "common.passwordPolicy.common",
+  "The new password must be different from the temporary password.": "errors.api.temporaryPasswordUnchanged",
+  "The temporary password has expired. Ask an administrator for a new password.": "errors.api.temporaryPasswordExpired",
   "The password is incorrect.": "errors.api.currentPasswordIncorrect",
   "The provided credentials are incorrect.": "errors.api.invalidCredentials",
   "The login code is invalid or has expired.": "errors.api.loginCodeInvalid",

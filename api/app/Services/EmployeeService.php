@@ -6,6 +6,8 @@ use App\Enums\Status;
 use App\Enums\UserRole;
 use App\Models\Employee;
 use App\Models\User;
+use App\Rules\PlaintextPassword;
+use App\Rules\StrongPassword;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
@@ -74,7 +76,7 @@ class EmployeeService
             FacilityService::lockForAssignment($facilityId);
             $candidate = $this->candidate($actor, $data, $data['email'], $facilityId, $data['status']);
             if ($candidate === null) {
-                Validator::make($data, ['password' => ['nullable', 'string', 'min:8']])->validate();
+                Validator::make($data, ['password' => ['nullable', 'string', new StrongPassword, new PlaintextPassword]])->validate();
                 if ($data['status'] === Status::Active->value && ($data['access_enabled'] ?? false) === true) {
                     Validator::make($data, ['role' => ['required']])->validate();
                 }
@@ -137,7 +139,7 @@ class EmployeeService
             }
 
             if ($candidate === null) {
-                Validator::make($data, ['password' => ['nullable', 'string', 'min:8']])->validate();
+                Validator::make($data, ['password' => ['nullable', 'string', new StrongPassword, new PlaintextPassword]])->validate();
                 if (($data['status'] ?? $employee->status->value) === Status::Active->value && ($data['access_enabled'] ?? false) === true && $employee->user_id === null) {
                     Validator::make($data, ['role' => ['required']])->validate();
                 }
@@ -217,6 +219,9 @@ class EmployeeService
 
             if (($data['password'] ?? null) !== null) {
                 $updates['password'] = $data['password'];
+                $updates += $actor->is($existing)
+                    ? User::completedPasswordAttributes()
+                    : User::temporaryPasswordAttributes();
             }
 
             $existing->update($updates);
@@ -236,6 +241,7 @@ class EmployeeService
             'facility_id' => $employee->facility_id,
             'status' => Status::Active->value,
             'photo_url' => $employee->photo_url,
+            ...User::temporaryPasswordAttributes(),
         ]);
         $user->saveQuietly();
         $user->assignRole(UserRole::rolesToAssign($data['role'] ?? 'caregiver'));
@@ -307,6 +313,6 @@ class EmployeeService
 
     private function requirePassword(array $data): void
     {
-        Validator::make($data, ['password' => ['required', 'string', 'min:8']])->validate();
+        Validator::make($data, ['password' => ['required', 'string', new StrongPassword, new PlaintextPassword]])->validate();
     }
 }

@@ -15,7 +15,7 @@ const authStore = useAuthStore();
 // A homepage pública (landing) e rotas de usuários não autenticados
 // (ex.: login) não usam o shell do app — apenas o conteúdo da rota.
 const showShell = computed(
-  () => route.name !== "landing" && !route.meta.allowAuthenticated && authStore.isAuthenticated,
+  () => route.name !== "landing" && !route.meta.allowAuthenticated && !route.meta.hideShell && authStore.isAuthenticated,
 );
 
 // A sessão venceu com uma tela protegida aberta: sai dela e vai ao login.
@@ -23,7 +23,13 @@ const leavingExpired = computed(() => authStore.sessionExpired && route.meta.req
 
 // Aguarda hidratação do token antes de renderizar as rotas protegidas.
 const switchingSession = ref(false);
-const ready = computed(() => !authStore.hydrating && !switchingSession.value && !leavingExpired.value);
+const leavingForFirstAccess = computed(() =>
+  authStore.isAuthenticated && authStore.needsPasswordChange &&
+  route.meta.requiresAuth === true && route.name !== "first-access",
+);
+const ready = computed(() => !authStore.hydrating && !switchingSession.value &&
+  !leavingExpired.value && !leavingForFirstAccess.value,
+);
 
 let sessionChange = 0;
 async function onStorage(event: StorageEvent) {
@@ -59,7 +65,16 @@ onUnmounted(() => window.removeEventListener("storage", onStorage));
 watch(leavingExpired, async (leaving) => {
   if (!leaving) return;
   await nextTick();
-  router.replace({ name: "login", query: { redirect: route.fullPath } });
+  const redirect = route.name === "first-access" ? route.query.redirect : route.fullPath;
+  router.replace({ name: "login", query: { redirect } });
+});
+
+watch(leavingForFirstAccess, async (leaving) => {
+  if (!leaving) return;
+  await nextTick();
+  if (leavingForFirstAccess.value) {
+    await router.replace({ name: "first-access", query: { redirect: route.fullPath } });
+  }
 });
 </script>
 

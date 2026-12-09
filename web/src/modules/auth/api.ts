@@ -7,6 +7,7 @@ export interface AuthUser {
   facility_id: number | null;
   status: string;
   roles: string[];
+  pending_actions?: string[];
 }
 
 export interface LoginCredentials {

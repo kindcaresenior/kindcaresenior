@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { passwordPolicyError } from "@/shared/password-policy";
 import { computed, reactive, ref } from "vue";
 import PasswordField from "@/shared/components/PasswordField.vue";
 import { useLocale, useTranslator } from "@/i18n";
@@ -14,11 +15,11 @@ const translator = useTranslator();
 
 const fields: { name: Field; label: string; autocomplete: string; help?: string }[] = [
   { name: "current_password", label: "settings.password.current", autocomplete: "current-password" },
-  { name: "password", label: "settings.password.new", autocomplete: "new-password", help: "settings.password.newHelp" },
+  { name: "password", label: "settings.password.new", autocomplete: "new-password", help: "common.passwordPolicy.help" },
   { name: "password_confirmation", label: "settings.password.confirm", autocomplete: "new-password" },
 ];
 
-const emptyForm = (): ChangePasswordPayload => ({
+const emptyForm = (): Required<ChangePasswordPayload> => ({
   current_password: "",
   password: "",
   password_confirmation: "",
@@ -59,6 +60,11 @@ async function submit() {
   error.value = "";
   saved.value = false;
   fieldErrors.value = {};
+  const policyError = passwordPolicyError(form.password);
+  if (policyError) {
+    fieldErrors.value.password = t(policyError);
+    return;
+  }
   busy.value = true;
   try {
     await changeOwnPassword({ ...form });

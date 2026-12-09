@@ -27,6 +27,7 @@ class UserFactory extends Factory
             'facility_id' => Facility::factory(),
             'status' => Status::Active,
             'photo_url' => null,
+            'password_must_change' => false,
         ];
     }
 
@@ -49,5 +50,10 @@ class UserFactory extends Factory
         return $this->afterCreating(function (User $user) use ($role) {
             $user->assignRole($role);
         });
+    }
+
+    public function mustChangePassword(): static
+    {
+        return $this->state(fn () => User::temporaryPasswordAttributes());
     }
 }

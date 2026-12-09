@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { passwordPolicyError } from "@/shared/password-policy";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -416,6 +417,8 @@ function validate(): boolean {
     if (!formData.access_role) {
       fieldErrors.access_role = t("employees.messages.errors.accessRole");
     }
+    const policyError = formData.password ? passwordPolicyError(formData.password) : undefined;
+    if (policyError) fieldErrors.password = t(policyError);
   }
 
   return (
@@ -583,8 +586,9 @@ const toggleResetPassword = () => {
 
 const applyResetPassword = () => {
   resetPasswordError.value = "";
-  if (newPassword.value.length < 8) {
-    resetPasswordError.value = t("employees.form.password.tooShort");
+  const policyError = passwordPolicyError(newPassword.value);
+  if (policyError) {
+    resetPasswordError.value = t(policyError === "common.passwordPolicy.tooShort" ? "employees.form.password.tooShort" : policyError);
     return;
   }
   if (newPassword.value !== newPasswordConfirmation.value) {
@@ -1261,11 +1265,12 @@ const goBack = () => {
                   type="password"
                   required
                   autocomplete="new-password"
-                  minlength="8"
                   :placeholder="t('employees.form.password.placeholder')"
                   data-test="input-password"
                   :error="fieldErrors.password"
+                  aria-describedby="employee-password-help"
                 />
+                <p id="employee-password-help" class="mt-1 body-sm text-on-surface-variant">{{ t("common.passwordPolicy.help") }}</p>
               </div>
 
               <!-- Enviar instruções -->
@@ -1384,6 +1389,7 @@ const goBack = () => {
                   />
                 </div>
 
+                <p class="body-sm text-on-surface-variant">{{ t("common.passwordPolicy.help") }}</p>
                 <p v-if="resetPasswordError" class="sm:col-span-2 body-sm text-error" data-test="error-reset-password">
                   {{ resetPasswordError }}
                 </p>

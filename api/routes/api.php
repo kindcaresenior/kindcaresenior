@@ -46,6 +46,7 @@ use App\Http\Controllers\Auth\OwnPasswordController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureNoPendingAccountActions;
 use Illuminate\Support\Facades\Route;
 
 // Public / Guest routes
@@ -68,13 +69,13 @@ Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])
     ->middleware('throttle:6,1,reset-password:');
 
 // Authenticated routes
-Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
+Route::middleware(['auth:sanctum', EnsureActiveUser::class, EnsureNoPendingAccountActions::class])->group(function () {
     // Auth session
     Route::controller(LoginController::class)->group(function () {
         Route::get('/me', 'me')->name('me');
         Route::post('/logout', 'destroy')->name('logout');
     });
-    Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1');
+    Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1')->name('me.password.update');
     Route::controller(SessionController::class)->group(function () {
         Route::get('/me/sessions', 'index');
         Route::delete('/me/sessions', 'destroyOthers');

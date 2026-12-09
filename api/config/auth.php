@@ -92,6 +92,8 @@ return [
     |
     */
 
+    'temporary_password_hours' => 72,
+
     'password_recovery_min_response_ms' => env('PASSWORD_RECOVERY_MIN_RESPONSE_MS', 1000),
 
     'passwords' => [

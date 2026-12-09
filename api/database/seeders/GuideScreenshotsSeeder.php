@@ -106,7 +106,7 @@ class GuideScreenshotsSeeder extends Seeder
             'email' => 'contato@example.com',
             'bed_capacity' => 60,
         ]);
-        User::firstOrFail()->update(['name' => 'Ana Paula Moraes']);
+        User::firstOrFail()->update(['name' => 'Ana Paula Moraes', ...User::completedPasswordAttributes()]);
 
         $staff = $this->seedStaff($facility);
         $this->renameResidents();
@@ -137,6 +137,7 @@ class GuideScreenshotsSeeder extends Seeder
                 'password' => Hash::make((string) config('app.admin.password')),
                 'facility_id' => $facility->id,
                 'status' => Status::Active,
+                'password_must_change' => false,
             ]);
             $user->assignRole($role === UserRole::HeadNurse ? [$role->value, UserRole::Nurse->value] : $role->value);
             $byRole[$role->value] ??= $user;

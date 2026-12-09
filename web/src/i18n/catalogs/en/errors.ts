@@ -3,6 +3,8 @@
 export default {
   errors: {
     api: {
+      temporaryPasswordExpired: "The temporary password has expired. Ask an administrator for a new password.",
+      temporaryPasswordUnchanged: "Choose a password different from the temporary one.",
       employeeEmailExists: "An employee with this email already exists.",
       facilityInUse:
         "It cannot be closed: the facility has active residents, employees or users.",
