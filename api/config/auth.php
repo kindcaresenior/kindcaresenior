@@ -135,6 +135,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | E-mail Invitations
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, the admin may invite a new user by e-mail to create their
+    | own password (TASK-781c). Enable it only after validating the e-mail
+    | delivery of the installation (docs/email.md). With MAIL_MAILER=log the
+    | invitations stay off: the link would be written to the log.
+    |
+    */
+
+    'invitations' => [
+        'enabled' => (bool) env('INVITATIONS_ENABLED', false),
+        'expire_hours' => 48,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

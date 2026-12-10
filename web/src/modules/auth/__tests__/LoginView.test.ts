@@ -48,4 +48,24 @@ describe("LoginView", () => {
     history.destroy();
     window.history.replaceState(null, "", "/");
   });
+
+  it("shows the password created by an invitation once on arrival at login", async () => {
+    setActivePinia(createPinia());
+    const history = createWebHistory();
+    const router = createRouter({
+      history,
+      routes: [
+        { path: "/login", name: "login", component: LoginView },
+        { path: "/esqueci-senha", name: "forgot-password", component: { template: "<div />" } },
+      ],
+    });
+    await router.replace({ name: "login", state: { passwordCreated: true } });
+    const wrapper = mount(LoginView, { global: { plugins: [router] } });
+
+    expect(wrapper.get("[role=status]").text()).toBe("Senha criada. Entre com o seu e-mail e a nova senha.");
+    expect(history.state.passwordCreated).toBe(false);
+    wrapper.unmount();
+    history.destroy();
+    window.history.replaceState(null, "", "/");
+  });
 });

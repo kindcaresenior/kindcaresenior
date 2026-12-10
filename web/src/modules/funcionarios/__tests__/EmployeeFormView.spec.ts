@@ -202,6 +202,65 @@ describe("EmployeeFormView", () => {
     expect(push).toHaveBeenCalledWith({ name: "funcionarios-list" });
   });
 
+  async function fillNewEmployee(wrapper: ReturnType<typeof mountForm>) {
+    await wrapper.find("[data-test='input-name']").setValue("Maria Silva");
+    await wrapper.find("[data-test='input-email']").setValue("maria@test.com");
+    await wrapper.find("[data-test='input-cpf']").setValue("52998224725");
+    await wrapper.find("[data-test='input-birth-date']").setValue("1988-08-15");
+    await wrapper.find("[data-test='input-position']").setValue("1");
+    await wrapper.find("[data-test='input-access-enabled']").setValue(true);
+  }
+
+  it("sends the e-mail invitation instead of a password", async () => {
+    setUser({ ...adminUser, features: { invitations: true } });
+    createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
+    const wrapper = mountForm();
+    await flushPromises();
+    await fillNewEmployee(wrapper);
+    await wrapper.find("[data-test='input-password']").setValue("secret123");
+
+    await wrapper.find("[data-test='input-send-invitation']").setValue(true);
+
+    expect(wrapper.find("[data-test='password-block']").exists()).toBe(false);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+    const payload = createEmployeeFn.mock.calls[0][0];
+    expect(payload.send_invitation).toBe(true);
+    expect(payload).not.toHaveProperty("password");
+  });
+
+  it("disables the invitation while the installation has it off", async () => {
+    const wrapper = mountForm();
+    await flushPromises();
+    await fillNewEmployee(wrapper);
+
+    expect(wrapper.find("[data-test='input-send-invitation']").attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain("O convite por e-mail não está ativo nesta instalação.");
+  });
+
+  it("says no invitation is sent when linking an existing user", async () => {
+    setUser({ ...adminUser, features: { invitations: true } });
+    createEmployeeFn.mockRejectedValueOnce({
+      response: { status: 409, data: { user: { id: 5, name: "Maria", roles: ["nurse"] } } },
+    });
+    createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
+    const wrapper = mountForm();
+    await flushPromises();
+    await fillNewEmployee(wrapper);
+    await wrapper.find("[data-test='input-send-invitation']").setValue(true);
+    await wrapper.find("form").trigger("submit");
+    await flushPromises();
+
+    expect(document.body.textContent + wrapper.text()).toContain("Nenhum convite será enviado");
+    const confirm = wrapper.find("[data-test='btn-confirm-link']").exists()
+      ? wrapper.find("[data-test='btn-confirm-link']").element
+      : document.querySelector("[data-test='btn-confirm-link']")!;
+    (confirm as HTMLButtonElement).click();
+    await flushPromises();
+
+    expect(createEmployeeFn.mock.calls[1][0]).not.toHaveProperty("send_invitation");
+  });
+
   it("calls create without access fields when access is not enabled", async () => {
     createEmployeeFn.mockResolvedValue({ id: 10, name: "Maria" });
 

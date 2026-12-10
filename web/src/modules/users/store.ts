@@ -6,6 +6,8 @@ import {
   fetchUser,
   fetchUsers,
   updateUser as apiUpdateUser,
+  resendInvitation as apiResendInvitation,
+  revokeInvitation as apiRevokeInvitation,
   type User,
   type UserPayload,
 } from "./api";
@@ -60,6 +62,17 @@ export const useUsersStore = defineStore("users", () => {
     return user;
   };
 
+  const replace = (user: User): User => {
+    const index = items.value.findIndex((item) => item.id === user.id);
+    if (index >= 0) items.value[index] = user;
+    if (selected.value?.id === user.id) selected.value = user;
+    return user;
+  };
+
+  // Convite por e-mail (TASK-781c): a API devolve o usuário com o novo estado.
+  const resendInvitation = async (id: number) => replace(await apiResendInvitation(id));
+  const revokeInvitation = async (id: number) => replace(await apiRevokeInvitation(id));
+
   const setStatus = (id: number, status: "active" | "inactive") => update(id, { status });
 
   const remove = async (id: number) => {
@@ -78,5 +91,7 @@ export const useUsersStore = defineStore("users", () => {
     update,
     setStatus,
     remove,
+    resendInvitation,
+    revokeInvitation,
   };
 });

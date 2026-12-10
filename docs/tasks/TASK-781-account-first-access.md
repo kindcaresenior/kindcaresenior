@@ -1,6 +1,6 @@
 # TASK-781 — Primeiro acesso: senha própria, Termos de Uso e convite (visão geral)
 
-**Status:** Em andamento — 781a e 781b concluídas; 781c planejada.
+**Status:** Em andamento — 781a e 781b concluídas; 781c implementada, em revisão.
 **Tasks:** [TASK-781a](completed/TASK-781a-temporary-password.md) → [TASK-781b](completed/TASK-781b-terms-acceptance.md) e [TASK-781c](TASK-781c-email-invitation.md). Relacionadas: [TASK-782](TASK-782-two-factor-requirement.md) (exigir segundo fator) e [TASK-783](TASK-783-last-admin-guard.md) (último administrador).
 **Referências:** [`docs/modules/usuarios-e-funcionarios.md`](../modules/usuarios-e-funcionarios.md) (fonte da verdade de usuário e funcionário), NIST SP 800-63B-4 (referência para senhas e níveis AAL; o produto não declara conformidade), `api/app/Services/{UserService,EmployeeService,PasswordRecoveryService}.php`, `api/app/Http/Middleware/EnsureActiveUser.php`, `api/routes/api.php`, `api/database/seeders/{ProductionSeeder,UserSeeder}.php`, `web/src/router/index.ts`, `web/src/App.vue`, `web/src/shared/http.ts`, `web/src/shared/stores/auth.ts`, `web/src/modules/legal/`.
 

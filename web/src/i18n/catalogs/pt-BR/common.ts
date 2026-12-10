@@ -144,7 +144,7 @@ export default {
       room: "Quarto",
       route: "Via de administração",
       same_as_phone: "Mesmo número do telefone",
-      send_instructions: "Enviar instruções",
+      send_invitation: "Convite por e-mail",
       severity: "Gravidade",
       shift: "Turno",
       sos_priority: "Ordem de acionamento",

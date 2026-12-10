@@ -26,6 +26,12 @@ class UserPolicy
         return $actor->hasRole('admin');
     }
 
+    /** Resend or revoke the e-mail invitation: same rule as editing (TASK-781c). */
+    public function manageInvitation(User $actor, User $target): bool
+    {
+        return $this->update($actor, $target);
+    }
+
     public function delete(User $actor, User $target): bool
     {
         return $actor->hasRole('admin');

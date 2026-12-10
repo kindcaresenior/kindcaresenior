@@ -7,9 +7,10 @@ import { vMask, maskPhoneBR } from "@/shared/directives/mask";
 import { useToast } from "@/shared/composables/useToast";
 import { useUsersStore } from "../store";
 import { updateUserPhoto, deleteUserPhoto } from "../api";
-import type { User, UserPayload, UserRole } from "../api";
+import type { User, UserInvitationSummary, UserPayload, UserRole } from "../api";
+import { canResendInvitation, canRevokeInvitation, invitationBadgeClass, invitationStatusKey } from "../invitation";
 import { useLocale, useTranslator } from "@/i18n";
-import { translateValidationMessage } from "@/shared/errors";
+import { extractApiErrorLocalized, translateValidationMessage } from "@/shared/errors";
 import { useAuthStore } from "@/shared/stores/auth";
 import RoleSelector from "../components/RoleSelector.vue";
 import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
@@ -17,7 +18,7 @@ import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 const route = useRoute();
 const router = useRouter();
 const store = useUsersStore();
-const { t, te } = useLocale();
+const { t, te, d } = useLocale();
 const translator = useTranslator();
 const { push } = useToast();
 const { isAdmin } = usePermission();
@@ -33,6 +34,22 @@ const uploading = ref(false);
 const deletingPhoto = ref(false);
 const photoFailed = ref(false);
 const pendingPhoto = ref<File | null>(null);
+
+// Convite por e-mail (TASK-781c). O estado efetivo da instalação vem do /me.
+const invitationsEnabled = computed(() => authStore.user?.features?.invitations === true);
+const sendInvitation = ref(false);
+const invitation = ref<UserInvitationSummary | null>(null);
+const invitationBusy = ref(false);
+const eligibleForInvitation = ref(false);
+const canResend = computed(() =>
+  canResendInvitation({ can_send_invitation: eligibleForInvitation.value }, invitationsEnabled.value),
+);
+const canRevoke = computed(() => canRevokeInvitation(invitation.value));
+// O convite vai para o e-mail salvo: com alteração pendente, salvar primeiro.
+const saved = ref({ email: "", status: "" });
+const unsavedForInvitation = computed(
+  () => form.email.trim() !== saved.value.email || form.status !== saved.value.status,
+);
 
 const form = reactive<UserPayload>({
   name: "",
@@ -84,6 +101,9 @@ const emptyForm = (): UserPayload => ({
 const resetForm = () => {
   clearPendingPhoto();
   Object.assign(form, emptyForm());
+  sendInvitation.value = false;
+  invitation.value = null;
+  eligibleForInvitation.value = false;
   facilityId.value = authStore.user?.facility_id ?? null;
   fieldErrors.name = "";
   fieldErrors.email = "";
@@ -119,8 +139,11 @@ const loadUser = async (id: number) => {
       form.password = "";
       form.password_confirmation = "";
       form.status = user.status;
+      saved.value = { email: user.email, status: user.status };
       form.role = (user.roles.length > 0 ? user.roles[0] : "") as UserRole;
       facilityId.value = user.facility_id;
+      invitation.value = user.invitation ?? null;
+      eligibleForInvitation.value = user.can_send_invitation === true;
     }
   } catch {
     loadError.value = t("users.messages.loadFailed");
@@ -162,23 +185,25 @@ function validate(): boolean {
   fieldErrors.password = "";
   fieldErrors.password_confirmation = "";
   fieldErrors.role = "";
+  fieldErrors.send_invitation = "";
 
   if (!form.name.trim()) fieldErrors.name = t("users.messages.errors.name");
   if (!form.email.trim()) fieldErrors.email = t("users.messages.errors.email");
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
     fieldErrors.email = t("users.messages.errors.emailInvalid");
   }
-  if (!isEditing.value && !form.password) {
+  const invited = !isEditing.value && sendInvitation.value;
+  if (!isEditing.value && !invited && !form.password) {
     fieldErrors.password = t("users.messages.errors.password");
   }
-  if (form.password) {
+  if (form.password && !invited) {
     const policyError = passwordPolicyError(form.password);
     if (policyError) fieldErrors.password = t(policyError);
   }
   // A new password needs a matching confirmation, also when it was left
   // empty: a typo would lock the person out (TASK-767). Both empty on edit
   // keeps the current password.
-  if (form.password && form.password !== form.password_confirmation) {
+  if (form.password && !invited && form.password !== form.password_confirmation) {
     fieldErrors.password_confirmation = t(
       form.password_confirmation ? "users.form.password.mismatch" : "users.form.password.confirmRequired",
     );
@@ -264,7 +289,9 @@ const onSubmit = async () => {
   };
   if (form.phone) payload.phone = form.phone;
   if (facilityId.value !== null) payload.facility_id = facilityId.value;
-  if (form.password) {
+  if (!isEditing.value && sendInvitation.value) {
+    payload.send_invitation = true;
+  } else if (form.password) {
     payload.password = form.password;
     payload.password_confirmation = form.password_confirmation;
   }
@@ -302,6 +329,24 @@ const onSubmit = async () => {
     saving.value = false;
   }
 };
+
+async function changeInvitation(action: "resend" | "revoke") {
+  if (invitationBusy.value || !isEditing.value) return;
+  invitationBusy.value = true;
+  try {
+    const id = Number(route.params.id);
+    const user = action === "resend" ? await store.resendInvitation(id) : await store.revokeInvitation(id);
+    const firstInvitation = invitation.value === null;
+    invitation.value = user.invitation ?? null;
+    eligibleForInvitation.value = user.can_send_invitation === true;
+    const message = firstInvitation ? "users.invitation.queued" : "users.invitation.resent";
+    push(t(action === "resend" ? message : "users.invitation.revoked"), "success");
+  } catch (failure) {
+    push(extractApiErrorLocalized(translator, failure, "users.invitation.failed"), "error");
+  } finally {
+    invitationBusy.value = false;
+  }
+}
 
 const goBack = () => {
   router.push({ name: "users" });
@@ -520,6 +565,75 @@ const goBack = () => {
         </h2>
 
         <div class="space-y-4">
+          <div v-if="!isEditing" class="form-group" data-test="invitation-option">
+            <label class="flex items-start gap-3" :class="invitationsEnabled ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'">
+              <input
+                id="send-invitation"
+                v-model="sendInvitation"
+                type="checkbox"
+                name="send_invitation"
+                class="mt-1 h-4 w-4 accent-primary"
+                :disabled="!invitationsEnabled"
+                aria-describedby="send-invitation-help"
+                data-test="input-send-invitation"
+              />
+              <span class="body-md font-semibold text-on-surface">{{ t("users.invitation.send") }}</span>
+            </label>
+            <p id="send-invitation-help" class="mt-1 ml-7 body-sm text-on-surface-variant" data-test="send-invitation-help">
+              {{ t(invitationsEnabled ? "users.invitation.sendHelp" : "users.invitation.disabledHelp") }}
+            </p>
+            <p v-if="fieldErrors.send_invitation" class="mt-1 ml-7 body-sm text-error">{{ fieldErrors.send_invitation }}</p>
+          </div>
+
+          <div
+            v-if="isEditing && (invitation || canResend)"
+            class="rounded-lg border border-outline-variant/50 p-4 space-y-3"
+            data-test="invitation-panel"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="body-md font-semibold text-on-surface">{{ t("users.invitation.title") }}</span>
+              <span v-if="invitation" :class="invitationBadgeClass(invitation.status)" data-test="invitation-status">
+                {{ t(invitationStatusKey(invitation.status)) }}
+              </span>
+              <span v-if="invitation && canRevoke" class="body-sm text-on-surface-variant">
+                {{ t("users.invitation.expiresAt", { date: d(new Date(invitation.expires_at), { dateStyle: "short", timeStyle: "short" }) }) }}
+              </span>
+            </div>
+            <p
+              v-if="canResend && unsavedForInvitation"
+              id="invitation-save-first"
+              class="body-sm text-on-surface-variant"
+              data-test="invitation-save-first"
+            >
+              {{ t("users.invitation.saveFirst") }}
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                v-if="canResend"
+                type="button"
+                class="btn-secondary"
+                :disabled="invitationBusy || unsavedForInvitation"
+                :aria-describedby="unsavedForInvitation ? 'invitation-save-first' : undefined"
+                data-test="btn-resend-invitation"
+                @click="changeInvitation('resend')"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">forward_to_inbox</span>
+                {{ t(invitation ? "users.invitation.resend" : "users.invitation.send") }}
+              </button>
+              <button
+                v-if="canRevoke"
+                type="button"
+                class="btn-tertiary"
+                :disabled="invitationBusy"
+                data-test="btn-revoke-invitation"
+                @click="changeInvitation('revoke')"
+              >
+                {{ t("users.invitation.revoke") }}
+              </button>
+            </div>
+          </div>
+
+          <template v-if="isEditing || !sendInvitation">
           <div class="form-group">
             <label class="field-label" for="password">
               {{ t("users.form.fields.password")
@@ -577,6 +691,7 @@ const goBack = () => {
               {{ t("users.form.password.mismatch") }}
             </p>
           </div>
+          </template>
         </div>
       </section>
 

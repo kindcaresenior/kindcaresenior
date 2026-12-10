@@ -88,6 +88,13 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   "The login code could not be sent.": "errors.api.loginCodeNotSent",
   "The password field and current password must be different.": "errors.api.passwordUnchanged",
   "This password reset link is invalid or has expired.": "auth.recovery.invalid",
+  // Convite por e-mail (TASK-781c)
+  "Email invitations are not enabled.": "errors.api.invitationsDisabled",
+  "Only an active user can be invited.": "errors.api.invitationInactiveUser",
+  "This user has already set a password.": "errors.api.invitationPasswordSet",
+  "The password is not accepted with an e-mail invitation.": "errors.api.invitationPasswordProhibited",
+  "This invitation link is invalid or has expired.": "auth.invitation.invalid",
+  "An invitation is only sent when a new access is created.": "errors.api.invitationOnlyNewAccess",
   "The password must not be a password hash.": "errors.api.passwordIsHash",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",
