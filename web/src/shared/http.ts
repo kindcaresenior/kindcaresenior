@@ -40,6 +40,18 @@ api.interceptors.response.use(
         authStore.expireSession();
       }
     }
+    if (error.response?.status === 403) {
+      const sent = error.config?.headers?.get?.("Authorization");
+      const token = localStorage.getItem("token");
+      if (token && sent === `Bearer ${token}`) {
+        const auth = useAuthStore();
+        if (auth.getSessionToken() === token) {
+          if (error.response.data?.code === "password_change_required") auth.requirePasswordChange();
+          if (error.response.data?.code === "terms_acceptance_required") auth.requireTermsAcceptance();
+          if (error.response.data?.code === "temporary_password_expired") auth.expireSession(true);
+        }
+      }
+    }
     return Promise.reject(error);
   },
 );

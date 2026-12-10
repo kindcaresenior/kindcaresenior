@@ -179,14 +179,14 @@ async function handleLogout() {
     <div v-if="collapsed" class="flex flex-col items-center gap-3 w-full px-2 pt-4">
       <div
         class="relative group p-1.5 rounded-xl flex items-center justify-center text-primary hover:bg-primary/10 transition-colors"
-        title="KindCareSenior"
+        :title="t('common.brand')"
       >
         <BrandMark class="w-9 h-9" />
-        <span class="sr-only">KindCareSenior</span>
+        <span class="sr-only">{{ t("common.brand") }}</span>
         <span
           class="absolute left-full ml-3 px-2.5 py-1 bg-inverse-surface text-inverse-on-surface text-xs font-semibold rounded-md shadow-lg opacity-0 pointer-events-none group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity z-50 whitespace-nowrap"
           aria-hidden="true"
-          >KindCareSenior</span
+          >{{ t("common.brand") }}</span
         >
       </div>
       <button
@@ -209,7 +209,7 @@ async function handleLogout() {
     <!-- Modo expandido: marca + alternador -->
     <div v-else class="h-16 pl-5 pr-3 flex items-center gap-2 shrink-0">
       <BrandMark class="w-8 h-8 text-primary" />
-      <span class="headline-md font-bold text-primary tracking-tight">KindCareSenior</span>
+      <span class="headline-md font-bold text-primary tracking-tight">{{ t("common.brand") }}</span>
       <button
         type="button"
         data-test="sidebar-toggle"

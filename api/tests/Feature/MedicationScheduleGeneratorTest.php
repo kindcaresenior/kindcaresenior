@@ -9,6 +9,7 @@ use App\Models\Prescription;
 use App\Models\Resident;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Services\FacilityService;
 use App\Services\MedicationScheduleGenerator;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Event;
@@ -216,6 +217,25 @@ it('does not generate records for a soft-deleted medication', function () {
     $medication->delete();
 
     expect($this->generator->generateForDate(Carbon::today()))->toBe(0);
+});
+
+it('does not generate new doses for a closed facility and keeps its history', function () {
+    $this->user->update(['status' => 'inactive']);
+    $this->resident->update(['status' => 'discharged']);
+    $prescription = Prescription::factory()->create([
+        'resident_id' => $this->resident->id,
+        'medication_id' => $this->medication->id,
+        'frequency_times' => ['08:00', '14:00', '20:00'],
+        'start_date' => now()->subDays(5)->toDateString(),
+        'status' => 'active',
+    ]);
+    $this->generator->generateForDate(Carbon::today());
+    app(FacilityService::class)->close($this->facility);
+
+    // No new dose; the prescription and the doses already created stay.
+    expect($this->generator->generateForDate(Carbon::tomorrow()))->toBe(0);
+    expect(MedicationSchedule::where('prescription_id', $prescription->id)->count())->toBe(3)
+        ->and($prescription->refresh()->status)->toBe(PrescriptionStatus::Active);
 });
 
 it('skips slots earlier than notBefore, so a mid-day restart creates no retroactive doses', function () {

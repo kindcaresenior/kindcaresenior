@@ -5,6 +5,8 @@ import { createPinia, setActivePinia } from "pinia";
 import App from "@/App.vue";
 import { logout, setUser, useAuthStore } from "@/shared/stores/auth";
 import * as authApi from "@/modules/auth/api";
+import * as legalApi from "@/modules/legal/api";
+import { TERMS_REVISION } from "@/modules/legal/constants";
 
 vi.mock("@/modules/facilities/views/FacilityListView.vue", () => ({
   default: { template: "<div>facilities</div>" },
@@ -106,6 +108,26 @@ describe("App + router-view", () => {
     expect(r.currentRoute.value.name).toBe("login");
     expect(r.currentRoute.value.query.redirect).toBe("/rascunho?dia=2");
     expect(wrapper.get("[data-test='session-expired']").text()).toBe("Sessão expirada. Faça login novamente.");
+  });
+
+  it("leva uma sessão aberta ao primeiro acesso quando o aceite passa a ser exigido", async () => {
+    const terms = vi.spyOn(legalApi, "fetchPublishedTerms").mockResolvedValue({ revision: TERMS_REVISION, final: true });
+    try {
+      setUser({ id: 1, name: "Ana", email: "ana@test.com", facility_id: 1, status: "active", roles: ["nurse"] });
+      const r = buildRouter();
+      await r.push("/dashboard?dia=2");
+      const wrapper = mount(App, { global: { plugins: [r, pinia] } });
+      expect(wrapper.find(".app-shell").exists()).toBe(true);
+
+      useAuthStore().requireTermsAcceptance();
+      await vi.waitFor(() => expect(wrapper.find("[data-test='first-access-terms-checkbox']").exists()).toBe(true));
+
+      expect(r.currentRoute.value.name).toBe("first-access");
+      expect(r.currentRoute.value.query.redirect).toBe("/dashboard?dia=2");
+      expect(wrapper.find(".app-shell").exists()).toBe(false);
+    } finally {
+      terms.mockRestore();
+    }
   });
 
   it("sai da tela protegida quando outra aba remove a sessão", async () => {

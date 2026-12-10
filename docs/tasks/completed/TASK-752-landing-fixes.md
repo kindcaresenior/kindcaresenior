@@ -9,7 +9,7 @@
 
 A página inicial pública (`/`) tem problemas pequenos que não dependem de design novo:
 
-1. **Links mortos no rodapé:** "Documentação", "Privacidade" e "Termos de Uso" usam `href="#"` e só levam ao topo da página. As páginas ainda não existem; elas serão criadas pela [TASK-754](../TASK-754-privacy-and-terms-pages.md) (Privacidade e Termos) e pela [TASK-755](../TASK-755-documentation-page.md) (Documentação).
+1. **Links mortos no rodapé:** "Documentação", "Privacidade" e "Termos de Uso" usam `href="#"` e só levam ao topo da página. As páginas ainda não existem; elas serão criadas pela [TASK-754](TASK-754-privacy-and-terms-pages.md) (Privacidade e Termos) e pela [TASK-755](TASK-755-documentation-page.md) (Documentação).
 2. **Botão principal errado no topo:** o botão principal (`btn-primary`) era "Ver no GitHub", e "Acessar Portal" era o secundário (`btn-outline`). Com a TASK-751, o GitHub só aparece quando há URL do repositório; sem ela, o topo ficaria apenas com um botão secundário.
 3. **"Sobre o Projeto" não leva a um "sobre":** o link do menu aponta para `#sobre`, que é o bloco "Software livre, feito pela comunidade". **Fica para a [TASK-753](TASK-753-landing-content.md)**, que cria a seção "Sobre o projeto" e troca esse bloco por uma seção discreta de comunidade.
 4. **Promessa que o sistema não cumpre:** o card "Segurança" fala em "monitoramento em tempo real" e "tranquilidade total". O sistema não tem atualização em tempo real: não há WebSocket nem broadcast. O que existe é o módulo de emergência (acionamento e contatos), os alertas de estoque de medicamentos e o acesso por papel.
@@ -91,6 +91,6 @@ A página inicial pública (`/`) tem problemas pequenos que não dependem de des
 
 - Novas seções, imagens e mais cards de funcionalidades ([TASK-753](TASK-753-landing-content.md)).
 - Menu, seção "Sobre o projeto" e bloco "Software livre" (TASK-753).
-- Páginas de privacidade e termos de uso ([TASK-754](../TASK-754-privacy-and-terms-pages.md)) e de documentação ([TASK-755](../TASK-755-documentation-page.md)).
+- Páginas de privacidade e termos de uso ([TASK-754](TASK-754-privacy-and-terms-pages.md)) e de documentação ([TASK-755](TASK-755-documentation-page.md)).
 - Seletor de idioma na página inicial (TASK-753).
 - "Código aberto" e "open-source" no subtítulo do topo e no bloco "Software livre": dependem de o repositório ser público (TASK-751, fora do escopo) e são revistos na TASK-753.

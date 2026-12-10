@@ -11,7 +11,7 @@ vi.mock("@/modules/auth/api", () => ({
 }));
 
 describe("LoginView", () => {
-  it("shows the KindCareSenior mark", async () => {
+  it("shows the Kalea Senior mark", async () => {
     setActivePinia(createPinia());
     const router = createRouter({
       history: createMemoryHistory(),
@@ -26,7 +26,7 @@ describe("LoginView", () => {
 
     expect(wrapper.find("[data-test='login-brand']").element.tagName.toLowerCase()).toBe("svg");
     expect(wrapper.get("a").attributes("href")).toBe("/esqueci-senha");
-    expect(wrapper.find("h1").text()).toBe("KindCareSenior");
+    expect(wrapper.find("h1").text()).toBe("Kalea Senior");
   });
 
   it("shows the reset confirmation once on arrival at login", async () => {
@@ -44,6 +44,26 @@ describe("LoginView", () => {
 
     expect(wrapper.get("[role=status]").text()).toBe("Senha redefinida. Entre com sua nova senha.");
     expect(history.state.passwordReset).toBe(false);
+    wrapper.unmount();
+    history.destroy();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("shows the password created by an invitation once on arrival at login", async () => {
+    setActivePinia(createPinia());
+    const history = createWebHistory();
+    const router = createRouter({
+      history,
+      routes: [
+        { path: "/login", name: "login", component: LoginView },
+        { path: "/esqueci-senha", name: "forgot-password", component: { template: "<div />" } },
+      ],
+    });
+    await router.replace({ name: "login", state: { passwordCreated: true } });
+    const wrapper = mount(LoginView, { global: { plugins: [router] } });
+
+    expect(wrapper.get("[role=status]").text()).toBe("Senha criada. Entre com o seu e-mail e a nova senha.");
+    expect(history.state.passwordCreated).toBe(false);
     wrapper.unmount();
     history.destroy();
     window.history.replaceState(null, "", "/");

@@ -64,11 +64,24 @@ it('caregiver can create but not edit or delete', function () {
         ->putJson("/api/residents/{$this->residentA->id}/nursing-notes/{$note->id}", [
             'note' => 'Tentativa de edição por cuidador',
         ])
-        ->assertStatus(403);
+        ->assertForbidden()
+        ->assertJsonPath('message', 'This action is unauthorized.');
 
     $this->actingAs($this->caregiverA)
         ->deleteJson("/api/residents/{$this->residentA->id}/nursing-notes/{$note->id}")
         ->assertStatus(403);
+});
+
+it('validates a nursing note update before checking the write role', function () {
+    $note = NursingNote::factory()->create([
+        'resident_id' => $this->residentA->id,
+        'author_id' => $this->nurseA->id,
+    ]);
+
+    $this->actingAs($this->caregiverA)
+        ->patchJson("/api/residents/{$this->residentA->id}/nursing-notes/{$note->id}", ['shift' => 'invalid'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('shift');
 });
 
 it('admin can edit and delete a note', function () {

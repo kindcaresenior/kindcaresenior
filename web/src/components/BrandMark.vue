@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// KindCareSenior mark (same drawing as public/favicon.svg). The tile takes
+// Product mark (same drawing as public/favicon.svg). The tile takes
 // the current text color, so `text-primary` follows the theme tokens.
 </script>
 

@@ -16,17 +16,25 @@ DRY_RUN=false
 API_URL="${VITE_API_URL:-https://$API_DOMAIN/api}"
 # Absolute og:url and og:image of link previews (TASK-752).
 PUBLIC_URL="${VITE_PUBLIC_URL:-https://$WEB_DOMAIN}"
-# Optional: only passed to the build when set in deploy.env, so web/.env still
-# applies otherwise. Without any value the landing hides its GitHub links.
+# Only export configured values so web/.env still applies otherwise.
 if [ -n "${VITE_REPOSITORY_URL:-}" ]; then
   export VITE_REPOSITORY_URL
 fi
+if [ -n "${VITE_SOURCE_CODE_URL:-}" ]; then
+  export VITE_SOURCE_CODE_URL
+fi
+# Identification and contacts in the Privacy Policy (TASK-754b).
+for name in VITE_PRIVACY_CONTROLLER_NAME VITE_PRIVACY_CONTACT_EMAIL VITE_PRIVACY_DPO_NAME VITE_PRIVACY_DPO_EMAIL; do
+  if [ -n "${!name:-}" ]; then
+    export "$name"
+  fi
+done
 REVISION="$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
 if [ -n "$(git -C "$ROOT_DIR" status --porcelain -- web 2>/dev/null)" ]; then
   echo "⚠️  web/ has uncommitted changes: they will be deployed as they are on disk."
 fi
 
-echo "🚀 Building the KindCareSenior SPA ($REVISION) for $WEB_DOMAIN (API: $API_URL)"
+echo "🚀 Building the Kalea Senior SPA ($REVISION) for $WEB_DOMAIN (API: $API_URL)"
 cd "$ROOT_DIR/web"
 npm ci
 # A variable already in the environment wins over web/.env (Vite rule).

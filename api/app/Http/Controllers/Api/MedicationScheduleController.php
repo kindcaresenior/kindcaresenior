@@ -5,33 +5,22 @@ namespace App\Http\Controllers\Api;
 use App\Enums\MedicationScheduleStatus;
 use App\Events\RecordAccessed;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexMedicationScheduleRequest;
 use App\Http\Requests\UpdateMedicationScheduleRequest;
 use App\Http\Resources\MedicationScheduleResource;
 use App\Models\MedicationSchedule;
-use App\Policies\MedicationSchedulePolicy;
 use App\Services\MedicationAdministrationService;
 use App\Services\SystemSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class MedicationScheduleController extends Controller
 {
     public function __construct(private readonly MedicationAdministrationService $administration) {}
 
-    public function index(Request $request): JsonResponse
+    public function index(IndexMedicationScheduleRequest $request): JsonResponse
     {
         $user = $request->user();
-
-        if (! app(MedicationSchedulePolicy::class)->viewAny($user)) {
-            abort(403);
-        }
-
-        $request->validate([
-            'date' => ['nullable', 'date_format:Y-m-d'],
-            'status' => ['nullable', 'in:pending,administered,late,cancelled'],
-            'resident_id' => ['nullable', 'integer', 'exists:residents,id'],
-        ]);
 
         // The day is a calendar day in the system time zone; schedules are stored in UTC.
         $zone = app(SystemSettingsService::class)->timezone();
@@ -71,9 +60,7 @@ class MedicationScheduleController extends Controller
 
         $medicationSchedule->loadMissing('resident');
 
-        if (! app(MedicationSchedulePolicy::class)->update($user, $medicationSchedule)) {
-            abort(403);
-        }
+        $this->authorize('update', $medicationSchedule);
 
         $validated = $request->validated();
 

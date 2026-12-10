@@ -32,7 +32,7 @@ const facilities = [
     state: "SP",
     phone: null,
     email: null,
-    status: "active",
+    in_use: false,
   },
   {
     id: 2,
@@ -43,7 +43,7 @@ const facilities = [
     state: "SP",
     phone: null,
     email: null,
-    status: "inactive",
+    in_use: true,
   },
 ];
 
@@ -69,7 +69,7 @@ describe("troca de idioma sem remount (módulo facilities)", () => {
     fetchFacilitySummary.mockReset();
     fetchFacilitySummary.mockResolvedValue({
       total: 2,
-      active: 1,
+      in_use: 1,
       headquarters: 1,
       branches: 1,
       bed_capacity: 40,
@@ -96,7 +96,7 @@ describe("troca de idioma sem remount (módulo facilities)", () => {
     expect(wrapper.text()).toContain("Instituições");
     expect(wrapper.text()).toContain("Nova instituição");
     expect(wrapper.text()).toContain("Ativa");
-    expect(wrapper.text()).toContain("Inativa");
+    expect(wrapper.text()).toContain("Em uso");
 
     setTestLocale("en");
     await nextTick();
@@ -106,21 +106,8 @@ describe("troca de idioma sem remount (módulo facilities)", () => {
     expect(wrapper.text()).toContain("Facilities");
     expect(wrapper.text()).toContain("New facility");
     expect(wrapper.text()).toContain("Active");
-    expect(wrapper.text()).toContain("Inactive");
+    expect(wrapper.text()).toContain("In use");
+    expect(wrapper.text()).toContain("1 in use");
     expect(wrapper.text()).not.toContain("Nova instituição");
-  });
-
-  it("traduz o rótulo de status a partir do enum vindo da API", async () => {
-    fetchFacilityPage.mockResolvedValue({
-      items: [{ ...facilities[0], status: "suspended" as unknown as "active" }],
-      meta: { current_page: 1, last_page: 1, per_page: 15, total: 1 },
-    });
-
-    const wrapper = mount(FacilityListView, { global: { plugins: [pinia] } });
-    await flushPromises();
-
-    // Enum fora do catálogo não pode virar chave quebrada: mostra o valor cru.
-    expect(wrapper.text()).toContain("suspended");
-    expect(wrapper.text()).not.toContain("facilities.status.suspended");
   });
 });

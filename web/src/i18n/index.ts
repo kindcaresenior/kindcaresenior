@@ -119,6 +119,17 @@ export function installI18n(app: App, instance: I18nInstance = i18n): void {
       syncDocumentLanguage(locale);
     },
   );
+
+  // Another tab changed the language (e.g. the Terms opened from the
+  // first-access screen): follow it, so the Terms accepted here are the
+  // ones read there (TASK-781b).
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", (event) => {
+      if (event.key === LOCALE_STORAGE_KEY && event.newValue && isSupportedLocale(event.newValue)) {
+        setLocale(event.newValue, instance);
+      }
+    });
+  }
 }
 
 /**

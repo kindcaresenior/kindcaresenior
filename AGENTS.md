@@ -1,4 +1,4 @@
-# AGENTS.md — KindCareSenior
+# AGENTS.md — Kalea Senior
 
 ## Quickstart
 
@@ -56,7 +56,7 @@ in-memory SQLite.
 | Dev server | `npm run dev` (from `web/`) |
 | Unit tests (Vitest) | `npm run test` |
 | Lint | `npm run lint` |
-| E2E tests (Playwright, `web/e2e/`) | `npm run test:e2e` (needs the Docker stack + `migrate:fresh --seed`) |
+| E2E tests (Playwright, `web/e2e/`) | `npm run test:e2e` (needs the Docker stack + `migrate:fresh --seed --seeder=BrowserTestSeeder` on a disposable local database) |
 | Production build | `npm run build` |
 
 ## Monorepo boundaries
@@ -93,7 +93,9 @@ The router has two route classes — **do not blur this boundary**:
 
 - **Public routes** (no auth required): `/` (`name: "landing"` — the
   institutional homepage, no sidebar, own top nav) and `/login`
-  (`name: "login"`), `/esqueci-senha` and `/redefinir-senha`
+  (`name: "login"`), `/esqueci-senha`, `/redefinir-senha`, `/criar-senha`
+  (`name: "accept-invitation"`, e-mail invitation, TASK-781c),
+  `/documentacao`, `/termos` and `/privacidade`
 - **Authenticated routes** (rendered inside the app shell — `AppSidebar`,
   `AppTopbar`, `AppBottomNav`, composed in `App.vue`): `/dashboard`
   (`name: "dashboard"` — this used to be `/`, it was renamed; if you see any
@@ -125,7 +127,8 @@ so they see the real route roles.
 `router.beforeEach` logic:
 - Authenticated user hitting a public-only route (`login`, or any route
   without `meta.requiresAuth`) → redirected to `/dashboard`, not `/`
-- Exception: `/redefinir-senha` uses `meta.allowAuthenticated` to open with an active session and render without the app shell.
+- Exception: `/redefinir-senha`, `/criar-senha` (e-mail invitation: the token comes after `#`, the page removes it from the address bar with `history.replaceState`, sends it only in the `POST` body and sets `Referrer-Policy: no-referrer`; a redirect would lose the token), `/documentacao` (public user guide, also shown in `/ajuda`) `/termos` (Terms of Use) and `/privacidade` (Privacy Policy, both in `modules/legal`) use `meta.allowAuthenticated` to open with an active session and render without the app shell.
+- `/primeiro-acesso` requires a session and uses `meta.hideShell` to render outside the app shell. The guard redirects users with a pending password change to this route before allowing access to other authenticated routes.
 - Unauthenticated user hitting an authenticated route → redirected to
   `/login?redirect=<path>`
 - Admin-only routes (`/instituicoes*`, `/usuarios*`) use
@@ -178,6 +181,14 @@ so they see the real route roles.
     creating wings (TASK-741; required for an admin without a facility). For
     other roles the value is ignored. Changing the facility of a user or
     employee moves the linked record too.
+  - **Exception (TASK-768a):** the Nursing Evolutions report
+    (`/api/reports/nursing-evolutions*`) accepts `facility_id` as a selection
+    to authorize, never as a scope widener. `ReportPolicy::viewNursingEvolutionsOf`
+    allows the own operational facility (current rule) and closed facilities
+    only for an `admin` holding the **direct** permission
+    `view closed facility history` (`php artisan reports:closed-history-access`).
+    Malformed → 422; missing, another operational or closed without permission
+    → the same 403. Services use only the facility resolved by the request.
 - Auditoria: `HealthRecord`/`Allergy`/`NursingNote`/`Medication*` writes
   trigger `RecordAccessed`/`RecordModified` events asynchronously, consumed
   by the listener created in TASK-107
@@ -249,10 +260,15 @@ so they see the real route roles.
      exposes it as `locales`, there is no separate list — and register the
      catalog in `createI18n({ messages })`
   5. Extend the parity test (`locales.test.ts`) to cover the new locale
+     and add the Terms of Use hash of the new locale to
+     `api/config/legal.php` (`terms.content_hashes`): the API accepts the Terms
+     only in the locales listed there, and
+     `web/src/modules/legal/__tests__/revisionParity.test.ts` prints the
+     expected hash when it is missing (TASK-781b)
   6. Run `npm run test` — the parity test (`locales.test.ts`) will fail if any keys are missing/extra/empty
   7. Fix any parity issues, then the language card on the Settings page (`/configuracoes`, open to every signed-in user) picks up the new locale automatically
-  8. **No changes needed** to: router, layouts or components, nor to tests
-     other than the parity test (they're locale-agnostic)
+  8. **No other changes needed** to: router, layouts or components, nor to tests
+     other than the parity tests (they're locale-agnostic)
   9. Optional: add date/number format overrides in `datetimeFormats`/`numberFormats` in `web/src/i18n/index.ts` if locale differs significantly from pt-BR
 
 ## Constraints from CONTRIBUTING.md

@@ -18,6 +18,7 @@ const resident = {
   cpf: null,
   admission_date: "2021-03-01",
   discharge_date: null,
+  discharged_at: null,
   room: "104",
   status: {
     value: "active" as const,

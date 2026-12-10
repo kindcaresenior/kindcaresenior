@@ -2,15 +2,16 @@
  * TASK-312 — Suíte E2E do módulo de Relatórios.
  *
  * Valida a jornada do hub → relatório de Estoque → exportação CSV, usando os
- * dados do seed (`migrate:fresh --seed`): admin + residentes + medicações.
+ * dados do seed (`migrate:fresh --seed --seeder=BrowserTestSeeder`): admin + residentes + medicações.
  *
  * Pré-requisitos (correr `npx playwright test e2e/reports.spec.ts`):
  *   - Docker Compose ativo (api/mysql/redis) em http://localhost:8000
- *   - `php artisan migrate:fresh --seed` (cria roles + admin + residentes)
+ *   - `php artisan migrate:fresh --seed --seeder=BrowserTestSeeder` (cria roles + admin + residentes)
  *
  * NENHUMA funcionalidade backend nova: só endpoints de relatório (TASK-312).
  */
 import { test, expect, request, type APIRequestContext, type Page } from "@playwright/test";
+import { completeFirstAccess } from "./support/firstAccess";
 
 const API = "http://localhost:8000/api";
 const ADMIN_EMAIL = "admin@kindcaresenior.com";
@@ -89,7 +90,16 @@ test.describe("Relatórios — E2E (TASK-312)", () => {
     ] as const) {
       const existing = await adminApi.get(`${API}/users`);
       const users = (await existing.json()).data ?? [];
-      if (!users.some((u: { email: string }) => u.email === email)) {
+      const found = users.find((u: { email: string }) => u.email === email);
+      if (found) {
+        // Rerun: the account already made its own password. A new temporary
+        // password brings it back to the first access (TASK-781a).
+        const reset = await adminApi.put(`${API}/users/${found.id}`, {
+          headers: jsonHeaders,
+          data: { password: "Senha312!" },
+        });
+        expect(reset.status(), `redefinir senha ${role}`).toBe(200);
+      } else {
         const created = await adminApi.post(`${API}/users`, {
           headers: jsonHeaders,
           data: {
@@ -111,6 +121,7 @@ test.describe("Relatórios — E2E (TASK-312)", () => {
     await nursePage.locator("[name='email']").fill("nurse312@example.com");
     await nursePage.locator("[name='password']").fill("Senha312!");
     await nursePage.locator("[data-test='login-submit']").click();
+    await completeFirstAccess(nursePage, "plantão dos relatórios 312");
     await nursePage.waitForURL("**/dashboard", { timeout: 15000 });
     await nursePage.goto("/reports/occupancy");
     await nursePage.locator("[data-test='page-title']").waitFor({ state: "visible", timeout: 15000 });
@@ -127,6 +138,7 @@ test.describe("Relatórios — E2E (TASK-312)", () => {
     await nutriPage.locator("[name='email']").fill("nutritionist312@example.com");
     await nutriPage.locator("[name='password']").fill("Senha312!");
     await nutriPage.locator("[data-test='login-submit']").click();
+    await completeFirstAccess(nutriPage, "plantão dos relatórios 312");
     await nutriPage.waitForURL("**/dashboard", { timeout: 15000 });
     await nutriPage.goto("/reports/nutrition");
     await nutriPage.locator("[data-test='page-title']").waitFor({ state: "visible", timeout: 15000 });

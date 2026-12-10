@@ -1,6 +1,7 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
 import { flushPromises, mount } from "@vue/test-utils";
+import { RouterView } from "vue-router";
 import { setUser, logout } from "@/shared/stores/auth";
 import * as authApi from "@/modules/auth/api";
 import LoginView from "@/modules/auth/views/LoginView.vue";
@@ -23,6 +24,9 @@ vi.mock("@/modules/nursing-notes/views/DailyEvolutionView.vue", () => ({
   default: { template: "<div>daily-evolution</div>" },
 }));
 vi.mock("@/modules/reports/views/NursingEvolutionReportView.vue", () => ({ default: { template: "<div />" } }));
+// The login redirect test lands here: loading the real report (four charts)
+// under a busy full suite made the navigation slow (TASK-771).
+vi.mock("@/modules/reports/views/ResidentEvolutionReportView.vue", () => ({ default: { template: "<div />" } }));
 
 // Evita carregar o componente real (com store/api) na navegação ao /medicamentos
 vi.mock("@/modules/medications/views/MedicationsHubView.vue", () => ({
@@ -109,6 +113,60 @@ describe("router navigation guards", () => {
     await router.push("/login");
   });
 
+  it.each([
+    { roles: [], destination: "/" },
+    { roles: ["caregiver"], destination: "/dashboard" },
+  ])("shows the 404 page for an unknown URL with roles $roles", async ({ roles, destination }) => {
+    if (roles.length) loginAs(roles);
+    const url = "/reports/pagina-inexistente?origem=menu#detalhes";
+    await router.push(url);
+
+    expect(router.currentRoute.value.name).toBe("not-found");
+    expect(router.currentRoute.value.fullPath).toBe(url);
+
+    const wrapper = mount(RouterView, { global: { plugins: [router] } });
+    try {
+      expect(wrapper.get("h1").text()).toBe("Página não encontrada");
+      expect(wrapper.get("a").attributes("href")).toBe(destination);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it("preserves the destination while requiring a temporary password change", async () => {
+    setUser({ ...userWithRoles(["nurse"]), pending_actions: ["password_change"] });
+    const nextPage = "/reports/resident-evolution?resident_id=3";
+    await router.push(nextPage);
+
+    expect(router.currentRoute.value.name).toBe("first-access");
+    expect(router.currentRoute.value.meta.hideShell).toBe(true);
+    expect(router.currentRoute.value.query.redirect).toBe(nextPage);
+
+    await router.push("/termos");
+    expect(router.currentRoute.value.name).toBe("terms");
+
+    loginAs(["nurse"]);
+    await router.push("/primeiro-acesso");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("also routes a pending Terms acceptance through the first access", async () => {
+    setUser({ ...userWithRoles(["nurse"]), pending_actions: ["terms_acceptance"] });
+    const nextPage = "/reports/occupancy";
+    await router.push(nextPage);
+
+    expect(router.currentRoute.value.name).toBe("first-access");
+    expect(router.currentRoute.value.query.redirect).toBe(nextPage);
+
+    // Public pages stay reachable to read the Terms.
+    await router.push("/termos");
+    expect(router.currentRoute.value.name).toBe("terms");
+
+    loginAs(["nurse"]);
+    await router.push("/primeiro-acesso");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("opens the reset link with an active session and keeps the request page public", async () => {
     await router.push("/esqueci-senha");
     expect(router.currentRoute.value.name).toBe("forgot-password");
@@ -120,6 +178,16 @@ describe("router navigation guards", () => {
 
     await router.push("/esqueci-senha");
     expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("opens the invitation page with or without a session, keeping the hash", async () => {
+    await router.push("/criar-senha#token=abc");
+    expect(router.currentRoute.value.name).toBe("accept-invitation");
+
+    loginAs(["admin"]);
+    await router.push("/criar-senha#token=def");
+    expect(router.currentRoute.value.name).toBe("accept-invitation");
+    expect(router.currentRoute.value.hash).toBe("#token=def");
   });
 
   it.each(["admin", "nutritionist", "nurse", "caregiver"])("leva %s de /nutrition ao dashboard de Nutrição", async (role) => {
@@ -175,10 +243,20 @@ describe("router navigation guards", () => {
       token: "new-session",
       user: userWithRoles(roles),
     });
+    // Wait for the real end of the navigation that leaves the login page, with
+    // no short time limit: if it never ends, the test timeout stops it.
+    // Registered before the submit so the navigation cannot be missed (TASK-771).
+    const leftLogin = new Promise<void>((resolve) => {
+      const stop = router.afterEach((to) => {
+        if (to.name === "login") return;
+        stop();
+        resolve();
+      });
+    });
     const wrapper = mount(LoginView, { global: { plugins: [router] } });
     try {
       await wrapper.get("[data-test='login-form']").trigger("submit");
-      await vi.waitFor(() => expect(router.currentRoute.value.name).not.toBe("login"));
+      await leftLogin;
       // Unmounting the last app resets the current route: read it first.
       return router.currentRoute.value.fullPath;
     } finally {
@@ -252,6 +330,19 @@ describe("router navigation guards", () => {
     loginAs([role]);
     await router.push("/reports/stock-movements");
     expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  // Same roles as the AuditLogPolicy behind the data (TASK-763).
+  it.each([["admin"], ["nurse"], ["head_nurse", "nurse"], ["caregiver"]])("permite o histórico de atividades para %s", async (...roles) => {
+    loginAs(roles);
+    await router.push("/dashboard/history");
+    expect(router.currentRoute.value.name).toBe("dashboard-history");
+  });
+
+  it.each(["nutritionist", "kitchen", "doctor", "familiar"])("restringe o histórico de atividades para %s", async (role) => {
+    loginAs([role]);
+    await router.push("/dashboard/history");
+    expect(router.currentRoute.value.name).not.toBe("dashboard-history");
   });
 
   it("redireciona usuário não autenticado de /instituicoes para /login (rota de admin protegida)", async () => {

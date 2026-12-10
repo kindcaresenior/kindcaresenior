@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Policies\DashboardPolicy;
 use App\Services\DashboardSummaryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -14,9 +13,7 @@ class DashboardSummaryController extends Controller
     {
         $user = $request->user();
 
-        if (! app(DashboardPolicy::class)->view($user)) {
-            abort(403);
-        }
+        $this->authorize('dashboard.view');
 
         return response()->json(['data' => $summary->forUser($user)]);
     }

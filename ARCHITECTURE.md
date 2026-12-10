@@ -1,4 +1,4 @@
-# Arquitetura — Repouso Care
+# Arquitetura — Kalea Senior
 
 ## Visão geral
 

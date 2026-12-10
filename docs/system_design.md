@@ -1,5 +1,5 @@
 ---
-name: KindCare Senior
+name: Kalea Senior
 colors:
   surface: '#f9f9f8'
   surface-dim: '#dadad9'

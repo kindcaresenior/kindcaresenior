@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { reactive } from "vue";
@@ -50,9 +50,12 @@ vi.mock("@/modules/home/store", () => ({
   useDashboardStore: () => dashboardStore,
 }));
 
-// Só a rota que a tela consulta por `canAccess`, com os papéis de `router/index.ts`.
+// Só as rotas que a tela consulta por `canAccess`, com os papéis de `router/index.ts`.
 const getRoutes = () => [
+  { name: "daily-evolution", meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] } },
+  { name: "medications-schedule", meta: { requiresAuth: true, roles: ["admin", "nurse", "caregiver"] } },
   { name: "nutrition-intake-register", meta: { requiresAuth: true, roles: ["admin", "nutritionist", "nurse", "caregiver"] } },
+  { name: "resident-new", meta: { requiresAuth: true, roles: ["admin", "nurse"] } },
 ];
 
 vi.mock("vue-router", () => ({
@@ -105,6 +108,37 @@ describe("Dashboard (HomeView)", () => {
   const RouterLinkStub = { props: ["to"], template: "<a :data-to='to.name'><slot /></a>" };
   const mountHome = () => mount(HomeView, { global: { plugins: [pinia], stubs: { RouterLink: RouterLinkStub } } });
 
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("links the Terms of Use in the footer", () => {
+    const terms = mountHome().get("[data-test='dashboard-terms']");
+    expect(terms.text()).toBe("Termos de Uso");
+    expect(terms.attributes("data-to")).toBe("terms");
+  });
+
+  it("links the Privacy Policy in the footer", () => {
+    const privacy = mountHome().get("[data-test='dashboard-privacy']");
+    expect(privacy.text()).toBe("Privacidade");
+    expect(privacy.attributes("data-to")).toBe("privacy");
+  });
+
+  const repositoryUrl = "https://github.com/example/kalea";
+  const sourceUrl = `${repositoryUrl}/tree/v1.0.0`;
+  it.each([
+    [repositoryUrl, sourceUrl, sourceUrl],
+    [repositoryUrl, "   ", repositoryUrl],
+    ["", sourceUrl, sourceUrl],
+    ["", "", undefined],
+  ])("uses the expected source link with repository %j and source %j", (repository, source, expected) => {
+    vi.stubEnv("VITE_REPOSITORY_URL", repository);
+    vi.stubEnv("VITE_SOURCE_CODE_URL", source);
+    const links = mountHome().findAll("footer a")
+      .filter((link) => link.text() === "Código-fonte (AGPL-3.0)");
+    expect(links.map((link) => link.attributes("href"))).toEqual(expected ? [expected] : []);
+  });
+
   it.each([
     [["doctor"], "emergency", "emergency-contacts", "Contatos de emergência"],
     [["kitchen"], "kitchen", "nutrition-kitchen-map", "Cozinha do dia"],
@@ -119,7 +153,7 @@ describe("Dashboard (HomeView)", () => {
     expect(card.attributes("data-area")).toBe(area);
     expect(card.text()).toContain(title);
     expect(wrapper.get("[data-test='area-link']").attributes("data-to")).toBe(routeName);
-    for (const test of ["active-card", "attention-card", "medication-card", "summary-section", "activity-card", "new-record-btn"]) {
+    for (const test of ["active-card", "attention-card", "medication-card", "summary-section", "activity-card"]) {
       expect(wrapper.find(`[data-test='${test}']`).exists()).toBe(false);
     }
     expect(wrapper.text()).not.toContain("Indisponível");
@@ -130,23 +164,17 @@ describe("Dashboard (HomeView)", () => {
     expect(dashboardStore.loadActivity).not.toHaveBeenCalled();
   });
 
-  // TASK-737: refeição e hidratação em 2 toques a partir do início.
-  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["nutritionist"]]])(
-    "%j vê o atalho de refeição e hidratação, que abre o registro de ingestão",
-    async (roles) => {
-      setUser({ ...authedUser, roles });
-      const wrapper = mountHome();
-
-      const shortcut = wrapper.get("[data-test='intake-shortcut']");
-      expect(shortcut.text()).toContain("Refeição e hidratação");
-      await shortcut.trigger("click");
-      expect(push).toHaveBeenCalledWith({ name: "nutrition-intake-register" });
-    },
-  );
-
-  it.each([[["kitchen"]], [["familiar"]], [["doctor"]]])("%j não vê o atalho de refeição e hidratação", (roles) => {
+  // TASK-779: o menu "Acesso rápido" substitui o botão "Refeição e hidratação" (TASK-737).
+  it.each([[["admin"]], [["nurse"]], [["caregiver"]], [["nutritionist"]]])("%j vê o menu de acesso rápido", (roles) => {
     setUser({ ...authedUser, roles });
-    expect(mountHome().find("[data-test='intake-shortcut']").exists()).toBe(false);
+    const wrapper = mountHome();
+    expect(wrapper.find("[data-test='quick-access-button']").exists()).toBe(true);
+    expect(wrapper.find("[data-test='intake-shortcut']").exists()).toBe(false);
+  });
+
+  it.each([[["kitchen"]], [["familiar"]], [["doctor"]]])("%j não vê o menu de acesso rápido", (roles) => {
+    setUser({ ...authedUser, roles });
+    expect(mountHome().find("[data-test='quick-access']").exists()).toBe(false);
   });
 
   it.each([[["admin"]], [["head_nurse", "nurse"]], [["nurse"]], [["caregiver"]], [["kitchen", "nurse"]]])(
@@ -157,7 +185,8 @@ describe("Dashboard (HomeView)", () => {
 
       expect(wrapper.find("[data-test='area-card']").exists()).toBe(false);
       expect(wrapper.find("[data-test='active-card']").exists()).toBe(true);
-      expect(wrapper.find("[data-test='new-record-btn']").exists()).toBe(true);
+      // The resident form is a quick access item now (TASK-780): the menu is the only header action.
+      expect(wrapper.find("[data-test='quick-access']").exists()).toBe(true);
       expect(residentsStore.fetchActiveCount).toHaveBeenCalled();
       expect(dashboardStore.loadAttention).toHaveBeenCalled();
       expect(dashboardStore.loadAlerts).toHaveBeenCalled();
@@ -341,14 +370,6 @@ describe("Dashboard (HomeView)", () => {
     });
 
     expect(wrapper.find("[data-test=activity-empty]").exists()).toBe(true);
-  });
-
-  it("botão Novo Registro navega para o cadastro de residente", async () => {
-    const wrapper = mount(HomeView, {
-      global: { plugins: [pinia] },
-    });
-    await wrapper.find("[data-test=new-record-btn]").trigger("click");
-    expect(push).toHaveBeenCalledWith({ name: "resident-new" });
   });
 
   it("link de medicamentos não navega enquanto a rota não existir", async () => {

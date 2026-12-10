@@ -51,7 +51,6 @@ const facility: Facility = {
   zip: "01310100",
   phone: null,
   email: null,
-  status: "active",
 };
 
 const current: OnCallShift = {

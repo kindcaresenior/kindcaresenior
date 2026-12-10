@@ -60,6 +60,7 @@ export const EMPLOYEE_ROLES: EmployeeRole[] = ["nurse", "head_nurse", "caregiver
 export type EmployeeStatus = "active" | "inactive";
 
 export interface EmployeePayload {
+  send_invitation?: boolean;
   name?: string;
   email?: string;
   cpf?: string;

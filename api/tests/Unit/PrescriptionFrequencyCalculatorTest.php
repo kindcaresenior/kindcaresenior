@@ -40,3 +40,8 @@ it('generates a single daily anchor time for a 48h (alternate days) interval', f
     expect($this->calculator->calculate(48, '08:00'))
         ->toBe(['08:00']);
 });
+
+it('accepts the time with seconds, as MariaDB and MySQL return it', function () {
+    expect($this->calculator->calculate(12, '08:30:00'))
+        ->toBe(['08:30', '20:30']);
+});

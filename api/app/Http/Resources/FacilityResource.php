@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\FacilityService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,7 +29,7 @@ class FacilityResource extends JsonResource
             'whatsapp' => $this->whatsapp,
             'technical_manager' => $this->technical_manager,
             'bed_capacity' => $this->bed_capacity,
-            'status' => $this->status?->value,
+            'in_use' => $this->whenHas('has_active_residents', fn () => FacilityService::hasActiveLinks($this->resource)),
             'occupied_beds' => $this->whenCounted('occupied_beds'),
             'active_employees' => $this->whenCounted('active_employees'),
             'created_at' => $this->created_at?->toIso8601String(),

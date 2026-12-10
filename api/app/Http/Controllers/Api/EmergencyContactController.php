@@ -50,9 +50,6 @@ class EmergencyContactController extends Controller
 
     public function show(EmergencyContact $emergencyContact): EmergencyContactResource
     {
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        abort_unless($emergencyContact->facility_id === auth()->user()->facility_id, 403);
         $this->authorize('view', $emergencyContact);
 
         return EmergencyContactResource::make($emergencyContact);
@@ -67,7 +64,6 @@ class EmergencyContactController extends Controller
 
     public function destroy(EmergencyContact $emergencyContact): JsonResponse
     {
-        abort_unless($emergencyContact->facility_id === auth()->user()->facility_id, 403);
         $this->authorize('delete', $emergencyContact);
 
         $this->service->delete($emergencyContact);

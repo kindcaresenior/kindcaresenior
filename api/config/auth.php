@@ -92,6 +92,8 @@ return [
     |
     */
 
+    'temporary_password_hours' => 72,
+
     'password_recovery_min_response_ms' => env('PASSWORD_RECOVERY_MIN_RESPONSE_MS', 1000),
 
     'passwords' => [
@@ -130,6 +132,23 @@ return [
     */
 
     'login_code_enabled' => (bool) env('LOGIN_CODE_ENABLED', false),
+
+    /*
+    |--------------------------------------------------------------------------
+    | E-mail Invitations
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, the admin may invite a new user by e-mail to create their
+    | own password (TASK-781c). Enable it only after validating the e-mail
+    | delivery of the installation (docs/email.md). With MAIL_MAILER=log the
+    | invitations stay off: the link would be written to the log.
+    |
+    */
+
+    'invitations' => [
+        'enabled' => (bool) env('INVITATIONS_ENABLED', false),
+        'expire_hours' => 48,
+    ],
 
     /*
     |--------------------------------------------------------------------------

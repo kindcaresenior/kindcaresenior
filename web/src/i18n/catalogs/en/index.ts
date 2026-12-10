@@ -9,6 +9,7 @@ import { en as healthRecords } from "@/modules/health-records/messages";
 import { en as home } from "@/modules/home/messages";
 import { en as landing } from "@/modules/landing/messages";
 import { en as medications } from "@/modules/medications/messages";
+import { en as notFound } from "@/modules/not-found/messages";
 import { en as nursingNotes } from "@/modules/nursing-notes/messages";
 import { en as nutrition } from "@/modules/nutrition/messages";
 import { en as prescriptions } from "@/modules/prescriptions/messages";
@@ -21,6 +22,7 @@ import { en as anthropometry } from "@/modules/anthropometry/messages";
 import { en as wings } from "@/modules/wings/messages";
 import { en as settings } from "@/modules/settings/messages";
 import { en as help } from "@/modules/help/messages";
+import { en as legal } from "@/modules/legal/messages";
 import common from "./common";
 import errors from "./errors";
 
@@ -31,6 +33,7 @@ export const messages = {
   ...common,
   ...settings,
   ...help,
+  ...legal,
   ...errors,
   ...allergies,
   ...auth,
@@ -41,6 +44,7 @@ export const messages = {
   ...home,
   ...landing,
   ...medications,
+  ...notFound,
   ...nursingNotes,
   ...nutrition,
   ...prescriptions,

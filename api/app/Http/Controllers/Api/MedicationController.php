@@ -7,6 +7,7 @@ use App\Enums\MedicationStatus;
 use App\Events\RecordAccessed;
 use App\Events\RecordModified;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexMedicationRequest;
 use App\Http\Requests\StoreMedicationRequest;
 use App\Http\Requests\UpdateMedicationRequest;
 use App\Http\Resources\MedicationResource;
@@ -15,7 +16,6 @@ use App\Models\MedicationStockAlert;
 use App\Services\MedicationStockService;
 use App\Services\MedicationWriteService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MedicationController extends Controller
@@ -24,16 +24,9 @@ class MedicationController extends Controller
         private readonly MedicationWriteService $medicationWrites
     ) {}
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(IndexMedicationRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
-
-        $this->authorize('viewAny', Medication::class);
-
-        $request->validate([
-            'status' => ['sometimes', 'string', 'in:'.implode(',', MedicationStatus::values())],
-            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
-        ]);
 
         $query = Medication::query()
             ->with('storageLocation')

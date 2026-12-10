@@ -52,6 +52,7 @@ export function fromApiResident(apiResident: ApiResident): ResidentModel {
     cpf: apiResident.cpf,
     admission_date: apiResident.admission_date,
     discharge_date: apiResident.discharge_date,
+    discharged_at: apiResident.discharged_at ?? null,
     room: apiResident.room,
     status: statusMapping,
     care_status: careStatusMapping,
@@ -106,7 +107,6 @@ export function toApiPayload(residentModel: ResidentModel): ResidentPayload {
     care_status: residentModel.care_status.value,
     emergency_contact_name: residentModel.emergency_contact_name,
     emergency_contact_phone: residentModel.emergency_contact_phone,
-    discharge_date: residentModel.discharge_date,
     wing_id: residentModel.wing?.id ?? null,
   };
 }

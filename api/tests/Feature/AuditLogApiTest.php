@@ -69,7 +69,7 @@ it('nurse and caregiver of facility A list recent activity', function () {
 it('family member of facility A cannot list recent activity (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/dashboard/activity');
 
-    $response->assertStatus(403);
+    $response->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 });
 
 it('unauthenticated visitor cannot list recent activity (401)', function () {
@@ -188,7 +188,7 @@ it('unauthenticated user cannot access history (401)', function () {
 
 it('family member of facility A cannot access history (403)', function () {
     $response = $this->actingAs($this->familiar)->getJson('/api/dashboard/history');
-    $response->assertStatus(403);
+    $response->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 });
 
 it('admin of facility A cannot view facility B history', function () {

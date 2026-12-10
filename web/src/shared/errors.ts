@@ -34,6 +34,10 @@ export interface Translator {
 
 const API_MESSAGE_KEYS: Record<string, string> = {
   "An employee with this email already exists.": "errors.api.employeeEmailExists",
+  "The facility has active residents, employees or users and cannot be closed.": "errors.api.facilityInUse",
+  "The facility is closed. Choose another one.": "errors.api.facilityClosed",
+  "A closed prescription cannot be reopened. Register a new one.": "errors.api.prescriptionClosed",
+  "The resident has left the facility. Prescriptions cannot be created or reactivated.": "errors.api.residentDischarged",
   "Choose the facility of the wing.": "errors.api.wingFacilityRequired",
   "You cannot link your own user. Ask another administrator.": "errors.api.linkOwnUser",
   "This email belongs to a deleted user.": "errors.api.linkDeletedUser",
@@ -71,12 +75,26 @@ const API_MESSAGE_KEYS: Record<string, string> = {
   // Relatórios (DateRangeRequest e TASK-733b)
   "The date range cannot exceed 366 days.": "errors.api.reportRangeTooLong",
   // Troca da própria senha (TASK-756)
+  "The password must be at least 8 characters.": "common.passwordPolicy.tooShort",
+  "The password must not exceed 64 characters.": "common.passwordPolicy.tooLong",
+  "The password must not exceed 72 bytes.": "common.passwordPolicy.tooManyBytes",
+  "The password must not contain null characters.": "common.passwordPolicy.nullCharacter",
+  "This password is too common. Choose a memorable passphrase.": "common.passwordPolicy.common",
+  "The new password must be different from the temporary password.": "errors.api.temporaryPasswordUnchanged",
+  "The temporary password has expired. Ask an administrator for a new password.": "errors.api.temporaryPasswordExpired",
   "The password is incorrect.": "errors.api.currentPasswordIncorrect",
   "The provided credentials are incorrect.": "errors.api.invalidCredentials",
   "The login code is invalid or has expired.": "errors.api.loginCodeInvalid",
   "The login code could not be sent.": "errors.api.loginCodeNotSent",
   "The password field and current password must be different.": "errors.api.passwordUnchanged",
   "This password reset link is invalid or has expired.": "auth.recovery.invalid",
+  // Convite por e-mail (TASK-781c)
+  "Email invitations are not enabled.": "errors.api.invitationsDisabled",
+  "Only an active user can be invited.": "errors.api.invitationInactiveUser",
+  "This user has already set a password.": "errors.api.invitationPasswordSet",
+  "The password is not accepted with an e-mail invitation.": "errors.api.invitationPasswordProhibited",
+  "This invitation link is invalid or has expired.": "auth.invitation.invalid",
+  "An invitation is only sent when a new access is created.": "errors.api.invitationOnlyNewAccess",
   "The password must not be a password hash.": "errors.api.passwordIsHash",
   // Exceções do framework / autenticação
   "Unauthenticated.": "errors.api.sessionExpired",

@@ -1,9 +1,8 @@
 // Catálogo do módulo de Instituições (`modules/facilities`).
 //
-// REGRA (AGENTS.md / TASK-600): todo texto visível mora aqui. Os valores de
-// status que a API devolve (`active`, `inactive`) continuam em inglês — a
-// chave é o próprio valor do enum, então o mapa vira `Record<status, string>`
-// de chaves e nunca de texto.
+// REGRA (AGENTS.md / TASK-600): todo texto visível mora aqui. Os status
+// calculados (`active`, `in_use`) e as chaves da conferência de fechamento
+// vêm da API em inglês — a chave é o próprio valor, nunca o texto.
 const ptBR = {
   facilities: {
     list: {
@@ -16,7 +15,7 @@ const ptBR = {
       emptyFiltered: "Nenhuma instituição encontrada.",
       summary: {
         totalLabel: "Total de unidades",
-        totalActive: "{count} ativas",
+        totalInUse: "{count} em uso",
         totalTypes: "{headquarters} Matriz / {branches} Filiais",
         capacityLabel: "Capacidade de leitos",
         capacityHint: "Leitos cadastrados",
@@ -30,7 +29,6 @@ const ptBR = {
         allStates: "Todas as UFs",
         allStatuses: "Todos os status",
         activeOnly: "Ativas",
-        inactiveOnly: "Inativas",
         clear: "Limpar filtros",
       },
       table: {
@@ -46,13 +44,11 @@ const ptBR = {
       },
       actions: {
         edit: "Editar",
-        delete: "Excluir",
+        close: "Fechar instituição",
         menu: "Ações da unidade",
         menuAria: "Ações da unidade {name}",
         editAria: "Editar {name}",
-        deleteAria: "Excluir {name}",
-        deleteTitle: "Excluir instituição",
-        deleteMessage: "A instituição {name} será excluída. Esta ação não pode ser desfeita.",
+        closeAria: "Fechar {name}",
       },
       pagination: {
         summary: "Mostrando {start}–{end} de {total} instituições",
@@ -100,7 +96,6 @@ const ptBR = {
         phonePlaceholder: "(00) 00000-0000",
         email: "E-mail",
         emailPlaceholder: "Ex: contato{'@'}instituicao.com.br",
-        status: "Status",
       },
       actions: {
         save: "Salvar",
@@ -123,7 +118,38 @@ const ptBR = {
 
     status: {
       active: "Ativa",
-      inactive: "Inativa",
+      in_use: "Em uso",
+    },
+
+    closing: {
+      title: "Fechar {name}",
+      intro:
+        "O fechamento é definitivo. A instituição sai da lista e não pode mais ser editada nem reaberta. O cadastro, os registros e o histórico ficam guardados. Para voltar a operar, cadastre uma nova instituição.",
+      loading: "Conferindo a instituição…",
+      loadFailed: "Não foi possível conferir a instituição.",
+      retry: "Tentar novamente",
+      blockingTitle: "Impede o fechamento",
+      blockingHint:
+        "Registre a saída dos residentes e mova ou desative os funcionários e usuários antes de fechar.",
+      links: {
+        residents: "Residentes ativos: {count}",
+        employees: "Funcionários ativos: {count}",
+        users: "Usuários ativos: {count}",
+      },
+      warningsTitle: "Avisos",
+      warningsHint: "Não impedem o fechamento. Esses registros ficam com a instituição fechada: nada é movido nem apagado.",
+      warnings: {
+        staff_shifts: "Turnos na escala semanal: {count}",
+        on_call_shifts: "Plantões futuros: {count}",
+        schedule_cycles: "Ciclos de escala: {count}",
+        medications_in_stock: "Medicamentos com saldo em estoque: {count}",
+        wings: "Alas vinculadas: {count}",
+        storage_locations: "Locais de armazenamento ativos: {count}",
+      },
+      noWarnings: "Nenhum aviso.",
+      changed: "A situação mudou enquanto a tela estava aberta: agora há vínculos ativos.",
+      confirm: "Fechar definitivamente",
+      cancel: "Cancelar",
     },
 
     messages: {
@@ -131,8 +157,8 @@ const ptBR = {
       updated: "Instituição atualizada.",
       saveFailed: "Não foi possível salvar a instituição.",
       loadFailed: "Não foi possível carregar os dados da instituição.",
-      deleted: "Instituição excluída.",
-      deleteFailed: "Não foi possível excluir a instituição.",
+      closed: "Instituição fechada.",
+      closeFailed: "Não foi possível fechar a instituição.",
       summaryFailed: "Não foi possível carregar o resumo da rede.",
       listFailed: "Não foi possível carregar as instituições.",
     },
@@ -158,7 +184,7 @@ const en: FacilitiesMessages = {
       emptyFiltered: "No facilities found.",
       summary: {
         totalLabel: "Total facilities",
-        totalActive: "{count} active",
+        totalInUse: "{count} in use",
         totalTypes: "{headquarters} headquarters / {branches} branches",
         capacityLabel: "Bed capacity",
         capacityHint: "Registered beds",
@@ -172,7 +198,6 @@ const en: FacilitiesMessages = {
         allStates: "All states",
         allStatuses: "All statuses",
         activeOnly: "Active",
-        inactiveOnly: "Inactive",
         clear: "Clear filters",
       },
       table: {
@@ -188,13 +213,11 @@ const en: FacilitiesMessages = {
       },
       actions: {
         edit: "Edit",
-        delete: "Delete",
+        close: "Close facility",
         menu: "Facility actions",
         menuAria: "Facility actions for {name}",
         editAria: "Edit {name}",
-        deleteAria: "Delete {name}",
-        deleteTitle: "Delete facility",
-        deleteMessage: "{name} will be deleted. This action cannot be undone.",
+        closeAria: "Close {name}",
       },
       pagination: {
         summary: "Showing {start}–{end} of {total} facilities",
@@ -242,7 +265,6 @@ const en: FacilitiesMessages = {
         phonePlaceholder: "(00) 00000-0000",
         email: "Email",
         emailPlaceholder: "E.g. contact{'@'}facility.com",
-        status: "Status",
       },
       actions: {
         save: "Save facility",
@@ -265,7 +287,38 @@ const en: FacilitiesMessages = {
 
     status: {
       active: "Active",
-      inactive: "Inactive",
+      in_use: "In use",
+    },
+
+    closing: {
+      title: "Close {name}",
+      intro:
+        "Closing is permanent. The facility leaves the list and can no longer be edited or reopened. Its record, entries and history are kept. To operate again, register a new facility.",
+      loading: "Reviewing the facility…",
+      loadFailed: "Could not review the facility.",
+      retry: "Try again",
+      blockingTitle: "Prevents closing",
+      blockingHint:
+        "Record the residents' departure and move or deactivate the employees and users before closing.",
+      links: {
+        residents: "Active residents: {count}",
+        employees: "Active employees: {count}",
+        users: "Active users: {count}",
+      },
+      warningsTitle: "Warnings",
+      warningsHint: "They do not prevent closing. These records stay with the closed facility: nothing is moved or deleted.",
+      warnings: {
+        staff_shifts: "Weekly schedule shifts: {count}",
+        on_call_shifts: "Upcoming on-call shifts: {count}",
+        schedule_cycles: "Schedule cycles: {count}",
+        medications_in_stock: "Medications with stock: {count}",
+        wings: "Linked wings: {count}",
+        storage_locations: "Active storage locations: {count}",
+      },
+      noWarnings: "No warnings.",
+      changed: "The situation changed while this screen was open: there are now active links.",
+      confirm: "Close permanently",
+      cancel: "Cancel",
     },
 
     messages: {
@@ -273,8 +326,8 @@ const en: FacilitiesMessages = {
       updated: "Facility updated.",
       saveFailed: "Could not save the facility.",
       loadFailed: "Could not load the facility details.",
-      deleted: "Facility deleted.",
-      deleteFailed: "Could not delete the facility.",
+      closed: "Facility closed.",
+      closeFailed: "Could not close the facility.",
       summaryFailed: "Could not load the network summary.",
       listFailed: "Could not load the facilities.",
     },

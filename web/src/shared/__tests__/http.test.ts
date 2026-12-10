@@ -8,9 +8,9 @@ import { setUser, useAuthStore } from "@/shared/stores/auth";
 const user = { id: 1, name: "Ana", email: "ana@test.com", facility_id: 1, status: "active", roles: ["nurse"] };
 
 /** Adapter that refuses every request with the given status. */
-function refuseWith(status: number) {
+function refuseWith(status: number, data = {}) {
   api.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
-    const response = { status, data: {}, headers: {}, config, statusText: "" } as AxiosResponse;
+    const response = { status, data, headers: {}, config, statusText: "" } as AxiosResponse;
     throw new AxiosError("refused", undefined, config, null, response);
   };
 }
@@ -22,6 +22,28 @@ describe("401 interceptor", () => {
     useAuthStore();
     localStorage.setItem("token", "1|secret");
     setUser(user);
+  });
+
+  it("marks a pending password change while keeping the current session", async () => {
+    refuseWith(403, { code: "password_change_required" });
+    await expect(api.get("/residents")).rejects.toThrow();
+    expect(useAuthStore().needsPasswordChange).toBe(true);
+    expect(localStorage.getItem("token")).toBe("1|secret");
+  });
+
+  it("marks a pending Terms acceptance while keeping the current session", async () => {
+    refuseWith(403, { code: "terms_acceptance_required" });
+    await expect(api.get("/residents")).rejects.toThrow();
+    expect(useAuthStore().needsTermsAcceptance).toBe(true);
+    expect(useAuthStore().needsPasswordChange).toBe(false);
+    expect(localStorage.getItem("token")).toBe("1|secret");
+  });
+
+  it("clears a session when the temporary password expires", async () => {
+    refuseWith(403, { code: "temporary_password_expired" });
+    await expect(api.get("/me")).rejects.toThrow();
+    expect(useAuthStore().expiredTemporaryPassword).toBe(true);
+    expect(localStorage.getItem("token")).toBeNull();
   });
 
   it("marks the session as expired and drops the token", async () => {

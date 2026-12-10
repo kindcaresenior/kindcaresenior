@@ -438,7 +438,8 @@ it('never exposes the cycle of another facility', function (string $role) {
     $actor = User::factory()->withRole($role)->create();
     $foreign = twelveByThirtySixEmployee(User::factory()->create());
 
-    $this->actingAs($actor)->getJson("/api/users/{$foreign->id}/schedule-cycle")->assertStatus(403);
+    $this->actingAs($actor)->getJson("/api/users/{$foreign->id}/schedule-cycle")
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     $this->actingAs($actor)->putJson(cycleSyncUrl($foreign), ['cycle_weeks' => 1, 'blocks' => []])->assertStatus(403);
 
     expect($foreign->scheduleCycle()->first()->cycle_weeks)->toBe(2);

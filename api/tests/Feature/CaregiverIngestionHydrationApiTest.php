@@ -416,14 +416,29 @@ it('isolates data by facility on the ingestion and hydration endpoints', functio
 
     $this->actingAs($this->caregiverA)
         ->getJson('/api/caregiver/meal-ingestions/resident/'.$this->residentB->id)
-        ->assertStatus(403);
+        ->assertForbidden()
+        ->assertJsonPath('message', 'This action is unauthorized.');
 
     $this->actingAs($this->caregiverA)
         ->getJson('/api/caregiver/hydrations/resident/'.$this->residentB->id.'/daily-total')
-        ->assertStatus(403);
+        ->assertForbidden()
+        ->assertJsonPath('message', 'This action is unauthorized.');
 
     $this->assertDatabaseMissing('hydration_logs', ['resident_id' => $this->residentA->id, 'amount_ml' => 999]);
 });
+
+it('checks permission to create a log before looking up a soft-deleted resident', function (string $path, string $payloadFactory) {
+    $this->residentA->delete();
+    $payload = ($this->{$payloadFactory})($this->residentA->id);
+
+    $this->actingAs($this->familiarA)->postJson($path, $payload)
+        ->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
+    $this->actingAs($this->caregiverA)->postJson($path, $payload)
+        ->assertNotFound()->assertJsonPath('message', 'Resource not found.');
+})->with([
+    'ingestion' => ['/api/caregiver/meal-ingestions', 'validMealPayload'],
+    'hydration' => ['/api/caregiver/hydrations', 'validHydrationPayload'],
+]);
 
 it('rejects an invalid ingestion_status and a missing resident_id', function () {
     $this->actingAs($this->caregiverA)

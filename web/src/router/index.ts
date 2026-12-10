@@ -3,15 +3,26 @@ import HomeView from "@/modules/home/views/Home.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
 import { metaAllowsUser } from "./access";
-import { REPORTS_HUB_ROLES } from "@/modules/reports/constants";
+import { HISTORY_ROLES, REPORTS_HUB_ROLES } from "@/modules/reports/constants";
 import { NUTRITION_DASHBOARD_ROLES, NUTRITION_ENTRY_PATH, NUTRITION_ENTRY_ROLES, NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import LoginView from "@/modules/auth/views/LoginView.vue";
 import LandingView from "@/modules/landing/views/LandingView.vue";
 
 // Exported so tests can build a router with the real names and `meta.roles`.
 export const routes = [
-  // Help center (placeholder while the module is in development). Any
-  // signed-in user reaches it from the topbar.
+  {
+    path: "/primeiro-acesso",
+    name: "first-access",
+    component: () => import("@/modules/auth/views/FirstAccessView.vue"),
+    meta: { requiresAuth: true, hideShell: true },
+  },
+  // User guide (TASK-755): public page, open with or without a session.
+  { path: "/documentacao", name: "documentation", component: () => import("@/modules/help/views/DocumentationView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
+  // Terms of Use (TASK-754a): public page, open with or without a session.
+  { path: "/termos", name: "terms", component: () => import("@/modules/legal/views/TermsView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
+  // Privacy Policy (TASK-754b): public page, open with or without a session.
+  { path: "/privacidade", name: "privacy", component: () => import("@/modules/legal/views/PrivacyView.vue"), meta: { requiresAuth: false, allowAuthenticated: true } },
+  // The same guide inside the app. Any signed-in user reaches it from the topbar.
   { path: "/ajuda", name: "help", component: () => import("@/modules/help/views/HelpView.vue"), meta: { requiresAuth: true } },
   // Settings: every signed-in user sets the language there; the global
   // parameters inside the page stay admin-only (view and API).
@@ -32,7 +43,8 @@ export const routes = [
     path: "/dashboard/history",
     name: "dashboard-history",
     component: () => import("@/modules/home/views/HistoryView.vue"),
-    meta: { requiresAuth: true },
+    // Same roles as the AuditLogPolicy behind its data (TASK-763).
+    meta: { requiresAuth: true, roles: HISTORY_ROLES },
   },
   {
     path: "/esqueci-senha",
@@ -44,6 +56,14 @@ export const routes = [
     path: "/redefinir-senha",
     name: "reset-password",
     component: () => import("@/modules/auth/views/PasswordRecoveryView.vue"),
+    meta: { requiresAuth: false, allowAuthenticated: true },
+  },
+  // E-mail invitation (TASK-781c): public, also with a session open, so the
+  // token after `#` is not lost to a redirect.
+  {
+    path: "/criar-senha",
+    name: "accept-invitation",
+    component: () => import("@/modules/auth/views/AcceptInvitationView.vue"),
     meta: { requiresAuth: false, allowAuthenticated: true },
   },
   {
@@ -380,6 +400,12 @@ export const routes = [
     component: () => import("@/modules/emergency/views/OnCallListView.vue"),
     meta: { requiresAuth: true, roles: ["admin", "head_nurse", "nurse", "caregiver", "doctor"] },
   },
+  {
+    path: "/:pathMatch(.*)*",
+    name: "not-found",
+    component: () => import("@/modules/not-found/views/NotFoundView.vue"),
+    meta: { requiresAuth: false, allowAuthenticated: true },
+  },
 ];
 
 const router = createRouter({
@@ -412,9 +438,19 @@ router.beforeEach(
         return {
           name: "login",
           query: {
-            redirect: to.fullPath,
+            redirect: to.name === "first-access" ? to.query.redirect : to.fullPath,
           },
         };
+      }
+
+      if (to.name === "first-access") {
+        return authStore.pendingAccountActions || { name: "dashboard" };
+      }
+
+      // Primeiro acesso: senha própria (781a) e aceite dos Termos (781b)
+      // vêm antes de qualquer rota do app.
+      if (authStore.pendingAccountActions) {
+        return { name: "first-access", query: { redirect: to.fullPath } };
       }
 
       if (!metaAllowsUser(to.meta, hasRole)) {

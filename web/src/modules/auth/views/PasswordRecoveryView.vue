@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { passwordPolicyError } from "@/shared/password-policy";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import BrandMark from "@/components/BrandMark.vue";
@@ -52,6 +53,12 @@ async function submit() {
   error.value = "";
   fieldError.value = "";
   const reset = resetting.value;
+  const policyError = reset ? passwordPolicyError(password.value) : undefined;
+  if (policyError) {
+    fieldError.value = t(policyError);
+    busy.value = false;
+    return;
+  }
   try {
     if (reset) {
       await resetPassword({
@@ -110,7 +117,7 @@ async function submit() {
             :show-label="t('auth.login.showPassword')" :hide-label="t('auth.login.hidePassword')"
             :aria-invalid="!!fieldError" :aria-describedby="fieldError ? 'recovery-password-help recovery-field-error' : 'recovery-password-help'"
           />
-          <p id="recovery-password-help" class="body-sm text-on-surface-variant">{{ t("auth.recovery.passwordHelp") }}</p>
+          <p id="recovery-password-help" class="body-sm text-on-surface-variant">{{ t("common.passwordPolicy.help") }}</p>
           <p v-if="fieldError" id="recovery-field-error" class="body-sm text-error" role="alert">{{ fieldError }}</p>
           <label for="reset-confirmation" class="label-md block">{{ t("auth.recovery.confirmPassword") }}</label>
           <PasswordField

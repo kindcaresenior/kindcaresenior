@@ -7,7 +7,7 @@ const ptBR = {
     comparison: {
       title: "Menos ruído na troca de turno",
       before: "Antes (rotina fragmentada)",
-      after: "Com o KindCareSenior (rotina conectada)",
+      after: "Com o @:{'common.brand'} (rotina conectada)",
       recordsBefore: "Registros divididos entre papel, cadernos e planilhas soltas.",
       recordsAfter: "Histórico clínico e evoluções centralizados no prontuário do residente.",
       dosesBefore: "Incerteza na passagem de plantão sobre doses aplicadas ou pendentes.",
@@ -16,9 +16,10 @@ const ptBR = {
       mealsAfter: "Prescrições de dieta, produção da cozinha, hidratação e escalas integrados.",
     },
     nav: {
-      brand: "KindCareSenior",
+      docs: "Documentação",
       features: "Funcionalidades",
-      about: "Na prática",
+      inPractice: "Na prática",
+      about: "Sobre",
       github: "GitHub",
       cta: "Entrar",
       label: "Navegação principal",
@@ -55,6 +56,11 @@ const ptBR = {
         text: "Organize turnos, coberturas e alas da instituição com visibilidade clara da operação.",
       },
     },
+    about: {
+      title: "Tecnologia que devolve tempo para o que importa.",
+      timeTogether: "Quando a rotina está organizada, sobra tempo para conversar, ouvir e estar junto.",
+      familyTrust: "As famílias confiam o que têm de mais precioso. O @:{'common.brand'} ajuda a equipe a honrar essa confiança todos os dias.",
+    },
     community: {
       title: "Comunidade",
       subtitle:
@@ -62,12 +68,11 @@ const ptBR = {
       issues: "Compartilhar uma sugestão",
     },
     footer: {
-      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentação",
       privacy: "Privacidade",
       terms: "Termos de Uso",
-      copyright: "© {year} KindCareSenior",
+      copyright: "© {year} @:{'common.brand'}",
     },
   },
 };
@@ -79,7 +84,7 @@ const en: LandingMessages = {
     comparison: {
       title: "Less noise at shift handover",
       before: "Before (fragmented routine)",
-      after: "With KindCareSenior (connected routine)",
+      after: "With @:{'common.brand'} (connected routine)",
       recordsBefore: "Records split across paper, notebooks, and loose spreadsheets.",
       recordsAfter: "Clinical history and nursing notes centralized in the resident record.",
       dosesBefore: "Uncertainty at shift handover about which doses were given or are pending.",
@@ -88,9 +93,10 @@ const en: LandingMessages = {
       mealsAfter: "Diet prescriptions, kitchen production, hydration, and schedules connected.",
     },
     nav: {
-      brand: "KindCareSenior",
+      docs: "Documentation",
       features: "Features",
-      about: "In practice",
+      inPractice: "In practice",
+      about: "About",
       github: "GitHub",
       cta: "Sign in",
       label: "Main navigation",
@@ -127,6 +133,11 @@ const en: LandingMessages = {
         text: "Organize shifts, coverage, and wings with a clear view of daily operations.",
       },
     },
+    about: {
+      title: "Technology that gives time back to what matters.",
+      timeTogether: "When daily routines are organized, there’s more time to talk, listen, and simply be together.",
+      familyTrust: "Families entrust their loved ones to the care team. @:{'common.brand'} helps the team honor that trust every day.",
+    },
     community: {
       title: "Community",
       subtitle:
@@ -134,12 +145,11 @@ const en: LandingMessages = {
       issues: "Share a suggestion",
     },
     footer: {
-      brand: "KindCareSenior",
       github: "GitHub",
       docs: "Documentation",
       privacy: "Privacy",
       terms: "Terms of Use",
-      copyright: "© {year} KindCareSenior",
+      copyright: "© {year} @:{'common.brand'}",
     },
   },
 };

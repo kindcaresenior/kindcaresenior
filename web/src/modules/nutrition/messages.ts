@@ -406,6 +406,11 @@ export const ptBR = {
     // -------------------------------------------------------------------------
     caregiver: {
       title: "Registro do Cuidador",
+      titleByKind: {
+        meal: "Registrar refeição",
+        hydration: "Registrar hidratação",
+      },
+      showBoth: "Mostrar os dois registros",
       subtitle: "Refeições e hidratação à beira do leito",
       loadError: "Não foi possível carregar os residentes.",
       retry: "Tentar novamente",
@@ -866,6 +871,11 @@ export const en: typeof ptBR = {
 
     caregiver: {
       title: "Caregiver Log",
+      titleByKind: {
+        meal: "Log a meal",
+        hydration: "Log hydration",
+      },
+      showBoth: "Show both logs",
       subtitle: "Meals and hydration at the bedside",
       loadError: "Could not load residents.",
       retry: "Try again",

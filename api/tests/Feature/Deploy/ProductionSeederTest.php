@@ -28,6 +28,8 @@ it('creates the roles, the catalogs, the first facility and an active admin', fu
     $admin = User::where('email', 'admin@example.com')->sole();
     expect($admin->hasRole(UserRole::Admin->value))->toBeTrue()
         ->and(Hash::check('S3nha-forte!', $admin->password))->toBeTrue()
+        ->and($admin->password_must_change)->toBeTrue()
+        ->and($admin->temporary_password_expires_at->isFuture())->toBeTrue()
         ->and($admin->facility->name)->toBe('Residencial Teste')
         ->and(EmployeePosition::count())->toBeGreaterThan(0)
         ->and(Allergy::count())->toBeGreaterThan(0);

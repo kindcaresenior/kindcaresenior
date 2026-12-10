@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\Status;
 use App\Exceptions\LoginCodeRejected;
+use App\Exceptions\TemporaryPasswordExpired;
 use App\Models\User;
 use App\Notifications\LoginCode;
 use Closure;
@@ -264,6 +265,10 @@ class LoginCodeService
             return null;
         }
 
+        if ($user->temporaryPasswordExpired()) {
+            throw new TemporaryPasswordExpired;
+        }
+
         return $this->codeRequired($state)
             ? $this->openChallenge($user, $state)
             : $this->issueToken($user, $userAgent);
@@ -375,6 +380,10 @@ class LoginCodeService
                 || $this->isSuspended($this->stateKey($user->id, $user))
                 || ($codeExpiresAt !== null && $codeExpiresAt <= now()->getTimestamp())) {
                 return null;
+            }
+
+            if ($user->temporaryPasswordExpired()) {
+                throw new TemporaryPasswordExpired;
             }
 
             // Before the token: a mistake made after this login must keep counting.

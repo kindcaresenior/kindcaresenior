@@ -110,6 +110,7 @@ const ptBR = {
         hide: "Ocultar senha",
         confirmPassword: "Confirmar senha",
         mismatch: "As senhas não coincidem",
+        confirmRequired: "Repita a senha para confirmar.",
         sessionsEnd: "Ao salvar, esta pessoa será desconectada de todos os dispositivos.",
         ownSessionsEnd: "Ao salvar, suas outras sessões serão encerradas.",
       },
@@ -123,6 +124,32 @@ const ptBR = {
     status: {
       active: "Ativo",
       inactive: "Inativo",
+    },
+
+    invitation: {
+      send: "Enviar convite por e-mail",
+      sendHelp: "A pessoa recebe um link para criar a própria senha. O link vale por 48 horas e só funciona uma vez.",
+      disabledHelp: "O convite por e-mail não está ativo nesta instalação. Informe uma senha provisória.",
+      title: "Convite por e-mail",
+      expiresAt: "Válido até {date}",
+      status: {
+        pending: "Convite na fila",
+        sent: "Convite enviado",
+        send_failed: "Falha no envio do convite",
+        expired: "Convite vencido",
+        revoked: "Convite cancelado",
+      },
+      resend: "Reenviar convite",
+      revoke: "Cancelar convite",
+      sendAria: "Enviar convite para {name}",
+      saveFirst: "Salve as alterações de e-mail ou status antes de enviar o convite.",
+      filter: { label: "Convite", open: "Pendentes de aceite" },
+      queued: "Convite na fila de envio.",
+      resendAria: "Reenviar convite para {name}",
+      revokeAria: "Cancelar convite de {name}",
+      resent: "Convite reenviado.",
+      revoked: "Convite cancelado.",
+      failed: "Não foi possível atualizar o convite.",
     },
 
     confirm: {
@@ -268,6 +295,7 @@ const en: UsersMessages = {
         hide: "Hide password",
         confirmPassword: "Confirm password",
         mismatch: "Passwords do not match",
+        confirmRequired: "Repeat the password to confirm it.",
         sessionsEnd: "When you save, this person will be signed out of all devices.",
         ownSessionsEnd: "When you save, your other sessions will be ended.",
       },
@@ -281,6 +309,32 @@ const en: UsersMessages = {
     status: {
       active: "Active",
       inactive: "Inactive",
+    },
+
+    invitation: {
+      send: "Send an e-mail invitation",
+      sendHelp: "The person receives a link to create their own password. The link is valid for 48 hours and works only once.",
+      disabledHelp: "E-mail invitations are not enabled in this installation. Enter a temporary password.",
+      title: "E-mail invitation",
+      expiresAt: "Valid until {date}",
+      status: {
+        pending: "Invitation queued",
+        sent: "Invitation sent",
+        send_failed: "Invitation delivery failed",
+        expired: "Invitation expired",
+        revoked: "Invitation cancelled",
+      },
+      resend: "Resend invitation",
+      revoke: "Cancel invitation",
+      sendAria: "Send invitation to {name}",
+      saveFirst: "Save the e-mail or status changes before sending the invitation.",
+      filter: { label: "Invitation", open: "Awaiting acceptance" },
+      queued: "Invitation queued for delivery.",
+      resendAria: "Resend invitation to {name}",
+      revokeAria: "Cancel invitation of {name}",
+      resent: "Invitation resent.",
+      revoked: "Invitation cancelled.",
+      failed: "Could not update the invitation.",
     },
 
     confirm: {

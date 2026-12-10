@@ -344,7 +344,7 @@ it('allows admin, nurse, nutritionist and caregiver and denies family and kitche
     }
 
     foreach ([$this->familiarA, $this->kitchenA] as $user) {
-        ($this->dashboard)($user)->assertStatus(403);
+        ($this->dashboard)($user)->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     }
 });
 

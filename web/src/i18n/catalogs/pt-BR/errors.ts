@@ -14,7 +14,20 @@ export default {
     // Mensagens de resposta da API (401/403/404/409/422) e mensagens
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
+      temporaryPasswordExpired: "A senha provisória venceu. Peça uma nova senha ao administrador.",
+      invitationsDisabled: "O convite por e-mail não está ativo nesta instalação.",
+      invitationInactiveUser: "Só um usuário ativo pode receber convite.",
+      invitationPasswordSet: "Este usuário já criou a própria senha.",
+      invitationPasswordProhibited: "Com o convite por e-mail, não informe senha.",
+      invitationOnlyNewAccess: "O convite só é enviado ao criar um acesso novo para um funcionário ativo.",
+      temporaryPasswordUnchanged: "Escolha uma senha diferente da provisória.",
       employeeEmailExists: "Já existe um funcionário com este e-mail.",
+      facilityInUse:
+        "Não é possível fechar: a instituição tem residentes, funcionários ou usuários ativos.",
+      facilityClosed: "A instituição está fechada. Escolha outra.",
+      prescriptionClosed: "Uma prescrição encerrada não pode ser reaberta. Cadastre uma nova.",
+      residentDischarged:
+        "O residente saiu da instituição. Não é possível cadastrar nem reativar prescrições.",
       wingFacilityRequired:
         "Escolha a unidade da ala: no formulário de funcionário, selecione a unidade e use o botão “Nova Ala”.",
       linkOwnUser: "Você não pode vincular o seu próprio usuário. Peça a outro administrador.",

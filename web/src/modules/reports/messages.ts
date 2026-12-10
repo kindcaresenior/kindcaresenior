@@ -123,7 +123,14 @@ export const ptBR = {
         refusals: "Recusas",
       },
     },
-    evolution: { newEvolution: "Nova evolução", total: "Evoluções registradas", residents: "Residentes com registro", author: "Autor", date: "Data e hora", shift: "Turno", unavailable: "Autor indisponível", search: "Buscar residente", more: "Carregar mais", details: "Ver evolução", hide: "Ocultar evolução", retry: "Tentar novamente", searchError: "Não foi possível buscar residentes.", eyebrow: "Prontuário eletrônico • Enfermagem", subtitle: "Consulte e filtre os registros de evolução, a avaliação e os sinais vitais de cada turno.", searchPlaceholder: "Nome do residente...", action: "Ação", vitalsTitle: "Sinais vitais registrados", descriptionTitle: "Descrição da evolução", noText: "Sem descrição em texto.", viewResident: "Ver ficha do residente", listTitle: "Registros do período", filteredCount: "Filtrado ({count})" },
+    evolution: { newEvolution: "Nova evolução", total: "Evoluções registradas", residents: "Residentes com registro", author: "Autor", date: "Data e hora", shift: "Turno", unavailable: "Autor indisponível", search: "Buscar residente", details: "Ver evolução", hide: "Ocultar evolução", retry: "Tentar novamente", searchError: "Não foi possível buscar residentes.", eyebrow: "Prontuário eletrônico • Enfermagem", subtitle: "Consulte e filtre os registros de evolução, a avaliação e os sinais vitais de cada turno.", searchPlaceholder: "Nome do residente...", action: "Ação", vitalsTitle: "Sinais vitais registrados", descriptionTitle: "Descrição da evolução", noText: "Sem descrição em texto.", viewResident: "Ver ficha do residente", listTitle: "Registros do período", filteredCount: "Filtrado ({count})",
+      facility: "Instituição",
+      facilityPlaceholder: "Escolha uma instituição",
+      closed: "Fechada",
+      closedOption: "{name} (Fechada)",
+      chooseFacility: "Escolha uma instituição para consultar as evoluções.",
+      facilitiesError: "Não foi possível carregar as instituições.",
+    },
     terms: {
       unknownValue: "—",
       notAvailable: "—",
@@ -172,7 +179,7 @@ export const ptBR = {
       quick30: "30 dias",
       quick90: "90 dias",
       generatedAt: "Gerado em",
-      snapshot: "Foto do momento — não depende do período",
+      snapshot: "Foto do momento",
       invalidOrder: "A data inicial precisa ser igual ou anterior à data final.",
       tooLong: "Para essa data inicial, a data final pode ir até {date}.",
     },
@@ -274,7 +281,7 @@ export const ptBR = {
     occupancy: {
       title: "Relatório de Ocupação",
       subtitle:
-        "Retrato atual da população da instituição. Não há taxa de ocupação: o modelo não guarda capacidade de leitos.",
+        "Residentes da instituição hoje, com admissões e altas do período.",
       table: {
         resident: "Residente",
         room: "Quarto",
@@ -579,7 +586,14 @@ export const en: typeof ptBR = {
         refusals: "Refusals",
       },
     },
-    evolution: { newEvolution: "New evolution", total: "Recorded evolutions", residents: "Residents with records", author: "Author", date: "Date and time", shift: "Shift", unavailable: "Author unavailable", search: "Search residents", more: "Load more", details: "View evolution", hide: "Hide evolution", retry: "Try again", searchError: "Could not search residents.", eyebrow: "Electronic record • Nursing", subtitle: "Review and filter the evolution records, the assessment and the vital signs of each shift.", searchPlaceholder: "Resident name...", action: "Action", vitalsTitle: "Recorded vital signs", descriptionTitle: "Evolution description", noText: "No text description.", viewResident: "View resident record", listTitle: "Records in the period", filteredCount: "Filtered ({count})" },
+    evolution: { newEvolution: "New evolution", total: "Recorded evolutions", residents: "Residents with records", author: "Author", date: "Date and time", shift: "Shift", unavailable: "Author unavailable", search: "Search residents", details: "View evolution", hide: "Hide evolution", retry: "Try again", searchError: "Could not search residents.", eyebrow: "Electronic record • Nursing", subtitle: "Review and filter the evolution records, the assessment and the vital signs of each shift.", searchPlaceholder: "Resident name...", action: "Action", vitalsTitle: "Recorded vital signs", descriptionTitle: "Evolution description", noText: "No text description.", viewResident: "View resident record", listTitle: "Records in the period", filteredCount: "Filtered ({count})",
+      facility: "Facility",
+      facilityPlaceholder: "Choose a facility",
+      closed: "Closed",
+      closedOption: "{name} (Closed)",
+      chooseFacility: "Choose a facility to view its evolutions.",
+      facilitiesError: "The facilities could not be loaded.",
+    },
     terms: {
       unknownValue: "—",
       notAvailable: "—",
@@ -626,7 +640,7 @@ export const en: typeof ptBR = {
       quick30: "30 days",
       quick90: "90 days",
       generatedAt: "Generated on",
-      snapshot: "Point-in-time snapshot — does not depend on the period",
+      snapshot: "Point-in-time snapshot",
       invalidOrder: "The start date must be on or before the end date.",
       tooLong: "For this start date, the end date can be up to {date}.",
     },
@@ -728,7 +742,7 @@ export const en: typeof ptBR = {
     occupancy: {
       title: "Occupancy Report",
       subtitle:
-        "Current snapshot of the facility population. There is no occupancy rate: the model does not store bed capacity.",
+        "Residents of the facility today, with the admissions and discharges of the period.",
       table: {
         resident: "Resident",
         room: "Room",

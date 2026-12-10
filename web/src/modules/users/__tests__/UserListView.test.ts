@@ -6,12 +6,16 @@ const fetchUsers = vi.fn();
 const updateUser = vi.fn();
 const createUser = vi.fn();
 const fetchUser = vi.fn();
+const resendInvitation = vi.fn();
+const revokeInvitation = vi.fn();
 
 vi.mock("../api", () => ({
   fetchUsers: (...args: unknown[]) => fetchUsers(...args),
   updateUser: (...args: unknown[]) => updateUser(...args),
   createUser: (...args: unknown[]) => createUser(...args),
   fetchUser: (...args: unknown[]) => fetchUser(...args),
+  resendInvitation: (...args: unknown[]) => resendInvitation(...args),
+  revokeInvitation: (...args: unknown[]) => revokeInvitation(...args),
 }));
 
 vi.mock("@/modules/facilities/api", () => ({
@@ -167,5 +171,92 @@ describe("UserListView", () => {
     const wrapper = await mountPage();
     const prev = wrapper.find("[data-test='prev-page']");
     expect((prev.element as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe("UserListView e-mail invitation (TASK-781c)", () => {
+  const invited = {
+    id: 7,
+    name: "Convidada",
+    email: "convidada@test.com",
+    facility_id: 1,
+    status: "active",
+    roles: ["caregiver"],
+    can_send_invitation: true,
+    invitation: { status: "send_failed", expires_at: "2026-12-12T10:00:00Z", sent_at: null },
+  };
+  const plain = { id: 8, name: "Sem convite", email: "sem@test.com", facility_id: 1, status: "active", roles: ["nurse"], invitation: null, can_send_invitation: true };
+
+  async function mountWith(invitations: boolean) {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    fetchUsers.mockResolvedValue([invited, plain]);
+    setUser({ id: 1, name: "Admin", email: "admin@test.com", facility_id: 1, status: "active", roles: ["admin"], features: { invitations } });
+    const wrapper = mount(UserListView, { global: { plugins: [pinia] } });
+    await flushPromises();
+    return wrapper;
+  }
+
+  beforeEach(() => {
+    resendInvitation.mockReset();
+    revokeInvitation.mockReset();
+  });
+
+  it("offers a first invitation without an existing invitation badge", async () => {
+    const wrapper = await mountWith(true);
+
+    expect(wrapper.get("[data-test='invitation-status-7']").text()).toBe("Falha no envio do convite");
+    expect(wrapper.find("[data-test='invitation-status-8']").exists()).toBe(false);
+    const invite = wrapper.get("[data-test='resend-invitation-8']");
+    expect(wrapper.find("[data-test='revoke-invitation-8']").exists()).toBe(false);
+    expect(invite.attributes("aria-label")).toBe("Enviar convite para Sem convite");
+    resendInvitation.mockResolvedValue({ ...plain, invitation: { status: "pending", expires_at: "2026-12-12T12:00:00Z", sent_at: null } });
+    await invite.trigger("click");
+    await flushPromises();
+    expect(resendInvitation).toHaveBeenCalledWith(8);
+    expect(wrapper.get("[data-test='invitation-status-8']").text()).toBe("Convite na fila");
+  });
+
+  it("filters the invitations awaiting acceptance", async () => {
+    const wrapper = await mountWith(true);
+    await wrapper.get("[data-test='filter-btn']").trigger("click");
+
+    await wrapper.get("[data-test='filter-invitation']").setValue("open");
+
+    expect(wrapper.findAll("[data-test='user-row']").length).toBe(1);
+    expect(wrapper.text()).toContain("Convidada");
+    await wrapper.get("[data-test='clear-filters']").trigger("click");
+    expect(wrapper.findAll("[data-test='user-row']").length).toBe(2);
+  });
+
+  it("resends a failed invitation and updates the row", async () => {
+    resendInvitation.mockResolvedValue({ ...invited, invitation: { status: "pending", expires_at: "2026-12-12T12:00:00Z", sent_at: null } });
+    const wrapper = await mountWith(true);
+
+    await wrapper.get("[data-test='resend-invitation-7']").trigger("click");
+    await flushPromises();
+
+    expect(resendInvitation).toHaveBeenCalledWith(7);
+    expect(wrapper.get("[data-test='invitation-status-7']").text()).toBe("Convite na fila");
+  });
+
+  it("cancels the invitation", async () => {
+    revokeInvitation.mockResolvedValue({ ...invited, invitation: { status: "revoked", expires_at: "2026-12-12T10:00:00Z", sent_at: null } });
+    const wrapper = await mountWith(true);
+
+    await wrapper.get("[data-test='revoke-invitation-7']").trigger("click");
+    await flushPromises();
+
+    expect(revokeInvitation).toHaveBeenCalledWith(7);
+    expect(wrapper.get("[data-test='invitation-status-7']").text()).toBe("Convite cancelado");
+    expect(wrapper.find("[data-test='revoke-invitation-7']").exists()).toBe(false);
+  });
+
+  it("offers no resend while the installation has invitations off", async () => {
+    const wrapper = await mountWith(false);
+
+    expect(wrapper.find("[data-test='resend-invitation-7']").exists()).toBe(false);
+    // Cancelling stays available: it only stops the link already sent.
+    expect(wrapper.find("[data-test='revoke-invitation-7']").exists()).toBe(true);
   });
 });

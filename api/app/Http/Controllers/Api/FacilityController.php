@@ -21,7 +21,7 @@ class FacilityController extends Controller
 
     public function index(IndexFacilityRequest $request): AnonymousResourceCollection
     {
-        $user = auth()->user();
+        $user = $request->user();
 
         if (! $user->hasRole('admin')) {
             return FacilityResource::collection(
@@ -56,6 +56,7 @@ class FacilityController extends Controller
     public function show(Facility $facility): FacilityResource
     {
         $this->authorize('view', $facility);
+        abort_if($facility->isClosed(), 404);
 
         return FacilityResource::make($facility);
     }
@@ -67,12 +68,20 @@ class FacilityController extends Controller
         return FacilityResource::make($this->service->update($facility, $request->validated()));
     }
 
-    public function destroy(Facility $facility): JsonResponse
+    public function closingReview(Facility $facility): JsonResponse
     {
-        $this->authorize('delete', $facility);
+        $this->authorize('close', $facility);
+        abort_if($facility->isClosed(), 404);
 
-        $this->service->delete($facility);
+        return response()->json(['data' => $this->service->closingReview($facility)]);
+    }
 
-        return response()->json(['message' => 'Facility deleted.']);
+    public function close(Facility $facility): JsonResponse
+    {
+        $this->authorize('close', $facility);
+
+        $this->service->close($facility);
+
+        return response()->json(['message' => 'Facility closed.']);
     }
 }

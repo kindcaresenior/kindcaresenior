@@ -9,7 +9,6 @@ use App\Http\Requests\StoreMealIngestionLogRequest;
 use App\Http\Resources\MealIngestionLogResource;
 use App\Models\MealIngestionLog;
 use App\Models\Resident;
-use App\Policies\MealIngestionLogPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -17,19 +16,21 @@ class MealIngestionLogController extends Controller
 {
     public function store(StoreMealIngestionLogRequest $request): JsonResponse
     {
-        $this->authorizeAbility('create');
+        $this->authorize('create', MealIngestionLog::class);
+
+        $user = $request->user();
 
         $validated = $request->validated();
 
         $resident = Resident::findOrFail($validated['resident_id']);
 
-        $this->ensureSameFacility($resident);
+        $this->authorize('createForResident', [MealIngestionLog::class, $resident]);
 
         $log = MealIngestionLog::create([
-            'facility_id' => auth()->user()->facility_id,
+            'facility_id' => $user->facility_id,
             'resident_id' => $resident->id,
             'prescribed_meal_id' => $validated['prescribed_meal_id'] ?? null,
-            'logged_by_user_id' => auth()->id(),
+            'logged_by_user_id' => $user->id,
             'ingestion_status' => $validated['ingestion_status'],
             'notes' => $validated['notes'] ?? null,
             'has_incident' => $validated['has_incident'] ?? false,
@@ -41,7 +42,7 @@ class MealIngestionLogController extends Controller
             MealIngestionLog::class,
             $log->id,
             $resident->id,
-            auth()->id(),
+            $user->id,
             'create'
         );
 
@@ -49,7 +50,7 @@ class MealIngestionLogController extends Controller
             MealIngestionLog::class,
             $log->id,
             $resident->id,
-            auth()->id(),
+            $user->id,
             'create'
         );
 
@@ -58,13 +59,14 @@ class MealIngestionLogController extends Controller
 
     public function residentSummary(Request $request, Resident $resident): JsonResponse
     {
-        $this->authorizeAbility('viewAny');
-        $this->ensureSameFacility($resident);
+        $this->authorize('viewForResident', [MealIngestionLog::class, $resident]);
+
+        $user = $request->user();
 
         $limit = max(1, min($request->integer('limit', 20), 100));
 
         $logs = MealIngestionLog::query()
-            ->where('facility_id', auth()->user()->facility_id)
+            ->where('facility_id', $user->facility_id)
             ->where('resident_id', $resident->id)
             ->latest('recorded_at')
             ->limit($limit)
@@ -74,24 +76,10 @@ class MealIngestionLogController extends Controller
             MealIngestionLog::class,
             null,
             $resident->id,
-            auth()->id(),
+            $user->id,
             'view'
         );
 
         return MealIngestionLogResource::collection($logs)->response();
-    }
-
-    private function authorizeAbility(string $ability): void
-    {
-        if (! app(MealIngestionLogPolicy::class)->{$ability}(auth()->user())) {
-            abort(403);
-        }
-    }
-
-    private function ensureSameFacility(Resident $resident): void
-    {
-        if ($resident->facility_id !== auth()->user()->facility_id) {
-            abort(403);
-        }
     }
 }

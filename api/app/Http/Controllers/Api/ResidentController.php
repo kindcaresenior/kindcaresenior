@@ -2,43 +2,26 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Enums\ResidentCareStatus;
 use App\Enums\ResidentStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexResidentRequest;
 use App\Http\Requests\StoreResidentRequest;
 use App\Http\Requests\UpdateResidentRequest;
 use App\Http\Resources\ResidentResource;
 use App\Models\Resident;
-use App\Policies\ResidentPolicy;
 use App\Services\ResidentService;
 use App\Services\SystemSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Validation\Rule;
 
 class ResidentController extends Controller
 {
     public function __construct(private readonly ResidentService $service) {}
 
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(IndexResidentRequest $request): AnonymousResourceCollection
     {
         $user = $request->user();
-
-        $this->authorize('viewAny', Resident::class);
-
-        $request->validate([
-            'status' => ['sometimes', 'string', 'in:'.implode(',', ResidentStatus::values())],
-            'care_status' => ['sometimes', 'string', 'in:'.implode(',', ResidentCareStatus::values())],
-            'search' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'birthday' => ['sometimes', 'nullable', 'date_format:m-d'],
-            'birthday_period' => ['sometimes', 'nullable', Rule::in(['today', 'week', 'month'])],
-            // Query strings arrive as strings, so accept the textual boolean
-            // forms understood by Request::boolean() ("true"/"false"/"1"/"0"),
-            // not just the numeric ones the `boolean` rule allows.
-            'withTrashed' => ['sometimes', Rule::in(['true', 'false', '1', '0'])],
-        ]);
 
         $query = Resident::query()
             ->with('wing')
@@ -46,7 +29,7 @@ class ResidentController extends Controller
             ->when($request->boolean('withTrashed'), function ($q) {
                 $q->withTrashed();
             })
-            ->when(! app(ResidentPolicy::class)->viewInactive($user), function ($query) {
+            ->when(! $user->can('viewInactive', Resident::class), function ($query) {
                 $query->where('status', ResidentStatus::Active->value);
             })
             ->when($request->filled('status'), function ($q) use ($request) {
@@ -118,7 +101,7 @@ class ResidentController extends Controller
 
         $validated = $request->validated();
 
-        $resident = $this->service->update($resident, $validated);
+        $resident = $this->service->update($resident, $validated, $request->user());
 
         return new ResidentResource($resident->load('wing'));
     }

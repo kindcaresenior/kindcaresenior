@@ -240,17 +240,26 @@ describe("useMedicationsModuleStore", () => {
     expect(store.schedules[0].status).toBe("cancelled");
   });
 
-  it("loadStockAndCatalog populates medications and storage locations", async () => {
+  it("loadStockAndCatalog populates medications without asking for storage locations (TASK-761)", async () => {
     const store = useMedicationsModuleStore();
     listMedications.mockResolvedValue([schedule().medication]);
-    listStorageLocations.mockResolvedValue([
-      { id: 1, facility_id: 1, name: "Armário A1", code: "cabinet_a1", description: null, icon: "shelves", is_active: true, created_at: null, updated_at: null, deleted_at: null },
-    ]);
+    listStorageLocations.mockClear();
 
     await store.loadStockAndCatalog();
 
     expect(store.medications).toHaveLength(1);
     expect(store.medications[0].name).toBe("Losartana");
+    expect(listStorageLocations).not.toHaveBeenCalled();
+  });
+
+  it("loadStorageLocations populates the storage locations", async () => {
+    const store = useMedicationsModuleStore();
+    listStorageLocations.mockResolvedValue([
+      { id: 1, facility_id: 1, name: "Armário A1", code: "cabinet_a1", description: null, icon: "shelves", is_active: true, created_at: null, updated_at: null, deleted_at: null },
+    ]);
+
+    await store.loadStorageLocations();
+
     expect(store.storageLocations).toHaveLength(1);
     expect(store.storageLocations[0].code).toBe("cabinet_a1");
     expect(store.activeStorageLocations).toHaveLength(1);
@@ -297,7 +306,6 @@ describe("useMedicationsModuleStore", () => {
     listMedications.mockImplementation(async (params?: { page?: number }) =>
       all.slice(((params?.page ?? 1) - 1) * 20, (params?.page ?? 1) * 20),
     );
-    listStorageLocations.mockResolvedValue([]);
     const store = useMedicationsModuleStore();
 
     await store.loadStockAndCatalog();

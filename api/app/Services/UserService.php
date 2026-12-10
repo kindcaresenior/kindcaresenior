@@ -4,16 +4,22 @@ namespace App\Services;
 
 use App\Enums\Status;
 use App\Enums\UserRole;
+use App\Exceptions\TemporaryPasswordExpired;
 use App\Models\Employee;
 use App\Models\User;
+use App\Support\SessionLifetime;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService
 {
-    public function __construct(private readonly SessionService $sessions) {}
+    public function __construct(
+        private readonly SessionService $sessions,
+        private readonly UserInvitationService $invitations,
+    ) {}
 
     /**
      * @return Collection<int, User>
@@ -22,23 +28,36 @@ class UserService
     {
         return User::query()
             ->where('facility_id', $actor->facilityIdFor($facilityId))
+            ->with('latestInvitation')
             ->get();
     }
 
     public function create(User $actor, array $data): User
     {
         return DB::transaction(function () use ($actor, $data) {
+            $facilityId = $actor->facilityIdFor($data['facility_id'] ?? null);
+            FacilityService::lockForAssignment($facilityId);
+            $invite = (bool) ($data['send_invitation'] ?? false);
+
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
-                'password' => $data['password'],
-                'facility_id' => $actor->facilityIdFor($data['facility_id'] ?? null),
+                'facility_id' => $facilityId,
                 'status' => $data['status'] ?? 'active',
                 'photo_url' => $data['photo_url'] ?? null,
+                // Invited: a password nobody knows and nothing to change; the
+                // person creates the first one from the e-mail (TASK-781c).
+                ...($invite
+                    ? ['password' => UserInvitationService::unknownPassword()]
+                    : ['password' => $data['password'], ...User::temporaryPasswordAttributes()]),
             ]);
 
             $user->assignRole(UserRole::rolesToAssign($data['role']));
+
+            if ($invite) {
+                $this->invitations->issue($actor, $user);
+            }
 
             return $user;
         });
@@ -56,6 +75,21 @@ class UserService
 
             if (array_key_exists('facility_id', $data)) {
                 $data['facility_id'] = $actor->facilityIdFor($data['facility_id']);
+            }
+
+            $facilityId = array_key_exists('facility_id', $data) ? $data['facility_id'] : $target->facility_id;
+            $active = ($data['status'] ?? $target->status->value) === Status::Active->value;
+            $moving = $facilityId !== $target->facility_id;
+            // Moving (the linked employee moves too) or reactivating: the
+            // facility must be open until saved.
+            if ($moving || ($active && $target->status !== Status::Active)) {
+                FacilityService::lockForAssignment($facilityId);
+            }
+
+            if (isset($data['password'])) {
+                $data += $actor->is($target)
+                    ? User::completedPasswordAttributes()
+                    : User::temporaryPasswordAttributes();
             }
 
             $target->update($data);
@@ -98,27 +132,52 @@ class UserService
         }, attempts: 3);
     }
 
-    /**
-     * Keeps the session that made the change and signs out all the others.
-     * The current password is checked again on the locked row: another request
-     * may have changed it after this one was validated.
-     */
-    public function changeOwnPassword(User $user, string $currentPassword, string $password): void
+    /** Check the credential and the session on the locked account before writing. */
+    public function changeOwnPassword(User $user, ?string $currentPassword, string $password): void
     {
-        DB::transaction(function () use ($user, $currentPassword, $password) {
+        $changed = DB::transaction(function () use ($user, $currentPassword, $password): bool {
             $locked = User::query()->lockForUpdate()->findOrFail($user->id);
 
-            if (! Hash::check($currentPassword, $locked->password)) {
+            if ($locked->password_must_change) {
+                $current = $user->currentAccessToken();
+                $token = $current instanceof PersonalAccessToken
+                    ? $locked->tokens()->lockForUpdate()->find($current->getKey())
+                    : null;
+                abort_if($locked->status !== Status::Active || ! $token || SessionLifetime::hasExpired($token), 401);
+
+                if ($locked->temporaryPasswordExpired()) {
+                    $locked->tokens()->delete();
+
+                    return false;
+                }
+            } elseif ($currentPassword === null) {
+                throw ValidationException::withMessages(['current_password' => 'The current password field is required.']);
+            } elseif (! Hash::check($currentPassword, $locked->password)) {
                 throw ValidationException::withMessages(['current_password' => 'The password is incorrect.']);
             }
 
-            $locked->update(['password' => $password]);
+            if (Hash::check($password, $locked->password)) {
+                throw ValidationException::withMessages([
+                    'password' => $locked->password_must_change
+                        ? 'The new password must be different from the temporary password.'
+                        : 'The password field and current password must be different.',
+                ]);
+            }
+
+            $locked->update(['password' => $password, ...User::completedPasswordAttributes()]);
             $this->sessions->endAfterPasswordChange($user, $locked);
+
+            return true;
         });
+
+        if (! $changed) {
+            throw new TemporaryPasswordExpired(403);
+        }
     }
 
     public function delete(User $user): void
     {
-        $user->delete();
+        // The open invitation is revoked with the deletion (User model).
+        DB::transaction(fn () => $user->delete());
     }
 }

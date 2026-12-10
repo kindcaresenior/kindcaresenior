@@ -61,13 +61,15 @@ describe("MedicationCreateView", () => {
     listStorageLocations.mockResolvedValue(LOCATIONS);
   });
 
-  async function mountView() {
+  // The unit is required (TASK-766): most tests start with one chosen.
+  async function mountView({ unit = "tablet" }: { unit?: string } = {}) {
     const pinia = createPinia();
     setActivePinia(pinia);
     const wrapper = mount(MedicationCreateView, {
       global: { plugins: [router, pinia] },
     });
     await router.isReady();
+    if (unit) await wrapper.get("[data-test='medication-stock-unit']").setValue(unit);
     return wrapper;
   }
 
@@ -254,10 +256,28 @@ describe("MedicationCreateView", () => {
       .find("[data-test='medication-name']")
       .setValue("Dipirona 1g");
     await wrapper.find("[data-test='medication-pharma-form']").setValue("oral");
+    // The new form starts without a unit, which is required (TASK-766).
+    await wrapper.find("[data-test='medication-stock-unit']").setValue("tablet");
     await wrapper.find("[data-test='medication-form']").trigger("submit");
     await flushPromises();
 
     expect(createMedication).toHaveBeenCalledTimes(2);
+  });
+
+  it("cadastrar sem unidade mostra o erro no campo e não chama a API", async () => {
+    const wrapper = await mountView({ unit: "" });
+    await wrapper.get("[data-test='medication-name']").setValue("Losartana");
+
+    await submitForm(wrapper);
+
+    expect(createMedication).not.toHaveBeenCalled();
+    expect(wrapper.get("[data-test='error-stock-unit']").text()).toBe("Escolha a unidade de medida.");
+    expect(wrapper.get("[data-test='medication-stock-unit']").attributes("aria-invalid")).toBe("true");
+    expect(wrapper.get("label[for='unidade']").text()).toContain("*");
+
+    await wrapper.get("[data-test='medication-stock-unit']").setValue("box");
+    await submitForm(wrapper);
+    expect(createMedication).toHaveBeenCalledWith(expect.objectContaining({ stock_unit: "box" }));
   });
 
   it("exibe a UPD e as novas unidades no seletor de unidade de estoque", async () => {

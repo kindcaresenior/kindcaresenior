@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Enums\Status;
 use App\Enums\UserRole;
 use App\Models\Employee;
+use App\Rules\PlaintextPassword;
+use App\Rules\StrongPassword;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -42,11 +44,11 @@ class UpdateUserRequest extends FormRequest
                 }
             }],
             'phone' => ['sometimes', 'nullable', 'string', 'max:20'],
-            'password' => ['nullable', 'string', 'min:8'],
+            'password' => ['nullable', 'string', new StrongPassword, new PlaintextPassword],
             'role' => ['sometimes', Rule::in($this->validRoles())],
             'status' => ['sometimes', 'in:'.implode(',', Status::values())],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
+            'facility_id' => ['sometimes', 'integer', Rule::exists('facilities', 'id')->whereNull('closed_at')],
         ];
     }
 

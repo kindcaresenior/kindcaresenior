@@ -92,6 +92,31 @@ describe("MedicationEditView", () => {
     expect(wrapper.get("[data-test='stock-unit-error']").text()).toContain("A unidade de estoque não pode mudar");
   });
 
+  it("mostra selecionada uma unidade gravada fora da lista e a mantém ao salvar", async () => {
+    getMedication.mockResolvedValue({ ...medicationFixture, stock_unit: "comprimidos" });
+    const wrapper = await mountView();
+
+    const select = wrapper.get<HTMLSelectElement>("[data-test='medication-stock-unit']");
+    expect(select.element.value).toBe("comprimidos");
+    expect(select.element.selectedOptions[0].text.trim()).toBe("comprimidos (unidade cadastrada)");
+
+    await wrapper.get("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+    expect(updateMedication).toHaveBeenCalledWith(5, expect.objectContaining({ stock_unit: "comprimidos" }));
+  });
+
+  it("um medicamento sem unidade pede a unidade no campo, sem chamar a API", async () => {
+    getMedication.mockResolvedValue({ ...medicationFixture, stock_unit: null });
+    const wrapper = await mountView();
+    expect(wrapper.get("label[for='unidade']").text()).toContain("*");
+
+    await wrapper.get("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    expect(updateMedication).not.toHaveBeenCalled();
+    expect(wrapper.get("[data-test='stock-unit-error']").text()).toBe("Escolha a unidade de medida.");
+  });
+
   it.each(["btn-back", "btn-cancel"])("%s leva ao catálogo da Farmácia, não ao hub", async (button) => {
     const wrapper = await mountView();
 
@@ -331,6 +356,49 @@ describe("MedicationEditView", () => {
     expect(wrapper.get("[data-test='medication-edit-conflict']").text()).toContain("A unidade de estoque mudou");
     expect((wrapper.get("[data-test='medication-name']").element as HTMLInputElement).value).toBe("Nome editado");
     expect(updateMedication).toHaveBeenCalledTimes(1);
+  });
+
+  it("409 com a unidade trocada por outro usuário: o campo passa a mostrar e reenviar a unidade nova", async () => {
+    getMedication.mockResolvedValue({ ...medicationFixture, stock_unit: "comprimidos" });
+    updateMedication.mockRejectedValueOnce(conflict("The stock unit changed. Reload the medication and review the quantity."));
+    const wrapper = await mountView();
+    await wrapper.find("[data-test='medication-stock']").setValue(80);
+    // Meanwhile someone changed the unit to a listed one.
+    getMedication.mockResolvedValue({ ...medicationFixture, stock_unit: "tablet" });
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    const select = wrapper.get<HTMLSelectElement>("[data-test='medication-stock-unit']");
+    expect(wrapper.find("[data-test='saved-unit-option']").exists()).toBe(false);
+    expect(select.element.value).toBe("tablet");
+
+    updateMedication.mockResolvedValue({ ...medicationFixture, stock_unit: "tablet" });
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+    expect(updateMedication.mock.calls[1][1]).toMatchObject({ stock_unit: "tablet" });
+  });
+
+  it("409 com a unidade escolhida pelo usuário: mantém a escolha visível", async () => {
+    updateMedication.mockRejectedValueOnce(conflict(STOCK_CHANGED));
+    const wrapper = await mountView();
+    await wrapper.find("[data-test='medication-stock-unit']").setValue("bottle");
+    getMedication.mockResolvedValue({ ...medicationFixture, stock_unit: "tablet" });
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.get<HTMLSelectElement>("[data-test='medication-stock-unit']").element.value).toBe("bottle");
+  });
+
+  it("depois de salvar, o campo mostra a unidade devolvida pela API", async () => {
+    getMedication.mockResolvedValue({ ...medicationFixture, stock_unit: "comprimidos" });
+    updateMedication.mockResolvedValue({ ...medicationFixture, stock_unit: "tablet" });
+    const wrapper = await mountView();
+
+    await wrapper.find("[data-test='medication-form']").trigger("submit");
+    await flushPromises();
+
+    expect(wrapper.find("[data-test='saved-unit-option']").exists()).toBe(false);
+    expect(wrapper.get<HTMLSelectElement>("[data-test='medication-stock-unit']").element.value).toBe("tablet");
   });
 
   it("traduz o 422 em expected_stock_quantity", async () => {

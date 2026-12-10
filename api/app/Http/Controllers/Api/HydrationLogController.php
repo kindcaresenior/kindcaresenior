@@ -10,7 +10,6 @@ use App\Http\Requests\StoreHydrationLogRequest;
 use App\Http\Resources\HydrationLogResource;
 use App\Models\HydrationLog;
 use App\Models\Resident;
-use App\Policies\HydrationLogPolicy;
 use App\Services\SystemSettingsService;
 use Illuminate\Http\JsonResponse;
 
@@ -18,18 +17,20 @@ class HydrationLogController extends Controller
 {
     public function store(StoreHydrationLogRequest $request): JsonResponse
     {
-        $this->authorizeAbility('create');
+        $this->authorize('create', HydrationLog::class);
+
+        $user = $request->user();
 
         $validated = $request->validated();
 
         $resident = Resident::findOrFail($validated['resident_id']);
 
-        $this->ensureSameFacility($resident);
+        $this->authorize('createForResident', [HydrationLog::class, $resident]);
 
         $log = HydrationLog::create([
-            'facility_id' => auth()->user()->facility_id,
+            'facility_id' => $user->facility_id,
             'resident_id' => $resident->id,
-            'logged_by_user_id' => auth()->id(),
+            'logged_by_user_id' => $user->id,
             'amount_ml' => $validated['amount_ml'],
             'recorded_at' => $validated['recorded_at'] ?? now(),
         ]);
@@ -38,7 +39,7 @@ class HydrationLogController extends Controller
             HydrationLog::class,
             $log->id,
             $resident->id,
-            auth()->id(),
+            $user->id,
             'create'
         );
 
@@ -47,13 +48,14 @@ class HydrationLogController extends Controller
 
     public function dailyTotal(HydrationDailyTotalRequest $request, Resident $resident, SystemSettingsService $settings): JsonResponse
     {
-        $this->authorizeAbility('viewAny');
-        $this->ensureSameFacility($resident);
+        $this->authorize('viewForResident', [HydrationLog::class, $resident]);
+
+        $user = $request->user();
 
         ['date' => $date, 'start' => $dayStart, 'end' => $dayEnd] = $settings->localDay($request->validated('date'));
 
         $totalMl = HydrationLog::query()
-            ->where('facility_id', auth()->user()->facility_id)
+            ->where('facility_id', $user->facility_id)
             ->where('resident_id', $resident->id)
             ->where('recorded_at', '>=', $dayStart)
             ->where('recorded_at', '<', $dayEnd)
@@ -63,7 +65,7 @@ class HydrationLogController extends Controller
             HydrationLog::class,
             null,
             $resident->id,
-            auth()->id(),
+            $user->id,
             'view'
         );
 
@@ -74,19 +76,5 @@ class HydrationLogController extends Controller
                 'total_ml' => $totalMl,
             ],
         ]);
-    }
-
-    private function authorizeAbility(string $ability): void
-    {
-        if (! app(HydrationLogPolicy::class)->{$ability}(auth()->user())) {
-            abort(403);
-        }
-    }
-
-    private function ensureSameFacility(Resident $resident): void
-    {
-        if ($resident->facility_id !== auth()->user()->facility_id) {
-            abort(403);
-        }
     }
 }

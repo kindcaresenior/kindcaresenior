@@ -8,10 +8,6 @@ class UpdateEmergencyContactRequest extends EmergencyContactRequest
     {
         $contact = $this->contact();
 
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        return $contact !== null
-            && $contact->facility_id === $this->user()->facility_id
-            && $this->user()->can('update', $contact);
+        return $contact !== null && $this->user()->can('update', $contact);
     }
 }

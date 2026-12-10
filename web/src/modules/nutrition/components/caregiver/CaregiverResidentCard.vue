@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { useLocale } from "@/i18n";
 import type { CaregiverCard } from "../../caregiverStore";
+import type { IntakeKind } from "../../constants";
 
 // Cartão do utente na visão mobile do cuidador (TASK-309). Só o que o
 // cuidador precisa à beira do leito: identificação + tags de SEGURANÇA
@@ -11,6 +12,8 @@ const props = defineProps<{
   card: CaregiverCard;
   // Total do dia, preenchido depois que o modal de hidratação carrega/salva.
   todayMl?: number | null;
+  // Only this record's button (TASK-779); null shows both.
+  only?: IntakeKind | null;
 }>();
 
 const emit = defineEmits<{
@@ -171,8 +174,9 @@ const thickeningLabel = computed(() => {
     </p>
 
     <!-- Ações de 1 toque: alvos grandes para dedo (min-h 52px) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-3">
+    <div class="grid grid-cols-1 gap-2 mt-3" :class="{ 'sm:grid-cols-2': !only }">
       <button
+        v-if="only !== 'hydration'"
         type="button"
         class="btn-primary min-h-[52px] justify-center"
         data-test="caregiver-card-register-meal"
@@ -182,6 +186,7 @@ const thickeningLabel = computed(() => {
         {{ t("nutrition.caregiver.card.registerMeal") }}
       </button>
       <button
+        v-if="only !== 'meal'"
         type="button"
         class="btn-secondary min-h-[52px] justify-center"
         data-test="caregiver-card-register-hydration"

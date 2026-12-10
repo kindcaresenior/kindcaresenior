@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\Status;
 use App\Models\Facility;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -28,14 +27,13 @@ class FacilityFactory extends Factory
             // Fit the string(9) column: Faker's postcode() can return 10 characters.
             'zip' => fake()->numerify('#####-###'),
             'email' => fake()->unique()->safeEmail(),
-            'status' => Status::Active,
         ];
     }
 
-    public function inactive(): static
+    public function closed(): static
     {
         return $this->state(fn (array $attributes) => [
-            'status' => Status::Inactive,
+            'closed_at' => now(),
         ]);
     }
 

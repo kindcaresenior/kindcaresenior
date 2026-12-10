@@ -13,6 +13,7 @@ import { ptBR as healthRecords } from "@/modules/health-records/messages";
 import { ptBR as home } from "@/modules/home/messages";
 import { ptBR as landing } from "@/modules/landing/messages";
 import { ptBR as medications } from "@/modules/medications/messages";
+import { ptBR as notFound } from "@/modules/not-found/messages";
 import { ptBR as nursingNotes } from "@/modules/nursing-notes/messages";
 import { ptBR as nutrition } from "@/modules/nutrition/messages";
 import { ptBR as prescriptions } from "@/modules/prescriptions/messages";
@@ -25,6 +26,7 @@ import { ptBR as anthropometry } from "@/modules/anthropometry/messages";
 import { ptBR as wings } from "@/modules/wings/messages";
 import { ptBR as settings } from "@/modules/settings/messages";
 import { ptBR as help } from "@/modules/help/messages";
+import { ptBR as legal } from "@/modules/legal/messages";
 import common from "./common";
 import errors from "./errors";
 
@@ -35,6 +37,7 @@ export const messages = {
   ...common,
   ...settings,
   ...help,
+  ...legal,
   ...errors,
   ...allergies,
   ...auth,
@@ -45,6 +48,7 @@ export const messages = {
   ...home,
   ...landing,
   ...medications,
+  ...notFound,
   ...nursingNotes,
   ...nutrition,
   ...prescriptions,

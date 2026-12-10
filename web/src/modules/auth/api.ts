@@ -7,6 +7,9 @@ export interface AuthUser {
   facility_id: number | null;
   status: string;
   roles: string[];
+  pending_actions?: string[];
+  /** Installation features the screens depend on. */
+  features?: { invitations: boolean };
 }
 
 export interface LoginCredentials {
@@ -71,4 +74,13 @@ export async function resetPassword(payload: {
   password_confirmation: string;
 }): Promise<void> {
   await api.post("/reset-password", payload);
+}
+
+/** Creates the first password from an e-mail invitation (TASK-781c). */
+export async function acceptInvitation(payload: {
+  token: string;
+  password: string;
+  password_confirmation: string;
+}): Promise<void> {
+  await api.post("/invitations/accept", payload);
 }

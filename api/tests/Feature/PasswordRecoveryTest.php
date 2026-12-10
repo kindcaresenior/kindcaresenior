@@ -18,7 +18,7 @@ beforeEach(function () {
     // Set here, not read from the developer's .env.
     config(['app.web_url' => 'https://client.example/', 'auth.password_recovery_min_response_ms' => 1000]);
     $this->seed(PermissionSeeder::class);
-    $this->user = User::factory()->withRole('caregiver')->create();
+    $this->user = User::factory()->withRole('caregiver')->create(['password' => Hash::make(STRONG_PASSWORD)]);
 });
 
 it('queues a single encrypted link in the primary database', function () {
@@ -71,13 +71,14 @@ it('allows retry after a missing web URL is corrected', function () {
 });
 
 it('validates the new password without consuming the link, then resets it once and revokes access', function () {
+    $this->user->update([...User::temporaryPasswordAttributes(), 'temporary_password_expires_at' => now()->subMinute()]);
     $access = $this->user->createToken('web')->plainTextToken;
-    $password = ' new-password ';
+    $newPassword = ' NovaSenha456 ';
     $payload = [
         'email' => $this->user->email,
         'token' => Password::broker()->createToken($this->user),
-        'password' => $password,
-        'password_confirmation' => $password,
+        'password' => $newPassword,
+        'password_confirmation' => $newPassword,
     ];
 
     $hash = Hash::make('a-password');
@@ -92,14 +93,17 @@ it('validates the new password without consuming the link, then resets it once a
     expect($this->user->tokens()->count())->toBe(1);
 
     $this->postJson('/api/reset-password', $payload)->assertOk();
+    expect($this->user->fresh()->password_must_change)->toBeFalse()
+        ->and($this->user->fresh()->temporary_password_expires_at)->toBeNull()
+        ->and($this->user->fresh()->password_changed_at)->not->toBeNull();
     $this->postJson('/api/reset-password', $payload)->assertUnprocessable()->assertJsonValidationErrors('token');
     $this->withToken($access)->getJson('/api/me')->assertUnauthorized();
     $this->assertDatabaseCount('password_reset_tokens', 0);
 
     auth()->forgetGuards();
     auth()->shouldUse('web');
-    $this->withoutToken()->postJson('/api/login', ['email' => $this->user->email, 'password' => 'password'])->assertUnprocessable();
-    $this->postJson('/api/login', ['email' => $this->user->email, 'password' => $password])->assertOk();
+    $this->withoutToken()->postJson('/api/login', ['email' => $this->user->email, 'password' => STRONG_PASSWORD])->assertUnprocessable();
+    $this->postJson('/api/login', ['email' => $this->user->email, 'password' => $newPassword])->assertOk();
 });
 
 it('rejects invalid, expired, cross-account and inactive links identically', function () {
@@ -108,8 +112,8 @@ it('rejects invalid, expired, cross-account and inactive links identically', fun
     $payload = [
         'email' => $this->user->email,
         'token' => $token,
-        'password' => 'new-password',
-        'password_confirmation' => 'new-password',
+        'password' => STRONG_PASSWORD,
+        'password_confirmation' => STRONG_PASSWORD,
     ];
 
     $expected = $this->postJson('/api/reset-password', array_replace($payload, ['token' => 'invalid']))
@@ -122,15 +126,15 @@ it('rejects invalid, expired, cross-account and inactive links identically', fun
     $this->travelBack();
     $this->user->update(['status' => Status::Inactive]);
     $this->postJson('/api/reset-password', $payload)->assertExactJson($expected);
-    expect(Hash::check('password', $this->user->fresh()->password))->toBeTrue();
+    expect(Hash::check(STRONG_PASSWORD, $this->user->fresh()->password))->toBeTrue();
 });
 
 it('invalidates a pending link when changing the password in settings', function () {
     $token = Password::broker()->createToken($this->user);
     $this->withToken($this->user->createToken('web')->plainTextToken)->putJson('/api/me/password', [
-        'current_password' => 'password',
-        'password' => 'new-password',
-        'password_confirmation' => 'new-password',
+        'current_password' => STRONG_PASSWORD,
+        'password' => 'NovaSenha456',
+        'password_confirmation' => 'NovaSenha456',
     ])->assertOk();
 
     expect(Password::broker()->tokenExists($this->user, $token))->toBeFalse();
@@ -155,8 +159,8 @@ it('applies the same response floor to unknown and active accounts on both recov
         $this->postJson('/api/reset-password', [
             'email' => $email,
             'token' => 'invalid-token',
-            'password' => 'new-password',
-            'password_confirmation' => 'new-password',
+            'password' => STRONG_PASSWORD,
+            'password_confirmation' => STRONG_PASSWORD,
         ])->assertUnprocessable()->assertJsonValidationErrors('token');
     }
 

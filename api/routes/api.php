@@ -37,7 +37,9 @@ use App\Http\Controllers\Api\StaffShiftController;
 use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\SystemSettingsController;
 use App\Http\Controllers\Api\SystemTodayController;
+use App\Http\Controllers\Api\TermsController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserInvitationController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\VitalSignController;
 use App\Http\Controllers\Api\WingController;
@@ -46,6 +48,7 @@ use App\Http\Controllers\Auth\OwnPasswordController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\EnsureNoPendingAccountActions;
 use Illuminate\Support\Facades\Route;
 
 // Public / Guest routes
@@ -66,15 +69,25 @@ Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])
     ->middleware('throttle:6,1,forgot-password:');
 Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])
     ->middleware('throttle:6,1,reset-password:');
+// E-mail invitation (TASK-781c): the token goes in the body, never in the URL.
+Route::post('/invitations/accept', [UserInvitationController::class, 'accept'])
+    ->name('invitations.accept')
+    ->middleware('throttle:6,1,invitation-accept:');
+
+// Legal (TASK-781b): public, version-scoped, no account data.
+Route::get('/legal/terms', [TermsController::class, 'show'])->name('legal.terms.show');
 
 // Authenticated routes
-Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () {
+Route::middleware(['auth:sanctum', EnsureActiveUser::class, EnsureNoPendingAccountActions::class])->group(function () {
     // Auth session
     Route::controller(LoginController::class)->group(function () {
         Route::get('/me', 'me')->name('me');
         Route::post('/logout', 'destroy')->name('logout');
     });
-    Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1');
+    Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1')->name('me.password.update');
+
+    Route::post('/terms/accept', [TermsController::class, 'accept'])->middleware('throttle:10,1,terms-accept:')->name('terms.accept');
+
     Route::controller(SessionController::class)->group(function () {
         Route::get('/me/sessions', 'index');
         Route::delete('/me/sessions', 'destroyOthers');
@@ -90,11 +103,15 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
     // Core resources
     Route::get('facilities/wing-options', [FacilityController::class, 'wingOptions']);
     Route::get('facilities/summary', [FacilityController::class, 'summary']);
-    Route::apiResource('facilities', FacilityController::class);
+    Route::get('facilities/{facility}/closing-review', [FacilityController::class, 'closingReview']);
+    Route::post('facilities/{facility}/close', [FacilityController::class, 'close']);
+    Route::apiResource('facilities', FacilityController::class)->except('destroy');
     Route::apiResource('users', UserController::class);
     Route::prefix('users/{user}')->group(function () {
         Route::post('photo', [UserPhotoController::class, 'upload']);
         Route::delete('photo', [UserPhotoController::class, 'delete']);
+        Route::post('invitation', [UserInvitationController::class, 'store'])->middleware('throttle:10,1,user-invitation:');
+        Route::delete('invitation', [UserInvitationController::class, 'destroy']);
     });
     Route::apiResource('residents', ResidentController::class);
     Route::prefix('residents/{resident}')->group(function () {
@@ -178,6 +195,8 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class])->group(function () 
         Route::get('resident-evolution/medication', [ResidentEvolutionReportController::class, 'medication'])->name('resident-evolution.medication');
         Route::get('resident-evolution/export', [ResidentEvolutionReportController::class, 'export'])->name('resident-evolution.export');
         Route::get('nursing-evolutions', [NursingEvolutionReportController::class, 'index'])->name('nursing-evolutions');
+        Route::get('nursing-evolutions/facilities', [NursingEvolutionReportController::class, 'facilities'])->name('nursing-evolutions.facilities');
+        Route::get('nursing-evolutions/residents', [NursingEvolutionReportController::class, 'residents'])->name('nursing-evolutions.residents');
         Route::get('nursing-evolutions/export', [NursingEvolutionReportController::class, 'export'])->name('nursing-evolutions.export');
         Route::get('occupancy', [OccupancyReportController::class, 'index'])->name('occupancy');
         Route::get('occupancy/export', [OccupancyReportController::class, 'export'])->name('occupancy.export');

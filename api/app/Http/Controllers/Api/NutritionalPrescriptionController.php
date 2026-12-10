@@ -10,7 +10,6 @@ use App\Http\Requests\UpdateNutritionalPrescriptionRequest;
 use App\Http\Resources\NutritionalPrescriptionResource;
 use App\Models\NutritionalPrescription;
 use App\Models\Resident;
-use App\Policies\NutritionalPrescriptionPolicy;
 use App\Services\PrescriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +18,7 @@ class NutritionalPrescriptionController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $this->authorizeAbility('viewAny', null, $request->user());
+        $this->authorize('viewAny', NutritionalPrescription::class);
 
         $query = NutritionalPrescription::query()
             ->where('facility_id', $request->user()->facility_id);
@@ -49,13 +48,13 @@ class NutritionalPrescriptionController extends Controller
 
     public function store(StoreNutritionalPrescriptionRequest $request): JsonResponse
     {
-        $this->authorizeAbility('create', null, $request->user());
+        $this->authorize('create', NutritionalPrescription::class);
 
         $validated = $request->validated();
 
         $resident = Resident::findOrFail($validated['resident_id']);
 
-        $this->ensureSameFacility($resident, $request->user());
+        $this->authorize('createForResident', [NutritionalPrescription::class, $resident]);
 
         $prescription = (new PrescriptionService)->createPrescription($validated, $request->user());
 
@@ -74,8 +73,7 @@ class NutritionalPrescriptionController extends Controller
 
     public function show(Request $request, NutritionalPrescription $nutritional_prescription): JsonResponse
     {
-        $user = $request->user();
-        $this->authorizeAbility('view', $nutritional_prescription, $user);
+        $this->authorize('view', $nutritional_prescription);
 
         $nutritional_prescription->load(['resident', 'dietitian', 'prescribedMeals.items']);
 
@@ -106,27 +104,5 @@ class NutritionalPrescriptionController extends Controller
         );
 
         return (new NutritionalPrescriptionResource($prescription->load(['resident', 'dietitian', 'prescribedMeals.items'])))->response();
-    }
-
-    protected function authorizeAbility(string $ability, ?NutritionalPrescription $nutritional_prescription, $user): void
-    {
-        $policy = app(NutritionalPrescriptionPolicy::class);
-
-        if ($nutritional_prescription) {
-            if (! $policy->{$ability}($user, $nutritional_prescription)) {
-                abort(403);
-            }
-        } else {
-            if (! $policy->{$ability}($user)) {
-                abort(403);
-            }
-        }
-    }
-
-    protected function ensureSameFacility(Resident $resident, $user): void
-    {
-        if ($resident->facility_id !== $user->facility_id) {
-            abort(403);
-        }
     }
 }

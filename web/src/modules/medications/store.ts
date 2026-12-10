@@ -176,12 +176,13 @@ export const useMedicationsModuleStore = defineStore("medicationsModule", () => 
     }
   };
 
+  // Open to the caregiver too: storage locations are admin/nurse only, so the
+  // screens that need them call loadStorageLocations (TASK-761).
   const loadStockAndCatalog = async () => {
     loading.value = true;
     error.value = null;
     try {
       medications.value = await loadAllMedications();
-      storageLocations.value = await listStorageLocations();
     } catch (e) {
       error.value = extractApiErrorLocalized(translator, e, "medications.messages.loadCatalogError");
     } finally {

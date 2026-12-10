@@ -1,4 +1,5 @@
 import { test, expect, request } from "@playwright/test";
+import { completeFirstAccess } from "./support/firstAccess";
 
 const API = process.env.E2E_API_URL ?? "http://localhost:8000/api";
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL ?? "admin@kindcaresenior.com";
@@ -20,7 +21,7 @@ test("caregiver opens and exports the nursing evolution report on mobile", async
     const user = await admin.post("users", { data: { name: "Cuidador TASK-722b", email, password, role: "caregiver" } });
     expect(user.status()).toBe(201);
     caregiverId = (await user.json()).data.id;
-    const resident = await admin.post("residents", { data: { name: `Residente 722b ${id}`, birth_date: "1950-05-15", room: "722b" } });
+    const resident = await admin.post("residents", { data: { name: `Residente 722b ${id}`, birth_date: "1950-05-15", room: "722b", status: "active" } });
     expect(resident.status()).toBe(201);
     residentId = (await resident.json()).data.id;
     const note = await admin.post(`residents/${residentId}/nursing-notes`, { data: { note: "Observação clínica TASK-722b", shift: "morning", recorded_at: new Date().toISOString() } });
@@ -32,6 +33,8 @@ test("caregiver opens and exports the nursing evolution report on mobile", async
     await page.locator("[name='email']").fill(email);
     await page.locator("[name='password']").fill(password);
     await page.locator("[data-test='login-submit']").click();
+    // New account: temporary password and, once final, the Terms (TASK-781a/781b).
+    await completeFirstAccess(page, `plantão do cuidador ${id}`);
     await page.waitForURL("**/dashboard");
     await page.locator("[data-test='bottom-nav-more']").click();
     await page.locator("[data-test='more-item-reports']").click();

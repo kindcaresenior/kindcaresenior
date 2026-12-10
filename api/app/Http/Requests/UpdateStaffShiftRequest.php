@@ -15,11 +15,7 @@ class UpdateStaffShiftRequest extends FormRequest
     {
         $shift = $this->route('staff_shift');
 
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        return $shift instanceof StaffShift
-            && $shift->facility_id === $this->user()->facility_id
-            && $this->user()->can('update', $shift);
+        return $shift instanceof StaffShift && $this->user()->can('update', $shift);
     }
 
     public function rules(): array

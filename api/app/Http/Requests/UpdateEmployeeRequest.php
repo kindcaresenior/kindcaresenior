@@ -31,12 +31,12 @@ class UpdateEmployeeRequest extends FormRequest
             'registry' => ['sometimes', 'nullable', 'string', 'max:255'],
             'wing_id' => ['sometimes', 'nullable', 'integer', ...$this->wingRule()],
             'photo_url' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'facility_id' => ['sometimes', 'integer', 'exists:facilities,id'],
+            'facility_id' => ['sometimes', 'integer', Rule::exists('facilities', 'id')->whereNull('closed_at')],
             'access_enabled' => ['sometimes', 'boolean'],
             'role' => ['sometimes', Rule::in(UserRole::employeeAccessValues())],
             'password' => ['nullable'],
             'link_user_id' => ['sometimes', 'integer'],
-            'send_instructions' => ['sometimes', 'boolean'],
+            'send_invitation' => ['sometimes', 'boolean'],
         ];
     }
 

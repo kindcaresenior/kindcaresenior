@@ -10,18 +10,14 @@ use App\Http\Resources\AllergyCatalogResource;
 use App\Http\Resources\AllergyResource;
 use App\Models\Allergy;
 use App\Models\Resident;
-use App\Models\User;
-use App\Policies\AllergyPolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AllergyController extends Controller
 {
-    public function catalog(Request $request): JsonResponse
+    public function catalog(): JsonResponse
     {
-        if (! app(AllergyPolicy::class)->viewCatalog($request->user())) {
-            abort(403);
-        }
+        $this->authorize('viewCatalog', Allergy::class);
 
         $allergies = Allergy::query()->orderBy('name')->get(['id', 'name', 'category']);
 
@@ -30,7 +26,7 @@ class AllergyController extends Controller
 
     public function index(Request $request, Resident $resident): JsonResponse
     {
-        $this->authorizeResident('view', $resident, $request->user());
+        $this->authorize('view', [Allergy::class, $resident]);
 
         $allergies = $resident->allergies()
             ->withPivot(['severity', 'notes', 'identified_at'])
@@ -49,7 +45,7 @@ class AllergyController extends Controller
 
     public function store(StoreAllergyRequest $request, Resident $resident): JsonResponse
     {
-        $this->authorizeResident('create', $resident, $request->user());
+        $this->authorize('create', [Allergy::class, $resident]);
 
         $validated = $request->validated();
 
@@ -95,7 +91,7 @@ class AllergyController extends Controller
 
     public function destroy(Request $request, Resident $resident, Allergy $allergy): JsonResponse
     {
-        $this->authorizeResident('delete', $resident, $request->user());
+        $this->authorize('delete', [Allergy::class, $resident]);
 
         $detached = $resident->allergies()->detach($allergy->id);
 
@@ -112,12 +108,5 @@ class AllergyController extends Controller
         );
 
         return response()->json(['message' => 'Allergy association removed.'], 200);
-    }
-
-    protected function authorizeResident(string $ability, Resident $resident, User $user): void
-    {
-        if (! app(AllergyPolicy::class)->{$ability}($user, $resident)) {
-            abort(403);
-        }
     }
 }

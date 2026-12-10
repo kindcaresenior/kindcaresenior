@@ -46,6 +46,14 @@ O canal `login_code` grava envios, encerramentos por tentativas e suspensões em
 3. Ative `LOGIN_CODE_ENABLED=true` no ambiente de homologação. Atualize o cache de configuração se usado e reinicie a API e o worker. Erre uma senha, acerte na tentativa seguinte e confirme o acesso com o código. Meça do pedido até a chegada na caixa de entrada. O e-mail precisa chegar em até um minuto, fora do spam, com o remetente esperado. Faça também um reenvio e confirme com o código mais recente.
 4. Depois da validação, aplique a mesma configuração na instalação. Se o e-mail parar, ajuste `LOGIN_CODE_ENABLED=false`, atualize o cache de configuração se usado e reinicie a API e o worker.
 
+## Convite por e-mail
+
+Com `INVITATIONS_ENABLED=true`, o administrador pode convidar um usuário novo por e-mail para criar a própria senha (TASK-781c). O padrão é `false`, e com `MAIL_MAILER=log` o convite fica desligado mesmo com a flag ligada, porque o link iria para o log. O mesmo vale para um mailer `failover` ou `roundrobin` que inclua o `log`. A tela de usuários mostra a opção desabilitada enquanto o convite estiver desligado.
+
+O convite usa a mesma conexão `transactional` e os mesmos requisitos da recuperação de senha. O job é criptografado e o banco guarda só o hash do token. O worker verifica a configuração antes de cada entrega e registra falhas sem incluir o conteúdo do e-mail. Se os convites forem desativados ou o mailer passar a usar `log`, o worker bloqueia as entregas que ainda estiverem na fila. São até 3 tentativas, com 2 e 10 minutos de intervalo; depois disso o convite aparece como "Falha no envio" na lista de usuários e o job fica em `failed_jobs`, sem o link legível. O link vale 48 horas e aponta para `WEB_URL/criar-senha`, então `WEB_URL` precisa ser o endereço HTTPS público do frontend. Sem `WEB_URL`, o convite fica desligado.
+
+Para homologar: ative `INVITATIONS_ENABLED=true`, atualize o cache de configuração se usado e reinicie a API e o worker. Convide um usuário com uma caixa de teste, confira a chegada fora do spam, abra o link numa janela sem sessão, crie a senha e entre com ela. Para desligar, volte a flag para `false`; os links já enviados continuam valendo até vencer ou serem cancelados na tela de usuários.
+
 ## Teste local
 
 O ambiente de exemplo mantém `MAIL_MAILER=log`. O `docker compose up -d` também sobe o MailHog. Abra a caixa em http://127.0.0.1:8026. Para usar outra porta no navegador, defina `MAILHOG_WEB_PORT` no ambiente do Compose, incluindo a opção de usar o `.env` da raiz.

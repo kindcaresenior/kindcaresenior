@@ -1,6 +1,6 @@
 # TASK-758c — Validade da sessão
 
-**Status:** Concluída (na `develop`, `d8f71fe`). Decisões na [TASK-758](../TASK-758-login-code-after-failure.md).\
+**Status:** Concluída (na `develop`, `d8f71fe`). Decisões na [TASK-758](TASK-758-login-code-after-failure.md).\
 **Branch:** `feature/TASK-758c-session-expiration`\
 **Depende de:** nada. Vale para todo login, com ou sem código.\
 **Referências:** `api/app/Providers/AppServiceProvider.php`, `api/app/Http/Controllers/Auth/LoginController.php`, `api/bootstrap/app.php`, `api/app/Http/Controllers/Auth/AuthenticatedSessionController.php`, `web/src/shared/http.ts`, `web/src/shared/stores/auth.ts`, `web/src/router/index.ts`, `web/src/modules/auth/views/LoginView.vue`.

@@ -95,6 +95,15 @@ describe("OccupancyReportView", () => {
     downloadReportCsv.mockReset();
   });
 
+  it("descreve o relatório sem falar de capacidade de leitos", async () => {
+    fetchOccupancyReport.mockResolvedValue(occupancyReport);
+    const wrapper = await mountView();
+
+    // TASK-763: the facility does store a bed capacity.
+    expect(wrapper.text()).toContain("Residentes da instituição hoje, com admissões e altas do período.");
+    expect(wrapper.text()).not.toContain("capacidade de leitos");
+  });
+
   it("não mostra paginação quando todos os residentes cabem em uma página", async () => {
     fetchOccupancyReport.mockResolvedValue(occupancyReport);
     const wrapper = await mountView();

@@ -1,0 +1,221 @@
+export const ptBR = {
+  title: "Medicação",
+  summary: "Agenda do dia, checagem e cancelamento de doses, agendamentos, farmácia, cadastro de medicamentos, entrada de estoque e locais de armazenamento.",
+  topics: {
+    agenda: {
+      title: "Ver a agenda do dia",
+      imageAlt: "Tela Agendamentos do dia no celular, com os turnos Todos, Manhã, Tarde e Noite, o campo Filtrar por nome e os cartões das doses com o botão Checar.",
+      steps: [
+        "No computador, clique em “Medicamentos” no menu lateral e depois em “Agenda de Medicamentos”. No celular, toque em “Remédios” na barra de baixo e depois em “Abrir Agenda de Medicamentos”.",
+        "Para mudar de dia, use as setas ao lado da data (“Anterior” e “Próximo”) ou escolha a data no campo de data.",
+        "Para voltar ao dia de hoje, clique em “Hoje”.",
+        "Em “Status:”, toque em “Todas”, “Pendentes”, “Atrasadas” ou “Administradas”.",
+        "Em “Agendamentos do dia”, escolha o turno: “Todos”, “Manhã”, “Tarde” ou “Noite”.",
+        "Para procurar uma pessoa ou um medicamento, digite no campo “Filtrar por nome”.",
+      ],
+      tip: "O botão “Hoje” só aparece quando a agenda mostra outro dia. Os filtros de status, turno e busca funcionam juntos.",
+    },
+    check: {
+      title: "Checar uma dose",
+      steps: [
+        "Na agenda, encontre a dose com o status “Pendente” ou “Atrasado”.",
+        "No computador, clique no ícone “Confirmar administração” da linha. No celular, toque em “Checar” no cartão da dose.",
+        "Confira se a dose mudou para “Checado”.",
+        "Para uma dose “Quando necessário (SOS)”, que não aparece na agenda, abra a ficha do residente na aba “Medicamentos”, toque nos três pontos do medicamento e escolha “Confirmar Administração”.",
+      ],
+      tip: "O botão só fica ativo perto do horário da dose, com a antecedência definida nas configurações do sistema. Se o agendamento tiver a quantidade por dose preenchida, o estoque diminui ao checar.",
+    },
+    cancel: {
+      title: "Cancelar uma dose",
+      steps: [
+        "Na linha de uma dose pendente ou atrasada, clique nos três pontos (“Mais opções”).",
+        "Clique em “Cancelar dose”.",
+        "Escreva o motivo no campo “Motivo do cancelamento”.",
+        "Clique em “Cancelar dose” para confirmar. Para desistir, clique em “Voltar”.",
+      ],
+      tip: "O cancelamento não pode ser desfeito e não é aceito sem motivo. Uma dose cancelada não reduz o estoque.",
+    },
+    prescription: {
+      title: "Criar um agendamento de medicamento",
+      imageAlt: "Tela Criar Agendamento no computador, com os campos Residente, Medicamento, Dosagem e Quantidade por dose.",
+      steps: [
+        "Na “Visão Geral” de Medicamentos ou na “Agenda de Medicamentos”, clique em “Novo Agendamento”.",
+        "Em “1. Identificação”, digite pelo menos três letras em “Residente” e escolha a pessoa. Depois, digite em “Medicamento” e escolha o medicamento da lista.",
+        "Em “2. Prescrição Técnica”, preencha “Dosagem” e escolha a “Via de Administração”.",
+        "Em “3. Agendamento”, escolha “Uso Contínuo” ou “Período Determinado”. No segundo caso, escolha a duração em dias ou “Outra data”.",
+        "Escolha a “Frequência” e a “Data de Início”. Preencha também o “Horário da 1ª Dose”, menos em “Se necessário (SOS)”, que não usa horário e deixa o campo desativado.",
+        "Clique em “Criar Agendamento”.",
+      ],
+      tip: "Para o estoque diminuir a cada dose, preencha também “Quantidade por dose (baixa de estoque)”. Para corrigir ou interromper um agendamento, abra a ficha do residente na aba “Medicamentos”, toque nos três pontos e escolha “Editar Agendamento” ou “Suspender Medicamento”.",
+    },
+    pharmacy: {
+      title: "Consultar a farmácia",
+      imageAlt: "Tela Catálogo de Medicamentos no computador, com os cartões de totais, os filtros e a tabela de medicamentos.",
+      steps: [
+        "No computador, clique em “Medicamentos” no menu lateral e depois em “Farmácia”. No celular, toque em “Remédios” e depois em “Abrir Farmácia”.",
+        "Use o campo de busca para procurar pelo nome comercial ou pelo princípio ativo.",
+        "Escolha “Forma Farmacêutica (Todas)” ou “Status Estoque (Todos)” para filtrar a lista.",
+        "Toque em “Todos”, “Termolábeis”, “Controlados” ou “Em Falta / Repor”.",
+        "Para ver também os medicamentos inativos, desmarque “Somente ativos”.",
+        "Confira a quantidade disponível e o mínimo de cada medicamento.",
+      ],
+      tip: "O cuidador consulta a lista, mas não cadastra, não corrige e não dá entrada no estoque.",
+    },
+    medication: {
+      title: "Cadastrar ou corrigir um medicamento",
+      steps: [
+        "Para cadastrar, na “Farmácia”, clique em “Cadastrar Medicamento”.",
+        "Preencha “Nome Comercial / Apresentação”, “Forma Farmacêutica” e “Unidade de Medida / Dispensação”. Sem eles, o medicamento não é salvo.",
+        "Preencha os outros campos das seções “2. Controle de Estoque & Armazenamento” e “3. Parâmetros e Cuidados”, como “Estoque Mínimo para Alerta” e “Condições de Armazenamento”.",
+        "Para registrar o estoque inicial agora, ligue “Registrar entrada de estoque” e preencha quantidade, lote, validade e local.",
+        "Clique em “Salvar Medicamento”.",
+        "Para corrigir, na “Farmácia”, clique no lápis da linha do medicamento (no celular, nos três pontos do cartão), altere os dados e clique em “Salvar Alterações”.",
+      ],
+      tip: "Para desativar um medicamento, desmarque “Medicamento Ativo no Catálogo” na correção. Ele deixa de gerar novas doses. Para registrar compras, use “Entrada de Estoque”, e não o campo de quantidade.",
+    },
+    stockEntry: {
+      title: "Dar entrada no estoque",
+      imageAlt: "Tela Registrar Entrada de Estoque no computador, com os campos Medicamento, Quantidade Recebida, Número do Lote, Data de Validade e Local de Armazenamento de Destino.",
+      steps: [
+        "Clique em “Entrada de Estoque” na “Visão Geral” ou na “Farmácia”.",
+        "Em “Medicamento”, digite o nome e escolha o medicamento da lista.",
+        "Preencha “Quantidade Recebida”.",
+        "Preencha “Número do Lote” e “Data de Validade”.",
+        "Em “Local de Armazenamento de Destino”, escolha o local.",
+        "Clique em “Confirmar Entrada de Estoque”.",
+      ],
+      tip: "Todos os campos são obrigatórios. Só aparecem medicamentos e locais ativos. Se não houver local, clique em “Cadastre um local”.",
+    },
+    storage: {
+      title: "Cadastrar e manter os locais de armazenamento",
+      steps: [
+        "No computador, clique em “Medicamentos” no menu lateral e depois em “Locais de Armazenamento”. No celular, toque em “Remédios” na barra de baixo e depois em “Locais de Armazenamento”.",
+        "Para criar um local, clique em “Novo Local”, preencha “Nome” e “Código” e escolha o “Ícone do local”.",
+        "Deixe “Ativo” marcado para o local aparecer na entrada de estoque. Depois, clique em “Salvar”.",
+        "Para corrigir um local, clique no lápis “Editar” da linha, altere os dados e clique em “Salvar alterações”.",
+        "Para mudar os medicamentos de um local, clique em “Mover medicamentos” na linha, escolha o “Armário de destino” e confirme em “Mover medicamentos”.",
+      ],
+      tip: "Para deixar de usar um local, mova os medicamentos dele e desmarque “Ativo” na correção. O último local ativo não pode ser desativado.",
+    },
+    deleteStorage: {
+      title: "Excluir um local de armazenamento",
+      steps: [
+        "No computador, clique em “Medicamentos” no menu lateral e depois em “Locais de Armazenamento”. No celular, toque em “Remédios” na barra de baixo e depois em “Locais de Armazenamento”.",
+        "Se o local tiver medicamentos, use antes “Mover medicamentos”.",
+        "Clique na lixeira “Excluir” da linha e confirme em “Excluir”.",
+      ],
+      tip: "Só o administrador vê a lixeira. A enfermagem cria e corrige locais e move medicamentos entre eles. O último local ativo não pode ser excluído.",
+    },
+  },
+};
+
+export const en: typeof ptBR = {
+  title: "Medications",
+  summary: "Day's schedule, checking and cancelling doses, prescriptions, pharmacy, medication registration, stock entry and storage locations.",
+  topics: {
+    agenda: {
+      title: "See the day's schedule",
+      imageAlt: "Day's schedules screen on a phone, with the All, Morning, Afternoon and Night shifts, the Filter by name field and the dose cards with the Check button.",
+      steps: [
+        "On a computer, click “Medications” in the side menu and then “Medication schedule”. On a phone, tap “Meds” in the bottom bar and then “Open medication schedule”.",
+        "To change the day, use the arrows next to the date (“Previous” and “Next”) or choose the date in the date field.",
+        "To go back to today, click “Today”.",
+        "Under “Status:”, tap “All”, “Pending”, “Late” or “Administered”.",
+        "Under “Day's schedules”, choose the shift: “All”, “Morning”, “Afternoon” or “Night”.",
+        "To look for a person or a medication, type in the “Filter by name” field.",
+      ],
+      tip: "The “Today” button only shows when the schedule is on another day. The status, shift and search filters work together.",
+    },
+    check: {
+      title: "Check a dose",
+      steps: [
+        "In the schedule, find the dose with the status “Pending” or “Late”.",
+        "On a computer, click the “Confirm administration” icon on the row. On a phone, tap “Check” on the dose card.",
+        "Make sure the dose changed to “Checked”.",
+        "For an “As needed (PRN)” dose, which is not in the schedule, open the resident's page on the “Medications” tab, tap the three dots of the medication and choose “Confirm administration”.",
+      ],
+      tip: "The button only becomes active close to the time of the dose, as early as the system settings allow. If the schedule has the quantity per dose filled in, the stock goes down when you check.",
+    },
+    cancel: {
+      title: "Cancel a dose",
+      steps: [
+        "On the row of a pending or late dose, click the three dots (“More options”).",
+        "Click “Cancel dose”.",
+        "Type the reason in the “Cancellation reason” field.",
+        "Click “Cancel dose” to confirm. To go back, click “Back”.",
+      ],
+      tip: "Cancelling cannot be undone and is not accepted without a reason. A cancelled dose does not reduce the stock.",
+    },
+    prescription: {
+      title: "Create a medication schedule",
+      imageAlt: "Create schedule screen on a computer, with the Resident, Medication, Dosage and Quantity per dose fields.",
+      steps: [
+        "On the Medications “Overview” or on the “Medication schedule”, click “New schedule”.",
+        "Under “1. Identification”, type at least three letters in “Resident” and choose the person. Then type in “Medication” and choose the medication from the list.",
+        "Under “2. Technical prescription”, fill in “Dosage” and choose the “Administration route”.",
+        "Under “3. Scheduling”, choose “Continuous use” or “Defined period”. In the second case, choose the duration in days or “Other date”.",
+        "Choose the “Frequency” and the “Start date”. Also fill in the “First dose time”, except for “As needed (PRN)”, which has no set time and leaves the field disabled.",
+        "Click “Create schedule”.",
+      ],
+      tip: "For the stock to go down with each dose, also fill in “Quantity per dose (stock deduction)”. To correct or stop a schedule, open the resident's page on the “Medications” tab, tap the three dots and choose “Edit schedule” or “Suspend medication”.",
+    },
+    pharmacy: {
+      title: "Look up the pharmacy",
+      imageAlt: "Medication catalog screen on a computer, with the totals cards, the filters and the medication table.",
+      steps: [
+        "On a computer, click “Medications” in the side menu and then “Pharmacy”. On a phone, tap “Meds” and then “Open pharmacy”.",
+        "Use the search field to look for the brand name or the active ingredient.",
+        "Choose “Pharmaceutical form (All)” or “Stock status (All)” to filter the list.",
+        "Tap “All”, “Thermolabile”, “Controlled” or “Out of stock / Restock”.",
+        "To also see inactive medications, clear “Active only”.",
+        "Check the available quantity and the minimum of each medication.",
+      ],
+      tip: "Caregivers look up the list, but do not register, correct or add stock.",
+    },
+    medication: {
+      title: "Register or correct a medication",
+      steps: [
+        "To register, in “Pharmacy”, click “Register medication”.",
+        "Fill in “Brand name / Presentation”, “Pharmaceutical form” and “Unit of measure / Dispensing”. Without them, the medication is not saved.",
+        "Fill in the other fields of “2. Stock control & storage” and “3. Parameters and care”, such as “Minimum stock for alert” and “Storage conditions”.",
+        "To record the initial stock now, turn on “Register stock entry” and fill in the quantity, batch, expiration and location.",
+        "Click “Save medication”.",
+        "To correct, in “Pharmacy”, click the pencil on the medication row (on a phone, the three dots on the card), change the data and click “Save changes”.",
+      ],
+      tip: "To deactivate a medication, clear “Medication active in the catalog” when correcting it. It stops generating new doses. To record purchases, use “Stock entry”, not the quantity field.",
+    },
+    stockEntry: {
+      title: "Record a stock entry",
+      imageAlt: "Register stock entry screen on a computer, with the Medication, Quantity received, Batch number, Expiration date and Destination storage location fields.",
+      steps: [
+        "Click “Stock entry” on the “Overview” or in “Pharmacy”.",
+        "Under “Medication”, type the name and choose the medication from the list.",
+        "Fill in “Quantity received”.",
+        "Fill in “Batch number” and “Expiration date”.",
+        "Under “Destination storage location”, choose the location.",
+        "Click “Confirm stock entry”.",
+      ],
+      tip: "All fields are required. Only active medications and locations appear. If there is no location, click “Register a location”.",
+    },
+    storage: {
+      title: "Register and keep the storage locations",
+      steps: [
+        "On a computer, click “Medications” in the side menu and then “Storage locations”. On a phone, tap “Meds” in the bottom bar and then “Storage locations”.",
+        "To create a location, click “New location”, fill in “Name” and “Code” and choose the “Location icon”.",
+        "Keep “Active” checked so the location appears in stock entry. Then click “Save”.",
+        "To correct a location, click the “Edit” pencil on the row, change the data and click “Save changes”.",
+        "To move the medications of a location, click “Move medications” on the row, choose the “Destination cabinet” and confirm with “Move medications”.",
+      ],
+      tip: "To stop using a location, move its medications and clear “Active” when correcting it. The last active location cannot be deactivated.",
+    },
+    deleteStorage: {
+      title: "Delete a storage location",
+      steps: [
+        "On a computer, click “Medications” in the side menu and then “Storage locations”. On a phone, tap “Meds” in the bottom bar and then “Storage locations”.",
+        "If the location has medications, use “Move medications” first.",
+        "Click the “Delete” trash can on the row and confirm with “Delete”.",
+      ],
+      tip: "Only the administrator sees the trash can. Nurses create and correct locations and move medications between them. The last active location cannot be deleted.",
+    },
+  },
+};

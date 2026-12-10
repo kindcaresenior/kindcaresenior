@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
+import SourceCodeLink from "@/components/SourceCodeLink.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import { usePermission } from "@/shared/composables/usePermission";
-import { useRouteAccess } from "@/router/access";
-import { NUTRITION_ROUTES } from "@/modules/nutrition/constants";
 import { useResidentsStore } from "@/modules/residentes";
 import { useDashboardStore } from "@/modules/home";
 import DashboardStatCard from "../components/DashboardStatCard.vue";
+import QuickAccessMenu from "../components/QuickAccessMenu.vue";
 import { useTranslator, useLocale } from "@/i18n";
 import {
   activityTitle,
@@ -33,7 +33,6 @@ const authStore = useAuthStore();
 const residentsStore = useResidentsStore();
 const dashboardStore = useDashboardStore();
 const { hasRole } = usePermission();
-const { canAccess } = useRouteAccess();
 
 // Só os papéis da `DashboardPolicy` recebem os dados: os outros (cozinha,
 // nutrição, médico, familiar) veem o cartão da própria área e nada é pedido à
@@ -59,17 +58,6 @@ onMounted(() => {
 const activeCount = computed(() => residentsStore.activeCount);
 const activeLoading = computed(() => residentsStore.activeCountLoading);
 const activeError = computed(() => residentsStore.activeCountError);
-
-// Visível para quem abre a tela de registro de ingestão (`meta.roles`).
-const canRegisterIntake = computed(() => canAccess(NUTRITION_ROUTES.intakeRegister));
-
-function goToIntake() {
-  router.push({ name: NUTRITION_ROUTES.intakeRegister });
-}
-
-function goToNewResident() {
-  router.push({ name: "resident-new" });
-}
 
 function goToMedications() {
   if (router.hasRoute("medications-hub")) {
@@ -123,27 +111,9 @@ function retryResidents() {
             {{ todayLabel }}
           </p>
         </div>
-        <div v-if="showDashboard || canRegisterIntake" class="flex flex-wrap gap-2 self-start md:self-auto">
-          <!-- Refeição e hidratação em 2 toques: atalho → botão do residente (TASK-737) -->
-          <button
-            v-if="canRegisterIntake"
-            type="button"
-            class="btn-secondary"
-            data-test="intake-shortcut"
-            @click="goToIntake"
-          >
-            <span class="material-symbols-outlined" aria-hidden="true">water_drop</span>
-            {{ t("home.dashboard.intakeShortcut") }}
-          </button>
-          <button
-            v-if="showDashboard"
-            class="btn-primary"
-            data-test="new-record-btn"
-            @click="goToNewResident"
-          >
-            <span class="material-symbols-outlined">add</span>
-            {{ t("home.dashboard.newRecord") }}
-          </button>
+        <div class="flex flex-wrap gap-2 self-start md:self-auto">
+          <!-- Atalhos por papel (TASK-779), inclusive o cadastro de residente (TASK-780) -->
+          <QuickAccessMenu />
         </div>
       </header>
 
@@ -467,16 +437,19 @@ function retryResidents() {
       <span class="body-md text-on-surface-variant">
         {{ t("home.dashboard.footerCopyright", { year: new Date().getFullYear() }) }}
       </span>
-      <div class="flex gap-4">
-        <a
+      <div class="flex flex-wrap justify-center gap-x-4 gap-y-2">
+        <SourceCodeLink class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors" />
+        <RouterLink
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
-          href="#"
-        >{{ t("home.dashboard.footerPrivacy") }}</a
+          :to="{ name: 'privacy' }"
+          data-test="dashboard-privacy"
+        >{{ t("home.dashboard.footerPrivacy") }}</RouterLink
         >
-        <a
+        <RouterLink
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"
-          href="#"
-        >{{ t("home.dashboard.footerTerms") }}</a
+          :to="{ name: 'terms' }"
+          data-test="dashboard-terms"
+        >{{ t("home.dashboard.footerTerms") }}</RouterLink
         >
         <a
           class="label-md text-on-surface-variant hover:text-primary hover:underline transition-colors"

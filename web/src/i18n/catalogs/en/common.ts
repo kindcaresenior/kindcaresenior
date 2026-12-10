@@ -5,6 +5,16 @@
 // o teste falha. É isso que torna "adicionar um novo idioma" previsível.
 export default {
   common: {
+    passwordPolicy: {
+      help: "Use 8 to 64 characters and up to 72 bytes. Accented letters take up more space. Choose a memorable passphrase.",
+      tooShort: "The password must have at least 8 characters.",
+      tooLong: "The password must have at most 64 characters.",
+      tooManyBytes: "The password must be at most 72 bytes. Accented letters take up more space.",
+      common: "This password is too common. Choose a memorable passphrase.",
+      nullCharacter: "The password cannot contain null characters.",
+    },
+    sourceCode: "Source code (AGPL-3.0)",
+    brand: "Kalea Senior",
     actions: {
       add: "Add",
       back: "Back",
@@ -83,6 +93,7 @@ export default {
       description: "Description",
       diagnosed_at: "Diagnosed on",
       discharge_date: "Discharge date",
+      discharged_at: "Exit date and time",
       dosage: "Dosage",
       email: "Email",
       emergency_contact_id: "Doctor",
@@ -125,7 +136,7 @@ export default {
       room: "Room",
       route: "Route",
       same_as_phone: "Same number as phone",
-      send_instructions: "Send instructions",
+      send_invitation: "E-mail invitation",
       severity: "Severity",
       shift: "Shift",
       sos_priority: "Call order",

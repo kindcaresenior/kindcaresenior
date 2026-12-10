@@ -3,7 +3,20 @@
 export default {
   errors: {
     api: {
+      temporaryPasswordExpired: "The temporary password has expired. Ask an administrator for a new password.",
+      invitationsDisabled: "E-mail invitations are not enabled in this installation.",
+      invitationInactiveUser: "Only an active user can be invited.",
+      invitationPasswordSet: "This user has already created a password.",
+      invitationPasswordProhibited: "Do not enter a password with an e-mail invitation.",
+      invitationOnlyNewAccess: "The invitation is only sent when creating a new access for an active employee.",
+      temporaryPasswordUnchanged: "Choose a password different from the temporary one.",
       employeeEmailExists: "An employee with this email already exists.",
+      facilityInUse:
+        "It cannot be closed: the facility has active residents, employees or users.",
+      facilityClosed: "The facility is closed. Choose another one.",
+      prescriptionClosed: "A closed prescription cannot be reopened. Register a new one.",
+      residentDischarged:
+        "The resident has left the facility. Prescriptions cannot be created or reactivated.",
       wingFacilityRequired:
         "Choose the wing's facility: in the employee form, select the facility and use the “New wing” button.",
       linkOwnUser: "You cannot link your own user. Ask another administrator.",

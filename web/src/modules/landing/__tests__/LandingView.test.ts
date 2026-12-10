@@ -11,6 +11,9 @@ async function mountLanding(options: { attachTo?: HTMLElement } = {}) {
     routes: [
       { path: "/", name: "landing", component: LandingView },
       { path: "/login", name: "login", component: { template: "<div />" } },
+      { path: "/documentacao", name: "documentation", component: { template: "<div />" } },
+      { path: "/termos", name: "terms", component: { template: "<div />" } },
+      { path: "/privacidade", name: "privacy", component: { template: "<div />" } },
     ],
   });
   await router.push("/");
@@ -18,28 +21,22 @@ async function mountLanding(options: { attachTo?: HTMLElement } = {}) {
   return mount(LandingView, { ...options, global: { plugins: [router] } });
 }
 
-// The three GitHub links: top nav, hero and footer.
-async function repositoryLinks() {
-  const wrapper = await mountLanding();
-  return wrapper.findAll(".nav-link, .hero-actions .btn-link, .footer-link")
-    .filter((link) => link.attributes("target") === "_blank");
-}
-
 describe("LandingView", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("shows the KindCareSenior mark next to the name", async () => {
+  it("shows the Kalea Senior mark next to the name", async () => {
     const wrapper = await mountLanding();
 
     const brand = wrapper.find(".nav-brand");
     expect(brand.find("svg.nav-logo").exists()).toBe(true);
-    expect(brand.text()).toBe("KindCareSenior");
+    expect(brand.text()).toBe("Kalea Senior");
   });
 
   it.each([undefined, "", "   "])("hides the GitHub links when the repository URL is %j", async (url) => {
     vi.stubEnv("VITE_REPOSITORY_URL", url);
+    vi.stubEnv("VITE_SOURCE_CODE_URL", "");
     const wrapper = await mountLanding();
 
     expect(wrapper.findAll("a[target='_blank']")).toHaveLength(0);
@@ -58,6 +55,13 @@ describe("LandingView", () => {
     }
   });
 
+  it("links the Terms of Use and the Privacy Policy in the footer", async () => {
+    const wrapper = await mountLanding();
+    const links = wrapper.findAll("footer a");
+    expect(links.find((link) => link.text() === "Termos de Uso")?.attributes("href")).toBe("/termos");
+    expect(links.find((link) => link.text() === "Privacidade")?.attributes("href")).toBe("/privacidade");
+  });
+
   it("sends both sign-in buttons to the login page", async () => {
     const wrapper = await mountLanding();
     const push = vi.spyOn(wrapper.vm.$router, "push");
@@ -73,7 +77,7 @@ describe("LandingView", () => {
   it("leads with care continuity and shows four practical benefits", async () => {
     const wrapper = await mountLanding();
     expect(wrapper.get("h1").text()).toContain("Cuidado em dia, em todos os turnos.");
-    expect(wrapper.get("#como-ajuda").text()).toContain("Com o KindCareSenior");
+    expect(wrapper.get("#como-ajuda").text()).toContain("Com o Kalea Senior");
     expect(wrapper.findAll("#funcionalidades article")).toHaveLength(4);
     expect(wrapper.findAll("#como-ajuda article").map((side) => side.findAll("li").length)).toEqual([3, 3]);
     expect(wrapper.get("#funcionalidades").text()).toContain("alas da instituição");
@@ -83,11 +87,24 @@ describe("LandingView", () => {
   it.each(["", "https://github.com/example/kindcaresenior/"])("uses the repository setting %j for community participation", async (url) => {
     vi.stubEnv("VITE_REPOSITORY_URL", url);
     const wrapper = await mountLanding();
+    const about = wrapper.get("#sobre");
+    expect(about.element.previousElementSibling?.id).toBe("funcionalidades");
+    expect(about.element.nextElementSibling?.id).toBe(url ? "comunidade" : undefined);
     expect(wrapper.find("#comunidade").exists()).toBe(Boolean(url));
     expect(wrapper.find("a[href='#comunidade']").exists()).toBe(Boolean(url));
     if (url) {
       expect(wrapper.get("#comunidade a").attributes("href")).toBe(url + "issues");
     }
+  });
+
+  it("links to the About section with the approved Portuguese copy", async () => {
+    const wrapper = await mountLanding();
+    expect(wrapper.get("header a[href='#sobre']").text()).toBe("Sobre");
+    expect(wrapper.get("#sobre h2").text()).toBe("Tecnologia que devolve tempo para o que importa.");
+    expect(wrapper.findAll("#sobre p").map((paragraph) => paragraph.text())).toEqual([
+      "Quando a rotina está organizada, sobra tempo para conversar, ouvir e estar junto.",
+      "As famílias confiam o que têm de mais precioso. O Kalea Senior ajuda a equipe a honrar essa confiança todos os dias.",
+    ]);
   });
 
   it("changes the language from the header menu", async () => {
@@ -112,6 +129,9 @@ describe("LandingView", () => {
 
     await wrapper.get("[data-test='landing-locale-en']").trigger("click");
     expect(wrapper.get("h1").text()).toContain("Care stays on track");
+    expect(wrapper.get("header a[href='#sobre']").text()).toBe("About");
+    expect(wrapper.get("#sobre h2").text()).toBe("Technology that gives time back to what matters.");
+    expect(wrapper.get("#sobre").text()).toContain("Kalea Senior helps the team honor that trust every day.");
     expect(button.attributes("aria-label")).toBe("Language: English");
     expect(button.get("img.language-flag").attributes("src")).toBe(flagUS);
     expect(button.attributes("aria-expanded")).toBe("false");
@@ -133,14 +153,17 @@ describe("LandingView", () => {
     wrapper.unmount();
   });
 
-  it("points the three GitHub links at the repository URL", async () => {
-    vi.stubEnv("VITE_REPOSITORY_URL", "https://github.com/example/kindcaresenior");
-    const links = await repositoryLinks();
+  it("keeps the GitHub and suggestions links separate from the deployed source", async () => {
+    const repository = "https://github.com/example/kalea";
+    const source = `${repository}/tree/v1.0.0`;
+    vi.stubEnv("VITE_REPOSITORY_URL", repository);
+    vi.stubEnv("VITE_SOURCE_CODE_URL", source);
+    const wrapper = await mountLanding();
 
-    expect(links).toHaveLength(3);
-    for (const link of links) {
-      expect(link.attributes("href")).toBe("https://github.com/example/kindcaresenior");
-      expect(link.attributes("rel")).toBe("noopener");
-    }
+    expect(wrapper.findAll(`a[href='${repository}'][target='_blank'][rel='noopener']`)).toHaveLength(3);
+    expect(wrapper.get("#comunidade a").attributes("href")).toBe(`${repository}/issues`);
+    const sourceLink = wrapper.get(`footer a[href='${source}']`);
+    expect(sourceLink.text()).toBe("Código-fonte (AGPL-3.0)");
+    expect(sourceLink.attributes("rel")).toBe("noopener");
   });
 });

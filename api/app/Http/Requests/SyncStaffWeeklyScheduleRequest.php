@@ -17,11 +17,7 @@ class SyncStaffWeeklyScheduleRequest extends FormRequest
     {
         $employee = $this->route('user');
 
-        // `Gate::before` lets admins bypass Policies, so the facility is
-        // checked explicitly as well.
-        return $employee instanceof User
-            && $employee->facility_id === $this->user()->facility_id
-            && $this->user()->can('syncWeekly', [StaffShift::class, $employee]);
+        return $employee instanceof User && $this->user()->can('syncWeekly', [StaffShift::class, $employee]);
     }
 
     public function rules(): array

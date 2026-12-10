@@ -4,6 +4,23 @@
 
 const ptBR = {
   auth: {
+    firstAccess: {
+      title: "Criar sua senha",
+      instructions: "Escolha sua senha pessoal para concluir o primeiro acesso.",
+      submit: "Continuar",
+      signOut: "Sair",
+      error: "Não foi possível concluir o primeiro acesso. Tente novamente.",
+      termsTitle: "Termos de Uso",
+      termsInstructions: "Para usar o sistema, leia e aceite os Termos de Uso desta versão.",
+      termsLabel: "Li e aceito os Termos de Uso",
+      termsLink: "Ler os Termos de Uso",
+      privacyLink: "Ler a Política de Privacidade",
+      termsSubmit: "Aceitar e continuar",
+      termsError: "Não foi possível registrar o aceite. Tente novamente.",
+      termsUnavailable: "Não foi possível verificar os Termos de Uso.",
+      termsRetry: "Verificar novamente",
+      termsReload: "Esta página mostra uma versão antiga dos Termos. Recarregue-a para aceitar a versão publicada.",
+    },
     messages: {
       loginFailed: "Não foi possível entrar. Verifique seus dados.",
     },
@@ -51,6 +68,16 @@ const ptBR = {
       saved: "Senha redefinida. Entre com sua nova senha.",
       back: "Voltar ao login",
     },
+    invitation: {
+      title: "Criar sua senha",
+      instructions: "Você recebeu um convite por e-mail. Escolha a senha que vai usar para entrar.",
+      password: "Senha",
+      confirmPassword: "Confirmar senha",
+      submit: "Criar senha",
+      invalid: "Este convite é inválido, já foi usado ou expirou. Peça um novo convite ao administrador.",
+      error: "Não foi possível criar a senha. Tente novamente.",
+      saved: "Senha criada. Entre com o seu e-mail e a nova senha.",
+    },
   },
 };
 
@@ -58,6 +85,23 @@ export type AuthMessages = typeof ptBR;
 
 const en: AuthMessages = {
   auth: {
+    firstAccess: {
+      title: "Create your password",
+      instructions: "Choose your personal password to complete your first sign-in.",
+      submit: "Continue",
+      signOut: "Sign out",
+      error: "Could not complete your first sign-in. Try again.",
+      termsTitle: "Terms of Use",
+      termsInstructions: "To use the system, read and accept the Terms of Use of this version.",
+      termsLabel: "I have read and accept the Terms of Use",
+      termsLink: "Read the Terms of Use",
+      privacyLink: "Read the Privacy Policy",
+      termsSubmit: "Accept and continue",
+      termsError: "Could not record your acceptance. Try again.",
+      termsUnavailable: "Could not verify the Terms of Use.",
+      termsRetry: "Check again",
+      termsReload: "This page shows an older version of the Terms. Reload it to accept the published version.",
+    },
     messages: {
       loginFailed: "Could not sign in. Check your credentials.",
     },
@@ -104,6 +148,16 @@ const en: AuthMessages = {
       error: "Could not complete the request. Try again.",
       saved: "Password reset. Sign in with your new password.",
       back: "Back to sign in",
+    },
+    invitation: {
+      title: "Create your password",
+      instructions: "You received an e-mail invitation. Choose the password you will use to sign in.",
+      password: "Password",
+      confirmPassword: "Confirm password",
+      submit: "Create password",
+      invalid: "This invitation is invalid, already used or expired. Ask an administrator for a new invitation.",
+      error: "Could not create the password. Try again.",
+      saved: "Password created. Sign in with your e-mail and the new password.",
     },
   },
 };

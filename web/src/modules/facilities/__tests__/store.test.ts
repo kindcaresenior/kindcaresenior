@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import type { Facility, FacilityListParams, FacilityPage } from "../api";
 
 const fetchFacilityPage = vi.fn();
-const deleteFacility = vi.fn();
+const closeFacility = vi.fn();
 
 vi.mock("../api", () => ({
   fetchFacilities: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock("../api", () => ({
     occupancy_rate: null,
     active_employees: 0,
   }),
-  deleteFacility: (...args: unknown[]) => deleteFacility(...args),
+  closeFacility: (...args: unknown[]) => closeFacility(...args),
   createFacility: vi.fn(),
   updateFacility: vi.fn(),
 }));
@@ -37,7 +37,6 @@ function facility(id: number, name: string): Facility {
     zip: null,
     phone: null,
     email: null,
-    status: "active",
   };
 }
 
@@ -64,8 +63,8 @@ describe("facilities store", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     fetchFacilityPage.mockReset();
-    deleteFacility.mockReset();
-    deleteFacility.mockResolvedValue(undefined);
+    closeFacility.mockReset();
+    closeFacility.mockResolvedValue(undefined);
   });
 
   it("never lets an older response overwrite the newest list", async () => {
@@ -118,7 +117,7 @@ describe("facilities store", () => {
     expect(store.page).toBe(1);
   });
 
-  it("steps one page back when the last facility of the page is deleted", async () => {
+  it("steps one page back when the last facility of the page is closed", async () => {
     fetchFacilityPage.mockImplementation((params: FacilityListParams = {}) => {
       const current = params.page ?? 1;
       const calls = fetchFacilityPage.mock.calls.length;
@@ -135,14 +134,14 @@ describe("facilities store", () => {
     expect(store.page).toBe(2);
     expect(store.items).toHaveLength(1);
 
-    await store.remove(store.items[0].id);
+    await store.close(store.items[0].id);
 
     expect(store.page).toBe(1);
     expect(fetchFacilityPage.mock.calls.at(-1)?.[0]).toMatchObject({ page: 1 });
-    expect(deleteFacility).toHaveBeenCalledTimes(1);
+    expect(closeFacility).toHaveBeenCalledTimes(1);
   });
 
-  it("steps back when a concurrent deletion empties a page that had two rows", async () => {
+  it("steps back when a concurrent closing empties a page that had two rows", async () => {
     fetchFacilityPage.mockImplementation((params: FacilityListParams = {}) => {
       const current = params.page ?? 1;
       const items = current === 1 ? [facility(1, "Primeira")] :
@@ -151,7 +150,7 @@ describe("facilities store", () => {
     });
     const store = useFacilitiesStore();
     await store.setPage(2);
-    await store.remove(2);
+    await store.close(2);
     expect(store.page).toBe(1);
     expect(store.items.map((item) => item.id)).toEqual([1]);
   });

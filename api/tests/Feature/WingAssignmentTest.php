@@ -112,6 +112,15 @@ it('clears the employee wing when the linked user is moved', function () {
 
 /* ---------- GET /wings?facility_id ---------- */
 
+it('does not offer the wings of a closed facility', function () {
+    Wing::factory()->create(['facility_id' => $this->facilityB->id]);
+    $this->facilityB->forceFill(['closed_at' => now()])->save();
+
+    $this->actingAs($this->admin)->getJson("/api/wings?facility_id={$this->facilityB->id}")
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('facility_id');
+});
+
 it('lets an admin list the wings of another facility', function () {
     $response = $this->actingAs($this->admin)->getJson("/api/wings?facility_id={$this->facilityB->id}");
 
@@ -367,7 +376,7 @@ it('keeps the resident wing when changing to a status that does not keep it', fu
         'status' => 'active',
     ]);
 
-    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['status' => 'discharged'])
+    $this->actingAs($this->nurse)->putJson("/api/residents/{$resident->id}", ['status' => 'discharged', 'discharged_at' => now()->subMinute()->toIso8601String()])
         ->assertStatus(200)->assertJsonPath('data.wing.id', $this->wingA->id);
 
     expect($resident->refresh()->wing_id)->toBe($this->wingA->id);

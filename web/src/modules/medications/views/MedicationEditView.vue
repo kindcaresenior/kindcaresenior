@@ -47,6 +47,12 @@ const stockUnitError = ref<string | null>(null);
 /** Balance and unit as the API last returned them; the optimistic check compares against these. */
 const loadedStockQuantity = ref(0);
 const loadedStockUnit = ref("");
+// A saved unit outside the list (legacy or seeded data) stays visible and
+// selected, so the field never looks empty while it holds a value (TASK-766).
+const savedUnitOutsideList = computed(() => {
+  const unit = loadedStockUnit.value;
+  return unit && !STOCK_UNIT_OPTIONS.some((opt) => opt.value === unit) ? unit : null;
+});
 /** Conflict message kept on screen across the reload that follows a 409. */
 const conflictError = ref<string | null>(null);
 
@@ -64,13 +70,23 @@ const medicationFormValues = (medication: Awaited<ReturnType<typeof getMedicatio
   active: isActiveMedication(medication),
 });
 
-/** After a 409, refresh only the balance, its unit and the reference values; keep the user's other edits. */
+/**
+ * After a 409, refresh only the balance, its unit and the reference values;
+ * keep the user's other edits. A unit the user did not touch follows the
+ * saved one, so a resend never undoes a unit changed meanwhile (TASK-766).
+ */
 const refreshStockReference = async (id: number) => {
   const medication = await getMedication(id);
+  const unitUntouched = form.stock_unit === loadedStockUnit.value;
   loadedStockQuantity.value = Number(medication.stock_quantity ?? 0);
   loadedStockUnit.value = medication.stock_unit ?? "";
   form.stock_quantity = loadedStockQuantity.value;
+  if (unitUntouched) form.stock_unit = loadedStockUnit.value;
 };
+
+/** The unit sent must be one the field shows: a listed unit or the saved one. */
+const unitIsVisible = (unit: string) =>
+  STOCK_UNIT_OPTIONS.some((opt) => opt.value === unit) || unit === savedUnitOutsideList.value;
 
 const loadMedication = async (id: number) => {
   loading.value = true;
@@ -101,6 +117,12 @@ const submit = async () => {
   if (submitting.value) return;
   stockUnitError.value = null;
   conflictError.value = null;
+  // A legacy medication may have no unit; the API refuses it empty. A value
+  // the field does not show is never sent either (TASK-766).
+  if (!form.stock_unit || !unitIsVisible(form.stock_unit)) {
+    stockUnitError.value = t("medications.form.errorUnit");
+    return;
+  }
   submitting.value = true;
   try {
     const payload: Partial<MedicationPayload> = {
@@ -126,6 +148,8 @@ const submit = async () => {
       loadedStockQuantity.value = Number(updated.stock_quantity ?? loadedStockQuantity.value);
       loadedStockUnit.value = updated.stock_unit ?? loadedStockUnit.value;
       form.stock_quantity = loadedStockQuantity.value;
+      // The field shows what was saved, never a value it has no option for.
+      form.stock_unit = loadedStockUnit.value;
     }
     push(t("medications.messages.medicationUpdated"), "success");
   } catch (error: unknown) {
@@ -397,7 +421,8 @@ const submit = async () => {
                 <label
                   class="block text-xs font-bold text-on-surface uppercase tracking-wider mb-1.5"
                   for="unidade"
-                  >{{ t("medications.form.unitLabel") }}</label
+                  >{{ t("medications.form.unitLabel") }}
+                  <span class="text-error">*</span></label
                 >
                 <div class="relative">
                   <select
@@ -405,7 +430,14 @@ const submit = async () => {
                     v-model="form.stock_unit"
                     class="w-full border border-outline-variant rounded-xl px-4 py-2.5 appearance-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors text-sm bg-surface-container-lowest text-on-surface pr-10 shadow-xs"
                     data-test="medication-stock-unit"
+                    aria-required="true"
+                    :aria-invalid="stockUnitError ? true : undefined"
+                    :aria-describedby="stockUnitError ? 'erro-unidade' : undefined"
                   >
+                    <option disabled value="">{{ t("medications.form.unitPlaceholder") }}</option>
+                    <option v-if="savedUnitOutsideList" :value="savedUnitOutsideList" data-test="saved-unit-option">
+                      {{ t("medications.form.unitSaved", { unit: savedUnitOutsideList }) }}
+                    </option>
                     <option v-for="opt in STOCK_UNIT_OPTIONS" :key="opt.value" :value="opt.value">
                       {{ enumLabel(opt.labelKey) }}
                     </option>
@@ -415,7 +447,7 @@ const submit = async () => {
                     >expand_more</span
                   >
                 </div>
-                <p v-if="stockUnitError" class="body-sm text-error" data-test="stock-unit-error">{{ stockUnitError }}</p>
+                <p v-if="stockUnitError" id="erro-unidade" class="body-sm text-error" role="alert" data-test="stock-unit-error">{{ stockUnitError }}</p>
               </div>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

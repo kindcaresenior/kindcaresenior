@@ -8,6 +8,7 @@ use App\Http\Requests\StoreWingRequest;
 use App\Http\Requests\UpdateWingRequest;
 use App\Http\Resources\WingResource;
 use App\Models\Wing;
+use App\Services\WingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -25,16 +26,16 @@ class WingController extends Controller
         return WingResource::collection($wings);
     }
 
-    public function store(StoreWingRequest $request): JsonResponse
+    public function store(StoreWingRequest $request, WingService $service): JsonResponse
     {
         $this->authorize('create', Wing::class);
 
-        $wing = Wing::create([
+        $wing = $service->create([
             ...$request->validated(),
             'facility_id' => $request->user()->facilityIdFor($request->validated('facility_id')),
         ]);
 
-        return WingResource::make($wing->refresh())->response()->setStatusCode(201);
+        return WingResource::make($wing)->response()->setStatusCode(201);
     }
 
     public function show(Wing $wing): WingResource

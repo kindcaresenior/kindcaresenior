@@ -6,7 +6,16 @@
   RewriteBase /
 
   RewriteRule ^index\.html$ - [L]
+  # E-mail invitation page (TASK-781c): marked here, header below.
+  RewriteRule ^criar-senha/?$ - [E=INVITATION_PAGE:1]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]
+</IfModule>
+
+# The invitation page answers with Referrer-Policy: no-referrer (TASK-781c).
+# The SPA fallback is an internal redirect, so the mark arrives renamed.
+<IfModule mod_headers.c>
+  Header always set Referrer-Policy "no-referrer" env=INVITATION_PAGE
+  Header always set Referrer-Policy "no-referrer" env=REDIRECT_INVITATION_PAGE
 </IfModule>

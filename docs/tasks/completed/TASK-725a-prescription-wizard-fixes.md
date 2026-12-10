@@ -6,7 +6,7 @@
 
 ## Objetivo
 
-Corrigir a legibilidade da ação “Remover” e o espaçamento dos cartões de refeição e item no modal atual. A [TASK-725b](../TASK-725b-prescription-wizard-steps.md) reaproveitará as etapas corrigidas.
+Corrigir a legibilidade da ação “Remover” e o espaçamento dos cartões de refeição e item no modal atual. A [TASK-725b](TASK-725b-prescription-wizard-steps.md) reaproveitará as etapas corrigidas.
 
 ## Problemas
 

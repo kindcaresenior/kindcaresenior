@@ -1,4 +1,6 @@
-# Repouso Care — Software Livre para Gestão de Casas de Repouso
+# Kalea Senior — Software Livre para Gestão de Casas de Repouso
+
+**KindCareSenior** é o codinome técnico do projeto.
 
 Sistema open-source para gestão de instituições de longa permanência para idosos (ILPIs),
 cobrindo prontuário eletrônico, gestão de medicamentos, escalas de cuidadores e portal
@@ -16,10 +18,34 @@ de comunicação com familiares.
 - **Lint frontend**: ESLint + Prettier
 - **Integração Contínua**: GitHub Actions (backend + frontend)
 
+## Licença
+
+Copyright (C) 2026 Marcelo Nenzinho (mcneillbr).
+
+O código do Kalea Senior é distribuído sob a **GNU Affero General Public
+License, versão 3 ou qualquer versão posterior** (`AGPL-3.0-or-later`).
+Consulte o arquivo [LICENSE](LICENSE) para o texto integral da versão 3.
+A marca Kalea Senior fica fora dessa licença.
+
+### Componentes de terceiros
+
+- **Nunito Sans**, por Vernon Adams, Cyreal e Jacques Le Bailly, licenciada sob
+  SIL Open Font License 1.1. Os arquivos WOFF2 locais foram gerados dos fontes
+  variáveis da versão 3.101, fixando os eixos usados pela interface. Consulte
+  [`web/src/assets/fonts/NUNITO-SANS-OFL.txt`](web/src/assets/fonts/NUNITO-SANS-OFL.txt).
+- **Material Symbols Outlined**, do Google, licenciada sob Apache License 2.0.
+  O WOFF2 local foi gerado do fonte variável da versão 2.987, fixando os eixos
+  usados pela interface. Consulte
+  [`web/src/assets/fonts/MATERIAL-SYMBOLS-APACHE-2.0.txt`](web/src/assets/fonts/MATERIAL-SYMBOLS-APACHE-2.0.txt).
+
+A origem de cada arquivo de fonte e como gerá-los de novo estão em
+[`web/src/assets/fonts/README.md`](web/src/assets/fonts/README.md).
+
 ## Estrutura do repositório
 
 ```
-repouso-care/
+kindcaresenior/
+├── LICENSE                     # GNU Affero General Public License v3.0
 ├── api/                        # Laravel — API REST
 │   ├── app/
 │   │   ├── Models/
@@ -51,7 +77,6 @@ repouso-care/
 └── docs/
     ├── ARCHITECTURE.md
     ├── ROADMAP.md
-    ├── LICENSING.md
     ├── CONTRIBUTING.md
     └── agent-tasks/            # backlog de tarefas prontas para agentes de IA
         ├── fase-0-fundacao/

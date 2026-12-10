@@ -29,6 +29,9 @@ class User extends Authenticatable
         'email',
         'phone',
         'password',
+        'password_must_change',
+        'password_changed_at',
+        'temporary_password_expires_at',
         'facility_id',
         'status',
         'photo_url',
@@ -61,6 +64,34 @@ class User extends Authenticatable
         return $this->hasOne(StaffScheduleCycle::class);
     }
 
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(UserInvitation::class);
+    }
+
+    /** The most recent e-mail invitation (TASK-781c). */
+    public function latestInvitation(): HasOne
+    {
+        return $this->hasOne(UserInvitation::class)->latestOfMany();
+    }
+
+    public function termsAcceptances(): HasMany
+    {
+        return $this->hasMany(TermsAcceptance::class);
+    }
+
+    /** Draft Terms do not require acceptance. */
+    public function hasAcceptedTerms(): bool
+    {
+        if (! config('legal.terms.final')) {
+            return true;
+        }
+
+        return $this->termsAcceptances()
+            ->where('terms_revision', config('legal.terms.revision'))
+            ->exists();
+    }
+
     /**
      * Role names with `head_nurse` first: it also holds `nurse`, and clients
      * read the first role as the user's main one.
@@ -88,12 +119,38 @@ class User extends Authenticatable
         return $this->facility_id;
     }
 
+    public static function temporaryPasswordAttributes(): array
+    {
+        return [
+            'password_must_change' => true,
+            'temporary_password_expires_at' => now()->addHours(config('auth.temporary_password_hours')),
+        ];
+    }
+
+    public static function completedPasswordAttributes(): array
+    {
+        return [
+            'password_must_change' => false,
+            'temporary_password_expires_at' => null,
+            'password_changed_at' => now(),
+        ];
+    }
+
+    public function temporaryPasswordExpired(): bool
+    {
+        return $this->password_must_change
+            && ($this->temporary_password_expires_at === null || $this->temporary_password_expires_at->lte(now()));
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'status' => Status::class,
+            'password_must_change' => 'boolean',
+            'password_changed_at' => 'datetime',
+            'temporary_password_expires_at' => 'datetime',
         ];
     }
 
@@ -112,6 +169,19 @@ class User extends Authenticatable
             if ($user->wasChanged('email')) {
                 Password::broker()->deleteToken((new User)->forceFill(['email' => $user->getOriginal('email')]));
             }
+
+            // Any password write (by the admin, the person, a recovery link or
+            // a seeder), a new address or a deactivation ends the open e-mail
+            // invitation, in the transaction of the change (TASK-781c). An
+            // accepted invitation is consumed before its password is written.
+            if ($user->wasChanged(['password', 'email'])
+                || ($user->wasChanged('status') && $user->status === Status::Inactive)) {
+                UserInvitation::revokeOpenFor($user->id);
+            }
+        });
+
+        static::deleted(function (User $user) {
+            UserInvitation::revokeOpenFor($user->id);
         });
 
         // Roles are assigned right after the insert (UserService, seeders) and

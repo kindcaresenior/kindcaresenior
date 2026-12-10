@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { passwordPolicyError } from "@/shared/password-policy";
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import {
@@ -83,7 +84,7 @@ interface EmployeeForm {
   access_enabled: boolean;
   access_role: string;
   password: string;
-  send_instructions: boolean;
+  send_invitation: boolean;
   photo_url: string;
 }
 
@@ -152,7 +153,7 @@ const emptyForm = (): EmployeeForm => ({
   access_enabled: false,
   access_role: DEFAULT_ROLE,
   password: "",
-  send_instructions: false,
+  send_invitation: false,
   photo_url: "",
 });
 
@@ -160,6 +161,12 @@ const formData = reactive<EmployeeForm>(emptyForm());
 const fieldErrors = reactive<Record<string, string>>({});
 
 const hasLinkedUser = computed(() => store.currentEmployee?.access != null);
+
+// Convite por e-mail (TASK-781c), só ao criar um acesso novo.
+const invitationsEnabled = computed(() => authStore.user?.features?.invitations === true);
+const inviting = computed(
+  () => invitationsEnabled.value && formData.access_enabled && !hasLinkedUser.value && formData.send_invitation,
+);
 
 // Role the linked user had when the record was loaded ("" when they have none).
 // On a linked record the role is sent only when the admin picks another one,
@@ -233,7 +240,7 @@ const loadEmployee = async (id: number) => {
       loadedRole.value = employee.access?.role ?? "";
       formData.access_role = employee.access ? loadedRole.value : DEFAULT_ROLE;
       formData.password = "";
-      formData.send_instructions = false;
+      formData.send_invitation = false;
       formData.access_enabled = employee.access?.status === "active";
       resettingPassword.value = false;
       resetPasswordOpen.value = false;
@@ -398,6 +405,7 @@ function validate(): boolean {
   fieldErrors.access_role = "";
   fieldErrors.password = "";
   fieldErrors.status = "";
+  fieldErrors.send_invitation = "";
 
   if (!formData.name.trim()) fieldErrors.name = t("employees.messages.errors.name");
   if (!formData.email.trim()) fieldErrors.email = t("employees.messages.errors.email");
@@ -416,6 +424,8 @@ function validate(): boolean {
     if (!formData.access_role) {
       fieldErrors.access_role = t("employees.messages.errors.accessRole");
     }
+    const policyError = formData.password && !inviting.value ? passwordPolicyError(formData.password) : undefined;
+    if (policyError) fieldErrors.password = t(policyError);
   }
 
   return (
@@ -515,8 +525,8 @@ const onSubmit = async (confirmed = false) => {
     payload.access_enabled = true;
     const roleChanged = !hasLinkedUser.value || formData.access_role !== loadedRole.value;
     if (roleChanged && isEmployeeRole(formData.access_role)) payload.role = formData.access_role;
-    if (formData.password) payload.password = formData.password;
-    if (!hasLinkedUser.value && formData.send_instructions) payload.send_instructions = true;
+    if (inviting.value) payload.send_invitation = true;
+    else if (formData.password) payload.password = formData.password;
   } else if (hasLinkedUser.value) {
     payload.access_enabled = false;
   }
@@ -524,6 +534,7 @@ const onSubmit = async (confirmed = false) => {
   if (confirmed && linkCandidate.value && linkPayload.value && linkRole.value) {
     Object.assign(payload, linkPayload.value, { link_user_id: linkCandidate.value.id, role: linkRole.value });
     delete payload.password;
+    delete payload.send_invitation;
   }
 
   try {
@@ -583,8 +594,9 @@ const toggleResetPassword = () => {
 
 const applyResetPassword = () => {
   resetPasswordError.value = "";
-  if (newPassword.value.length < 8) {
-    resetPasswordError.value = t("employees.form.password.tooShort");
+  const policyError = passwordPolicyError(newPassword.value);
+  if (policyError) {
+    resetPasswordError.value = t(policyError === "common.passwordPolicy.tooShort" ? "employees.form.password.tooShort" : policyError);
     return;
   }
   if (newPassword.value !== newPasswordConfirmation.value) {
@@ -1252,7 +1264,7 @@ const goBack = () => {
               </div>
 
               <!-- Senha -->
-              <div data-test="password-block">
+              <div v-if="!inviting" data-test="password-block">
                 <AppTextField
                   id="password"
                   v-model="formData.password"
@@ -1261,24 +1273,33 @@ const goBack = () => {
                   type="password"
                   required
                   autocomplete="new-password"
-                  minlength="8"
                   :placeholder="t('employees.form.password.placeholder')"
                   data-test="input-password"
                   :error="fieldErrors.password"
+                  aria-describedby="employee-password-help"
                 />
+                <p id="employee-password-help" class="mt-1 body-sm text-on-surface-variant">{{ t("common.passwordPolicy.help") }}</p>
               </div>
 
-              <!-- Enviar instruções -->
-              <div class="sm:col-span-2 pt-2">
+              <!-- Convite por e-mail (TASK-781c) -->
+              <div class="sm:col-span-2 pt-2 space-y-1">
                 <label class="flex items-center gap-2.5 cursor-pointer text-xs text-on-surface">
                   <input
-                    v-model="formData.send_instructions"
+                    v-model="formData.send_invitation"
                     type="checkbox"
-                    class="rounded border-outline-variant text-primary focus:ring-primary"
-                    data-test="input-send-instructions"
+                    class="rounded border-outline-variant text-primary focus:ring-primary disabled:opacity-50"
+                    data-test="input-send-invitation"
+                    :disabled="!invitationsEnabled"
+                    aria-describedby="employee-invitation-help"
                   />
-                  {{ t("employees.form.access.sendInstructions") }}
+                  {{ t("employees.form.access.sendInvitation") }}
                 </label>
+                <p id="employee-invitation-help" class="body-sm text-on-surface-variant">
+                  {{ t(invitationsEnabled ? "employees.form.access.invitationHelp" : "employees.form.access.invitationDisabled") }}
+                </p>
+                <p v-if="fieldErrors.send_invitation" class="body-sm text-error" role="alert" data-test="error-send-invitation">
+                  {{ fieldErrors.send_invitation }}
+                </p>
               </div>
             </div>
           </template>
@@ -1384,6 +1405,7 @@ const goBack = () => {
                   />
                 </div>
 
+                <p class="body-sm text-on-surface-variant">{{ t("common.passwordPolicy.help") }}</p>
                 <p v-if="resetPasswordError" class="sm:col-span-2 body-sm text-error" data-test="error-reset-password">
                   {{ resetPasswordError }}
                 </p>
@@ -1459,6 +1481,7 @@ const goBack = () => {
     <AppModal :open="!!linkCandidate" :title="t('employees.linkUser.title')" trap-focus @close="linkCandidate = null">
       <p v-if="linkCandidate">{{ t('employees.linkUser.question', { name: linkCandidate.name, role: t(roleLabelKey(linkCandidate.roles[0] ?? '')) }) }}</p>
       <p class="mt-3">{{ t('employees.linkUser.details', { name: formData.name }) }}</p>
+      <p v-if="linkPayload?.send_invitation" class="mt-3" data-test="link-no-invitation">{{ t('employees.linkUser.noInvitation') }}</p>
       <label v-if="!formData.access_enabled" for="link-role" class="block mt-3">{{ t('employees.linkUser.role') }}</label>
       <select v-if="!formData.access_enabled" id="link-role" v-model="linkRole" class="form-field">
         <option value="">{{ t('employees.linkUser.select') }}</option>

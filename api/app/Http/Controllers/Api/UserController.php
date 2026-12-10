@@ -29,14 +29,14 @@ class UserController extends Controller
 
         $user = $this->service->create($request->user(), $request->validated());
 
-        return UserResource::make($user->load('roles'))->response()->setStatusCode(201);
+        return UserResource::make($user->load(['roles', 'latestInvitation']))->response()->setStatusCode(201);
     }
 
     public function show(User $user): UserResource
     {
         $this->authorize('view', $user);
 
-        return UserResource::make($user->load('roles'));
+        return UserResource::make($user->load(['roles', 'latestInvitation']));
     }
 
     public function update(UpdateUserRequest $request, User $user): UserResource
@@ -44,7 +44,7 @@ class UserController extends Controller
         $this->authorize('update', $user);
 
         return UserResource::make(
-            $this->service->update($request->user(), $user, $request->validated())->load('roles')
+            $this->service->update($request->user(), $user, $request->validated())->load(['roles', 'latestInvitation'])
         );
     }
 

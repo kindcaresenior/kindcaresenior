@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/shared/stores/auth";
 import { useTranslator } from "@/i18n";
 import BrandMark from "@/components/BrandMark.vue";
+import { authDestination } from "../destination";
 import { clearLoginChallenge, readLoginChallenge, saveLoginChallenge, updateLoginResend, type StoredLoginChallenge } from "../loginChallenge";
 
 const route = useRoute();
@@ -12,8 +13,10 @@ const authStore = useAuthStore();
 const { t } = useTranslator();
 
 const passwordReset = router.options.history.state.passwordReset === true;
-if (passwordReset) {
-  router.options.history.replace(route.fullPath, { passwordReset: false });
+// Senha criada pelo convite por e-mail (TASK-781c).
+const passwordCreated = router.options.history.state.passwordCreated === true;
+if (passwordReset || passwordCreated) {
+  router.options.history.replace(route.fullPath, { passwordReset: false, passwordCreated: false });
 }
 
 const isLoading = ref(false);
@@ -25,13 +28,6 @@ const credentials = ref({
   password: "",
 });
 
-// Só rotas protegidas da própria aplicação; o guard confere a permissão.
-function destination(): string {
-  const { redirect } = route.query;
-  if (typeof redirect !== "string" || !/^\/(?!\/)/.test(redirect)) return "/dashboard";
-  return router.resolve(redirect).meta.requiresAuth ? redirect : "/dashboard";
-}
-
 const handleSubmit = async (e: Event) => {
   e.preventDefault();
   isLoading.value = true;
@@ -40,7 +36,7 @@ const handleSubmit = async (e: Event) => {
   const result = await authStore.login(credentials.value);
 
   if (result.success) {
-    router.push(result.existingSession ? "/dashboard" : destination());
+    router.push(result.existingSession ? "/dashboard" : authDestination(router, route.query.redirect));
   } else if (result.challenge) {
     credentials.value.password = "";
     openCodeStep(saveLoginChallenge(result.challenge));
@@ -97,7 +93,9 @@ async function submitCode() {
 
   if (result.success) {
     closeCodeStep();
-    router.push(result.existingSession ? "/dashboard" : destination());
+    router.push(result.existingSession ? "/dashboard" : authDestination(router, route.query.redirect));
+  } else if (result.temporaryPasswordExpired) {
+    closeCodeStep(result.message);
   } else if (result.challengeEnded) {
     closeCodeStep(t("auth.code.ended"));
   } else if (pending.value) {
@@ -178,7 +176,7 @@ onUnmounted(() => {
           <BrandMark data-test="login-brand" class="w-20 h-20 mb-3 text-primary" />
 
           <h1 class="headline-lg text-primary text-center m-0">
-            KindCareSenior
+            {{ t("common.brand") }}
           </h1>
 
           <p class="body-md text-on-surface-variant text-center mt-1">
@@ -243,6 +241,8 @@ onUnmounted(() => {
           @submit.prevent="handleSubmit"
         >
           <p v-if="passwordReset" class="body-sm text-primary" role="status">{{ t("auth.recovery.saved") }}</p>
+          <p v-else-if="passwordCreated" class="body-sm text-primary" role="status">{{ t("auth.invitation.saved") }}</p>
+          <p v-else-if="authStore.expiredTemporaryPassword" class="body-sm text-error" role="alert">{{ t("errors.api.temporaryPasswordExpired") }}</p>
           <p v-else-if="authStore.sessionExpired" class="body-sm text-on-surface-variant" role="status" data-test="session-expired">{{ t("errors.api.sessionExpired") }}</p>
           <div v-if="error" class="bg-error-container text-on-error-container body-sm rounded-md p-3" role="alert">
             {{ error }}

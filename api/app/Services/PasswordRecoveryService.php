@@ -78,7 +78,10 @@ class PasswordRecoveryService
                     throw ValidationException::withMessages(['token' => 'This password reset link is invalid or has expired.']);
                 }
 
-                $user->update(['password' => $password]);
+                $user->update([
+                    'password' => $password,
+                    ...User::completedPasswordAttributes(),
+                ]);
                 $tokens->delete($user);
                 $user->tokens()->delete();
             });
