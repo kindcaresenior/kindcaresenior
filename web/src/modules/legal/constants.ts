@@ -1,11 +1,9 @@
 import type { RouteLocationRaw } from "vue-router";
 
 // Revision of the Terms text that ships with this version of the system
-// (clause 10.1). Change it together with the text in `messages.ts`.
-export const TERMS_REVISION = new Date(2026, 11, 9);
-
-// While true, the page says the text is a draft (TASK-754a).
-export const TERMS_IS_DRAFT = true;
+// (clause 10.1). Change it together with the text in `messages.ts` and the
+// hashes in `api/config/legal.php` (the parity tests enforce both).
+export const TERMS_REVISION = "2026-12-09";
 
 // Revision of the Privacy Policy text (clause 11.1), changed together with the
 // text in `messages.ts`.

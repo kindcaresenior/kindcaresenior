@@ -21,6 +21,9 @@ const ptBR = {
     backToApp: "Voltar ao sistema",
     draft: "Rascunho",
     draftNotice: "Este texto ainda é um rascunho e pode mudar antes da versão final.",
+    revisionOutdatedTitle: "Há uma versão nova",
+    revisionOutdated: "Este texto não é mais o publicado por esta instalação. Recarregue a página para ler a versão atual.",
+    termsStatusUnavailable: "Não foi possível verificar a versão publicada dos Termos.",
     revision: "Revisão de {date}",
     terms: {
       title: "Termos de Uso",
@@ -322,6 +325,7 @@ const ptBR = {
             { text: "7.3. O sistema preserva o histórico de uma instituição encerrada. A consulta às evoluções de enfermagem dessa instituição pelo relatório exige que um administrador tenha recebido uma permissão específica." },
             { text: "7.4. O sistema programa uma limpeza diária das sessões expiradas. Para os registros de auditoria, incluindo os endereços IP que eles contenham, e para o registro de erros, a instituição define o prazo de guarda. O sistema não faz a exclusão automática dos registros de auditoria." },
             { text: "7.5. Ao encerrar o tratamento, a instituição elimina os dados pessoais, observadas as hipóteses de conservação do art. 16 da LGPD. Quando cabível, pode adotar a anonimização, que deve impedir a identificação da pessoa pelos meios razoavelmente disponíveis. Trocar o nome por um código que ainda permite identificar a pessoa mantém o caráter pessoal dos dados." },
+            { text: "7.6. O aceite dos Termos de Uso é registrado com a conta, a revisão, o idioma e a identificação do texto aceito, a data e a hora, o endereço IP e o navegador, para comprovar o aceite e apoiar a segurança do acesso. O endereço IP pode não identificar a pessoa, pois pode ser de uma VPN, de um proxy ou de uma rede compartilhada. O registro é mantido enquanto o cadastro existir, inclusive quando desativado ou excluído logicamente, observadas as finalidades e os prazos aplicáveis pela LGPD." },
           ],
         },
         {
@@ -391,6 +395,9 @@ const en: LegalMessages = {
     backToApp: "Back to the system",
     draft: "Draft",
     draftNotice: "This text is still a draft and may change before the final version.",
+    revisionOutdatedTitle: "There is a newer version",
+    revisionOutdated: "This text is no longer the one published by this installation. Reload the page to read the current version.",
+    termsStatusUnavailable: "Could not verify the published Terms revision.",
     revision: "Revision of {date}",
     terms: {
       title: "Terms of Use",
@@ -692,6 +699,7 @@ const en: LegalMessages = {
             { text: "7.3. The system preserves the history of a closed facility. Viewing that facility's nursing notes through the report requires an administrator who has been given a specific permission." },
             { text: "7.4. The system schedules a daily cleanup of expired sessions. For audit logs, including any IP addresses they contain, and for the error log, the facility defines the retention period. The system does not delete audit logs automatically." },
             { text: "7.5. When the processing ends, the facility deletes the personal data, subject to the retention cases in article 16 of the LGPD. Where appropriate, it may anonymize the data, which must prevent the identification of the person by reasonably available means. Replacing the name with a code that still allows the person to be identified keeps the data personal." },
+            { text: "7.6. The acceptance of the Terms of Use is recorded with the account, the revision, the language and the identification of the accepted text, the date and time, the IP address and the browser, to prove the acceptance and support access security. The IP address may belong to a VPN, a proxy or a shared network and may not identify the person. The record is kept for as long as the account exists, including when it is deactivated or soft-deleted, subject to the purposes and retention periods applicable under the LGPD." },
           ],
         },
         {

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
 import { useLocale } from "@/i18n";
+import { fetchPublishedTerms, type PublishedTerms } from "../api";
 import { catalogPositions } from "../catalog";
 import LegalLink from "../components/LegalLink.vue";
 import LegalPageLayout from "../components/LegalPageLayout.vue";
-import { TERMS_IS_DRAFT, TERMS_REVISION } from "../constants";
+import { TERMS_REVISION } from "../constants";
 
 const { t, te, d } = useLocale();
 
@@ -15,6 +17,28 @@ const sections = (part: string) => positions(`${part}.sections`, ".title");
 const clauses = (section: string) => positions(`${section}.clauses`, ".text");
 const items = (clause: string) => positions(`${clause}.items`);
 const rows = (clause: string) => positions(`${clause}.rows`, ".role");
+
+const published = ref<PublishedTerms | null>(null);
+const statusUnavailable = ref(false);
+const revisionDate = new Date(`${TERMS_REVISION}T00:00:00`);
+
+onMounted(async () => {
+  try {
+    published.value = await fetchPublishedTerms();
+  } catch {
+    statusUnavailable.value = true;
+  }
+});
+
+const isDraft = computed(() => published.value?.final === false);
+
+// The text on this page is the one that ships with the frontend build. If the
+// API publishes another revision (a stale tab after a deploy), warn: the
+// person must reload to read the text the system records (TASK-781b).
+const outdated = computed(
+  () => published.value !== null && TERMS_REVISION !== published.value.revision,
+);
+
 </script>
 
 <template>
@@ -23,16 +47,28 @@ const rows = (clause: string) => positions(`${clause}.rows`, ".role");
       <header class="space-y-3">
         <h1 class="headline-lg my-0">{{ t(`${TERMS}.title`) }}</h1>
         <p class="body-md text-on-surface-variant" data-test="terms-revision">
-          {{ t("legal.revision", { date: d(TERMS_REVISION, { dateStyle: "long" }) }) }}
+          {{ t("legal.revision", { date: d(revisionDate, { dateStyle: "long" }) }) }}
         </p>
         <p
-          v-if="TERMS_IS_DRAFT"
+          v-if="outdated"
+          role="alert"
+          class="body-md flex items-start gap-2 rounded-field border border-error/40 bg-error-container/40 p-3"
+          data-test="terms-outdated"
+        >
+          <span class="material-symbols-outlined shrink-0 text-error" aria-hidden="true">warning</span>
+          <span><strong>{{ t("legal.revisionOutdatedTitle") }}.</strong> {{ t("legal.revisionOutdated") }}</span>
+        </p>
+        <p
+          v-if="isDraft"
           role="note"
           class="body-md flex items-start gap-2 rounded-field border border-tertiary/40 bg-tertiary-container/40 p-3"
           data-test="terms-draft"
         >
           <span class="material-symbols-outlined shrink-0 text-tertiary" aria-hidden="true">edit_note</span>
           <span><strong>{{ t("legal.draft") }}.</strong> {{ t("legal.draftNotice") }}</span>
+        </p>
+        <p v-if="statusUnavailable" role="status" class="body-md text-on-surface-variant">
+          {{ t("legal.termsStatusUnavailable") }}
         </p>
         <p class="body-md">{{ t(`${TERMS}.intro.lead`) }}</p>
         <p class="body-md">{{ t(`${TERMS}.intro.partsLead`) }}</p>

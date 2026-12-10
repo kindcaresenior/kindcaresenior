@@ -64,6 +64,23 @@ class User extends Authenticatable
         return $this->hasOne(StaffScheduleCycle::class);
     }
 
+    public function termsAcceptances(): HasMany
+    {
+        return $this->hasMany(TermsAcceptance::class);
+    }
+
+    /** Draft Terms do not require acceptance. */
+    public function hasAcceptedTerms(): bool
+    {
+        if (! config('legal.terms.final')) {
+            return true;
+        }
+
+        return $this->termsAcceptances()
+            ->where('terms_revision', config('legal.terms.revision'))
+            ->exists();
+    }
+
     /**
      * Role names with `head_nurse` first: it also holds `nurse`, and clients
      * read the first role as the user's main one.

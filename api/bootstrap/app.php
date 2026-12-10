@@ -11,6 +11,7 @@ use App\Exceptions\ScheduleNotesRequired;
 use App\Exceptions\ScheduleTransitionNotAllowed;
 use App\Exceptions\StockUnitChangeBlocked;
 use App\Exceptions\StockUnitChanged;
+use App\Exceptions\TermsRevisionMismatch;
 use App\Jobs\MarkOverdueMedicationSchedulesJob;
 use App\Services\SystemSettingsService;
 use App\Support\SessionLifetime;
@@ -37,6 +38,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->group('api', [
             SubstituteBindings::class,
         ]);
+
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
@@ -65,6 +68,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ScheduleTransitionNotAllowed::class,
             StockUnitChangeBlocked::class,
             StockUnitChanged::class,
+            TermsRevisionMismatch::class,
         ]);
     })
     ->withSchedule(function (Schedule $schedule): void {

@@ -37,6 +37,7 @@ use App\Models\VitalSign;
 use App\Models\Wing;
 use App\Services\MedicationScheduleGenerator;
 use App\Services\PrescriptionFrequencyCalculator;
+use App\Services\TermsService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +122,9 @@ class GuideScreenshotsSeeder extends Seeder
         $this->seedEmergency($facility);
 
         $this->call(AuditLogSeeder::class);
+
+        // The screenshots show the app, also once the Terms are final.
+        User::query()->each(fn (User $user) => app(TermsService::class)->acceptCurrentFor($user));
     }
 
     /** @return array<string, User> first user of each role */

@@ -102,6 +102,10 @@ A instituição define a base legal de cada tratamento conforme a finalidade e o
 
 **7.5.** Ao encerrar o tratamento, a instituição elimina os dados pessoais, observadas as hipóteses de conservação do art. 16 da LGPD. Quando cabível, pode adotar a anonimização, que deve impedir a identificação da pessoa pelos meios razoavelmente disponíveis. Trocar o nome por um código que ainda permite identificar a pessoa mantém o caráter pessoal dos dados.
 
+**7.6.** O aceite dos Termos de Uso é registrado com a conta, a revisão, o idioma e a identificação do texto aceito, a data e a hora, o endereço IP e o navegador, para comprovar o aceite e apoiar a segurança do acesso. O endereço IP pode não identificar a pessoa, pois pode ser de uma VPN, de um proxy ou de uma rede compartilhada. O registro é mantido enquanto o cadastro existir, inclusive quando desativado ou excluído logicamente, observadas as finalidades e os prazos aplicáveis pela LGPD.
+
+---
+
 ## 8. Segurança
 
 **8.1.** O sistema oferece acesso por e-mail e senha, código por e-mail quando ativado, sessões com limite de inatividade e duração máxima, e permissões por papel. As regras de separação dos dados por instituição estão na cláusula 4.3 dos Termos de Uso. O sistema registra em auditoria operações específicas, como determinadas consultas e alterações de prontuário, alergias, evoluções de enfermagem e medicamentos. Na configuração padrão, os arquivos de foto ficam em uma pasta pública do servidor: quem tiver o endereço de uma foto consegue abri-la sem entrar no sistema. Os nomes dos arquivos são gerados ao acaso e difíceis de adivinhar, mas isso não substitui um controle de acesso. Para restringir o acesso a esses arquivos, a instituição precisa configurar a proteção na hospedagem.

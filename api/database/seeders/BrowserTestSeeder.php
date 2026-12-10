@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\User;
+use App\Services\TermsService;
 use Illuminate\Database\Seeder;
 use RuntimeException;
 
@@ -17,5 +18,8 @@ class BrowserTestSeeder extends Seeder
         $this->call(DatabaseSeeder::class);
 
         User::role('admin')->sole()->update(User::completedPasswordAttributes());
+
+        // Browser tests start inside the app, also once the Terms are final.
+        User::query()->each(fn (User $user) => app(TermsService::class)->acceptCurrentFor($user));
     }
 }

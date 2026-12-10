@@ -18,6 +18,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -33,7 +35,16 @@ jobs:
         run: npm run lint
 
       - name: Run tests
-        run: npm run test -- --run
+        env:
+          TERMS_BASE_REVISION: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$TERMS_BASE_REVISION" ] && [[ ! "$TERMS_BASE_REVISION" =~ ^0+$ ]]; then
+            if [ -n "$(git ls-tree "$TERMS_BASE_REVISION" -- ../api/config/legal.php)" ]; then
+              export TERMS_BASE_CONFIG="$RUNNER_TEMP/terms-base.php"
+              git show "$TERMS_BASE_REVISION:api/config/legal.php" > "$TERMS_BASE_CONFIG"
+            fi
+          fi
+          npm run test -- --run
 
       - name: Run build
         run: npm run build
@@ -67,7 +78,7 @@ jobs:
       - name: Seed database
         run: |
           docker compose build api
-          docker compose run --rm -T api php artisan migrate:fresh --seed
+          docker compose run --rm -T api php artisan migrate:fresh --seed --seeder=BrowserTestSeeder
 
       # Só termina quando a API está saudável, porque queue e scheduler dependem dela.
       - name: Start API (Docker Compose)

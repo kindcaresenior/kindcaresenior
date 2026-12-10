@@ -7,7 +7,8 @@ import appRouter, { routes } from "@/router";
 import { logout, setUser } from "@/shared/stores/auth";
 import { createAppTestRouter } from "@/test/appRouter";
 import { setTestLocale } from "@/test/i18n";
-import { AGPL_URL } from "../constants";
+import * as legalApi from "../api";
+import { AGPL_URL, TERMS_REVISION } from "../constants";
 import TermsView from "../views/TermsView.vue";
 
 enableAutoUnmount(afterEach);
@@ -27,10 +28,12 @@ async function mountTerms() {
 beforeEach(() => {
   setActivePinia(createPinia());
   logout();
+  vi.spyOn(legalApi, "fetchPublishedTerms").mockResolvedValue({ revision: TERMS_REVISION, final: false });
 });
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 describe("access to the Terms of Use", () => {
@@ -88,6 +91,22 @@ describe("Terms of Use content", () => {
     const wrapper = await mountTerms();
     expect(wrapper.get("h1").text()).toBe("Termos de Uso");
     expect(wrapper.get("[data-test='terms-draft']").text()).toContain("Rascunho");
+    expect(wrapper.get("[data-test='terms-revision']").text()).toBe("Revisão de 9 de dezembro de 2026");
+  });
+
+  it("removes the draft notice when the installed revision is final", async () => {
+    vi.mocked(legalApi.fetchPublishedTerms).mockResolvedValue({ revision: TERMS_REVISION, final: true });
+    const wrapper = await mountTerms();
+
+    expect(wrapper.find("[data-test='terms-draft']").exists()).toBe(false);
+    expect(wrapper.find("[data-test='terms-outdated']").exists()).toBe(false);
+  });
+
+  it("warns when the API has a newer revision and keeps the displayed text's date", async () => {
+    vi.mocked(legalApi.fetchPublishedTerms).mockResolvedValue({ revision: "2030-01-01", final: true });
+    const wrapper = await mountTerms();
+
+    expect(wrapper.get("[data-test='terms-outdated']").text()).toContain("Há uma versão nova");
     expect(wrapper.get("[data-test='terms-revision']").text()).toBe("Revisão de 9 de dezembro de 2026");
   });
 

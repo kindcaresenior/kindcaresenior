@@ -31,6 +31,14 @@ describe("401 interceptor", () => {
     expect(localStorage.getItem("token")).toBe("1|secret");
   });
 
+  it("marks a pending Terms acceptance while keeping the current session", async () => {
+    refuseWith(403, { code: "terms_acceptance_required" });
+    await expect(api.get("/residents")).rejects.toThrow();
+    expect(useAuthStore().needsTermsAcceptance).toBe(true);
+    expect(useAuthStore().needsPasswordChange).toBe(false);
+    expect(localStorage.getItem("token")).toBe("1|secret");
+  });
+
   it("clears a session when the temporary password expires", async () => {
     refuseWith(403, { code: "temporary_password_expired" });
     await expect(api.get("/me")).rejects.toThrow();

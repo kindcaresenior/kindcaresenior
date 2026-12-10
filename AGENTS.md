@@ -259,10 +259,15 @@ so they see the real route roles.
      exposes it as `locales`, there is no separate list — and register the
      catalog in `createI18n({ messages })`
   5. Extend the parity test (`locales.test.ts`) to cover the new locale
+     and add the Terms of Use hash of the new locale to
+     `api/config/legal.php` (`terms.content_hashes`): the API accepts the Terms
+     only in the locales listed there, and
+     `web/src/modules/legal/__tests__/revisionParity.test.ts` prints the
+     expected hash when it is missing (TASK-781b)
   6. Run `npm run test` — the parity test (`locales.test.ts`) will fail if any keys are missing/extra/empty
   7. Fix any parity issues, then the language card on the Settings page (`/configuracoes`, open to every signed-in user) picks up the new locale automatically
-  8. **No changes needed** to: router, layouts or components, nor to tests
-     other than the parity test (they're locale-agnostic)
+  8. **No other changes needed** to: router, layouts or components, nor to tests
+     other than the parity tests (they're locale-agnostic)
   9. Optional: add date/number format overrides in `datetimeFormats`/`numberFormats` in `web/src/i18n/index.ts` if locale differs significantly from pt-BR
 
 ## Constraints from CONTRIBUTING.md

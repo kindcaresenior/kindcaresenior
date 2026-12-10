@@ -1,9 +1,9 @@
 # TASK-781b — Aceite dos Termos de Uso no primeiro acesso
 
-**Status:** Planejada — revisada. Depende da [TASK-781a](completed/TASK-781a-temporary-password.md). O aceite só passa a ser exigido quando os Termos forem publicados como versão final.
+**Status:** Implementada e validada localmente. Depende da [TASK-781a](TASK-781a-temporary-password.md). O aceite só passa a ser exigido quando os Termos forem publicados como versão final.
 **Branch:** `feature/TASK-781b-terms-acceptance`
-**Visão geral:** [TASK-781](TASK-781-account-first-access.md) (D4, D10, D17).
-**Referências:** `web/src/modules/legal/constants.ts` (`TERMS_REVISION`, `TERMS_IS_DRAFT`), `web/src/modules/legal/views/TermsView.vue` e testes, `web/src/modules/legal/messages.ts` (texto da Política), middleware e tela da 781a, `api/bootstrap/app.php` (proxies confiáveis), [TASK-754a](completed/TASK-754a-terms-of-use-page.md), [TASK-754b](completed/TASK-754b-privacy-page.md).
+**Visão geral:** [TASK-781](../TASK-781-account-first-access.md) (D4, D10, D17).
+**Referências:** `web/src/modules/legal/constants.ts` (`TERMS_REVISION`), `web/src/modules/legal/views/TermsView.vue` e testes, `web/src/modules/legal/messages.ts` (texto da Política), middleware e tela da 781a, `api/bootstrap/app.php` (proxies confiáveis), [TASK-754a](TASK-754a-terms-of-use-page.md), [TASK-754b](TASK-754b-privacy-page.md).
 
 ## Contexto
 
@@ -26,19 +26,19 @@ Os Termos estão em `/termos` com uma data de revisão definida no frontend e ma
 3. **Divergência.** Se a revisão do texto exibido for diferente da publicada pela API (por exemplo, uma aba aberta com o frontend anterior), a página `/termos` avisa que há versão nova, e a tela de primeiro acesso bloqueia o aceite e pede para recarregar.
 4. **Tela `/primeiro-acesso`**, seção "Termos de Uso": caixa desmarcada "Li e aceito os Termos de Uso", link para `/termos` (nova aba) e link para a Política de Privacidade, sem caixa para a Política. O botão só habilita com a caixa marcada. Com as duas pendências, conclui na ordem senha → Termos.
 5. Interceptor e store tratam `terms_acceptance_required` como na 781a.
-6. **Política de Privacidade:** novo trecho dizendo que o aceite dos Termos registra conta, revisão, idioma e identificação do texto, data e hora, IP e navegador, para comprovar o aceite e apoiar a segurança; que o IP pode não identificar a pessoa (VPN, proxy, rede compartilhada); e que o registro é mantido enquanto o cadastro existir, inclusive desativado ou excluído do sistema, respeitando as finalidades e prazos aplicáveis pela LGPD (mesmo modelo do item 7.4). Atualizar a data de revisão da Política.
+6. **Política de Privacidade:** novo trecho dizendo que o aceite dos Termos registra conta, revisão, idioma e identificação do texto, data e hora, IP e navegador, para comprovar o aceite e apoiar a segurança; que o IP pode não identificar a pessoa (VPN, proxy, rede compartilhada); e que o registro é mantido enquanto o cadastro existir, inclusive desativado ou excluído do sistema, respeitando as finalidades e prazos aplicáveis pela LGPD (mesmo modelo do item 7.4). A data acompanha a revisão do texto. O item 7.6 integra a revisão de 9 de dezembro de 2026, data já exibida pela Política no dia da alteração.
 
 ## Critérios de aceite
 
-- [ ] Com `terms.final = false`, ninguém recebe a pendência e `/termos` mostra o aviso de rascunho.
-- [ ] Com `terms.final = true`, quem não aceitou a revisão atual cai em `/primeiro-acesso` (só a seção dos Termos, se a senha já foi trocada) e as outras chamadas respondem 403 `terms_acceptance_required`.
-- [ ] Aceitar grava revisão, idioma, hash do texto, data, IP real (atrás do proxy configurado) e `User-Agent`; aceitar de novo não duplica; não há como alterar o registro pela API.
-- [ ] Frontend antigo (revisão do texto diferente da publicada): a tela bloqueia o aceite e pede para recarregar; um `POST` forçado com revisão ou hash antigos responde 422.
-- [ ] Nova revisão faz todos voltarem a ter a pendência; os aceites antigos continuam.
-- [ ] `POST /terms/accept` com revisão diferente da atual, ou com Termos em rascunho, responde 422.
-- [ ] `/termos` mostra a revisão do texto e o estado (final ou rascunho) vindo da API; `GET /api/legal/terms` não exige sessão e não devolve dados da conta.
-- [ ] Mudar o texto dos Termos sem atualizar a revisão e os hashes faz um teste falhar.
-- [ ] Testes Pest (endpoint público, pendência, middleware, aceite, unicidade, IP com proxy confiável e não confiável) e Vitest (página `/termos`, tela, guard, interceptor); paridade de idiomas.
-- [ ] Política de Privacidade atualizada; `docs/modules/usuarios-e-funcionarios.md` de "Planejada" para "Implementada".
+- [x] Com `terms.final = false`, ninguém recebe a pendência e `/termos` mostra o aviso de rascunho.
+- [x] Com `terms.final = true`, quem não aceitou a revisão atual cai em `/primeiro-acesso` (só a seção dos Termos, se a senha já foi trocada) e as outras chamadas respondem 403 `terms_acceptance_required`.
+- [x] Aceitar grava revisão, idioma, hash do texto, data, IP real (atrás do proxy configurado) e `User-Agent`; aceitar de novo não duplica; não há como alterar o registro pela API.
+- [x] Frontend antigo (revisão do texto diferente da publicada): a tela bloqueia o aceite e pede para recarregar; um `POST` forçado com revisão ou hash antigos responde 422.
+- [x] Nova revisão faz todos voltarem a ter a pendência; os aceites antigos continuam.
+- [x] `POST /terms/accept` com revisão diferente da atual, ou com Termos em rascunho, responde 422.
+- [x] `/termos` mostra a revisão do texto e o estado (final ou rascunho) vindo da API; `GET /api/legal/terms` não exige sessão e não devolve dados da conta.
+- [x] Mudar o texto dos Termos sem atualizar a revisão e os hashes faz um teste falhar.
+- [x] Testes Pest (endpoint público, pendência, middleware, aceite, unicidade, IP com proxy confiável e não confiável) e Vitest (página `/termos`, tela, guard, interceptor); paridade de idiomas.
+- [x] Política de Privacidade atualizada; `docs/modules/usuarios-e-funcionarios.md` de "Planejada" para "Implementada".
 
 **Fora do escopo:** consentimento para a Política de Privacidade, registro de recusa, aceite por familiar, texto dos Termos no banco, publicação da versão final dos Termos (é decisão do produto, feita à parte).

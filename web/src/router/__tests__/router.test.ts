@@ -150,6 +150,23 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
+  it("also routes a pending Terms acceptance through the first access", async () => {
+    setUser({ ...userWithRoles(["nurse"]), pending_actions: ["terms_acceptance"] });
+    const nextPage = "/reports/occupancy";
+    await router.push(nextPage);
+
+    expect(router.currentRoute.value.name).toBe("first-access");
+    expect(router.currentRoute.value.query.redirect).toBe(nextPage);
+
+    // Public pages stay reachable to read the Terms.
+    await router.push("/termos");
+    expect(router.currentRoute.value.name).toBe("terms");
+
+    loginAs(["nurse"]);
+    await router.push("/primeiro-acesso");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("opens the reset link with an active session and keeps the request page public", async () => {
     await router.push("/esqueci-senha");
     expect(router.currentRoute.value.name).toBe("forgot-password");
