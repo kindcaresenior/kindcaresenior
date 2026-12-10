@@ -1,6 +1,6 @@
 # TASK-781b — Aceite dos Termos de Uso no primeiro acesso
 
-**Status:** Implementada e validada localmente. Depende da [TASK-781a](TASK-781a-temporary-password.md). O aceite só passa a ser exigido quando os Termos forem publicados como versão final.
+**Status:** Concluída (na `develop`, `517de16`). Depende da [TASK-781a](TASK-781a-temporary-password.md). O aceite só passa a ser exigido quando os Termos forem publicados como versão final.
 **Branch:** `feature/TASK-781b-terms-acceptance`
 **Visão geral:** [TASK-781](../TASK-781-account-first-access.md) (D4, D10, D17).
 **Referências:** `web/src/modules/legal/constants.ts` (`TERMS_REVISION`), `web/src/modules/legal/views/TermsView.vue` e testes, `web/src/modules/legal/messages.ts` (texto da Política), middleware e tela da 781a, `api/bootstrap/app.php` (proxies confiáveis), [TASK-754a](TASK-754a-terms-of-use-page.md), [TASK-754b](TASK-754b-privacy-page.md).
