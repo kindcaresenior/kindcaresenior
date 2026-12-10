@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\Status;
 use App\Models\Facility;
 use App\Models\User;
+use App\Services\TermsService;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -55,5 +56,11 @@ class UserFactory extends Factory
     public function mustChangePassword(): static
     {
         return $this->state(fn () => User::temporaryPasswordAttributes());
+    }
+
+    /** Creates a test account with an acceptance of the current final Terms. */
+    public function withAcceptedTerms(): static
+    {
+        return $this->afterCreating(fn (User $user) => app(TermsService::class)->acceptCurrentFor($user));
     }
 }

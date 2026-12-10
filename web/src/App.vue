@@ -24,7 +24,7 @@ const leavingExpired = computed(() => authStore.sessionExpired && route.meta.req
 // Aguarda hidratação do token antes de renderizar as rotas protegidas.
 const switchingSession = ref(false);
 const leavingForFirstAccess = computed(() =>
-  authStore.isAuthenticated && authStore.needsPasswordChange &&
+  authStore.isAuthenticated && authStore.pendingAccountActions &&
   route.meta.requiresAuth === true && route.name !== "first-access",
 );
 const ready = computed(() => !authStore.hydrating && !switchingSession.value &&

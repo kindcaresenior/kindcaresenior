@@ -47,6 +47,7 @@ api.interceptors.response.use(
         const auth = useAuthStore();
         if (auth.getSessionToken() === token) {
           if (error.response.data?.code === "password_change_required") auth.requirePasswordChange();
+          if (error.response.data?.code === "terms_acceptance_required") auth.requireTermsAcceptance();
           if (error.response.data?.code === "temporary_password_expired") auth.expireSession(true);
         }
       }

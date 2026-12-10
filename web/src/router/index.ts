@@ -436,10 +436,12 @@ router.beforeEach(
       }
 
       if (to.name === "first-access") {
-        return authStore.needsPasswordChange || { name: "dashboard" };
+        return authStore.pendingAccountActions || { name: "dashboard" };
       }
 
-      if (authStore.needsPasswordChange) {
+      // Primeiro acesso: senha própria (781a) e aceite dos Termos (781b)
+      // vêm antes de qualquer rota do app.
+      if (authStore.pendingAccountActions) {
         return { name: "first-access", query: { redirect: to.fullPath } };
       }
 

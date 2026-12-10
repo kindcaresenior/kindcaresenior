@@ -39,6 +39,9 @@ export const useAuthStore = defineStore("auth", () => {
   const sessionExpired = ref(false);
   const expiredTemporaryPassword = ref(false);
   const needsPasswordChange = computed(() => user.value?.pending_actions?.includes("password_change") ?? false);
+  const needsTermsAcceptance = computed(() => user.value?.pending_actions?.includes("terms_acceptance") ?? false);
+  // Pendências que mantêm a conta no primeiro acesso (TASK-781a/781b).
+  const pendingAccountActions = computed(() => needsPasswordChange.value || needsTermsAcceptance.value);
 
   // Promise cache da hidratação — escopo do setup (uma por instância do
   // store, que o Pinia mantém como singleton por aplicação). Não é reativa,
@@ -251,6 +254,13 @@ export const useAuthStore = defineStore("auth", () => {
     }
   }
 
+  /** The API refused a call with `terms_acceptance_required`: mark it pending. */
+  function requireTermsAcceptance() {
+    if (user.value && !needsTermsAcceptance.value) {
+      user.value = { ...user.value, pending_actions: [...(user.value.pending_actions ?? []), "terms_acceptance"] };
+    }
+  }
+
   function expireSession(temporaryPassword = false) {
     resetAuthState();
     sessionExpired.value = true;
@@ -266,7 +276,10 @@ export const useAuthStore = defineStore("auth", () => {
     sessionExpired,
     expiredTemporaryPassword,
     needsPasswordChange,
+    needsTermsAcceptance,
+    pendingAccountActions,
     requirePasswordChange,
+    requireTermsAcceptance,
     getSessionToken,
     syncSession,
     login,

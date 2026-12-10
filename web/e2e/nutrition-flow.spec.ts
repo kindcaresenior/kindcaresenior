@@ -14,11 +14,14 @@
  * funcionalidade backend).
  */
 import { test, expect, request, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { completeFirstAccess } from "./support/firstAccess";
 
 const API = "http://localhost:8000/api";
 const ADMIN_EMAIL = "admin@kindcaresenior.com";
 const ADMIN_PASSWORD = "K!ndCar3Admin";
 const USER_PASSWORD = "Senha311!";
+// Created on the first access: the administrator's password is temporary.
+const PERSONAL_PASSWORD = "plantão de nutrição 311";
 const RESIDENT_NAME = "Residente TASK-311";
 
 // Reference day of the API (system time zone), loaded once in `beforeAll`:
@@ -27,12 +30,14 @@ let referenceDay = "";
 const today = (): string => referenceDay;
 
 /** Login real pela UI; garante token em localStorage e redirect ao dashboard. */
-async function loginViaUI(page: Page, email: string, password: string): Promise<void> {
+async function loginViaUI(page: Page, email: string, password: string, firstAccess = false): Promise<void> {
   await page.goto("/login");
   await page.locator("[data-test='login-form']").waitFor({ state: "visible" });
   await page.locator("[name='email']").fill(email);
   await page.locator("[name='password']").fill(password);
   await page.locator("[data-test='login-submit']").click();
+  // Conta nova passa pelo primeiro acesso (TASK-781a/781b) antes do app.
+  if (firstAccess) await completeFirstAccess(page, PERSONAL_PASSWORD);
   // /dashboard é role-agnostica (meta.requiresAuth sem roles) → qualquer user entra.
   await page.waitForURL("**/dashboard", { timeout: 15000 });
   const token = await page.evaluate(() => localStorage.getItem("token"));
@@ -53,7 +58,7 @@ async function loginAsRole(
 
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await loginViaUI(page, email, USER_PASSWORD);
+  await loginViaUI(page, email, USER_PASSWORD, true);
   return page;
 }
 
@@ -86,7 +91,7 @@ test.describe("SeniorNutri — jornada E2E completa (TASK-311)", () => {
     referenceDay = (await todayRes.json()).data.date;
 
     const residentRes = await adminApi.post(`${API}/residents`, {
-      data: { name: RESIDENT_NAME, birth_date: "1950-05-15", room: "Apt 311" },
+      data: { name: RESIDENT_NAME, birth_date: "1950-05-15", room: "Apt 311", status: "active" },
       headers: jsonHeaders,
     });
     expect(residentRes.status(), "criar residente").toBe(201);

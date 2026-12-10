@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\StaffShiftController;
 use App\Http\Controllers\Api\StorageLocationController;
 use App\Http\Controllers\Api\SystemSettingsController;
 use App\Http\Controllers\Api\SystemTodayController;
+use App\Http\Controllers\Api\TermsController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\VitalSignController;
@@ -68,6 +69,9 @@ Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])
 Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])
     ->middleware('throttle:6,1,reset-password:');
 
+// Legal (TASK-781b): public, version-scoped, no account data.
+Route::get('/legal/terms', [TermsController::class, 'show'])->name('legal.terms.show');
+
 // Authenticated routes
 Route::middleware(['auth:sanctum', EnsureActiveUser::class, EnsureNoPendingAccountActions::class])->group(function () {
     // Auth session
@@ -76,6 +80,9 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class, EnsureNoPendingAccou
         Route::post('/logout', 'destroy')->name('logout');
     });
     Route::put('/me/password', [OwnPasswordController::class, 'update'])->middleware('throttle:6,1')->name('me.password.update');
+
+    Route::post('/terms/accept', [TermsController::class, 'accept'])->middleware('throttle:10,1,terms-accept:')->name('terms.accept');
+
     Route::controller(SessionController::class)->group(function () {
         Route::get('/me/sessions', 'index');
         Route::delete('/me/sessions', 'destroyOthers');

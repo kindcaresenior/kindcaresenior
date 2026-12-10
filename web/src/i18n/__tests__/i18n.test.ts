@@ -95,6 +95,17 @@ describe("installI18n", () => {
     expect(document.documentElement.lang).toBe("en");
   });
 
+  it("acompanha o idioma trocado em outra aba", () => {
+    const instance = createI18nInstance("pt-BR");
+    installI18n(createApp({ render: () => h("div") }), instance);
+
+    window.dispatchEvent(new StorageEvent("storage", { key: LOCALE_STORAGE_KEY, newValue: "fr" }));
+    expect(instance.global.locale.value).toBe("pt-BR");
+
+    window.dispatchEvent(new StorageEvent("storage", { key: LOCALE_STORAGE_KEY, newValue: "en" }));
+    expect(instance.global.locale.value).toBe("en");
+  });
+
   it("ignora locale não suportado", () => {
     const instance = createI18nInstance("pt-BR");
 
