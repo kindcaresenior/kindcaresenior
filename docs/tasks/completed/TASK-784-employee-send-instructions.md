@@ -1,6 +1,6 @@
 # TASK-784 — "Enviar e-mail com instruções de primeiro acesso" não envia nada
 
-**Status:** Em revisão — opção B escolhida em 10/12/2026, implementada no PR da TASK-781c.
+**Status:** Concluída (na `develop`, `95b5b8c`) — opção B, entregue no PR da TASK-781c.
 **Relacionadas:** [TASK-781c](TASK-781c-email-invitation.md) (convite por e-mail; o convite pela ficha do funcionário ficou fora do escopo).
 **Referências:** `web/src/modules/funcionarios/views/EmployeeFormView.vue`, `web/src/modules/funcionarios/messages.ts`, `api/app/Http/Requests/{StoreEmployeeRequest,UpdateEmployeeRequest}.php`, `api/app/Services/{EmployeeService,UserInvitationService}.php`.
 

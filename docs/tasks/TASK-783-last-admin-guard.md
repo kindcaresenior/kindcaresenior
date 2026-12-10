@@ -2,7 +2,7 @@
 
 **Status:** Planejada — aguardando revisão.
 **Branch:** `feature/TASK-783-last-admin-guard`
-**Visão geral:** [TASK-781](TASK-781-account-first-access.md) (D18).
+**Visão geral:** [TASK-781](completed/TASK-781-account-first-access.md) (D18).
 **Referências:** `api/app/Policies/UserPolicy.php` (`update` e `delete` liberam qualquer administrador, sem outra condição), `api/app/Services/UserService.php` (`update` com `status` e papel, `delete`), `api/app/Services/EmployeeService.php` (`deactivateUser`, `delete`, `attachCandidate` com `syncRoles`), [`docs/modules/usuarios-e-funcionarios.md`](../modules/usuarios-e-funcionarios.md).
 
 ## Problema

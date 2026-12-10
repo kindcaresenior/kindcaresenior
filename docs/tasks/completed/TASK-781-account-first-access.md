@@ -1,8 +1,8 @@
 # TASK-781 — Primeiro acesso: senha própria, Termos de Uso e convite (visão geral)
 
-**Status:** Em andamento — 781a e 781b concluídas; 781c implementada, em revisão.
-**Tasks:** [TASK-781a](completed/TASK-781a-temporary-password.md) → [TASK-781b](completed/TASK-781b-terms-acceptance.md) e [TASK-781c](TASK-781c-email-invitation.md). Relacionadas: [TASK-782](TASK-782-two-factor-requirement.md) (exigir segundo fator) e [TASK-783](TASK-783-last-admin-guard.md) (último administrador).
-**Referências:** [`docs/modules/usuarios-e-funcionarios.md`](../modules/usuarios-e-funcionarios.md) (fonte da verdade de usuário e funcionário), NIST SP 800-63B-4 (referência para senhas e níveis AAL; o produto não declara conformidade), `api/app/Services/{UserService,EmployeeService,PasswordRecoveryService}.php`, `api/app/Http/Middleware/EnsureActiveUser.php`, `api/routes/api.php`, `api/database/seeders/{ProductionSeeder,UserSeeder}.php`, `web/src/router/index.ts`, `web/src/App.vue`, `web/src/shared/http.ts`, `web/src/shared/stores/auth.ts`, `web/src/modules/legal/`.
+**Status:** Concluída — 781a, 781b e 781c na `develop`.
+**Tasks:** [TASK-781a](TASK-781a-temporary-password.md) → [TASK-781b](TASK-781b-terms-acceptance.md) e [TASK-781c](TASK-781c-email-invitation.md). Relacionadas: [TASK-782](../TASK-782-two-factor-requirement.md) (exigir segundo fator) e [TASK-783](../TASK-783-last-admin-guard.md) (último administrador).
+**Referências:** [`docs/modules/usuarios-e-funcionarios.md`](../../modules/usuarios-e-funcionarios.md) (fonte da verdade de usuário e funcionário), NIST SP 800-63B-4 (referência para senhas e níveis AAL; o produto não declara conformidade), `api/app/Services/{UserService,EmployeeService,PasswordRecoveryService}.php`, `api/app/Http/Middleware/EnsureActiveUser.php`, `api/routes/api.php`, `api/database/seeders/{ProductionSeeder,UserSeeder}.php`, `web/src/router/index.ts`, `web/src/App.vue`, `web/src/shared/http.ts`, `web/src/shared/stores/auth.ts`, `web/src/modules/legal/`.
 
 ## Problema
 
@@ -30,8 +30,8 @@
 | D15 | Validade da senha provisória | **72 horas** (`users.temporary_password_expires_at`). Vencida, o login (com senha ou com código por e-mail) é recusado com orientação para pedir nova senha ao administrador. Se vencer com a tela de primeiro acesso aberta, a API recusa a troca, encerra a sessão e mostra a mesma orientação. |
 | D16 | Token do convite | Tabela `user_invitations`; token aleatório seguro; só o SHA-256 no banco; 48 horas; uso único; revogação imediata; consumo atômico com a conta bloqueada; toda gravação de senha revoga o convite pendente; envio pela fila criptografado; convites desligados com `MAIL_MAILER=log`; token depois do `#` na URL e página com `Referrer-Policy: no-referrer`; o token nunca vai para log (TASK-781c). |
 | D17 | Revisão dos Termos | O texto continua no frontend, **acompanhado da identificação da sua revisão**. Um endpoint **público** da API informa qual revisão está publicada e se ela é final. Se a revisão do texto exibido diverge da publicada, o aceite é bloqueado e a tela pede para recarregar. O aceite envia a revisão e o hash do texto exibido, e a API confere com a versão vigente (TASK-781b). |
-| D18 | Último administrador | Task própria: [TASK-783](TASK-783-last-admin-guard.md). |
-| D19 | Segundo fator (AAL2) | Task própria: [TASK-782](TASK-782-two-factor-requirement.md), com uma opção nas configurações do sistema para exigir o segundo fator. |
+| D18 | Último administrador | Task própria: [TASK-783](../TASK-783-last-admin-guard.md). |
+| D19 | Segundo fator (AAL2) | Task própria: [TASK-782](../TASK-782-two-factor-requirement.md), com uma opção nas configurações do sistema para exigir o segundo fator. |
 
 ## Desenho comum
 

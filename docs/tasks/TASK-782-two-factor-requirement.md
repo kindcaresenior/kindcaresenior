@@ -2,7 +2,7 @@
 
 **Status:** Rascunho — opções em aberto, para revisão.
 **Branch:** `feature/TASK-782-two-factor-requirement`
-**Visão geral:** [TASK-781](TASK-781-account-first-access.md) (D19).
+**Visão geral:** [TASK-781](completed/TASK-781-account-first-access.md) (D19).
 **Referências:** NIST SP 800-63B-4 (AAL2), `api/app/Services/SystemSettingsService.php` e `/api/settings`, login com código por e-mail ([TASK-758a](completed/TASK-758a-login-code-basic.md) e [TASK-758b](completed/TASK-758b-login-code-hardening.md)), `api/config/auth.php` (`login_code_enabled`), tela de Configurações.
 
 ## Contexto

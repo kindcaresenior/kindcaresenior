@@ -123,10 +123,11 @@ Em **Configurações**, o cartão **Sessões ativas** mostra a toda pessoa os di
 | [TASK-742](../tasks/completed/TASK-742-link-user-to-employee.md) | Vínculo pelo e-mail (modal), papel do funcionário, e-mail de funcionário recusado na tela de usuários |
 | [TASK-738](../tasks/completed/TASK-738-assign-nutritionist-role.md) | Papéis nas duas telas, só admin cadastra funcionário, seletor de papel único |
 | [TASK-740](../tasks/completed/TASK-740-employee-list-server-side.md) | Lista de funcionários pela API; usuário atualiza funcionário |
-| [TASK-781](../tasks/TASK-781-account-first-access.md) | Primeiro acesso: visão geral e decisões (planejada) |
+| [TASK-781](../tasks/completed/TASK-781-account-first-access.md) | Primeiro acesso: visão geral e decisões (concluída) |
 | [TASK-781a](../tasks/completed/TASK-781a-temporary-password.md) | Senha provisória, troca obrigatória e política de senha (concluída) |
 | [TASK-781b](../tasks/completed/TASK-781b-terms-acceptance.md) | Aceite dos Termos de Uso no primeiro acesso (concluída) |
-| [TASK-781c](../tasks/TASK-781c-email-invitation.md) | Convite por e-mail para criar a própria senha (implementada) |
+| [TASK-781c](../tasks/completed/TASK-781c-email-invitation.md) | Convite por e-mail para criar a própria senha (concluída) |
+| [TASK-784](../tasks/completed/TASK-784-employee-send-instructions.md) | Convite por e-mail pela ficha do funcionário (concluída) |
 | [TASK-782](../tasks/TASK-782-two-factor-requirement.md) | Exigir segundo fator de autenticação (rascunho) |
 | [TASK-783](../tasks/TASK-783-last-admin-guard.md) | Impedir que a instalação fique sem administrador ativo (planejada) |
 

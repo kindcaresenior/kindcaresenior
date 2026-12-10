@@ -332,13 +332,13 @@ As quatro são independentes. A 728a só usa endpoints que já existem (`GET /ap
 | [TASK-778](completed/TASK-778-self-hosted-fonts.md) | **Web:** fontes (Nunito Sans e Material Symbols) servidas pela própria instalação, sem Google Fonts | Concluída (na `develop`, `360f0c0`) | `feature/TASK-778-self-hosted-fonts` |
 | [TASK-779](completed/TASK-779-dashboard-quick-access.md) | **Web:** menu "Acesso rápido" no dashboard (Evoluções, Agenda de Medicamentos, Refeição, Hidratação), por papel, no lugar do botão "Refeição e hidratação"; filtro de registro na tela do cuidador | Concluída (na `develop`, `2fb3bc3`) | `feature/TASK-779-dashboard-quick-access` |
 | [TASK-780](completed/TASK-780-quick-access-new-resident.md) | **Web:** cadastro de residente como item do menu "Acesso rápido" (no lugar do botão "Novo Registro") e texto do menu também no celular | Concluída (na `develop`, `ca77390`) | `feature/TASK-780-quick-access-new-resident` |
-| [TASK-781](TASK-781-account-first-access.md) | **Visão geral:** primeiro acesso (senha própria, Termos de Uso, convite por e-mail); decisões D1–D19 | Planejada | — |
+| [TASK-781](completed/TASK-781-account-first-access.md) | **Visão geral:** primeiro acesso (senha própria, Termos de Uso, convite por e-mail); decisões D1–D19 | Concluída | — |
 | [TASK-781a](completed/TASK-781a-temporary-password.md) | **API + Web:** senha provisória com troca obrigatória e prazo, política de senha (mínimo 8, lista de senhas comuns), pendências da conta e tela `/primeiro-acesso` | Concluída (na `develop`, `84802e0`) | `feature/TASK-781a-temporary-password` |
 | [TASK-781b](completed/TASK-781b-terms-acceptance.md) | **API + Web:** aceite dos Termos de Uso por revisão final, registro imutável com IP e navegador, revisão e hash do texto conferidos pela API | Concluída (na `develop`, `517de16`) | `feature/TASK-781b-terms-acceptance` |
-| [TASK-781c](TASK-781c-email-invitation.md) | **API + Web:** convite por e-mail para criar a própria senha (`user_invitations`, token com hash, fila), com a flag `INVITATIONS_ENABLED` | Em revisão | `feature/TASK-781c-email-invitation` |
+| [TASK-781c](completed/TASK-781c-email-invitation.md) | **API + Web:** convite por e-mail para criar a própria senha (`user_invitations`, token com hash, fila), com a flag `INVITATIONS_ENABLED` | Concluída (na `develop`, `95b5b8c`) | `feature/TASK-781c-email-invitation` |
 | [TASK-782](TASK-782-two-factor-requirement.md) | **API + Web:** opção nas configurações para exigir segundo fator (AAL2) | Rascunho — opções em aberto | `feature/TASK-782-two-factor-requirement` |
 | [TASK-783](TASK-783-last-admin-guard.md) | **API + Web:** impedir que a instalação fique sem administrador ativo | Planejada | `feature/TASK-783-last-admin-guard` |
-| [TASK-784](TASK-784-employee-send-instructions.md) | **API + Web:** a caixa "Enviar e-mail com instruções" da ficha do funcionário não envia nada | Em revisão (no PR da 781c) | `feature/TASK-781c-email-invitation` |
+| [TASK-784](completed/TASK-784-employee-send-instructions.md) | **API + Web:** a caixa "Enviar e-mail com instruções" da ficha do funcionário não envia nada | Concluída (na `develop`, `95b5b8c`) | `feature/TASK-781c-email-invitation` |
 
 #### Dependências
 

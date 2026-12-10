@@ -2,7 +2,7 @@
 
 **Status:** Concluída (na `develop`, `84802e0`).
 **Branch:** `feature/TASK-781a-temporary-password`
-**Visão geral:** [TASK-781](../TASK-781-account-first-access.md) (decisões D1–D19).
+**Visão geral:** [TASK-781](TASK-781-account-first-access.md) (decisões D1–D19).
 **Referências:** `api/app/Services/UserService.php` (`create`, `update`, `changeOwnPassword`), `api/app/Services/EmployeeService.php` (validações em `create`, `update`, `requirePassword`; `linkUser`), `api/app/Services/PasswordRecoveryService.php` (`reset`), `api/app/Http/Requests/{StoreUserRequest,UpdateUserRequest,UpdateOwnPasswordRequest,ResetPasswordRequest}.php`, `api/app/Rules/PlaintextPassword.php`, `api/app/Http/Controllers/Auth/LoginController.php` e serviço de login, `api/app/Http/Middleware/EnsureActiveUser.php`, `api/routes/api.php`, seeders e `UserFactory`, `web/src/shared/stores/auth.ts`, `web/src/router/index.ts`, `web/src/App.vue`, `web/src/shared/http.ts`, telas de usuários, funcionários, Configurações e redefinição de senha.
 
 ## Contexto

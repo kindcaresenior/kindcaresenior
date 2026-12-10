@@ -1,6 +1,6 @@
 # TASK-781c — Convite por e-mail para criar a própria senha
 
-**Status:** Em revisão — implementada, com os ajustes de 10/12/2026. Depende da [TASK-781a](completed/TASK-781a-temporary-password.md).
+**Status:** Concluída (na `develop`, `95b5b8c`). Depende da [TASK-781a](TASK-781a-temporary-password.md).
 **Branch:** `feature/TASK-781c-email-invitation`
 **Visão geral:** [TASK-781](TASK-781-account-first-access.md) (D1, D16).
 **Referências:** `api/app/Services/UserService.php`, `api/app/Http/Requests/StoreUserRequest.php`, `api/app/Services/PasswordRecoveryService.php` e `api/app/Notifications/PasswordResetLink.php` (modelo de e-mail em português e de resposta genérica), `api/config/auth.php`, serviço `queue` do Compose, `web/src/modules/users`, `web/src/modules/auth/views` (visual da redefinição de senha), `deploy/`.
