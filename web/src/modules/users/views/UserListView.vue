@@ -8,11 +8,15 @@ import AppConfirmDialog from "@/shared/components/AppConfirmDialog.vue";
 import { useAuthStore } from "@/shared/stores/auth";
 import FacilitySelect from "@/modules/facilities/components/FacilitySelect.vue";
 import { useTranslator } from "@/i18n";
+import { extractApiErrorLocalized } from "@/shared/errors";
+import type { User } from "../api";
+import { canResendInvitation, canRevokeInvitation, invitationBadgeClass, invitationStatusKey, isInvitationPending } from "../invitation";
 
 const store = useUsersStore();
 const { isAdmin } = usePermission();
 const { push } = useToast();
-const { t, te } = useTranslator();
+const translator = useTranslator();
+const { t, te } = translator;
 
 // Rótulo de enum com queda para o valor cru: status novo da API não pode virar
 // caminho de chave na tela.
@@ -27,6 +31,26 @@ const PAGE_SIZE = 8;
 const USER_STATUSES = ["active", "inactive"] as const;
 
 const authStore = useAuthStore();
+
+/* ---------- E-mail invitation (TASK-781c) ---------- */
+const invitationsEnabled = computed(() => authStore.user?.features?.invitations === true);
+const invitationBusy = ref<number | null>(null);
+const canResend = (user: User) => canResendInvitation(user, invitationsEnabled.value);
+
+async function changeInvitation(user: User, action: "resend" | "revoke") {
+  if (invitationBusy.value !== null) return;
+  invitationBusy.value = user.id;
+  try {
+    await (action === "resend" ? store.resendInvitation(user.id) : store.revokeInvitation(user.id));
+    const message = user.invitation ? "users.invitation.resent" : "users.invitation.queued";
+    push(t(action === "resend" ? message : "users.invitation.revoked"), "success");
+  } catch (failure) {
+    push(extractApiErrorLocalized(translator, failure, "users.invitation.failed"), "error");
+  } finally {
+    invitationBusy.value = null;
+  }
+}
+
 const facilityId = ref<number | null>(authStore.user?.facility_id ?? null);
 const loadUsers = () => store.loadAll(facilityId.value);
 
@@ -56,7 +80,7 @@ watch(searchInput, (value) => {
 
 /* ---------- Filters (client-side) ---------- */
 const showFilters = ref(false);
-const filters = reactive<{ status: string; role: string }>({ status: "", role: "" });
+const filters = reactive<{ status: string; role: string; invitation: string }>({ status: "", role: "", invitation: "" });
 
 watch(filters, () => {
   page.value = 1;
@@ -65,13 +89,18 @@ watch(filters, () => {
 function clearFilters() {
   filters.status = "";
   filters.role = "";
+  filters.invitation = "";
   searchInput.value = "";
   search.value = "";
   page.value = 1;
 }
 
 const hasActiveFilters = computed(
-  () => !!search.value.trim() || !!filters.status || !!filters.role,
+  () => !!search.value.trim() || !!filters.status || !!filters.role || !!filters.invitation,
+);
+
+const showInvitationFilter = computed(
+  () => invitationsEnabled.value || !!filters.invitation || store.items.some((user) => isInvitationPending(user.invitation)),
 );
 
 /* ---------- Derived list + pagination ---------- */
@@ -92,6 +121,9 @@ const filtered = computed(() => {
   }
   if (filters.role) {
     list = list.filter((user) => (user.roles[0] ?? "") === filters.role);
+  }
+  if (filters.invitation) {
+    list = list.filter((user) => isInvitationPending(user.invitation));
   }
   return [...list].sort((a, b) => (a.name ?? "").localeCompare(b.name ?? ""));
 });
@@ -287,6 +319,15 @@ async function confirmStatusChange() {
           </option>
         </select>
       </div>
+      <div v-if="showInvitationFilter">
+        <label class="field-label" for="filter-invitation">
+          {{ t("users.invitation.filter.label") }}
+        </label>
+        <select id="filter-invitation" v-model="filters.invitation" class="field" data-test="filter-invitation">
+          <option value="">{{ t("users.list.filter.all") }}</option>
+          <option value="open">{{ t("users.invitation.filter.open") }}</option>
+        </select>
+      </div>
       <button class="btn-tertiary" data-test="clear-filters" @click="clearFilters">
         {{ t("users.list.clearFilters") }}
       </button>
@@ -380,6 +421,28 @@ async function confirmStatusChange() {
             </div>
             <!-- Actions -->
             <div class="flex items-center gap-1 flex-shrink-0">
+              <button
+                v-if="canResend(user)"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
+                :aria-label="t(user.invitation ? 'users.invitation.resendAria' : 'users.invitation.sendAria', { name: user.name })"
+                :title="t(user.invitation ? 'users.invitation.resend' : 'users.invitation.send')"
+                :disabled="invitationBusy !== null"
+                :data-test="`resend-invitation-card-${user.id}`"
+                @click="changeInvitation(user, 'resend')"
+              >
+                <span class="material-symbols-outlined text-lg">forward_to_inbox</span>
+              </button>
+              <button
+                v-if="canRevokeInvitation(user.invitation)"
+                class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
+                :aria-label="t('users.invitation.revokeAria', { name: user.name })"
+                :title="t('users.invitation.revoke')"
+                :disabled="invitationBusy !== null"
+                :data-test="`revoke-invitation-card-${user.id}`"
+                @click="changeInvitation(user, 'revoke')"
+              >
+                <span class="material-symbols-outlined text-lg">cancel_schedule_send</span>
+              </button>
               <RouterLink
                 :to="{ name: 'user-edit', params: { id: user.id } }"
                 class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors"
@@ -410,7 +473,7 @@ async function confirmStatusChange() {
           </div>
 
           <!-- Footer details -->
-          <div class="pt-2 border-t border-outline-variant/30 flex items-center justify-between text-xs gap-2">
+          <div class="pt-2 border-t border-outline-variant/30 flex flex-wrap items-center justify-between text-xs gap-2">
             <span :class="roleBadgeClass(primaryRole(user.roles))">
               {{ t(roleLabelKey(primaryRole(user.roles))) }}
             </span>
@@ -420,6 +483,13 @@ async function confirmStatusChange() {
                 :class="user.status === 'active' ? 'bg-primary' : 'bg-outline'"
               ></span>
               {{ statusLabel(user.status) }}
+            </span>
+            <span
+              v-if="user.invitation"
+              :class="invitationBadgeClass(user.invitation.status)"
+              :data-test="`invitation-status-card-${user.id}`"
+            >
+              {{ t(invitationStatusKey(user.invitation.status)) }}
             </span>
           </div>
         </div>
@@ -488,8 +558,38 @@ async function confirmStatusChange() {
                   ></span>
                   {{ statusLabel(user.status) }}
                 </span>
+                <span
+                  v-if="user.invitation"
+                  class="ml-2"
+                  :class="invitationBadgeClass(user.invitation.status)"
+                  :data-test="`invitation-status-${user.id}`"
+                >
+                  {{ t(invitationStatusKey(user.invitation.status)) }}
+                </span>
               </td>
               <td class="px-4 py-4 text-right whitespace-nowrap">
+                <button
+                  v-if="canResend(user)"
+                  class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                  :aria-label="t(user.invitation ? 'users.invitation.resendAria' : 'users.invitation.sendAria', { name: user.name })"
+                  :title="t(user.invitation ? 'users.invitation.resend' : 'users.invitation.send')"
+                  :disabled="invitationBusy !== null"
+                  :data-test="`resend-invitation-${user.id}`"
+                  @click="changeInvitation(user, 'resend')"
+                >
+                  <span class="material-symbols-outlined">forward_to_inbox</span>
+                </button>
+                <button
+                  v-if="canRevokeInvitation(user.invitation)"
+                  class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"
+                  :aria-label="t('users.invitation.revokeAria', { name: user.name })"
+                  :title="t('users.invitation.revoke')"
+                  :disabled="invitationBusy !== null"
+                  :data-test="`revoke-invitation-${user.id}`"
+                  @click="changeInvitation(user, 'revoke')"
+                >
+                  <span class="material-symbols-outlined">cancel_schedule_send</span>
+                </button>
                 <RouterLink
                   :to="{ name: 'user-edit', params: { id: user.id } }"
                   class="inline-flex items-center justify-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-surface-variant hover:text-on-surface transition-colors"

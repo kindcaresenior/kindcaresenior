@@ -64,6 +64,17 @@ class User extends Authenticatable
         return $this->hasOne(StaffScheduleCycle::class);
     }
 
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(UserInvitation::class);
+    }
+
+    /** The most recent e-mail invitation (TASK-781c). */
+    public function latestInvitation(): HasOne
+    {
+        return $this->hasOne(UserInvitation::class)->latestOfMany();
+    }
+
     public function termsAcceptances(): HasMany
     {
         return $this->hasMany(TermsAcceptance::class);
@@ -158,6 +169,19 @@ class User extends Authenticatable
             if ($user->wasChanged('email')) {
                 Password::broker()->deleteToken((new User)->forceFill(['email' => $user->getOriginal('email')]));
             }
+
+            // Any password write (by the admin, the person, a recovery link or
+            // a seeder), a new address or a deactivation ends the open e-mail
+            // invitation, in the transaction of the change (TASK-781c). An
+            // accepted invitation is consumed before its password is written.
+            if ($user->wasChanged(['password', 'email'])
+                || ($user->wasChanged('status') && $user->status === Status::Inactive)) {
+                UserInvitation::revokeOpenFor($user->id);
+            }
+        });
+
+        static::deleted(function (User $user) {
+            UserInvitation::revokeOpenFor($user->id);
         });
 
         // Roles are assigned right after the insert (UserService, seeders) and

@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\UserInvitationService;
 use Illuminate\Http\Request;
 
 class AuthenticatedUserResource extends UserResource
@@ -17,6 +18,10 @@ class AuthenticatedUserResource extends UserResource
 
         return parent::toArray($request) + [
             'pending_actions' => $pending,
+            // Installation features the screens depend on.
+            'features' => [
+                'invitations' => UserInvitationService::enabled(),
+            ],
         ];
     }
 }

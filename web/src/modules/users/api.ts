@@ -3,6 +3,15 @@ import api from "@/shared/http";
 export type UserRole = "admin" | "head_nurse" | "nurse" | "caregiver" | "doctor" | "nutritionist" | "kitchen" | "familiar";
 export type UserStatus = "active" | "inactive";
 
+export type InvitationStatus = "pending" | "sent" | "send_failed" | "expired" | "revoked";
+
+/** E-mail invitation while the account awaits its first password (TASK-781c). */
+export interface UserInvitationSummary {
+  status: InvitationStatus;
+  expires_at: string;
+  sent_at: string | null;
+}
+
 export interface User {
   id: number;
   name: string;
@@ -12,6 +21,8 @@ export interface User {
   facility_id: number | null;
   status: UserStatus;
   roles: string[];
+  invitation?: UserInvitationSummary | null;
+  can_send_invitation?: boolean;
 }
 
 export type UserPayload = {
@@ -24,6 +35,7 @@ export type UserPayload = {
   role: UserRole;
   status?: UserStatus;
   facility_id?: number;
+  send_invitation?: boolean;
 };
 
 export async function fetchUsers(facilityId?: number | null): Promise<User[]> {
@@ -49,6 +61,16 @@ export async function updateUser(id: number, payload: Partial<UserPayload>): Pro
 
 export async function deleteUser(id: number): Promise<void> {
   await api.delete(`/users/${id}`);
+}
+
+export async function resendInvitation(id: number): Promise<User> {
+  const { data } = await api.post<{ data: User }>(`/users/${id}/invitation`);
+  return data.data;
+}
+
+export async function revokeInvitation(id: number): Promise<User> {
+  const { data } = await api.delete<{ data: User }>(`/users/${id}/invitation`);
+  return data.data;
 }
 
 export async function updateUserPhoto(id: number, file: File): Promise<string> {

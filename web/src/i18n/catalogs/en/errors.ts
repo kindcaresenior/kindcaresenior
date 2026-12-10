@@ -4,6 +4,11 @@ export default {
   errors: {
     api: {
       temporaryPasswordExpired: "The temporary password has expired. Ask an administrator for a new password.",
+      invitationsDisabled: "E-mail invitations are not enabled in this installation.",
+      invitationInactiveUser: "Only an active user can be invited.",
+      invitationPasswordSet: "This user has already created a password.",
+      invitationPasswordProhibited: "Do not enter a password with an e-mail invitation.",
+      invitationOnlyNewAccess: "The invitation is only sent when creating a new access for an active employee.",
       temporaryPasswordUnchanged: "Choose a password different from the temporary one.",
       employeeEmailExists: "An employee with this email already exists.",
       facilityInUse:

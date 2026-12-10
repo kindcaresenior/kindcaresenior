@@ -13,8 +13,10 @@ const authStore = useAuthStore();
 const { t } = useTranslator();
 
 const passwordReset = router.options.history.state.passwordReset === true;
-if (passwordReset) {
-  router.options.history.replace(route.fullPath, { passwordReset: false });
+// Senha criada pelo convite por e-mail (TASK-781c).
+const passwordCreated = router.options.history.state.passwordCreated === true;
+if (passwordReset || passwordCreated) {
+  router.options.history.replace(route.fullPath, { passwordReset: false, passwordCreated: false });
 }
 
 const isLoading = ref(false);
@@ -239,6 +241,7 @@ onUnmounted(() => {
           @submit.prevent="handleSubmit"
         >
           <p v-if="passwordReset" class="body-sm text-primary" role="status">{{ t("auth.recovery.saved") }}</p>
+          <p v-else-if="passwordCreated" class="body-sm text-primary" role="status">{{ t("auth.invitation.saved") }}</p>
           <p v-else-if="authStore.expiredTemporaryPassword" class="body-sm text-error" role="alert">{{ t("errors.api.temporaryPasswordExpired") }}</p>
           <p v-else-if="authStore.sessionExpired" class="body-sm text-on-surface-variant" role="status" data-test="session-expired">{{ t("errors.api.sessionExpired") }}</p>
           <div v-if="error" class="bg-error-container text-on-error-container body-sm rounded-md p-3" role="alert">

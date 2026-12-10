@@ -15,6 +15,11 @@ export default {
     // customizadas dos FormRequests — casadas por texto exato.
     api: {
       temporaryPasswordExpired: "A senha provisória venceu. Peça uma nova senha ao administrador.",
+      invitationsDisabled: "O convite por e-mail não está ativo nesta instalação.",
+      invitationInactiveUser: "Só um usuário ativo pode receber convite.",
+      invitationPasswordSet: "Este usuário já criou a própria senha.",
+      invitationPasswordProhibited: "Com o convite por e-mail, não informe senha.",
+      invitationOnlyNewAccess: "O convite só é enviado ao criar um acesso novo para um funcionário ativo.",
       temporaryPasswordUnchanged: "Escolha uma senha diferente da provisória.",
       employeeEmailExists: "Já existe um funcionário com este e-mail.",
       facilityInUse:

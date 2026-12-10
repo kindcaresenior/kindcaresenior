@@ -68,6 +68,16 @@ const ptBR = {
       saved: "Senha redefinida. Entre com sua nova senha.",
       back: "Voltar ao login",
     },
+    invitation: {
+      title: "Criar sua senha",
+      instructions: "Você recebeu um convite por e-mail. Escolha a senha que vai usar para entrar.",
+      password: "Senha",
+      confirmPassword: "Confirmar senha",
+      submit: "Criar senha",
+      invalid: "Este convite é inválido, já foi usado ou expirou. Peça um novo convite ao administrador.",
+      error: "Não foi possível criar a senha. Tente novamente.",
+      saved: "Senha criada. Entre com o seu e-mail e a nova senha.",
+    },
   },
 };
 
@@ -138,6 +148,16 @@ const en: AuthMessages = {
       error: "Could not complete the request. Try again.",
       saved: "Password reset. Sign in with your new password.",
       back: "Back to sign in",
+    },
+    invitation: {
+      title: "Create your password",
+      instructions: "You received an e-mail invitation. Choose the password you will use to sign in.",
+      password: "Password",
+      confirmPassword: "Confirm password",
+      submit: "Create password",
+      invalid: "This invitation is invalid, already used or expired. Ask an administrator for a new invitation.",
+      error: "Could not create the password. Try again.",
+      saved: "Password created. Sign in with your e-mail and the new password.",
     },
   },
 };

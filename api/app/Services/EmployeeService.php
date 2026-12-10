@@ -31,7 +31,10 @@ class EmployeeService
         'photo_url',
     ];
 
-    public function __construct(private readonly SessionService $sessions) {}
+    public function __construct(
+        private readonly SessionService $sessions,
+        private readonly UserInvitationService $invitations,
+    ) {}
 
     /**
      * @param  array{facility_id?: mixed, search?: ?string, status?: ?string, position_id?: ?int}  $filters
@@ -75,6 +78,9 @@ class EmployeeService
             $facilityId = $actor->facilityIdFor($data['facility_id'] ?? null);
             FacilityService::lockForAssignment($facilityId);
             $candidate = $this->candidate($actor, $data, $data['email'], $facilityId, $data['status']);
+            $this->validateInvitation($data, createsUser: $candidate === null
+                && $data['status'] === Status::Active->value
+                && ($data['access_enabled'] ?? false) === true);
             if ($candidate === null) {
                 Validator::make($data, ['password' => ['nullable', 'string', new StrongPassword, new PlaintextPassword]])->validate();
                 if ($data['status'] === Status::Active->value && ($data['access_enabled'] ?? false) === true) {
@@ -137,6 +143,11 @@ class EmployeeService
             } elseif (array_key_exists('email', $data) && User::withTrashed()->where('email', $email)->whereKeyNot($employee->user_id)->exists()) {
                 throw ValidationException::withMessages(['email' => 'A user with this email already exists.']);
             }
+
+            $this->validateInvitation($data, createsUser: $candidate === null
+                && $employee->user_id === null
+                && ($data['status'] ?? $employee->status->value) === Status::Active->value
+                && ($data['access_enabled'] ?? false) === true);
 
             if ($candidate === null) {
                 Validator::make($data, ['password' => ['nullable', 'string', new StrongPassword, new PlaintextPassword]])->validate();
@@ -233,20 +244,28 @@ class EmployeeService
             return;
         }
 
+        $invite = $this->wantsInvitation($data);
         $user = new User;
         $user->forceFill([
             'name' => $employee->name,
             'email' => $employee->email,
-            'password' => $data['password'],
             'facility_id' => $employee->facility_id,
             'status' => Status::Active->value,
             'photo_url' => $employee->photo_url,
-            ...User::temporaryPasswordAttributes(),
+            // Invited: a password nobody knows and nothing to change; the
+            // person creates the first one from the e-mail (TASK-781c).
+            ...($invite
+                ? ['password' => UserInvitationService::unknownPassword()]
+                : ['password' => $data['password'], ...User::temporaryPasswordAttributes()]),
         ]);
         $user->saveQuietly();
         $user->assignRole(UserRole::rolesToAssign($data['role'] ?? 'caregiver'));
 
         $employee->update(['user_id' => $user->id]);
+
+        if ($invite) {
+            $this->invitations->issue($actor, $user);
+        }
     }
 
     private function deactivateUser(Employee $employee): void
@@ -311,8 +330,39 @@ class EmployeeService
         $employee->update(['user_id' => $user->id]);
     }
 
+    private function wantsInvitation(array $data): bool
+    {
+        return filter_var($data['send_invitation'] ?? false, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * An invitation is only sent with a new access. Refusing the other cases
+     * keeps the screen from promising an e-mail that is never sent.
+     */
+    private function validateInvitation(array $data, bool $createsUser): void
+    {
+        if (! $this->wantsInvitation($data)) {
+            return;
+        }
+
+        $error = match (true) {
+            ! $createsUser => ['send_invitation' => 'An invitation is only sent when a new access is created.'],
+            ! UserInvitationService::enabled() => ['send_invitation' => UserInvitationService::DISABLED_MESSAGE],
+            filled($data['password'] ?? null) => ['password' => 'The password is not accepted with an e-mail invitation.'],
+            default => null,
+        };
+
+        if ($error !== null) {
+            throw ValidationException::withMessages($error);
+        }
+    }
+
     private function requirePassword(array $data): void
     {
+        if ($this->wantsInvitation($data)) {
+            return;
+        }
+
         Validator::make($data, ['password' => ['required', 'string', new StrongPassword, new PlaintextPassword]])->validate();
     }
 }

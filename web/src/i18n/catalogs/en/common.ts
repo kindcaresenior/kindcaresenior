@@ -136,7 +136,7 @@ export default {
       room: "Room",
       route: "Route",
       same_as_phone: "Same number as phone",
-      send_instructions: "Send instructions",
+      send_invitation: "E-mail invitation",
       severity: "Severity",
       shift: "Shift",
       sos_priority: "Call order",

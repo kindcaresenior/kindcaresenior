@@ -58,6 +58,14 @@ export const routes = [
     component: () => import("@/modules/auth/views/PasswordRecoveryView.vue"),
     meta: { requiresAuth: false, allowAuthenticated: true },
   },
+  // E-mail invitation (TASK-781c): public, also with a session open, so the
+  // token after `#` is not lost to a redirect.
+  {
+    path: "/criar-senha",
+    name: "accept-invitation",
+    component: () => import("@/modules/auth/views/AcceptInvitationView.vue"),
+    meta: { requiresAuth: false, allowAuthenticated: true },
+  },
   {
     path: "/login",
     name: "login",

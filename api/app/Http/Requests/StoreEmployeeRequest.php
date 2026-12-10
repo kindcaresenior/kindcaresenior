@@ -36,7 +36,7 @@ class StoreEmployeeRequest extends FormRequest
             'role' => ['sometimes', Rule::in(UserRole::employeeAccessValues())],
             'password' => ['nullable'],
             'link_user_id' => ['sometimes', 'integer'],
-            'send_instructions' => ['sometimes', 'boolean'],
+            'send_invitation' => ['sometimes', 'boolean'],
         ];
     }
 

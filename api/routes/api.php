@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\SystemSettingsController;
 use App\Http\Controllers\Api\SystemTodayController;
 use App\Http\Controllers\Api\TermsController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\UserInvitationController;
 use App\Http\Controllers\Api\UserPhotoController;
 use App\Http\Controllers\Api\VitalSignController;
 use App\Http\Controllers\Api\WingController;
@@ -68,6 +69,10 @@ Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])
     ->middleware('throttle:6,1,forgot-password:');
 Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])
     ->middleware('throttle:6,1,reset-password:');
+// E-mail invitation (TASK-781c): the token goes in the body, never in the URL.
+Route::post('/invitations/accept', [UserInvitationController::class, 'accept'])
+    ->name('invitations.accept')
+    ->middleware('throttle:6,1,invitation-accept:');
 
 // Legal (TASK-781b): public, version-scoped, no account data.
 Route::get('/legal/terms', [TermsController::class, 'show'])->name('legal.terms.show');
@@ -105,6 +110,8 @@ Route::middleware(['auth:sanctum', EnsureActiveUser::class, EnsureNoPendingAccou
     Route::prefix('users/{user}')->group(function () {
         Route::post('photo', [UserPhotoController::class, 'upload']);
         Route::delete('photo', [UserPhotoController::class, 'delete']);
+        Route::post('invitation', [UserInvitationController::class, 'store'])->middleware('throttle:10,1,user-invitation:');
+        Route::delete('invitation', [UserInvitationController::class, 'destroy']);
     });
     Route::apiResource('residents', ResidentController::class);
     Route::prefix('residents/{resident}')->group(function () {

@@ -180,6 +180,16 @@ describe("router navigation guards", () => {
     expect(router.currentRoute.value.name).toBe("dashboard");
   });
 
+  it("opens the invitation page with or without a session, keeping the hash", async () => {
+    await router.push("/criar-senha#token=abc");
+    expect(router.currentRoute.value.name).toBe("accept-invitation");
+
+    loginAs(["admin"]);
+    await router.push("/criar-senha#token=def");
+    expect(router.currentRoute.value.name).toBe("accept-invitation");
+    expect(router.currentRoute.value.hash).toBe("#token=def");
+  });
+
   it.each(["admin", "nutritionist", "nurse", "caregiver"])("leva %s de /nutrition ao dashboard de Nutrição", async (role) => {
     loginAs([role]);
     await router.push("/nutrition");

@@ -16,7 +16,10 @@ use Laravel\Sanctum\PersonalAccessToken;
 
 class UserService
 {
-    public function __construct(private readonly SessionService $sessions) {}
+    public function __construct(
+        private readonly SessionService $sessions,
+        private readonly UserInvitationService $invitations,
+    ) {}
 
     /**
      * @return Collection<int, User>
@@ -25,6 +28,7 @@ class UserService
     {
         return User::query()
             ->where('facility_id', $actor->facilityIdFor($facilityId))
+            ->with('latestInvitation')
             ->get();
     }
 
@@ -33,19 +37,27 @@ class UserService
         return DB::transaction(function () use ($actor, $data) {
             $facilityId = $actor->facilityIdFor($data['facility_id'] ?? null);
             FacilityService::lockForAssignment($facilityId);
+            $invite = (bool) ($data['send_invitation'] ?? false);
 
             $user = User::create([
                 'name' => $data['name'],
                 'email' => $data['email'],
                 'phone' => $data['phone'] ?? null,
-                'password' => $data['password'],
                 'facility_id' => $facilityId,
                 'status' => $data['status'] ?? 'active',
                 'photo_url' => $data['photo_url'] ?? null,
-                ...User::temporaryPasswordAttributes(),
+                // Invited: a password nobody knows and nothing to change; the
+                // person creates the first one from the e-mail (TASK-781c).
+                ...($invite
+                    ? ['password' => UserInvitationService::unknownPassword()]
+                    : ['password' => $data['password'], ...User::temporaryPasswordAttributes()]),
             ]);
 
             $user->assignRole(UserRole::rolesToAssign($data['role']));
+
+            if ($invite) {
+                $this->invitations->issue($actor, $user);
+            }
 
             return $user;
         });
@@ -165,6 +177,7 @@ class UserService
 
     public function delete(User $user): void
     {
-        $user->delete();
+        // The open invitation is revoked with the deletion (User model).
+        DB::transaction(fn () => $user->delete());
     }
 }

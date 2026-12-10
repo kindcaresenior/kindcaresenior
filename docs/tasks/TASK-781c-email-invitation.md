@@ -1,6 +1,6 @@
 # TASK-781c — Convite por e-mail para criar a própria senha
 
-**Status:** Planejada — revisada. Depende da [TASK-781a](completed/TASK-781a-temporary-password.md).
+**Status:** Em revisão — implementada, com os ajustes de 10/12/2026. Depende da [TASK-781a](completed/TASK-781a-temporary-password.md).
 **Branch:** `feature/TASK-781c-email-invitation`
 **Visão geral:** [TASK-781](TASK-781-account-first-access.md) (D1, D16).
 **Referências:** `api/app/Services/UserService.php`, `api/app/Http/Requests/StoreUserRequest.php`, `api/app/Services/PasswordRecoveryService.php` e `api/app/Notifications/PasswordResetLink.php` (modelo de e-mail em português e de resposta genérica), `api/config/auth.php`, serviço `queue` do Compose, `web/src/modules/users`, `web/src/modules/auth/views` (visual da redefinição de senha), `deploy/`.
@@ -36,21 +36,41 @@ Com a 781a, toda conta nasce com senha provisória que o administrador passa à 
 
 ## Critérios de aceite
 
-- [ ] Flag desligada: caixa desabilitada e API recusa `send_invitation`.
-- [ ] Flag ligada: usuário criado sem senha conhecida; e-mail com o link; a pessoa cria a senha e o login não pede troca.
-- [ ] Token vencido, usado, revogado ou substituído por reenvio é recusado com resposta genérica; duas aceitações simultâneas do mesmo token resultam em uma só.
-- [ ] Um token de recuperação de senha não é aceito como convite.
-- [ ] Depois que a senha da conta é definida por outro caminho (recuperação, administrador), o convite pendente é recusado.
-- [ ] Com `MAIL_MAILER=log`, o convite aparece desligado e a API recusa `send_invitation`.
-- [ ] Falha no envio aparece para o administrador; reenviar funciona.
-- [ ] O banco guarda só o hash; o token não aparece em logs da aplicação, no payload da fila (`jobs`), nos registros de falha (`failed_jobs`) nem na URL enviada ao servidor. Testes conferem cada um.
-- [ ] Trocar o e-mail, desativar ou excluir revoga o convite.
-- [ ] Testes Pest (com `Notification::fake()` e `Queue::fake()`), RBAC e isolamento entre unidades em reenviar e revogar; testes Vitest do formulário, da lista e da página.
-- [ ] `docs/modules/usuarios-e-funcionarios.md` e guia de uso atualizados.
+- [x] Flag desligada: caixa desabilitada e API recusa `send_invitation`.
+- [x] Flag ligada: usuário criado sem senha conhecida; e-mail com o link; a pessoa cria a senha e o login não pede troca.
+- [x] Token vencido, usado, revogado ou substituído por reenvio é recusado com resposta genérica; duas aceitações simultâneas do mesmo token resultam em uma só.
+- [x] Um token de recuperação de senha não é aceito como convite.
+- [x] Depois que a senha da conta é definida por outro caminho (recuperação, administrador), o convite pendente é recusado.
+- [x] Com `MAIL_MAILER=log`, o convite aparece desligado e a API recusa `send_invitation`.
+- [x] Falha no envio aparece para o administrador; reenviar funciona.
+- [x] O banco guarda só o hash; o token não aparece em logs da aplicação, no payload da fila (`jobs`), nos registros de falha (`failed_jobs`) nem na URL enviada ao servidor. Testes conferem cada um.
+- [x] Trocar o e-mail, desativar ou excluir revoga o convite.
+- [x] Testes Pest (com `Notification::fake()` e `Queue::fake()`), RBAC e isolamento entre unidades em reenviar e revogar; testes Vitest do formulário, da lista e da página.
+- [x] `docs/modules/usuarios-e-funcionarios.md` e guia de uso atualizados.
 
-## Para a revisão
+## Notas de implementação
 
-1. Quantas tentativas e qual intervalo na fila antes de marcar falha?
-2. A lista de usuários deve permitir filtrar por convites pendentes?
+- Nomes no código: modelo `App\Models\UserInvitation` (tabela `user_invitations`), notificação `App\Notifications\UserInvitationLink` (o nome `UserInvitation` ficou com o modelo), serviço `App\Services\UserInvitationService`, rota web `accept-invitation`, página `AcceptInvitationView.vue`.
+- A revogação automática fica no `User` (eventos `updated` e `deleted`, como a limpeza do link de recuperação ao trocar o e-mail): toda gravação de `password` ou `email`, a desativação e a exclusão revogam o convite aberto, na transação da mudança. Cobre `UserService`, `EmployeeService` ("Criar acesso" de usuário existente, troca de e-mail, desligar acesso, desativar), `changeOwnPassword`, `PasswordRecoveryService::reset` e seeders.
+- Reenviar vale para conta ativa que ainda não criou senha (`password_changed_at` nulo), inclusive uma conta com senha provisória: as duas valem até uma ser usada, e a que vier primeiro encerra a outra.
+- Fila: 3 tentativas, com 2 e 10 minutos de intervalo (`UserInvitationLink::$tries`/`$backoff`), decidido em 10/12/2026.
+- Um mailer `failover` ou `roundrobin` que inclua o `log` também desliga o convite.
 
-**Fora do escopo:** convite pela ficha do funcionário ("Criar acesso"), convite em massa, convite para familiares, link copiável, teste de envio de e-mail pela interface.
+## Revisão (10/12/2026)
+
+**Decisões:** manter 3 tentativas com intervalos de 2 e 10 minutos; a lista de usuários filtra os convites pendentes de aceite (na fila, enviado, falha no envio ou vencido; o cancelado não conta).
+
+**Ajustes:**
+
+- [x] O token voltava ao histórico do navegador: o vue-router guardava `#token=…` em `history.state`. Limpar com `router.replace`, não com `history.replaceState`.
+- [x] `user_invitations.expires_at` como `dateTime`: um `TIMESTAMP NOT NULL` ganha `ON UPDATE CURRENT_TIMESTAMP` com `explicit_defaults_for_timestamp=OFF`, e o envio vencia o convite. Os testes em SQLite não detectam isso.
+- [x] Edição de usuário: não enviar nem reenviar convite com e-mail ou status alterados e não salvos.
+- [x] Um segundo link aberto na mesma aba deve ser lido e retirado do endereço.
+- [x] Sem `WEB_URL`, o convite fica desligado em vez de responder 500.
+- [x] Login: o aviso de senha criada não pode quebrar a cadeia `v-else-if` dos outros avisos.
+- [x] Aceitar o convite com outra sessão aberta no navegador encerra essa sessão também no servidor.
+- [x] Filtro de convites pendentes na lista de usuários.
+
+**Convite pela ficha do funcionário (incluído em 10/12/2026, [TASK-784](TASK-784-employee-send-instructions.md), opção B):** a caixa "Enviar e-mail com instruções", que não enviava nada, passou a enviar este convite ao criar o acesso.
+
+**Fora do escopo:** convite em massa, convite para familiares, link copiável, teste de envio de e-mail pela interface.
